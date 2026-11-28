@@ -1,7 +1,8 @@
 /* Regression fingerprints, for refactors: numbers that must come out the same before and after a change that is
    not meant to alter anything. Load after harness.js, audit.js and film.js, on a page opened with ?test.
 
-     RG.pose(4000)   a watched, seeded exhibition: every figure's pose and place, every frame, as one number
+     RG.pose(4000)   a watched, seeded exhibition: every figure's pose and place, every frame, as one number (h),
+                     and the camera, ball and markers as another (sc)
                      (what the engine fingerprint, H.fingerprint, cannot see: the drawing of the players)
      await RG.ui()   the audit's walk through the menus with seeded dice: the markup of every screen, hashed;
                      returns { all, screens: [[label, hash]...] }
@@ -47,18 +48,19 @@ window.RG = (() => {
       PG.r3d.reseed();
       q('#mE').click();
       q('#go').click();
-      let h = 7, n = 0;
+      let h = 7, n = 0, sc = 7;
       const marks = [];
       while (n++ < (steps || 4000) && d().G.state !== 'over' && d().G.state !== 'menu') {
         H.bot();
         d().step(1 / 60);
         d().render();
         h = (h * 31 + PG.r3d.poseHash()) | 0;
+        sc = (sc * 31 + PG.r3d.sceneHash()) | 0;
         if (n % 500 === 0) marks.push(h);
       }
       Object.assign(PG.SET, keep);
       PG.showMenu();
-      return { h, n, marks, score: d().G.score.join('-') };
+      return { h, sc, n, marks, score: d().G.score.join('-') };
     });
   }
 
@@ -93,7 +95,7 @@ window.RG = (() => {
   /* everything, on a freshly loaded page whose saves were wiped first (RG.wipe(), then reload): one object to keep */
   async function all(steps) {
     const p = pose(steps || 6000), fp = hash(H.fingerprint()), c = await career(), u = await ui();
-    return { pose: p.h, marks: p.marks, fp, career: c, ui: u.screens };
+    return { pose: p.h, scene: p.sc, marks: p.marks, fp, career: c, ui: u.screens };
   }
 
   function wipe() {
@@ -104,6 +106,7 @@ window.RG = (() => {
   function compare(a, b) {
     const out = [];
     if (a.pose !== b.pose) out.push('pose (first mark that differs: ' + a.marks.findIndex((m, i) => m !== b.marks[i]) + ')');
+    if (a.scene !== undefined && b.scene !== undefined && a.scene !== b.scene) out.push('camera, ball and markers');
     if (a.fp !== b.fp) out.push('engine fingerprint');
     if (JSON.stringify(a.career.out) !== JSON.stringify(b.career.out)) out.push('career scores ' + a.career.out + ' / ' + b.career.out);
     for (const k of Object.keys(a.career.parts)) if (a.career.parts[k] !== b.career.parts[k]) out.push('career.' + k);

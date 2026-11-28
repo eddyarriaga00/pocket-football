@@ -4866,35 +4866,9 @@
 
   let HANG = 1;  // extra hang time, in seconds, on a punt that will be returned live
 
-  function kickTick(dt) {
-    const a = ps.air;
-    a.t += dt;
-    const s = Math.min(1, a.t / a.T);
-    a.x = lerp(a.x0, a.x1, s);
-    a.y = lerp(a.y0, a.y1, s);
-    a.z = 0.3 + a.h * 4 * s * (1 - s);
-    const post = ps.kick && ps.kick.post;
-    if (post && s >= post.s) {
-      /* it has met the upright: on through and a little inward when the kick is good, back out toward the field and
-         wide when it is not, falling as it goes */
-      const good = ps.kick.arg, out = a.y1 > a.y0 ? 1 : -1, tau = (s - post.s) * a.T;
-      a.rvx = good ? -post.sg * 2.6 : post.sg * 2.2;
-      a.rvy = good ? out * 7 : -out * 3.4;
-      a.rvz = (good ? 1.5 : 0.6) - 14 * tau;
-      a.x = FW / 2 + post.sg * 3.1 + a.rvx * tau;
-      a.y = post.y + a.rvy * tau;
-      a.z = Math.max(0.2, 0.3 + a.h * 4 * post.s * (1 - post.s) + (good ? 1.5 : 0.6) * tau - 7 * tau * tau);
-      if (!post.hit) {
-        post.hit = true;
-        if (!AUTO && !QUIET) {
-          snd('doink', { x: a.x });
-          buzz(30);
-          toast(good ? 'Off the upright, and in!' : 'Off the upright!');
-          if (PG.audio) PG.audio.crowd.ooh(1);  // the whole stadium, whichever side it is on
-        }
-      }
-    }
-    const punt = ps.mode === 'kick' && ps.ret && ps.kick && ps.kick.type === 'punt' && !ps.kick.arg.tb;
+  /* where a punt comes down, and who has it (1.40: this and the next were stretches of kickTick). True when the
+     play ended here. */
+  function puntComesDown(dt, punt, a, s) {
     if (punt) {
       const recv = 1 - ps.offTeam, dir = recv === 0 ? 1 : -1, r = ps.ret;  // the coverage runs down, the return team drops to block
       let wave = 0;
@@ -4934,7 +4908,7 @@
           r.fc = 0;
           snd('catch');
           finish('punt', { fair: true, tb: false, d: ps.kick.arg.d, y: clamp(a.y1, 1, 99), x: a.x1 });
-          return;
+          return true;
         }
         // caught (or dropped): from here it is a return, played like a kickoff return
         Object.assign(ps, { mode: 'ko', punt: true, offTeam: recv, qb: null, carrier: muff ? null : r, open: true, turnover: true, handoff: true, land: a.y1, t: 0 });
@@ -4959,8 +4933,12 @@
           if (!AUTO && !QUIET) toast(recv === 0 ? 'Punt return: run!' : 'Cover the punt');
         }
       }
-      return;
+      return true;
     }
+  }
+
+  /* ...and a kickoff */
+  function kickoffComesDown(dt, a, s) {
     if (ps.mode === 'ko') {
       const dir = G.dir, r = ps.ret;  // everyone runs under the kick
       for (const p of P) {
@@ -4979,11 +4957,11 @@
         ps.air = null;
         if (ps.ko.tb) {
           finish('kotb');
-          return;
+          return true;
         }
         if (ps.ko.short) {
           finish('koshort');
-          return;
+          return true;
         }
         ps.carrier = r;
         if (!tween() || hyp(r.x - a.x1, r.y - a.y1) > 3) {
@@ -4995,8 +4973,41 @@
         ps.t = 0;
         snd('catch');
       }
-      return;
+      return true;
     }
+  }
+
+  function kickTick(dt) {
+    const a = ps.air;
+    a.t += dt;
+    const s = Math.min(1, a.t / a.T);
+    a.x = lerp(a.x0, a.x1, s);
+    a.y = lerp(a.y0, a.y1, s);
+    a.z = 0.3 + a.h * 4 * s * (1 - s);
+    const post = ps.kick && ps.kick.post;
+    if (post && s >= post.s) {
+      /* it has met the upright: on through and a little inward when the kick is good, back out toward the field and
+         wide when it is not, falling as it goes */
+      const good = ps.kick.arg, out = a.y1 > a.y0 ? 1 : -1, tau = (s - post.s) * a.T;
+      a.rvx = good ? -post.sg * 2.6 : post.sg * 2.2;
+      a.rvy = good ? out * 7 : -out * 3.4;
+      a.rvz = (good ? 1.5 : 0.6) - 14 * tau;
+      a.x = FW / 2 + post.sg * 3.1 + a.rvx * tau;
+      a.y = post.y + a.rvy * tau;
+      a.z = Math.max(0.2, 0.3 + a.h * 4 * post.s * (1 - post.s) + (good ? 1.5 : 0.6) * tau - 7 * tau * tau);
+      if (!post.hit) {
+        post.hit = true;
+        if (!AUTO && !QUIET) {
+          snd('doink', { x: a.x });
+          buzz(30);
+          toast(good ? 'Off the upright, and in!' : 'Off the upright!');
+          if (PG.audio) PG.audio.crowd.ooh(1);  // the whole stadium, whichever side it is on
+        }
+      }
+    }
+    const punt = ps.mode === 'kick' && ps.ret && ps.kick && ps.kick.type === 'punt' && !ps.kick.arg.tb;
+    if (puntComesDown(dt, punt, a, s)) return;
+    if (kickoffComesDown(dt, a, s)) return;
     if (s >= 1) {
       const k = ps.kick;
       if (k.post && !AUTO && !QUIET) ps.loose = { x: a.x, y: a.y, z: a.z, vx: a.rvx, vy: a.rvy, vz: a.rvz };  // the ball is still coming down off the post: it lands and bounces while the officials signal

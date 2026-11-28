@@ -5956,71 +5956,31 @@
   }
 
   /* s: { G, P, ps, cam, teams, acc, shake, isCtl } */
-  function render(s, dt) {
-    time += dt;
-    const G = s.G, P = s.P, ps = s.ps, t0 = s.teams[G.tm[0]], t1 = s.teams[G.tm[1]];
-    const lg = G.mode === 'career' || G.mode === 'season', key = G.tm[0] + '-' + G.tm[1] + '-' + (G.home || 0) + (lg ? 'L' : ''), e = s.env || NIGHT, ek = e.time + '|' + e.weather + '|' + (e.roof ? 'roof' : '');
-    if (ek !== envKey) {
-      envKey = ek;
-      applyEnv(e);
-    }
-    if (key !== teamsKey) {
-      teamsKey = key;
-      boardKey = '';
-      setTeams(t0, t1, G.home || 0, lg);
-    }
-    updateProps(s.scene || null, t0, P);
-    /* the second and fourth quarters are played the other way round (see ends) */
-    endsWant = G.state !== 'menu' && !G.drill && G.q % 2 === 0 ? 1 : 0;
-    if (endsWant !== ends) {
-      if (G.state === 'menu' || G.state === 'intro' || G.state === 'over') {
-        turnEnds(endsWant);
-        endsT = 9;
-      } else if (endsT >= 2.6) {
-        if (!(G.celeb && G.state === 'dead')) endsT = 0;  // start the crane (after the celebration, when a touchdown ends the quarter)
-      }
-      else if (endsT >= 1.15) turnEnds(endsWant);  // and turn the stadium round at the top of it
-    }
-    endsT += dt;
-    /* who the camera and the side are celebrating: a touchdown's scorer (G.celeb), or the man of the moment (G.moment,
-       1.25: the sacker, or whoever came up with a turnover), once he is back on his feet */
-    cel = G.celeb || (G.moment && G.state === 'dead' && ps && (ps.after || 0) >= G.moment.at && P.indexOf(G.moment.who) >= 0 ? G.moment : null);
-    celebT = cel && G.state === 'dead' ? celebT + dt : 0;
-    celebBall = 0;
-    const msg = G.ros && G.state === 'dead' && !G.celeb && BOARD_SAYS.test(G.last || '') ? G.last : '';  // the board has a word for the big ones
-    const bk = G.ros ? [G.score, G.q, Math.ceil(G.clock || 0), s.down, !!G.celeb, msg].join('|') : 'menu';
-    if (bk !== boardKey) {
-      boardKey = bk;
-      paintBoard(G, t0, t1, msg || s.down);
-    }
+  /* ---------- one frame, in stages (1.40: these were stretches of render) ----------
+     When a kick's snap and swing fall; every player posed; the ball, its shadow and the markers on the field; and
+     the camera. They share the frame's working values through RX, the way a figure's pose shares PX. */
+  const RX = {};
 
-    /* players */
-    lod = lodOn;
-    const fresh = ps !== lastPs;
-    lastPs = ps;
-    /* who is kicking, when his foot meets the ball, and where he stands to do it. The engine has the ball in the air
-       from the moment of the kick; here it waits for the foot: a tenth of a second for a punt or a place kick, and
-       0.45 s on a kickoff, which the kicker runs up to from three yards back. */
-    let kicker = null, kickHit = 0.1, kickAt = null, kickPunt = false, kickSnap = 0, kickSpot = null, holder = null;
-    if (ps && ps.mode === 'kick' && G.op && G.op.n === 'Field Goal') holder = P.find(q => q.role === 'FB' && q.team === ps.offTeam && !q.down) || null;
+  function frameKickTiming(s, dt) {
+    const { ps, G, P } = RX;
     if (ps && ps.air && ps.air.kick && ps.air.t < 1.6) {
       const a = ps.air, far = Math.hypot(a.x1 - a.x0, a.y1 - a.y0) || 1, ux = (a.x1 - a.x0) / far, uy = (a.y1 - a.y0) / far;
-      kickPunt = !!(ps.kick && ps.kick.type === 'punt');
+      RX.kickPunt = !!(ps.kick && ps.kick.type === 'punt');
       if (ps.mode === 'kick' && ps.qb) {
         /* a punt or a field goal. The snap goes back first (0.4 s to a punter, 0.3 s to the holder, who puts it
            down), the kicker takes his steps, and his foot gets there at 0.8 s or 0.6 s. A kick that is blocked has
            no time for any of that. */
-        kicker = ps.qb;
-        if (a.T < 1.2 || !ps.los) kickAt = [kicker.x, kicker.y, ux, uy];
-        else if (kickPunt) {
-          kickSnap = 0.4;
-          kickHit = 0.8;
-          kickAt = [a.x0 + ux * 1.2, a.y0 + uy * 1.2, ux, uy];
+        RX.kicker = ps.qb;
+        if (a.T < 1.2 || !ps.los) RX.kickAt = [RX.kicker.x, RX.kicker.y, ux, uy];
+        else if (RX.kickPunt) {
+          RX.kickSnap = 0.4;
+          RX.kickHit = 0.8;
+          RX.kickAt = [a.x0 + ux * 1.2, a.y0 + uy * 1.2, ux, uy];
         } else {
-          kickSnap = 0.3;
-          kickHit = 0.6;
-          kickSpot = holder ? [holder.x + (ps.bx - holder.x) * 0.85, ps.los - (G.dir || 1) * 7] : [ps.bx, ps.los - (G.dir || 1) * 7];
-          kickAt = [kickSpot[0] - ux * 0.35 - uy * 0.3, kickSpot[1] - uy * 0.35 + ux * 0.3, ux, uy];
+          RX.kickSnap = 0.3;
+          RX.kickHit = 0.6;
+          RX.kickSpot = RX.holder ? [RX.holder.x + (ps.bx - RX.holder.x) * 0.85, ps.los - (G.dir || 1) * 7] : [ps.bx, ps.los - (G.dir || 1) * 7];
+          RX.kickAt = [RX.kickSpot[0] - ux * 0.35 - uy * 0.3, RX.kickSpot[1] - uy * 0.35 + ux * 0.3, ux, uy];
         }
       } else {
         let best = 6;
@@ -6028,19 +5988,21 @@
           const dq = Math.hypot(q.x - a.x0, q.y - a.y0);
           if (dq < best && (a.t < 0.05 || q === lastKicker)) {
             best = dq;
-            kicker = q;
+            RX.kicker = q;
           }
         }
-        if (a.t >= 0.05 && lastKicker && P.indexOf(lastKicker) >= 0) kicker = lastKicker;
-        if (kicker) {
-          kickHit = 0.45;
-          kickAt = [a.x0 - ux * 0.35 - uy * 0.3, a.y0 - uy * 0.35 + ux * 0.3, ux, uy];
+        if (a.t >= 0.05 && lastKicker && P.indexOf(lastKicker) >= 0) RX.kicker = lastKicker;
+        if (RX.kicker) {
+          RX.kickHit = 0.45;
+          RX.kickAt = [a.x0 - ux * 0.35 - uy * 0.3, a.y0 - uy * 0.35 + ux * 0.3, ux, uy];
         }
       }
-      lastKicker = kicker;
+      lastKicker = RX.kicker;
     } else lastKicker = null;
-    const st = { G, ps, kicker, kickHit, kickAt, kickPunt, kickSnap, holder, pre: G.state === 'pre' || G.state === 'kickm', live: G.state === 'live' || G.state === 'replay', dir: G.dir || 1, celeb: cel, charge: s.charge, P, figOf: q => (P.indexOf(q) < 0 ? null : figs[SIDELINE + P.indexOf(q)]) };  // a man who is not on the field has no figure (the slot before the first player's is a reserve on the bench)
-    let ctl = null;
+  }
+
+  function framePosePlayers(s, dt) {
+    const { ps, G, P, fresh, t1, t0, st } = RX;
     for (let i = 0; i < MAXP; i++) {
       const f = figs[SIDELINE + i], p = P[i];
       if (!p || !ps) {
@@ -6077,101 +6039,59 @@
       }
       writeFigure(f, SIDELINE + i);
       contact.setMatrixAt(SIDELINE + i, m4.makeTranslation(f.root.position.x, 0.04, f.root.position.z));
-      if (s.isCtl(p)) ctl = p;
+      if (s.isCtl(p)) RX.ctl = p;
     }
-    /* the benches, then the officials */
-    const scored = G.celeb && G.state === 'dead' ? G.celeb.team : -1, seen = ps ? ps.air || ps.loose || ps.carrier || (ps.bx === undefined ? null : { x: ps.bx, y: ps.los }) : null;
-    for (let i = 0; i < SIDELINE; i++) {
-      const f = figs[i];
-      poseBench(f, (i < SIDELINE / 2 ? 0 : 1) === scored, dt, seen ? seen.x : null, seen ? seen.y : 0);
-      writeFigure(f, i);
-      contact.setMatrixAt(i, m4.makeTranslation(f.root.position.x, 0.04, f.root.position.z));
-    }
-    if (ps && G.state !== 'menu' && G.state !== 'scene') updateRefs(G, ps, dt);
-    else for (const r of refs) r.placed = false;
-    /* The chain crew: front stick at the line to gain, back stick ten yards behind it, the down box on the ball.
-       Once the whistle has gone they set off for the next play's marks, so after a first down you see them move. */
-    const gameOn = G.state !== 'menu' && G.state !== 'over' && G.state !== 'intro' && G.state !== 'scene', now = !!ps && G.state !== 'dead', way = (now ? ps.offTeam : G.poss) === 0 ? 1 : -1;
-    const toGain = clamp(now ? ps.fd : G.fd, 0, 100), kick = (!!ps && ps.mode === 'ko') || G.pendKO != null;
-    updateCrew(gameOn, kick ? null : [toGain, toGain - way * 10, now ? ps.los : G.los], dt);
-    const active = ps && G.state !== 'menu' ? (G.state === 'scene' ? SIDELINE + Math.min(MAXP, P.length) : CAP) : SIDELINE;  // a cutscene draws its own actors and the benches: the empty player slots after them are not sent to the card at all
-    for (const p of parts) {
-      const n = p.joints.length, close = nearModel && !!p.hi && active > SIDELINE;
-      p.mesh.userData.full = active * n;
-      p.mesh.count = close ? SIDELINE * n : active * n;
-      if (p.ol) p.ol.count = active * n;
-      p.mesh.instanceMatrix.needsUpdate = true;
-      if (fresh) p.mesh.instanceColor.needsUpdate = true;
-      if (p.hi) {
-        p.hi.visible = close;
-        if (close) {
-          p.hi.count = (active - SIDELINE) * n;
-          p.hi.instanceMatrix.needsUpdate = true;
-          if (p.hi.userData.cv !== p.mesh.instanceColor.version) {
-            p.hi.userData.cv = p.mesh.instanceColor.version;  // the colors changed since it was last shown
-            p.hi.instanceColor.needsUpdate = true;
-          }
-        }
-      }
-    }
-    const cast = s.shadows !== false;
-    for (const set of shadowSets) for (const m of set.meshes) {
-      m.visible = set.on && cast;
-      m.count = m.userData.src.userData.full || 0;
-    }
-    contact.count = active;
-    contact.instanceMatrix.needsUpdate = true;
+  }
 
-    /* ball */
-    let bx = null, by = 0, bz = 0;
-    ball.visible = !!ps && G.state !== 'scene';  // a cutscene brings its own props
+  function frameBallAndMarkers(s, dt) {
+    const { ps, G, P } = RX;
     if (ps) {
       const a = ps.air, c = ps.carrier;
       if (a) {
-        bx = a.x;
-        by = a.y;
-        bz = a.kick ? a.z : passZ(a);
+        RX.bx = a.x;
+        RX.by = a.y;
+        RX.bz = a.kick ? a.z : passZ(a);
         const u = Math.min(1, a.t / a.T), vz = a.kick ? a.h * 4 * (1 - 2 * u) / a.T : (-0.6 + a.h * 4 * (1 - 2 * u)) / a.T;
         dirV.set((a.x1 - a.x0) / a.T, vz, -(a.y1 - a.y0) / a.T).normalize();
         ball.quaternion.setFromUnitVectors(zAxis, dirV);
         if (a.kick) {
           ball.rotateX(time * 14);
-          if (kicker) {
+          if (RX.kicker) {
             /* it waits for the foot, then catches up with its flight */
-            const fk = figs[SIDELINE + P.indexOf(kicker)], late = kickHit > 0.2 ? 0.55 : 0.3;
-            if (a.t < kickHit) {
-              if (a.t < kickSnap) {
+            const fk = figs[SIDELINE + P.indexOf(RX.kicker)], late = RX.kickHit > 0.2 ? 0.55 : 0.3;
+            if (a.t < RX.kickHit) {
+              if (a.t < RX.kickSnap) {
                 // the snap: back from the line to the punter's hands, or the holder's
-                const u = a.t / kickSnap, tx = kickSpot ? kickSpot[0] : a.x0, ty = kickSpot ? kickSpot[1] : a.y0;
-                bx = lerp(ps.bx, tx, u);
-                by = lerp(ps.los, ty, u);
-                bz = lerp(0.18, kickSpot ? 0.55 : 1.25, u) + Math.sin(u * Math.PI) * 0.3;
-              } else if (kickPunt && fk) {
+                const u = a.t / RX.kickSnap, tx = RX.kickSpot ? RX.kickSpot[0] : a.x0, ty = RX.kickSpot ? RX.kickSpot[1] : a.y0;
+                RX.bx = lerp(ps.bx, tx, u);
+                RX.by = lerp(ps.los, ty, u);
+                RX.bz = lerp(0.18, RX.kickSpot ? 0.55 : 1.25, u) + Math.sin(u * Math.PI) * 0.3;
+              } else if (RX.kickPunt && fk) {
                 // a punt: held out in front of him as he steps, then dropped onto the foot
-                const u = clamp((a.t - (kickHit - 0.12)) / 0.12, 0, 1);
-                bx = fk.root.position.x + kickAt[2] * 0.55;
-                by = -fk.root.position.z + kickAt[3] * 0.55;
-                bz = lerp(1.25, 0.55, u * u);
-              } else if (kickSpot) {
+                const u = clamp((a.t - (RX.kickHit - 0.12)) / 0.12, 0, 1);
+                RX.bx = fk.root.position.x + RX.kickAt[2] * 0.55;
+                RX.by = -fk.root.position.z + RX.kickAt[3] * 0.55;
+                RX.bz = lerp(1.25, 0.55, u * u);
+              } else if (RX.kickSpot) {
                 // put down on the spot, the holder's finger on top of it
-                bx = kickSpot[0];
-                by = kickSpot[1];
-                bz = lerp(0.55, 0.2, smooth(clamp((a.t - kickSnap) / 0.12, 0, 1)));
+                RX.bx = RX.kickSpot[0];
+                RX.by = RX.kickSpot[1];
+                RX.bz = lerp(0.55, 0.2, smooth(clamp((a.t - RX.kickSnap) / 0.12, 0, 1)));
               } else {
                 const out = ps.mode === 'ko' ? 0 : 0.42;  // a place kick with no holder is struck a little in front of where he stands
-                bx = a.x0 + kickAt[2] * out;
-                by = a.y0 + kickAt[3] * out;
-                bz = ps.mode === 'ko' ? 0.36 : 0.18;
+                RX.bx = a.x0 + RX.kickAt[2] * out;
+                RX.by = a.y0 + RX.kickAt[3] * out;
+                RX.bz = ps.mode === 'ko' ? 0.36 : 0.18;
               }
               ball.rotation.set(0, 0, 0);
-              kickFrom[0] = bx;
-              kickFrom[1] = by;
-              kickFrom[2] = bz;
-            } else if (a.t < kickHit + late) {
-              const k = smooth((a.t - kickHit) / late);
-              bx = lerp(kickFrom[0], bx, k);
-              by = lerp(kickFrom[1], by, k);
-              bz = lerp(kickFrom[2], bz, k);
+              kickFrom[0] = RX.bx;
+              kickFrom[1] = RX.by;
+              kickFrom[2] = RX.bz;
+            } else if (a.t < RX.kickHit + late) {
+              const k = smooth((a.t - RX.kickHit) / late);
+              RX.bx = lerp(kickFrom[0], RX.bx, k);
+              RX.by = lerp(kickFrom[1], RX.by, k);
+              RX.bz = lerp(kickFrom[2], RX.bz, k);
             }
           }
         } else {
@@ -6181,21 +6101,21 @@
           if (fq && fq.thRel > 0 && age < fq.thRel) {
             v3.set(TH_GRIP[0], TH_GRIP[1], TH_GRIP[2]).applyMatrix4(fq.elR.matrixWorld);
             fq.thB = fq.thB || [0, 0, 0];
-            bx = fq.thB[0] = v3.x;
-            by = fq.thB[1] = -v3.z;
-            bz = fq.thB[2] = v3.y;
+            RX.bx = fq.thB[0] = v3.x;
+            RX.by = fq.thB[1] = -v3.z;
+            RX.bz = fq.thB[2] = v3.y;
           } else if (fq && fq.thB && fq.thRel > 0) {
             const k = smooth(clamp((age - fq.thRel) / Math.min(0.3, a.T * 0.5), 0, 1));
-            bx = lerp(fq.thB[0], bx, k);
-            by = lerp(fq.thB[1], by, k);
-            bz = lerp(fq.thB[2], bz, k);
+            RX.bx = lerp(fq.thB[0], RX.bx, k);
+            RX.by = lerp(fq.thB[1], RX.by, k);
+            RX.bz = lerp(fq.thB[2], RX.bz, k);
             ball.rotateZ(time * 22);
           } else ball.rotateZ(time * 22);
         }
       } else if (ps.loose) {
-        bx = ps.loose.x;
-        by = ps.loose.y;
-        bz = ps.loose.z;
+        RX.bx = ps.loose.x;
+        RX.by = ps.loose.y;
+        RX.bz = ps.loose.z;
         ball.rotation.set(time * 9, time * 4, 0);
       } else if (c && G.state !== 'pre' && G.state !== 'kickm') {
         // before the snap the ball waits on the turf
@@ -6226,19 +6146,19 @@
             spike[0] = v3.x;
             spike[2] = v3.z;
           }
-          bx = v3.x;
-          by = -v3.z;
-          bz = v3.y;
+          RX.bx = v3.x;
+          RX.by = -v3.z;
+          RX.bz = v3.y;
           if (c === ps.qb && G.state === 'live' && ps.t < 0.16 && !ps.thrown && !ps.handoff) {
             // the snap: up off the turf and back into his hands, on any play
             const u = ps.t / 0.16;
-            bz = lerp(0.18, bz, u) + Math.sin(u * Math.PI) * Math.min(0.25, Math.hypot(bx - ps.bx, by - ps.los) * 0.08);
-            bx = lerp(ps.bx, bx, u);
-            by = lerp(ps.los, by, u);
+            RX.bz = lerp(0.18, RX.bz, u) + Math.sin(u * Math.PI) * Math.min(0.25, Math.hypot(RX.bx - ps.bx, RX.by - ps.los) * 0.08);
+            RX.bx = lerp(ps.bx, RX.bx, u);
+            RX.by = lerp(ps.los, RX.by, u);
           }
           /* Changing hands (a give, a catch, a ball picked up): it is carried across over a tenth of a second or so,
              not gone from one place and in another on the next frame. */
-          if (held.who !== c && held.on && Math.hypot(held.x - bx, held.y - by, held.z - bz) < 3) {
+          if (held.who !== c && held.on && Math.hypot(held.x - RX.bx, held.y - RX.by, held.z - RX.bz) < 3) {
             held.t = 0.14;
             held.fx = held.x;
             held.fy = held.y;
@@ -6247,9 +6167,9 @@
           held.who = c;
           if (held.t > 0) {
             const k = smooth(1 - held.t / 0.14);
-            bx = lerp(held.fx, bx, k);
-            by = lerp(held.fy, by, k);
-            bz = lerp(held.fz, bz, k);
+            RX.bx = lerp(held.fx, RX.bx, k);
+            RX.by = lerp(held.fy, RX.by, k);
+            RX.bz = lerp(held.fz, RX.bz, k);
             held.t -= dt || 0;
           }
           if (spinning === 1) ball.rotation.set(Math.PI / 2, 0, time * 16);
@@ -6257,19 +6177,19 @@
           else ball.rotation.set(0.35, f.heading, 0);
         }
       } else if (ps.mode !== 'ko' || G.state === 'pre') {
-        bx = ps.bx;
-        by = ps.los;
-        bz = ps.mode === 'ko' ? 0.36 : 0.18;
+        RX.bx = ps.bx;
+        RX.by = ps.los;
+        RX.bz = ps.mode === 'ko' ? 0.36 : 0.18;
         ball.rotation.set(ps.mode === 'ko' ? 1.25 * (G.dir || 1) : 0, 0, 0);  // a kickoff: stood up on the tee, leaning back a little toward the kicker
       }
-      if (bx === null) ball.visible = false;
-      else ball.position.set(bx, bz, -by);
+      if (RX.bx === null) ball.visible = false;
+      else ball.position.set(RX.bx, RX.bz, -RX.by);
       if (!c || a || ps.loose) held.who = null;
-      held.on = bx !== null && G.state !== 'pre' && G.state !== 'kickm' && !(a && a.kick && a.t < 0.2);
-      if (bx !== null) {
-        held.x = bx;
-        held.y = by;
-        held.z = bz;
+      held.on = RX.bx !== null && G.state !== 'pre' && G.state !== 'kickm' && !(a && a.kick && a.t < 0.2);
+      if (RX.bx !== null) {
+        held.x = RX.bx;
+        held.y = RX.by;
+        held.z = RX.bz;
       }
       ballShadow.visible = !!a;
       if (a) ballShadow.position.set(a.x, 0.04, -a.y);
@@ -6284,58 +6204,10 @@
       ballShadow.visible = false;
       targetRing.visible = false;
     }
-    ring.visible = !!ctl;
-    if (ctl) {
-      ring.position.set(ctl.x, 0.05, -ctl.y);
-      ring.material.color.set(s.acc);
-    }
+  }
 
-    /* down markers */
-    const showLines = G.state !== 'menu' && G.state !== 'over' && G.state !== 'intro' && !(ps && ps.mode === 'ko');
-    const L = ps ? ps.los : G.los, FD = ps ? ps.fd : G.fd;
-    losLine.visible = showLines;
-    fdLine.visible = showLines && FD > 0.1 && FD < 99.9;
-    losLine.position.z = -L;
-    fdLine.position.z = -FD;
-    /* the gear goes where the crew carries it, so it walks down the sideline with them after a first down */
-    const gear = crew[0].placed;
-    sticks.visible = sticks2.visible = chain.visible = downBox.visible = gear;
-    if (gear) {
-      sticks.position.set(CREW_X, 0, -crew[0].y);
-      sticks2.position.set(CREW_X, 0, -crew[1].y);
-      chain.position.z = -(crew[0].y + crew[1].y) / 2;
-      chain.scale.z = Math.max(0.1, Math.abs(crew[0].y - crew[1].y));
-      downBox.position.set(BOX_X, 0, -crew[2].y);
-      downBox.userData.cube.material = downMats[clamp(G.down || 1, 1, 4)];
-    }
-
-    /* camera flashes */
-    const fp = flashes.geometry.attributes.position, rate = (1.2 + 70 * Math.min(1, cheer)) * dt;
-    for (let i = 0; i < FLASHES; i++) {
-      if (flashLife[i] > 0) {
-        flashLife[i] -= dt;
-        if (flashLife[i] <= 0) fp.setY(i, -999);
-        continue;
-      }
-      if (Math.random() > rate / FLASHES * 3) continue;
-      const u = Math.random(), v = 0.08 + Math.random() * 0.85, side = Math.floor(Math.random() * 4), g = 40 * v, h = 1.9 + 22 * v;
-      if (side === 0) fp.setXYZ(i, -14 - g, h, -lerp(-24 - g, 124 + g, u));
-      else if (side === 1) fp.setXYZ(i, FW + 14 + g, h, -lerp(-24 - g, 124 + g, u));
-      else if (side === 2) fp.setXYZ(i, lerp(-14 - g, FW + 14 + g, u), h, -(124 + g));
-      else fp.setXYZ(i, lerp(-14 - g, FW + 14 + g, u), h, 24 + g);
-      flashLife[i] = 0.07 + Math.random() * 0.08;
-    }
-    fp.needsUpdate = true;
-    /* crowd reacts */
-    cheer = Math.max(0, cheer - dt * 0.5);
-    const cu = crowdMat.uniforms;
-    cu.uTime.value = time;
-    cu.uCheer.value = Math.min(1, cheer);
-    cu.uBase.value = crowdBase;
-    skyMat.uniforms.uTime.value = time;
-
-    /* camera */
-    const cm = s.cam, menu = G.state === 'menu';
+  function frameCamera(s, dt) {
+    const { ps, G, P, st, menu, cm } = RX;
     if (menu) {
       /* behind the menus: four slow shots, sixteen seconds each, with a hard cut between them */
       const shot = Math.floor(time / 16) % 4, u = (time % 16) / 16;
@@ -6442,7 +6314,186 @@
         v3b.y = lerp(1.2, 0, e);
       }
     }
-    const pre = G.state === 'pre', k = cm.snap ? 1 : pre ? 1 - Math.exp(-dt * 12) : G.state === 'replay' ? 1 - Math.exp(-dt * 6) : 1 - Math.exp(-dt * 4.2);
+  }
+
+  function render(s, dt) {
+    time += dt;
+    const G = s.G;
+    const P = s.P;
+    const ps = s.ps;
+    const t0 = s.teams[G.tm[0]];
+    const t1 = s.teams[G.tm[1]];
+    const lg = G.mode === 'career' || G.mode === 'season';
+    const key = G.tm[0] + '-' + G.tm[1] + '-' + (G.home || 0) + (lg ? 'L' : '');
+    const e = s.env || NIGHT;
+    const ek = e.time + '|' + e.weather + '|' + (e.roof ? 'roof' : '');
+    if (ek !== envKey) {
+      envKey = ek;
+      applyEnv(e);
+    }
+    if (key !== teamsKey) {
+      teamsKey = key;
+      boardKey = '';
+      setTeams(t0, t1, G.home || 0, lg);
+    }
+    updateProps(s.scene || null, t0, P);
+    /* the second and fourth quarters are played the other way round (see ends) */
+    endsWant = G.state !== 'menu' && !G.drill && G.q % 2 === 0 ? 1 : 0;
+    if (endsWant !== ends) {
+      if (G.state === 'menu' || G.state === 'intro' || G.state === 'over') {
+        turnEnds(endsWant);
+        endsT = 9;
+      } else if (endsT >= 2.6) {
+        if (!(G.celeb && G.state === 'dead')) endsT = 0;  // start the crane (after the celebration, when a touchdown ends the quarter)
+      }
+      else if (endsT >= 1.15) turnEnds(endsWant);  // and turn the stadium round at the top of it
+    }
+    endsT += dt;
+    /* who the camera and the side are celebrating: a touchdown's scorer (G.celeb), or the man of the moment (G.moment,
+       1.25: the sacker, or whoever came up with a turnover), once he is back on his feet */
+    cel = G.celeb || (G.moment && G.state === 'dead' && ps && (ps.after || 0) >= G.moment.at && P.indexOf(G.moment.who) >= 0 ? G.moment : null);
+    celebT = cel && G.state === 'dead' ? celebT + dt : 0;
+    celebBall = 0;
+    const msg = G.ros && G.state === 'dead' && !G.celeb && BOARD_SAYS.test(G.last || '') ? G.last : '';  // the board has a word for the big ones
+    const bk = G.ros ? [G.score, G.q, Math.ceil(G.clock || 0), s.down, !!G.celeb, msg].join('|') : 'menu';
+    if (bk !== boardKey) {
+      boardKey = bk;
+      paintBoard(G, t0, t1, msg || s.down);
+    }
+
+    /* players */
+    lod = lodOn;
+    const fresh = ps !== lastPs;
+    lastPs = ps;
+    /* who is kicking, when his foot meets the ball, and where he stands to do it. The engine has the ball in the air
+       from the moment of the kick; here it waits for the foot: a tenth of a second for a punt or a place kick, and
+       0.45 s on a kickoff, which the kicker runs up to from three yards back. */
+    RX.kicker = null;
+    RX.kickHit = 0.1;
+    RX.kickAt = null;
+    RX.kickPunt = false;
+    RX.kickSnap = 0;
+    RX.kickSpot = null;
+    RX.holder = null;
+    if (ps && ps.mode === 'kick' && G.op && G.op.n === 'Field Goal') RX.holder = P.find(q => q.role === 'FB' && q.team === ps.offTeam && !q.down) || null;
+    Object.assign(RX, { ps, G, P });
+    frameKickTiming(s, dt);
+    const st = { G, ps, kicker: RX.kicker, kickHit: RX.kickHit, kickAt: RX.kickAt, kickPunt: RX.kickPunt, kickSnap: RX.kickSnap, holder: RX.holder, pre: G.state === 'pre' || G.state === 'kickm', live: G.state === 'live' || G.state === 'replay', dir: G.dir || 1, celeb: cel, charge: s.charge, P, figOf: q => (P.indexOf(q) < 0 ? null : figs[SIDELINE + P.indexOf(q)]) };  // a man who is not on the field has no figure (the slot before the first player's is a reserve on the bench)
+    RX.ctl = null;
+    Object.assign(RX, { fresh, t1, t0, st });
+    framePosePlayers(s, dt);
+    /* the benches, then the officials */
+    const scored = G.celeb && G.state === 'dead' ? G.celeb.team : -1;
+    const seen = ps ? ps.air || ps.loose || ps.carrier || (ps.bx === undefined ? null : { x: ps.bx, y: ps.los }) : null;
+    for (let i = 0; i < SIDELINE; i++) {
+      const f = figs[i];
+      poseBench(f, (i < SIDELINE / 2 ? 0 : 1) === scored, dt, seen ? seen.x : null, seen ? seen.y : 0);
+      writeFigure(f, i);
+      contact.setMatrixAt(i, m4.makeTranslation(f.root.position.x, 0.04, f.root.position.z));
+    }
+    if (ps && G.state !== 'menu' && G.state !== 'scene') updateRefs(G, ps, dt);
+    else for (const r of refs) r.placed = false;
+    /* The chain crew: front stick at the line to gain, back stick ten yards behind it, the down box on the ball.
+       Once the whistle has gone they set off for the next play's marks, so after a first down you see them move. */
+    const gameOn = G.state !== 'menu' && G.state !== 'over' && G.state !== 'intro' && G.state !== 'scene';
+    const now = !!ps && G.state !== 'dead';
+    const way = (now ? ps.offTeam : G.poss) === 0 ? 1 : -1;
+    const toGain = clamp(now ? ps.fd : G.fd, 0, 100);
+    const kick = (!!ps && ps.mode === 'ko') || G.pendKO != null;
+    updateCrew(gameOn, kick ? null : [toGain, toGain - way * 10, now ? ps.los : G.los], dt);
+    const active = ps && G.state !== 'menu' ? (G.state === 'scene' ? SIDELINE + Math.min(MAXP, P.length) : CAP) : SIDELINE;  // a cutscene draws its own actors and the benches: the empty player slots after them are not sent to the card at all
+    for (const p of parts) {
+      const n = p.joints.length, close = nearModel && !!p.hi && active > SIDELINE;
+      p.mesh.userData.full = active * n;
+      p.mesh.count = close ? SIDELINE * n : active * n;
+      if (p.ol) p.ol.count = active * n;
+      p.mesh.instanceMatrix.needsUpdate = true;
+      if (fresh) p.mesh.instanceColor.needsUpdate = true;
+      if (p.hi) {
+        p.hi.visible = close;
+        if (close) {
+          p.hi.count = (active - SIDELINE) * n;
+          p.hi.instanceMatrix.needsUpdate = true;
+          if (p.hi.userData.cv !== p.mesh.instanceColor.version) {
+            p.hi.userData.cv = p.mesh.instanceColor.version;  // the colors changed since it was last shown
+            p.hi.instanceColor.needsUpdate = true;
+          }
+        }
+      }
+    }
+    const cast = s.shadows !== false;
+    for (const set of shadowSets) for (const m of set.meshes) {
+      m.visible = set.on && cast;
+      m.count = m.userData.src.userData.full || 0;
+    }
+    contact.count = active;
+    contact.instanceMatrix.needsUpdate = true;
+
+    /* ball */
+    RX.bx = null;
+    RX.by = 0;
+    RX.bz = 0;
+    ball.visible = !!ps && G.state !== 'scene';  // a cutscene brings its own props
+    frameBallAndMarkers(s, dt);
+    ring.visible = !!RX.ctl;
+    if (RX.ctl) {
+      ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);
+      ring.material.color.set(s.acc);
+    }
+
+    /* down markers */
+    const showLines = G.state !== 'menu' && G.state !== 'over' && G.state !== 'intro' && !(ps && ps.mode === 'ko');
+    const L = ps ? ps.los : G.los;
+    const FD = ps ? ps.fd : G.fd;
+    losLine.visible = showLines;
+    fdLine.visible = showLines && FD > 0.1 && FD < 99.9;
+    losLine.position.z = -L;
+    fdLine.position.z = -FD;
+    /* the gear goes where the crew carries it, so it walks down the sideline with them after a first down */
+    const gear = crew[0].placed;
+    sticks.visible = sticks2.visible = chain.visible = downBox.visible = gear;
+    if (gear) {
+      sticks.position.set(CREW_X, 0, -crew[0].y);
+      sticks2.position.set(CREW_X, 0, -crew[1].y);
+      chain.position.z = -(crew[0].y + crew[1].y) / 2;
+      chain.scale.z = Math.max(0.1, Math.abs(crew[0].y - crew[1].y));
+      downBox.position.set(BOX_X, 0, -crew[2].y);
+      downBox.userData.cube.material = downMats[clamp(G.down || 1, 1, 4)];
+    }
+
+    /* camera flashes */
+    const fp = flashes.geometry.attributes.position;
+    const rate = (1.2 + 70 * Math.min(1, cheer)) * dt;
+    for (let i = 0; i < FLASHES; i++) {
+      if (flashLife[i] > 0) {
+        flashLife[i] -= dt;
+        if (flashLife[i] <= 0) fp.setY(i, -999);
+        continue;
+      }
+      if (Math.random() > rate / FLASHES * 3) continue;
+      const u = Math.random(), v = 0.08 + Math.random() * 0.85, side = Math.floor(Math.random() * 4), g = 40 * v, h = 1.9 + 22 * v;
+      if (side === 0) fp.setXYZ(i, -14 - g, h, -lerp(-24 - g, 124 + g, u));
+      else if (side === 1) fp.setXYZ(i, FW + 14 + g, h, -lerp(-24 - g, 124 + g, u));
+      else if (side === 2) fp.setXYZ(i, lerp(-14 - g, FW + 14 + g, u), h, -(124 + g));
+      else fp.setXYZ(i, lerp(-14 - g, FW + 14 + g, u), h, 24 + g);
+      flashLife[i] = 0.07 + Math.random() * 0.08;
+    }
+    fp.needsUpdate = true;
+    /* crowd reacts */
+    cheer = Math.max(0, cheer - dt * 0.5);
+    const cu = crowdMat.uniforms;
+    cu.uTime.value = time;
+    cu.uCheer.value = Math.min(1, cheer);
+    cu.uBase.value = crowdBase;
+    skyMat.uniforms.uTime.value = time;
+
+    /* camera */
+    const cm = s.cam;
+    const menu = G.state === 'menu';
+    Object.assign(RX, { menu, cm });
+    frameCamera(s, dt);
+    const pre = G.state === 'pre';
+    const k = cm.snap ? 1 : pre ? 1 - Math.exp(-dt * 12) : G.state === 'replay' ? 1 - Math.exp(-dt * 6) : 1 - Math.exp(-dt * 4.2);
     cm.snap = false;
     camPos.lerp(v3, k);
     camLook.lerp(v3b, k);
@@ -6463,7 +6514,8 @@
     skyDome.position.copy(camera.position);
     /* Goal posts: never the one the camera sits beside, and during play not the near one when the camera is behind it
        (backed up on your own goal line, its uprights stood between you and your quarterback). */
-    const camY = -camera.position.z, inPlay = G.state !== 'menu' && G.state !== 'intro' && G.state !== 'over';
+    const camY = -camera.position.z;
+    const inPlay = G.state !== 'menu' && G.state !== 'intro' && G.state !== 'over';
     for (const g of posts) g.visible = Math.abs(camY - g.userData.y) > 14 && !(inPlay && g.userData.y < 0 && camY < g.userData.y);
     const fgTry = !!ps && ps.mode === 'kick' && !!G.op && G.op.n === 'Field Goal' && G.state !== 'scene' && G.state !== 'menu';
     for (const g of posts) for (const [k, fl] of g.userData.flags.entries()) {
@@ -7660,6 +7712,25 @@
       for (const d of [0.6, 1]) each('block ' + d, t => blockRun(d, fa, fb, t, 0), [0.3, 0.6, 1.4]);
       time = keep;
       return out;
+    },
+    /* the camera, the ball and the markers on the field as one number: what render() itself decides each frame */
+    sceneHash() {
+      let h = 7;
+      const mix = v => (h = (h * 31 + Math.round(v * 1e3)) | 0);
+      for (const o of [camera, ball, ballShadow, ring, targetRing, losLine, fdLine]) {
+        if (!o) continue;
+        mix(o.position.x);
+        mix(o.position.y);
+        mix(o.position.z);
+        mix(o.quaternion.x);
+        mix(o.quaternion.y);
+        mix(o.quaternion.z);
+        mix(o.quaternion.w);
+        mix(o.scale.x);
+        mix(o.visible ? 1 : 0);
+      }
+      mix(camera.fov);
+      return h;
     },
     reseed() {
       time = 0;
