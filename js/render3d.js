@@ -1996,6 +1996,70 @@
     if (hi - low > 0.004) tg[sole[1] > sole[0] ? AR : AL] -= Math.asin(Math.min(0.9, (hi - low) / TOE));
   }
 
+  /* ---------- the defense's own motions (1.37) ----------
+     A pose written as pairs (joint, angle, joint, angle...). put() lays one over what is in tg; keyed() runs along a
+     row of them (moment, pose, moment, pose...: every pose in a row names the same joints, in the same order);
+     mirror() swaps a pose left for right; handTo() puts one hand on a spot in the world. */
+  function put(tg, q, e) {
+    for (let i = 0; i < q.length; i += 2) tg[q[i]] = lerp(tg[q[i]], q[i + 1], e);
+  }
+
+  function keyed(tg, keys, u) {
+    let i = 0;
+    while (i + 2 < keys.length && u > keys[i + 2]) i += 2;
+    const a = keys[i + 1], b = keys[i + 3] || a, t = b === a ? 0 : smooth(clamp((u - keys[i]) / (keys[i + 2] - keys[i]), 0, 1));
+    for (let j = 0; j < a.length; j += 2) tg[a[j]] = lerp(a[j + 1], b[j + 1], t);
+  }
+
+  function mirror(tg) {
+    for (const [a, b, sg] of [[SLX, SRX, 1], [EL, ER, 1], [SLZ, SRZ, -1], [HL, HR, 1], [KL, KR, 1], [HLZ, HRZ, -1]]) {
+      const v = tg[a];
+      tg[a] = tg[b] * sg;
+      tg[b] = v * sg;
+    }
+    tg[CHRY] = -tg[CHRY];
+    tg[CHRZ] = -tg[CHRZ];
+    tg[PELRZ] = -tg[PELRZ];
+    tg[HEADRY] = -tg[HEADRY];
+  }
+
+  function handTo(f, tg, k, world, e, wide) {
+    const sh = k ? f.shR : f.shL;
+    inv4.copy(f.chest.matrixWorld).invert();
+    HAND.copy(world).applyMatrix4(inv4);
+    const side = HAND.x;
+    armIK(HAND.x + (wide || 0) - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z);
+    tg[k ? SRX : SLX] = lerp(tg[k ? SRX : SLX], ARM[0], e);
+    tg[k ? SRZ : SLZ] = lerp(tg[k ? SRZ : SLZ], ARM[1], e);
+    tg[k ? ER : EL] = lerp(tg[k ? ER : EL], ARM[2], e);
+    return side;  // how far to his right the spot is, in his own chest's measure
+  }
+
+  const DJ = [PELY, PELRX, CHRX, CHRY, HEADRX, SLX, SRX, SLZ, SRZ, EL, ER, HL, KL, HR, KR], dPose = (...v) => DJ.flatMap((j, i) => [j, v[i]]);
+  /* the hit stick: sunk and loaded; coming up through him, the near shoulder first; the forearms ripping up; long
+     through the man, the back foot off the turf */
+  const HITK = [
+    0, dPose(0.74, -0.55, -0.35, 0, 0.5, -0.35, -0.35, -0.25, 0.25, 1.7, 1.7, 1.25, -1.55, 0.55, -1.3),
+    0.4, dPose(0.7, -0.7, -0.3, 0.25, 0.55, 0.3, 0.3, -0.2, 0.2, 1.9, 1.9, 1.4, -1.5, 0.2, -0.9),
+    0.75, dPose(0.86, -0.8, -0.2, 0.45, 0.5, 1.5, 1.7, 0.2, -0.2, 1.5, 1.3, 1.3, -1.1, -0.25, -0.25),
+    1, dPose(0.92, -0.9, -0.05, 0.3, 0.45, 2.0, 2.1, 0.3, -0.3, 0.7, 0.7, 0.95, -0.6, -0.3, -0.5)];
+  /* a tackle that closes on nothing: the arms come together on air and he pitches forward past where the runner
+     was; a hand goes down to stop him landing on his face; he pushes himself up off it; and he is back on his feet,
+     turning to find the man */
+  const WHIFF = [
+    0, dPose(0.8, -0.85, -0.35, 0, 0.3, 1.45, 1.45, 0.75, -0.75, 1.3, 1.3, 1.2, -1.3, -0.25, -0.6),
+    0.2, dPose(0.6, -1.15, -0.2, 0.15, 0.45, 1.6, 0.9, 0.2, -0.5, 0.35, 1.4, 1.5, -1.55, 0.1, -0.9),
+    0.42, dPose(0.52, -1.25, -0.1, 0.2, 0.55, 1.65, -0.4, 0.05, 0.5, 0.12, 0.7, 1.6, -1.75, 0.35, -1.1),
+    0.7, dPose(0.72, -0.7, -0.2, 0.1, 0.35, 0.9, 0.3, -0.2, 0.3, 0.5, 0.8, 0.95, -1.2, 0.2, -0.6),
+    1, dPose(0.95, -0.12, -0.1, 0, 0.1, 0.3, 0.3, -0.15, 0.15, 0.6, 0.6, 0.25, -0.3, 0.1, -0.2)];
+  /* thrown off by a stiff arm: knocked upright and back on his heels, arms flung up and wide; he sits back to catch
+     his balance; and he gathers himself */
+  const WHIFFB = [
+    0, dPose(0.97, 0.18, 0.3, 0.2, -0.3, 1.25, 0.9, -1.0, 1.1, 0.4, 0.5, 0.55, -0.3, -0.35, -0.5),
+    0.3, dPose(0.9, 0.05, 0.1, -0.15, -0.1, 0.7, 1.3, -1.1, 0.8, 0.7, 0.4, -0.2, -0.45, 0.6, -0.5),
+    0.6, dPose(0.82, -0.35, -0.25, 0, 0.2, 0.6, 0.55, -0.45, 0.45, 1.1, 1.0, 0.7, -1.05, 0.45, -0.9),
+    1, dPose(0.95, -0.12, -0.1, 0, 0.1, 0.3, 0.3, -0.15, 0.15, 0.6, 0.6, 0.25, -0.3, 0.1, -0.2)];
+
   const HIPS = new T.Vector3(), REACH = [new T.Vector3(), new T.Vector3()];
 
   /* ---------- eyes ----------
@@ -2130,6 +2194,8 @@
   /* ---------- animation: fill TG with the pose this player wants ---------- */
   function stanceOf(p, s) {
     if (s.ps.mode === 'ko') return 'wide';
+    if (p.team !== s.ps.offTeam && /^D[ET]/.test(p.role)) return 'rush';
+    if (p.team !== s.ps.offTeam && /^(CB|FS|SS)/.test(p.role)) return 'db';
     if (p.isOL || /^D[ET]/.test(p.role) || p.role === 'TE') return 'line';
     if (p.role === 'QB') return Math.abs(p.y - s.ps.los) < 2.6 ? 'under' : 'two';
     return /^(RB|FB|OLB|MLB)/.test(p.role) ? 'two' : 'wide';
@@ -3018,6 +3084,26 @@
     }
     if (!(p.down || p.fell || flat || pileOn)) f.fall = 0;
     if (!(p.dive > 0) && !(p.stun > 0)) f.dove = false;  // back on his feet after a dive
+    if (!(p.stun > 0)) f.dWl = 0;
+    /* getting off a block (the engine frees him and gives him a second and a bit before he can be blocked again):
+       seen here as the frame he stops being engaged, for the move that gets him free (see dShed below) */
+    if (p.eng) f.dEng = p.eng;
+    else if (f.dEng) {
+      if (p.immune > 1 && s.live && !p.down) {
+        const to = ps.carrier && ps.carrier !== p ? ps.carrier : ps.qb, b = f.dEng, tx = to ? to.x - p.x : 0, ty = to ? to.y - p.y : -s.dir;
+        f.dShed = 0.45;
+        f.dShS = tx * (b.y - p.y) - ty * (b.x - p.x) < 0 ? 1 : -1;  // the blocker is left on his right (1) or his left as he goes
+      }
+      f.dEng = null;
+    }
+    if (f.dPbT > 0 && !(ps.air && !ps.air.kick)) f.dPbT -= dt;  // a hand that went for a pass: its follow-through (see dPbT below)
+    /* hands up: a defender in front of a quarterback who is throwing, near enough to get a hand in the way */
+    let bat = 0;
+    if (s.live && ps.mode === 'pass' && ps.qb && ps.qb !== p && p.team !== ps.offTeam && !ps.open && !p.down && p.team !== undefined) {
+      const q = ps.qb, d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < 5.5 && d > 1.5 && (p.y - q.y) * s.dir > 0.3 && ((s.charge > 0.35 && !ps.thrown && ps.carrier === q) || q.thrT > 0.3)) bat = smooth(clamp((5.5 - d) / 1.5, 0, 1));
+    }
+    f.dBat = f.snap ? bat : (f.dBat || 0) + (bat - (f.dBat || 0)) * (1 - Math.exp(-dt * 12));
     {
       /* a moment begins (a sack, a takeaway): the men who were down are up by now and are let go to gather or to walk
          off. Wherever each was being drawn, he starts from there and steps back to his own spot. */
@@ -3059,7 +3145,26 @@
             f.fallDir = 1;
             f.fallSide = rel > 0 ? -1 : 1;
           }  // hit from the side: bowled over the other way
+          const tf = s.figOf ? s.figOf(tk) : null;
+          f.dBig = !!tf && tf !== f && time - (tf.dHit === undefined ? -9 : tf.dHit) < 0.3;
+          if (f.dBig && Math.abs(rel) < 2.1) {
+            // a hit stick that lands: he is not dragged down, he is knocked back off his feet
+            f.fallDir = -1;
+            f.fallSide = 0;
+          }
         } else if (p.fell || pileOn) f.fallDir = 1;  // the tackler, and anyone piling on, lands forward on his man
+        if (!(p.down && tk && tk !== p)) f.dBig = false;
+        if (p.fell && p === tk && ps.carrier && ps.carrier.down && ps.carrier !== p) {
+          /* which tackle this is (1.37: there was one, a shoulder at the hip from any side). From where he is as the
+             runner sees him: 0 met in front, the form tackle; 1 from the side, round the waist and rolled down;
+             2 run down from behind, hauled down by the hips with the tackler laid out behind him; 3 a diving
+             tackle, round the knees; 4 a hit stick, chest to chest and through him. */
+          const c = ps.carrier, cf = s.figOf ? s.figOf(c) : null;
+          let rel = Math.atan2(-(p.x - c.x), p.y - c.y) - (cf ? cf.heading : 0);
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          f.dTk = f.dove ? 3 : time - (f.dHit === undefined ? -9 : f.dHit) < 0.3 ? 4 : Math.abs(rel) < 1.0 ? 0 : Math.abs(rel) > 2.1 ? 2 : 1;
+          f.dTkS = rel > 0 ? 1 : -1;
+        }
         else if (p.slide) f.fallDir = -1;  // a quarterback's slide: onto his back, feet first
         if (p.lying) f.fall = 0.999;  // a cutscene's hurt man: already down when it starts
         /* the hit, for the rag doll (see flop): the man tackled feels all of it, the tackler and the pile some; a man
@@ -3070,8 +3175,8 @@
         f.spin = 0;
         if (p.lying || p.slide) f.rg.fill(0);
         else if (mine) {
-          ragHit(f, hit.imp, hit.x, hit.y, 1);
-          f.fallT = hit.T;
+          ragHit(f, Math.min(1.3, hit.imp * (f.dBig ? 1.45 : 1)), hit.x, hit.y, 1);
+          f.fallT = hit.T * (f.dBig ? 0.85 : 1);
         } else if (hit && p === hit.tq) {
           ragHit(f, hit.imp, -hit.x, -hit.y, 0.45);  // he stops, and the rest of him keeps going
           f.fallT = hit.T;
@@ -3104,24 +3209,61 @@
            shoulder at the runner's hip and his arms round him, and rides him down: he finishes lying across the
            runner's legs with his head to one side. He is drawn a little nearer than the engine has him, so that his
            shoulder really is at the hip. */
-        const e1 = smooth(Math.min(1, f.fall * 3)), dx = tk.x - p.x, dy = tk.y - p.y, dl = Math.hypot(dx, dy) || 1, pull = (dl - 0.96) * e1 * (1 - smooth(Math.min(1, up * 2)));
+        const v = f.dTk || 0, e1 = v === 3 ? 1 : smooth(Math.min(1, f.fall * 3)), dx = tk.x - p.x, dy = tk.y - p.y, dl = Math.hypot(dx, dy) || 1;
+        const pull = (dl - [0.96, 0.9, 1.3, 1.45, 0.72][v]) * e1 * (1 - smooth(Math.min(1, up * 2)));
         const cf = s.figOf ? s.figOf(tk) : null, sc = f.root.scale.y, side = f.seed > 3.14 ? 1 : -1;
-        tg[PELY] = lerp(lerp(HIP, 0.8, e1), 0.46, e);
-        tg[PELRX] = -(0.85 * e1 + 0.5 * e);
-        tg[HL] = lerp(0.9, 0.62, e);
-        tg[KL] = lerp(-0.9, -0.76, e);
-        tg[HR] = lerp(0.3, 0.45, e);
-        tg[KR] = lerp(-0.5, -0.6, e);
-        tg[HEADRX] = 0.5;
+        if (v === 2 || v === 3) {
+          /* from behind, or diving: laid out along the turf behind him, his arms the only part of him on the man */
+          tg[PELY] = v === 3 ? 0.28 : lerp(lerp(HIP, 0.7, e1), 0.28, e);  // a diver is down there already
+          tg[PELRX] = v === 3 ? -1.5 : -(0.95 * e1 + 0.55 * e);
+          tg[HL] = lerp(0.5, 0.06, e);
+          tg[KL] = lerp(-0.7, -0.12, e);
+          tg[HR] = lerp(-0.2, -0.08, e);
+          tg[KR] = lerp(-0.45, -0.3, e);
+          tg[HEADRX] = 0.6;
+        } else if (v === 4) {
+          /* through him: he stays long and lands on top, chest on chest */
+          tg[PELY] = lerp(lerp(HIP, 0.9, e1), 0.5, e);
+          tg[PELRX] = -(0.8 * e1 + 0.7 * e);
+          tg[HL] = lerp(0.95, 0.2, e);
+          tg[KL] = lerp(-0.6, -0.35, e);
+          tg[HR] = lerp(-0.3, 0.05, e);
+          tg[KR] = lerp(-0.5, -0.2, e);
+          tg[HEADRX] = 0.45;
+        } else {
+          tg[PELY] = lerp(lerp(HIP, 0.8, e1), 0.46, e);
+          tg[PELRX] = -(0.85 * e1 + 0.5 * e);
+          tg[HL] = lerp(0.9, 0.62, e);
+          tg[KL] = lerp(-0.9, -0.76, e);
+          tg[HR] = lerp(0.3, 0.45, e);
+          tg[KR] = lerp(-0.5, -0.6, e);
+          tg[HEADRX] = 0.5;
+          if (v === 1) {
+            // rolled down beside him: onto his own hip, legs trailing
+            tg[PELRZ] = -f.dTkS * 0.55 * e;
+            tg[HR] = lerp(0.3, 0.15, e);
+            tg[KR] = lerp(-0.5, -0.4, e);
+          }
+        }
         tg[HEADRY] = side * 0.6 * e1;
         f.ox = dx / dl * pull;
         f.oy = dy / dl * pull;
         hx = dx;
         hy = dy;
         if (cf) {
-          /* a hand on each side of the runner's hips, reaching a little past him */
+          /* a hand on each side of the runner, reaching a little past him: at his hips; round his knees for a dive;
+             high and low for a tackle from the side; round his chest for a hit */
           HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
+          if (v === 3) HIPS.setFromMatrixPosition(cf.kneeL.matrixWorld).add(HAND.setFromMatrixPosition(cf.kneeR.matrixWorld)).multiplyScalar(0.5);
+          else if (v === 4) cf.chest.localToWorld(HIPS.set(0, 0.25, 0));
           for (let k = 0; k < 2; k++) REACH[k].set(HIPS.x + (-dy * (k ? -1 : 1) * 0.19 + dx * 0.1) / dl * sc, HIPS.y, HIPS.z + (-dx * (k ? -1 : 1) * 0.19 - dy * 0.1) / dl * sc);
+          if (v === 1) {
+            cf.chest.localToWorld(HAND.set(0, 0.3, 0));
+            const k = f.dTkS > 0 ? 1 : 0;
+            REACH[k].y = HAND.y;
+            REACH[k].x += HAND.x - HIPS.x;
+            REACH[k].z += HAND.z - HIPS.z;
+          }
           reach = REACH;
         } else {
           tg[SLX] = 1.35;
@@ -3260,23 +3402,14 @@
       }  // facing the man he brought down
       snap = true;
     } else if (p.dive > 0 && p.hit > 0) {
-      // hit stick: stays on his feet and drives a shoulder through
+      /* The hit stick (rebuilt in 1.37: it was one held pose). Three moments in a quarter of a second (HITK): he
+         sinks and loads, hips down and elbows back; he comes up through the man off his back foot, one shoulder
+         leading and the forearms ripping up; and he finishes long, chest through the runner. */
       eyes = false;
-      tg[PELY] = HIP - 0.22;
-      tg[PELRX] = -0.75;
-      tg[CHRX] = -0.3;
-      tg[HEADRX] = 0.5;
-      tg[SLX] = 1.7;
-      tg[SRX] = 1.7;
-      tg[SLZ] = 0.35;
-      tg[SRZ] = -0.35;
-      tg[EL] = 0.5;
-      tg[ER] = 0.5;
-      tg[HL] = 1.6;
-      tg[KL] = -1.1;
-      tg[HR] = 0.3;
-      tg[KR] = -0.4;
+      keyed(tg, HITK, clamp(1 - p.hit / 0.24, 0, 1));
+      if (f.seed > 3.14) mirror(tg);
       plant(tg);
+      f.dHit = time;  // for the tackle that follows, and the man it lands on
       hx = p.vx;
       hy = p.vy;
       snap = true;
@@ -3304,6 +3437,16 @@
       tg[HR] = lerp(-0.5, -0.12, lay);
       tg[KL] = lerp(-0.9, -0.08, lay);
       tg[KR] = lerp(-0.2, -0.3, lay);
+      {
+        /* at a man, his arms go for the man: round the thighs, one hand each side, from the moment he is laid out */
+        const dc = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.air ? ps.carrier : null, df = dc && s.figOf ? s.figOf(dc) : null;
+        if (df && df !== f && Math.hypot(dc.x - p.x, dc.y - p.y) < 3) {
+          HIPS.setFromMatrixPosition(df.pelvis.matrixWorld);
+          HIPS.y *= 0.7;
+          for (let k = 0; k < 2; k++) handTo(f, tg, k, HIPS, lay * 0.85, k ? 0.16 : -0.16);
+          armRate = 30;
+        }
+      }
       hx = p.vx;
       hy = p.vy;
       snap = true;
@@ -3332,21 +3475,31 @@
       }
       snap = true;
     } else if (p.stun > 0) {
-      // lost his footing
+      /* A missed tackle (rebuilt in 1.37: it was a wobble on the spot). His arms close on air and he goes on past
+         where the runner was, a hand down to the turf to save himself, then up off it and round to find the man
+         (WHIFF). Stiff-armed or run through, he is knocked back on his heels instead (WHIFFB). It lasts as long as
+         the game holds him out of the play. */
       eyes = false;
-      const w = Math.sin(time * 13 + f.seed);
-      tg[PELY] = HIP - 0.16;
-      tg[CHRX] = -0.8;
-      tg[SLX] = 0.7 + w * 0.3;
-      tg[SRX] = 0.5 - w * 0.3;
-      tg[SLZ] = -0.8;
-      tg[SRZ] = 0.8;
-      tg[HL] = 0.55;
-      tg[KL] = -0.95;
-      tg[HR] = -0.3;
-      tg[KR] = -0.35;
-      tg[HEADRX] = 0.4;
+      if (!(f.dWl > 0) || p.stun > f.dWl + 0.05) {
+        f.dW0 = p.stun;
+        f.dWb = -Math.sin(f.heading) * p.vx + Math.cos(f.heading) * p.vy < -1.5;  // going backward: he was thrown off
+        f.dWm = f.seed > 3.14;
+      }
+      f.dWl = p.stun;
+      const u = clamp(1 - p.stun / f.dW0, 0, 1);
+      keyed(tg, f.dWb ? WHIFFB : WHIFF, u);
+      if (f.dWm) mirror(tg);
       plant(tg);
+      if (u > 0.6) {
+        eyes = true;
+        const c = ps.carrier;
+        if (c && c !== p && !f.dWb) {
+          hx = c.x - p.x;
+          hy = c.y - p.y;
+          turnRate = 6;
+        }
+      }
+      poseRate = 26;
     } else if (s.celeb && s.G.state === 'dead' && !(p !== s.celeb.who && sp > 1.3)) {
       // a teammate still running to the scorer runs (the last branch); he celebrates once he is there
       eyes = false;
@@ -3402,33 +3555,78 @@
          a run defender sits low and square, arms long, holding his ground. */
       const mine = p.team === ps.offTeam, passing = ps.mode === 'pass' && !ps.thrown && !ps.open, job = mine ? (passing ? 0 : 1) : passing ? 2 : 3;
       const wj = job === 0 ? Math.sin(time * 19 + f.seed) : w, amp = [0.16, 0.38, 0.32, 0.2][job];
-      tg[PELY] = HIP - [0.15, 0.13, 0.1, 0.17][job];
-      tg[CHRX] = [-0.12, -0.52, -0.46, -0.26][job] + (of ? 0 : -0.1);
-      tg[HEADRX] = [0.12, 0.42, 0.36, 0.24][job];
+      /* A pass rusher's moves (1.37: there was one, the arm over). About every second and a half he tries
+         something, a third of a second of it, on one side or the other, and which one changes from try to try:
+         0 the bull rush, sinking and driving up through the blocker with both arms going long; 1 the swim, one arm
+         over the top while the other hand pulls the blocker's down; 2 the rip, that shoulder dipped under and the
+         arm driven up through; 3 the club, a forearm swung across the blocker's arms. Between tries his hands
+         fight for the blocker's chest. */
+      const cyc = time * 0.7 + f.seed * 0.37, mu = cyc % 1 < 0.3 ? (cyc % 1) / 0.3 : -1, me = job === 2 && mu >= 0 ? Math.sin(mu * Math.PI) : 0, mv = Math.floor(cyc + f.seed * 3) % 4, sd = Math.floor(cyc) % 2 ? 1 : -1;
+      tg[PELY] = HIP - [0.15, 0.13, 0.1, 0.17][job] - me * [0.1, -0.03, 0.14, 0][mv];
+      tg[CHRX] = [-0.12, -0.52, -0.46, -0.26][job] + (of ? 0 : -0.1) - me * [0.2, 0, 0.15, 0][mv];
+      tg[HEADRX] = [0.12, 0.42, 0.36, 0.24][job] + me * [0.15, 0, 0.1, 0][mv];
+      tg[CHRY] = me * sd * [0, 0.45, -0.5, 0.3][mv];
       tg[SLX] = 1.45;
       tg[SRX] = 1.45;
       tg[EL] = 0.25;
       tg[ER] = 0.25;
-      tg[HL] = [0.6, 0.5, 0.48, 0.55][job] + wj * amp;
-      tg[HR] = [0.6, 0.5, 0.48, 0.55][job] - wj * amp;
+      tg[HL] = [0.6, 0.5, 0.48, 0.55][job] + wj * (amp + (mv === 0 ? 0.2 * me : 0));
+      tg[HR] = [0.6, 0.5, 0.48, 0.55][job] - wj * (amp + (mv === 0 ? 0.2 * me : 0));
       tg[KL] = tg[KR] = [-1.0, -0.8, -0.75, -0.95][job];
       tg[HLZ] = -0.1;
       tg[HRZ] = 0.1;  // a base wider than his hips
       plant(tg);
+      tg[PELRZ] += me * sd * [0, 0.08, 0.2, 0][mv];
       /* hands on him: the blocker's inside, on the chest plate; the defender's wider and higher, on the shoulder pads */
-      if (of && of !== f) handsOn(f, tg, p.x + f.sx, -(p.y + f.sy), of, !p.block, w * 0.012);
+      if (of && of !== f) handsOn(f, tg, p.x + f.sx, -(p.y + f.sy), of, !p.block, w * 0.012 + (mv === 0 ? me * 0.03 : 0));
       if (job === 0) {
         // the punch: one hand, then the other, shot out and brought back
         const pu = Math.max(0, Math.sin(time * 6.5 + f.seed * 3));
         tg[Math.sin(time * 3.25 + f.seed * 1.5) > 0 ? ER : EL] += 0.55 * (1 - pu);
       } else if (job === 2) {
-        // the arm over: about a third of a second, on one side or the other
-        const ph = (time * 0.55 + f.seed * 0.37) % 1, u = ph < 0.2 ? Math.sin(ph / 0.2 * Math.PI) : 0, sd = Math.floor(time * 0.55 + f.seed * 0.37) % 2 ? 1 : -1;
-        if (u > 0) {
-          tg[sd > 0 ? SRX : SLX] = lerp(tg[sd > 0 ? SRX : SLX], 2.75, u);
-          tg[sd > 0 ? ER : EL] = lerp(tg[sd > 0 ? ER : EL], 0.9, u);
-          tg[CHRY] += sd * 0.45 * u;
-          tg[PELRZ] += sd * 0.08 * u;
+        const A = sd > 0 ? [SRX, SRZ, ER] : [SLX, SLZ, EL], B = sd > 0 ? [SLX, SLZ, EL] : [SRX, SRZ, ER];
+        if (me > 0 && mv === 1) {
+          tg[A[0]] = lerp(tg[A[0]], 2.75, me);
+          tg[A[2]] = lerp(tg[A[2]], 0.9, me);
+          tg[B[0]] = lerp(tg[B[0]], 0.95, me);
+          tg[B[2]] = lerp(tg[B[2]], 1.35, me);
+        } else if (me > 0 && mv === 2) {
+          tg[A[0]] = lerp(tg[A[0]], lerp(0.35, 2.2, smooth(mu)), me);
+          tg[A[1]] = lerp(tg[A[1]], -sd * 0.2, me);
+          tg[A[2]] = lerp(tg[A[2]], 1.6, me);
+        } else if (me > 0 && mv === 3) {
+          tg[A[0]] = lerp(tg[A[0]], lerp(1.9, 1.1, mu), me);
+          tg[A[1]] = lerp(tg[A[1]], -sd * lerp(-0.5, 0.75, smooth(mu)), me);
+          tg[A[2]] = lerp(tg[A[2]], 0.55, me);
+        } else if (me > 0) {
+          tg[EL] *= 1 - 0.35 * me;
+          tg[ER] *= 1 - 0.35 * me;
+        } else {
+          const hf = Math.sin(time * 9 + f.seed * 2);
+          tg[EL] += 0.3 * Math.max(0, hf);
+          tg[ER] += 0.3 * Math.max(0, -hf);
+        }
+        if (f.dBat > 0.02) {
+          /* the ball is coming out: the hand he can spare goes up into the lane */
+          const k = f.seed > 3.14 ? 1 : 0;
+          put(tg, k ? [SRX, 2.9, SRZ, 0.18, ER, 0.15] : [SLX, 2.9, SLZ, -0.18, EL, 0.15], f.dBat);
+          tg[HEADRX] = lerp(tg[HEADRX], 0.5, f.dBat);
+        }
+      } else if (job === 3) {
+        /* A run defender does not only lean on his man: he finds the ball over the blocker's shoulder, and when the
+           runner comes past within reach the arm on that side comes off the block and goes for him. */
+        const c = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down ? ps.carrier : null, cf = c && s.figOf ? s.figOf(c) : null;
+        if (c) {
+          let rel = Math.atan2(-(c.x - p.x), c.y - p.y) - f.heading;
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          tg[HEADRY] = clamp(rel, -1.1, 1.1) * 0.85;
+          const far = Math.hypot(c.x - p.x, c.y - p.y), e = smooth(clamp((2.5 - far) / 1.1, 0, 1));
+          if (cf && cf !== f && e > 0 && Math.abs(rel) < 2.2) {
+            HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
+            HIPS.y += 0.15 * f.root.scale.y;
+            handTo(f, tg, rel < 0 ? 1 : 0, HIPS, e);
+            tg[CHRY] += clamp(rel, -0.5, 0.5) * 0.6 * e;
+          }
         }
       }
       armRate = 12;  // the hands are solved onto a man who is moving: followed a little softly, they do not chatter
@@ -3540,6 +3738,21 @@
         tg[ER] = 0.05;
         tg[SLX] = 0.7;
         tg[EL] = 1.1;
+      } else if (st === 'rush') {
+        /* a defensive lineman is not set like the men blocking him: a sprinter's stance, hips above his shoulders
+           and his weight on the hand that is down, the back foot well behind him, the other arm cocked at his hip */
+        eyes = false;
+        put(tg, [PELY, 0.6, CHRX, -1.12, HEADRX, 1.0, HL, 1.35, KL, -1.95, HR, 0.45, KR, -1.75, SRX, 1.2, ER, 0.05, SLX, -0.3, EL, 1.5, SLZ, -0.12], 1);
+        if (f.seed > 3.14) mirror(tg);
+      } else if (st === 'db') {
+        /* a defensive back: square to his man, feet under his shoulders, knees bent and chest over them, arms
+           loose in front; a safety, deeper, stands taller. His weight shifts from foot to foot while he waits. */
+        const deep = clamp((Math.abs(p.y - ps.los) - 6) / 6, 0, 1), sway = Math.sin(time * 2.6 + f.seed * 4);
+        put(tg, [PELY, lerp(0.87, 0.94, deep), CHRX, lerp(-0.42, -0.22, deep), HEADRX, lerp(0.34, 0.18, deep), HL, lerp(0.55, 0.35, deep), KL, lerp(-1.0, -0.6, deep), HR, lerp(0.55, 0.35, deep), KR, lerp(-1.0, -0.6, deep),
+          SLX, 0.3, SRX, 0.3, SLZ, -0.14, SRZ, 0.14, EL, lerp(0.95, 1.1, deep), ER, lerp(0.95, 1.1, deep), HLZ, -0.07, HRZ, 0.07], 1);
+        tg[PELRZ] = sway * 0.035;
+        tg[HL] += sway * 0.05;
+        tg[HR] -= sway * 0.05;
       } else if (st === 'under') {
         tg[PELY] = 0.8;
         tg[CHRX] = -0.55;
@@ -3709,7 +3922,7 @@
       /* Securing a catch: for a quarter of a second after it the ball is pulled into the belly with both hands, the
          left hand coming across to the right and the elbows folding, before it goes under one arm (CMU capture 34_01,
          the receiver's hands from the catch at chest height to the ball held at the belly). */
-      if (carrier && ps.caught && p !== ps.qb && f.secPs !== ps) {
+      if (carrier && (ps.caught || ps.turnover) && p !== ps.qb && f.secPs !== ps) {
         f.secPs = ps;
         f.secT = 0.26;
       }
@@ -3875,33 +4088,37 @@
             armRate = 45;
           }
         } else if (p.team !== ps.offTeam && a.T - a.t < 0.42 && Math.hypot(p.x - a.x1, p.y - a.y1) < 2.4) {
-          // a defender at the catch point gets a hand up; right on it, he goes up with the receiver
-          const near = Math.hypot(p.x - a.x1, p.y - a.y1);
-          tg[SRX] = 2.75;
-          tg[ER] = 0.15;
+          /* A defender at the catch point plays the ball (rebuilt in 1.37: it was always the right hand, straight
+             up). The arm on the ball's side goes up for it and his chest turns to it; the other hand goes to the
+             receiver, to play through him. Right under it he goes up with both hands, as an interception is made.
+             The hand finds the ball itself as it arrives, and carries on through it afterwards (dPbT). */
+          const near = Math.hypot(p.x - a.x1, p.y - a.y1), left = a.T - a.t, ch = Math.cos(f.heading), sh = Math.sin(f.heading);
+          const k = near < 0.9 ? 2 : (a.x1 - p.x) * ch + (a.y1 - p.y) * sh > 0 ? 1 : 0;
+          let rel = Math.atan2(-(a.x1 - p.x), a.y1 - p.y) - f.heading;  // to where it comes down: steadier than the ball itself, which goes by overhead
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          if (Math.abs(rel) < 1.6 && near > 0.5) tg[CHRY] = clamp(rel, -0.8, 0.8) * 0.55;
           tg[HEADRX] = 0.35;
-          if (near < 1.5) {
-            const up = Math.sin(clamp(1 - (a.T - a.t) / 0.42, 0, 1) * Math.PI / 2) * 0.85;
-            f.leap = Math.max(f.leap, up);
-            tg[SLX] = lerp(tg[SLX], 2.5, up);
-            tg[EL] = 0.25;
-          }
-          /* and the hand goes for the ball itself as it arrives: the one on the ball's side, or both when he is right
-             under it (an interception is made with two hands) */
-          const home = smooth(clamp(1 - (a.T - a.t) / 0.22, 0, 1));
-          if (home > 0) {
-            inv4.copy(f.chest.matrixWorld).invert();
-            HAND.set(a.x, passZ(a), -a.y).applyMatrix4(inv4);
-            for (let k = 0; k < 2; k++) {
-              if (near > 0.9 && (HAND.x > 0) !== !!k) continue;
-              const sh = k ? f.shR : f.shL;
-              armIK(HAND.x + (near > 0.9 ? 0 : k ? 0.07 : -0.07) - sh.position.x, HAND.y - sh.position.y, HAND.z + 0.03 - sh.position.z);
-              tg[k ? SRX : SLX] = lerp(tg[k ? SRX : SLX], ARM[0], home);
-              tg[k ? SRZ : SLZ] = lerp(tg[k ? SRZ : SLZ], ARM[1], home);
-              tg[k ? ER : EL] = lerp(tg[k ? ER : EL], ARM[2], home);
+          for (let j = 0; j < 2; j++) {
+            if (k === 2 || k === j) {
+              tg[j ? SRX : SLX] = 2.7;
+              tg[j ? SRZ : SLZ] = j ? 0.12 : -0.12;
+              tg[j ? ER : EL] = 0.15;
+            } else {
+              tg[j ? SRX : SLX] = 1.15;
+              tg[j ? SRZ : SLZ] = j ? -0.2 : 0.2;
+              tg[j ? ER : EL] = 1.0;
             }
+          }
+          if (near < 1.5) f.leap = Math.max(f.leap, Math.sin(clamp(1 - left / 0.42, 0, 1) * Math.PI / 2) * 0.85);
+          const home = smooth(clamp(1 - left / 0.22, 0, 1));
+          if (home > 0) {
+            HAND.set(a.x, passZ(a), -a.y);
+            TRUNK[0].copy(HAND);
+            for (let j = 0; j < 2; j++) if (k === 2 || k === j) handTo(f, tg, j, TRUNK[0], home, k === 2 ? (j ? 0.07 : -0.07) : 0);
             armRate = 45;
           }
+          f.dPbT = 0.3;
+          f.dPbK = k;
         }
       }
       /* The juke (reworked 2026-11-17; it was only a tilt of the hips): first the plant, low on the outside foot with
@@ -4010,10 +4227,86 @@
           }
         }
       }  // free arm locked out, or on the tackler
-      if (p.strip > 0) {
-        tg[SRX] = 1.4 + Math.sin(time * 28) * 0.45;
-        tg[ER] = 0.4;
-      }  // swiping at the ball
+      {
+        /* ---- the defender on the move (1.37) ---- */
+        const dCar = s.live && !ps.air && ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down && p.team !== undefined ? ps.carrier : null;
+        const dFar = dCar ? Math.hypot(dCar.x - p.x, dCar.y - p.y) : 99, dFig = dCar && s.figOf ? s.figOf(dCar) : null;
+        if (dCar && dFar < 3.4 && !carrier) {
+          /* breaking down: over the last three yards to the man with the ball he comes under control, hips sinking,
+             chest over his knees, and his arms come off the run and out in front of him, wide, ready to wrap */
+          const e = smooth(clamp((3.4 - dFar) / 2.2, 0, 1));
+          tg[PELY] -= 0.09 * e;
+          tg[CHRX] = lerp(tg[CHRX], Math.min(tg[CHRX], -0.4), e);
+          tg[HEADRX] = lerp(tg[HEADRX], 0.32, e);
+          put(tg, [SLX, 0.7, SRX, 0.7, SLZ, -0.42, SRZ, 0.42, EL, 0.95, ER, 0.95], e * 0.85);
+        }
+        if (f.dShed > 0) {
+          /* off a block: the rip. The arm nearest the blocker drives up and through under his, that shoulder dips
+             and turns past him, and the other arm clubs down behind; over in under half a second. */
+          f.dShed = Math.max(0, f.dShed - dt);
+          const u = 1 - f.dShed / 0.45, e = Math.sin(u * Math.PI), sd = f.dShS, R = sd > 0;
+          tg[PELY] -= 0.1 * e;
+          tg[CHRX] = Math.min(tg[CHRX], -0.12 - 0.42 * e);
+          tg[CHRY] += sd * 0.6 * e;
+          tg[PELRZ] += sd * 0.12 * e;
+          tg[R ? SRX : SLX] = lerp(tg[R ? SRX : SLX], lerp(0.25, 2.5, smooth(u)), Math.min(1, e * 1.6));
+          tg[R ? ER : EL] = lerp(tg[R ? ER : EL], lerp(1.75, 0.85, u), Math.min(1, e * 1.6));
+          tg[R ? SRZ : SLZ] = lerp(tg[R ? SRZ : SLZ], sd * 0.1, e);
+          tg[R ? SLX : SRX] = lerp(tg[R ? SLX : SRX], -0.55, e);
+          tg[R ? EL : ER] = lerp(tg[R ? EL : ER], 0.55, e);
+        }
+        if (p.beat > 1.05 && !p.block && s.live && p.team === ps.offTeam) {
+          /* and the blocker he has just beaten: left grabbing at where the man was, off balance over his toes */
+          const e = Math.sin(clamp((1.6 - p.beat) / 0.55, 0, 1) * Math.PI);
+          tg[PELY] -= 0.07 * e;
+          tg[CHRX] = Math.min(tg[CHRX], -0.55 * e);
+          put(tg, [SLX, 1.3, SRX, 1.25, SLZ, 0.1, SRZ, -0.1, EL, 0.45, ER, 0.55], e);
+          tg[HEADRX] = lerp(tg[HEADRX], 0.4, e);
+        }
+        if (p.strip > 0) {
+          /* The strip (it was one arm waving): a punch at the ball. The hand on the ball's side is cocked above
+             it, chops down through it and comes back up, four times a second, while the other hand gets hold of
+             the runner; short of him, the fist is carried cocked at the shoulder. */
+          eyes = false;
+          const cocked = f.seed > 3.14 ? [SRX, 0.95, SRZ, 0.2, ER, 2.0] : [SLX, 0.95, SLZ, -0.2, EL, 2.0];
+          if (dFig && dFig !== f && dFar < 1.7) {
+            const on = smooth(clamp((1.7 - dFar) / 0.35, 0, 1));
+            put(tg, cocked, 1 - on);
+            const ph = ((0.5 - p.strip) / 0.25 % 1 + 1) % 1, hgt = ph < 0.45 ? lerp(0.08, 0.4, smooth(ph / 0.45)) : ph < 0.7 ? lerp(0.4, -0.14, Math.pow((ph - 0.45) / 0.25, 2)) : lerp(-0.14, 0.08, smooth((ph - 0.7) / 0.3));
+            (dFig.ballL ? dFig.elL : dFig.elR).localToWorld(REACH[0].set(0, -0.16, -0.05));  // the ball, in the crook of his arm
+            dFig.chest.localToWorld(REACH[1].set(0, 0.4, 0));  // and his shoulders, for the other hand
+            inv4.copy(f.chest.matrixWorld).invert();
+            const k = HAND.copy(REACH[0]).applyMatrix4(inv4).x > 0 ? 1 : 0;
+            REACH[0].y += hgt * f.root.scale.y;
+            handTo(f, tg, k, REACH[0], on);
+            handTo(f, tg, 1 - k, REACH[1], 0.8 * on, k ? -0.12 : 0.12);
+            let rel = Math.atan2(-(dCar.x - p.x), dCar.y - p.y) - f.heading;
+            rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+            tg[CHRY] = clamp(rel, -0.7, 0.7) * 0.8 * on;
+            tg[CHRX] = Math.min(tg[CHRX], -0.3);
+            tg[HEADRX] = 0.28;
+            armRate = 40;
+          } else put(tg, cocked, 1);
+        }
+        if (f.dBat > 0.02 && !p.strip) {
+          /* hands up at the throw: both arms as high as they go, and off the ground as it leaves his hand */
+          const e = f.dBat;
+          put(tg, [SLX, 2.85, SRX, 2.9, SLZ, -0.14, SRZ, 0.14, EL, 0.12, ER, 0.12, CHRX, 0.03, HEADRX, 0.3], e);
+          if (ps.qb && ps.qb.thrT > 0.3 && sp < 4) f.leap = Math.max(f.leap, 0.42 * e);
+        }
+        if (f.dPbT > 0 && !(ps.air && !ps.air.kick) && !carrier) {
+          /* a hand that went for a pass does not stop where the ball was: it carries on down and across his body,
+             the shoulders turning with it, as he lands and runs on */
+          const u = clamp(1 - f.dPbT / 0.3, 0, 1), w = 1 - smooth(clamp((u - 0.6) / 0.4, 0, 1)), dn = smooth(Math.min(1, u * 1.7)), k = f.dPbK;
+          for (let j = 0; j < 2; j++) if (k === 2 || k === j) {
+            tg[j ? SRX : SLX] = lerp(tg[j ? SRX : SLX], lerp(2.6, 0.85, dn), w);
+            tg[j ? SRZ : SLZ] = lerp(tg[j ? SRZ : SLZ], (j ? -1 : 1) * lerp(0, 0.6, dn), w);
+            tg[j ? ER : EL] = lerp(tg[j ? ER : EL], lerp(0.15, 0.55, dn), w);
+          }
+          if (k !== 2) tg[CHRY] += (k ? 1 : -1) * 0.5 * Math.sin(u * Math.PI) * w;
+          tg[CHRX] = Math.min(tg[CHRX], -0.28 * Math.sin(u * Math.PI));
+        }
+      }
       if (qbSet && !winding && !(p.thrT > 0)) {
         /* reading the field, he pats the ball: the front hand comes off it and taps it, about once a second */
         const pat = Math.pow(Math.max(0, Math.sin(time * 5.6 + f.seed)), 8);
@@ -6519,6 +6812,255 @@
     return cv.toDataURL('image/png');
   }
 
+  /* ---------- test hooks for the defense ----------
+     One defender (the second figure) and one man of the offense (the first), staged for each thing a defender does;
+     the moment itself is at t = 0. defStrip(kind, opts) draws it as a row of frames.
+       'tackle' 'hit' 'dive' 'strip'  a runner going up the field and a defender arriving at opts.angle (0: head on);
+                                      opts.miss: he does not bring him down (opts.moved 'stiff' or 'truck' says how
+                                      he was beaten)
+       'close'                        the last yards before a tackle, with no tackle
+       'shed' 'rush' 'hold'           a blocker and a rusher locked up: the rusher gets free at 0; a pass rush that
+                                      goes on (opts.run: against a run block); 'hold' with a runner passing beside
+       'swat' 'pick'                  a pass arriving at a receiver with the defender on him
+       'bat'                          a rusher in front of a quarterback who is winding up
+       'stance'                       before the snap (opts.role) */
+  function defRun(kind, fa, fb, until, o) {
+    o = o || {};
+    const dt = 1 / 120, ang = o.angle === undefined ? (kind === 'strip' ? 2.2 : kind === 'dive' ? 1.2 : 0) : o.angle, ux = Math.sin(ang), uy = Math.cos(ang);
+    const off = { x: 26, y: 30, vx: 0, vy: 0, role: 'RB', team: 0 }, def = { x: 26, y: 31, vx: 0, vy: 0, role: o.role || 'MLB', team: 1, asg: 'rush', stun: 0, dive: 0, hit: 0, strip: 0 };
+    const ps = { carrier: null, air: null, mode: 'run', offTeam: 0, runner: null, los: 20, qb: null, tackler: null, after: 0, handoff: true, t: 3, recs: [] };
+    const s = { ps, G: { state: 'live' }, pre: false, live: true, dir: 1, celeb: null, charge: -1, P: [off, def], figOf: q => (q === off ? fa : q === def ? fb : null) };
+    const run = /^(tackle|hit|dive|strip|close)$/.test(kind), lock = /^(shed|rush|hold)$/.test(kind), pass = kind === 'swat' || kind === 'pick', FL = 1.1;
+    const so = o.speed || (Math.abs(ang) > 2 ? 8 : 5.5), lead = run ? 0.9 : lock ? (kind === 'shed' ? 0.8 : 0) : pass ? FL : 0.9;
+    const burst = kind === 'hit' ? 1.5 : kind === 'dive' ? 1.7 : 1, t0 = kind === 'hit' ? -0.24 : kind === 'dive' ? -0.3 : 0;  // a dive or a hit is a burst of speed over the last quarter of a second
+    for (const f of [fa, fb]) {
+      f.snap = true;
+      f.fall = f.sx = f.sy = f.leap = 0;
+      f.gaitT = 0;
+      f.ph = 0;
+      f.dove = false;
+      f.heading = 0;
+      for (const k of Object.keys(f)) if (/^d[A-Z]/.test(k)) delete f[k];  // the defense's own timers start clean
+    }
+    setBuild(fa, buildOf(lock ? 'LG' : pass ? 'WR' : kind === 'bat' ? 'QB' : 'RB'));
+    setBuild(fb, buildOf(lock || kind === 'bat' ? 'DE1' : pass ? 'CB1' : def.role));
+    if (run) {
+      ps.carrier = ps.runner = off;
+      off.vy = 6;
+      def.vx = -ux * so;
+      def.vy = -uy * so;
+      fb.heading = Math.atan2(-def.vx, def.vy);
+    } else if (lock) {
+      off.role = 'LG';
+      def.role = 'DE1';
+      def.y = 30.85;
+      off.block = def;
+      def.eng = off;
+      ps.mode = o.run ? 'run' : 'pass';
+      ps.qb = { x: 26, y: 23, vx: 0, vy: 0, team: 0 };
+      fb.heading = Math.PI;
+      if (o.run || kind === 'hold') {
+        ps.carrier = ps.runner = { x: 27.6, y: 24, vx: 0, vy: 6, team: 0, role: 'RB' };
+        ps.mode = 'run';
+        s.P.push(ps.carrier);
+      }
+    } else if (pass) {
+      off.role = 'WR';
+      def.role = 'CB1';
+      def.asg = 'man';
+      off.vy = def.vy = 7;
+      ps.mode = 'pass';
+      ps.thrown = true;
+      ps.qb = { x: 26, y: 18 };
+      ps.recs = [off];
+    } else if (kind === 'bat') {
+      off.role = 'QB';
+      def.role = 'DE1';
+      ps.mode = 'pass';
+      ps.qb = ps.carrier = off;
+      def.y = 36;
+      fb.heading = Math.PI;
+    } else if (kind === 'stance') {
+      s.pre = true;
+      s.live = false;
+      s.G.state = 'pre';
+      s.G.preT = 2;
+      ps.mode = 'pass';
+      ps.qb = off;
+      def.asg = 'man';
+      def.y = 35;
+      fb.heading = Math.PI;
+    }
+    let done = false;
+    const clock = time;
+    for (let t = -lead; t <= until + 1e-9; t += dt) {
+      if (lock || kind === 'stance') time = (o.at || 0) + t;  // a block's moves and a stance's sway go by the clock: the staged time stands in for it
+      if (run) {
+        if (t < 0 || kind === 'close') {
+          off.y = 30 + off.vy * Math.min(t, 0);
+          const far = kind === 'strip' ? Math.max(0, -0.5 - t) * (so - 6) : t > t0 ? so * burst * -t : so * burst * -t0 + so * (t0 - t), on = t > t0 && burst > 1;
+          def.x = 26 + ux * (0.95 + Math.max(0, far));
+          def.y = (kind === 'strip' ? off.y : 30) + uy * (0.95 + Math.max(0, far));
+          def.vx = -ux * so * (on ? burst : 1);
+          def.vy = -uy * so * (on ? burst : 1);
+          if (kind === 'strip' && t > -0.5) {
+            def.vx = 0;
+            def.vy = 6;
+          }
+          if (kind === 'hit') def.dive = def.hit = on ? -t : 0;
+          if (kind === 'dive') def.dive = on ? -t + 0.02 : 0;
+          if (kind === 'strip') def.strip = t > -0.45 ? 0.05 - t : 0;
+        } else {
+          if (!done) {
+            done = true;
+            if (o.miss) {
+              off.shrugN = 1;
+              def.stun = kind === 'hit' ? 1.3 : o.moved ? 1.2 : kind === 'dive' ? 0.7 : 0.9;
+              def.dive = def.hit = 0;
+              if (o.moved) {
+                def.vx = ux * 5;
+                def.vy = uy * 5;
+                if (o.moved === 'truck') def.flat = 1.2;
+                off[o.moved] = 0.4;
+              }
+            } else {
+              off.slx = def.slx = def.vx * 0.45 + off.vx * 0.3;
+              off.sly = def.sly = def.vy * 0.45 + off.vy * 0.3;
+              off.sl = def.sl = 0.32;
+              off.down = true;
+              def.fell = 1;
+              def.vx = def.vy = 0;
+              ps.tackler = def;
+              s.G.state = 'dead';
+              s.live = false;
+            }
+          }
+          if (o.miss) {
+            off.y += off.vy * dt;
+            def.stun = Math.max(0, def.stun - dt);
+            if (def.flat > 0) def.flat -= dt;
+            if (off.stiff > 0) off.stiff -= dt;
+            if (off.truck > 0) off.truck -= dt;
+            const k = Math.pow(0.03, dt);
+            def.x += def.vx * dt;
+            def.y += def.vy * dt;
+            def.vx *= k;
+            def.vy *= k;
+          } else {
+            for (const q of [off, def]) if (q.sl > 0) {
+              q.sl -= dt;
+              q.x += q.slx * dt;
+              q.y += q.sly * dt;
+              q.slx *= Math.pow(0.02, dt);
+              q.sly *= Math.pow(0.02, dt);
+            }
+            ps.after += dt;
+            def.hit -= dt;
+            def.dive -= dt;
+            def.strip -= dt;
+          }
+        }
+      } else if (lock) {
+        if (ps.carrier) ps.carrier.y = 30.5 + 6 * (t - (kind === 'hold' ? 0.6 : 0.2));
+        if (kind === 'shed' && t >= 0) {
+          if (!done) {
+            done = true;
+            def.eng = null;
+            off.block = null;
+            def.immune = 1.3;
+            off.beat = 1.6;
+          }
+          def.immune -= dt;
+          off.beat -= dt;
+          const v = Math.min(6, 2 + t * 14);
+          def.vx = 0.45 * v;
+          def.vy = -0.9 * v;
+          def.x += def.vx * dt;
+          def.y += def.vy * dt;
+        }
+      } else if (pass) {
+        off.y = 40 + 7 * Math.min(t, 0) + (t > 0 ? 7 * t - 3.5 * Math.min(t, 1) * Math.min(t, 1) * (kind === 'swat' ? 1 : 0) : 0);
+        def.y = off.y - (o.gap === undefined ? 0.8 : o.gap);
+        def.x = 26 + (o.side === undefined ? 0.7 : o.side);
+        if (t < 0) {
+          const u = (t + FL) / FL;
+          ps.air = { x0: 26, y0: 18, x1: 26, y1: 40, t: t + FL, T: FL, h: 5, target: off, x: 26, y: lerp(18, 40, u), z: 1.8 + 5 * 4 * u * (1 - u) * 0.6 };
+        } else if (!done) {
+          done = true;
+          ps.air = null;
+          if (kind === 'pick') {
+            ps.carrier = def;
+            ps.turnover = true;
+            ps.open = true;
+          } else {
+            s.G.state = 'dead';
+            s.live = false;
+            s.G.last = 'Pass broken up';
+          }
+        }
+        if (t >= 0 && kind === 'swat') {
+          off.vy = def.vy = Math.max(0, 7 - t * 7);
+          ps.after += dt;
+        }
+      } else if (kind === 'bat') {
+        def.y = Math.max(32.4, 32.4 - 5 * (t + 0.3));
+        def.vy = def.y > 32.4 ? -5 : 0;
+        s.charge = t > -0.5 && t < 0 ? (t + 0.5) / 0.5 : -1;
+        s.G.chg = null;
+        if (t >= 0 && !done) {
+          done = true;
+          off.thrT = 0.6;
+          ps.thrown = true;
+        }
+        if (off.thrT > 0) off.thrT -= dt;
+      }
+      poseFor(fa, off, s, dt);
+      fa.root.updateMatrixWorld(true);
+      poseFor(fb, def, s, dt);
+      fb.root.updateMatrixWorld(true);
+    }
+    time = clock;
+    return { off, def, s };
+  }
+
+  function defStrip(kind, opts) {
+    if (!renderer) return null;
+    const o = opts || {}, ar = arenaOf(), cols = o.cols || 4, times = o.times || [-0.3, -0.18, -0.08, 0, 0.1, 0.22, 0.4, 0.7], cell = o.cell || 400, cv = document.createElement('canvas'), teams = PG.TEAMS || [{ c1: '#c0392b', c2: '#f1f1f1' }];
+    const ch = Math.round(cell * ar.ph / ar.pw);
+    cv.width = cell * Math.min(cols, times.length);
+    cv.height = ch * Math.ceil(times.length / cols);
+    const x = cv.getContext('2d');
+    x.fillStyle = '#0d1524';
+    x.fillRect(0, 0, cv.width, cv.height);
+    dress(ar.a, teams[0], true, 28);
+    dress(ar.b, teams[1] || teams[0], false, 52);
+    for (const k of ['c', 'd']) if (ar[k]) ar[k].f.root.visible = false;
+    if (!ar.ball) {
+      ar.ball = new T.Mesh(new T.SphereGeometry(0.1, 10, 8).scale(1, 1, 1.6), new T.MeshLambertMaterial({ color: 0x7a4a2a }));
+      ar.sc.add(ar.ball);
+    }
+    times.forEach((t, i) => {
+      const r = defRun(kind, ar.a.f, ar.b.f, t, o), a = r.s.ps.air, who = o.on === 'off' ? ar.a.f : o.on === 'both' ? null : ar.b.f;
+      const mx = who ? who.root.position.x : (ar.a.f.root.position.x + ar.b.f.root.position.x) / 2, mz = who ? who.root.position.z : (ar.a.f.root.position.z + ar.b.f.root.position.z) / 2;
+      ar.ball.visible = !!a;
+      if (a) ar.ball.position.set(a.x, passZ(a), -a.y);
+      ar.floor.position.set(mx, 0, mz);
+      const R = o.r || 12;
+      if (o.view === 'top') ar.cam.position.set(mx + 0.01, R + 1, mz + 3.5);
+      else if (o.view === 'front') ar.cam.position.set(mx + 2, 2.4, mz - R);
+      else if (o.view === 'back') ar.cam.position.set(mx + 2, 2.4, mz + R);
+      else if (o.view === 'threeq') ar.cam.position.set(mx + R * 0.7, 3.2, mz + R * 0.7);
+      else ar.cam.position.set(mx + (o.flip ? -R : R), 2.2, mz + 0.01);
+      ar.cam.lookAt(mx, o.look || 1.1, mz);
+      shoot(ar, x, (i % cols) * cell, Math.floor(i / cols) * ch, cell);
+      x.fillStyle = '#9fb3c8';
+      x.font = '14px sans-serif';
+      x.fillText(t.toFixed(2), (i % cols) * cell + 8, Math.floor(i / cols) * ch + 18);
+    });
+    ar.ball.visible = false;
+    return cv.toDataURL('image/png');
+  }
+
   /* ---------- test hooks for eyes, blocks and the men beside a tackle ----------
      eyesTest(): a defender running up the field with the ball carrier at each of a set of angles round him; how far
      the helmet ends up from pointing at the carrier. blockTest(): a guard and a tackle locked up at a given distance;
@@ -6784,6 +7326,7 @@
     blockStrip, eyesStrip,  // test hooks: a block, and a man watching the ball, drawn as rows of pictures
     eyes: eyesTest, block: blockTest, beside: besideTest, besideSweep,  // test hooks: where a helmet points, where a blocker's hands are, whether a man beside a tackle is standing in it
     tackle: tackleTest, tackleStrip,  // test hooks: measure a staged tackle, and draw it as a row of frames
+    defRun, defStrip,  // the defense, staged: see defRun
     catchTest, catchStrip,  // and a staged catch: 'leap' (contested) or 'stretch' (off target)
     /* test hook: the pose player i is drawn in now (the joint angles in the order of the pose layout), and a few of his figure's states */
     bench() {

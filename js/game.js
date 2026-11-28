@@ -7464,6 +7464,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.37', 'November 2026', ['Defense moves like defense: five kinds of tackle (met head on, from the side, run down from behind, a diving tackle round the knees, and the hit stick)', 'The hit stick is a real hit now: he loads, drives up through the runner and knocks him back off his feet', 'A missed tackle is a miss you can see: arms closing on air, a hand down to the turf, then back up to chase', 'The strip is a punch at the ball; defenders break down before contact, rip off blocks, and get their hands up at a throw', 'Pass rushers have four moves (bull rush, swim, rip, club); defensive linemen and defensive backs have their own stances']],
     ['1.36', 'November 2026', ['Catches are no longer a roll of the dice: a ball on the money to a man with nobody on him is caught, at any distance', 'Only a defender at the ball, a throw he has to reach for, or a wet ball can stop a catch', "The computer's passers miss their man a little more often instead of having passes dropped"]],
     ['1.35', 'November 2026', ['Pages no longer pull past their top or bottom']],
     ['1.34', 'November 2026', ['The deep ball: with time in the pocket you can now throw 55 to 65 yards in the air to a man running long, by the strength of the arm', 'A rusher on you takes a sixth off how far you can throw', 'Past 40 yards in the air even the right power is no sure thing']],
