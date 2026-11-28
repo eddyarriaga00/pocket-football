@@ -1673,8 +1673,8 @@
 
   function showFeed(posts, dFol, ctx, done) {
     const fire = ctx.buzz >= 7;
-    scr.innerHTML = `<div class="menu solid feed"><div class="prh"><small>The reaction \u00b7 ${esc(ctx.wk)}</small><h3>${fire ? 'Your mentions are on fire' : ctx.buzz >= 4 || ctx.star || ctx.callRes ? 'People are talking' : 'A quiet week online'}</h3></div>
-  ${socHead(dFol)}${social().offer && social().offer.age === 0 ? offerHtml() : ''}${feedHtml(posts)}<button class="go" id="fdgo">Continue</button></div>`;
+    scr.innerHTML = `<div class="menu solid feed"><div class="fsc"><div class="prh"><small>The reaction \u00b7 ${esc(ctx.wk)}</small><h3>${fire ? 'Your mentions are on fire' : ctx.buzz >= 4 || ctx.star || ctx.callRes ? 'People are talking' : 'A quiet week online'}</h3></div>
+  ${socHead(dFol)}${social().offer && social().offer.age === 0 ? offerHtml() : ''}${feedHtml(posts)}</div><div class="fbar"><button class="go" id="fdgo">Continue</button></div></div>`;
     $('#fdgo').onclick = done;
     scr.querySelectorAll('[data-of]').forEach(b => b.onclick = () => answerOffer(b.dataset.of === 'y', () => {
       const f = scr.querySelector('.offer');

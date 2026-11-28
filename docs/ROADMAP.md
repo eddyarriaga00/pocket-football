@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `79a36ef`, before the reaction page's Continue bar (1.41) (2026-11-28)
   - `b98335e`, before the impatient-player test tool (2026-11-28)
   - `b4333f3`, before the ball held in the throwing hand (1.40) (2026-11-28)
   - `92a7d67`, before the staged test scenes moved out of the renderer (2026-11-28)
@@ -3750,6 +3751,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
   at 3x covered about six seconds of play. Checked and found not to be a fault: at 3x the fall and the get-up keep pace (the man is up
   at 1.7 game seconds either way), because they run on the engine's clock. Not covered: a phone, real finger taps (the tests click
   and press keys), sound at 3x.
+
+- **2026-11-28, Continue on the reaction page (1.41).** The owner sent a phone screenshot: "that continue button has weird placement to me". The button was `position:sticky` over the posts (css `.feed .go`), so posts showed under it, and on his iPhone it sat about 85 points above the bottom of the page. Now `.menu.feed` is a column: the posts scroll in `.fsc` and Continue is in `.fbar`, a bar in the page colour with a line over it, padded clear of the home strip. No sticky positioning is left in the game. Checked at 390x844 (the bar ends at the bottom edge, the button at 788 to 832) and by playing through a career game to it. Not checked on his phone. Seen in his screenshot and not explained: the page appears to end about 50 points above the bottom of the screen (roughly the height of the status bar), which would be the installed app being given a short page by the phone; the bar is the page colour, so it would not show there, but other screens may sit that much high. Needs a look on the phone before anything is changed.
 
 ## Morning hand-off
 

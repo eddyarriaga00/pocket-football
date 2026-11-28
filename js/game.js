@@ -7534,6 +7534,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.41', 'November 2026', ['On the reaction page after a career game, Continue now sits in its own bar at the bottom of the screen with the posts scrolling above it. It used to float over the posts']],
     ['1.40', 'November 2026', ['The quarterback now holds the ball in his hand when he throws: his palm is against it from the wind-up to the release. Before, his hand was buried inside the ball']],
     ['1.39', 'November 2026', ["Safer sign-in: the page now refuses any script that is not the game's own, and a Google sign-in is checked more strictly before it is accepted", 'A full round of bug tests: games, careers, drills, every menu, and controller, keyboard and mouse play']],
     ['1.38', 'November 2026', ['A new look for the players, the same size as before: a helmet shaped like a helmet, with a facemask that stands out in front of the face', 'Shoulder pads with a flat deck and a cap over each shoulder; fuller arms and thighs; real cleats with a sole', "A new football: four leather panels with seams, proper laces, and no white stripes (the league's ball has none)"]],
