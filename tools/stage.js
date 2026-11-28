@@ -49,7 +49,7 @@
     const was = st.f.cur.slice();
     if (o.pose) {
       // o.pose: joint values over the studio's stand, by name: { GR: 1, WRF: -0.5 }
-      for (const k in o.pose) st.f.cur[K[k]] = o.pose[k];
+      for (const k in o.pose) st.f.cur[K[k] !== undefined ? K[k] : +k] = o.pose[k];  // or by number
       applyPose(st.f);
     }
     cv.width = w * angles.length;

@@ -257,7 +257,7 @@
     v.z = v.z * (lerp(0.6, 0.8, clamp(v.y / 0.1, 0, 1)) + 0.06 * back) + 0.015 * bell((v.y + 0.1) / 0.07) * back * (1 - side * 0.6);  // flat in front, the seat behind, round at the waist over the tucked jersey; narrower at the waist than at the hips
     if (v.y < -0.1) v.y += 0.055 * (1 - side) * Math.min(1, (-0.1 - v.y) / 0.08);  // cut up between the legs
   });
-  const mkNeck = seg => new T.CylinderGeometry(0.076, 0.092, 0.12, seg).translate(0, 0.69, 0);  // a football neck
+  const NECK_Y = 0.66, mkNeck = seg => new T.CylinderGeometry(0.076, 0.092, 0.13, seg).translate(0, 0.69 - NECK_Y, 0);  // a football neck, about the joint at its base (1.43)
 
   /* a cleat: toe box and heel as two flattened balls pressed onto one flat sole, and a collar where the sock goes in */
   function cleat(seg, studded) {
@@ -271,6 +271,16 @@
     const studs = [];
     if (studded) for (const [x, z] of [[-0.034, -0.16], [0.034, -0.16], [-0.04, -0.105], [0.04, -0.105], [-0.03, 0.01], [0.03, 0.01]]) studs.push(new T.CylinderGeometry(0.011, 0.008, 0.012, 5).translate(x, -0.503, z));
     return merge([up, sole, ...studs]).translate(0, ANKLE, 0);  // into the ankle joint's space
+  }
+
+  /* The shoe bends at the ball of the foot (1.43: it was one stiff piece, so a heel that lifted stood him on the very
+     tip of his toe). The cleat cut in two across TOE_Z: everything on the far side of the cut is pressed flat onto it,
+     which closes both pieces. `front` is the toe, about its own joint on the sole (TOE_AT). */
+  const TOE_Z = -0.125, TOE_AT = [0, -0.055, TOE_Z];
+  function cleatPart(seg, studded, front) {
+    const g = cleat(seg, studded), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (front ? p.getZ(i) > TOE_Z : p.getZ(i) < TOE_Z) p.setZ(i, TOE_Z);
+    return front ? g.translate(-TOE_AT[0], -TOE_AT[1], -TOE_AT[2]) : g;
   }
 
   /* What holds a helmet on, and what protects it: a chin cup with a strap up each cheek into the shell, and a bumper at the
@@ -373,7 +383,8 @@
     pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.004, y]), 3, a - 0.2, 0.4))),
     thigh: mkThigh(12, true),
     shin: mkShin(12),
-    foot: cleat(8),
+    foot: cleatPart(8, false, false),
+    toe: cleatPart(8, false, true),
   };
 
   /* ---------- the near model ----------
@@ -403,7 +414,8 @@
     pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.0035, y]), 5, a - 0.17, 0.34))),
     thigh: mkThigh(18, true),
     shin: mkShin(18),
-    foot: cleat(12, true),  // the studs are only on the near model: nobody sees them from the gameplay camera
+    foot: cleatPart(12, true, false),
+    toe: cleatPart(12, true, true),  // the studs are only on the near model: nobody sees them from the gameplay camera
   };
 
   /* Soft contact shading, baked into the vertices of both models (the part's color is multiplied by it): darker where
@@ -425,7 +437,8 @@
     tape: (x, y) => lerp(0.8, 1, ease(-0.3, -0.33, y)) * (Math.abs(y + 0.37) < 0.006 || Math.abs(y + 0.41) < 0.006 ? 0.86 : 1),  // under its top edge, and two turns of the tape
     chin: (x, y, z, ny) => lerp(0.8, 1, ease(-0.9, 0, ny)),
     shin: (x, y) => lerp(0.8, 1, ease(0.04, -0.05, y)) * (Math.abs(y + 0.075) < 0.012 || Math.abs(y + 0.105) < 0.012 ? 0.5 : 1),  // out of the pants; two bands round the top of the sock
-    foot: (x, y) => (y < -0.0505 ? 3.2 : 1),  // the sole plate: a pale edge round a dark shoe, the studs under it
+    foot: (x, y) => (y < -0.0505 ? 3.2 : 1),
+    toe: (x, y) => (y < -0.0505 - TOE_AT[1] ? 3.2 : 1),  // the sole plate: a pale edge round a dark shoe, the studs under it
   };
   for (const table of [GEO, GEO_HI]) for (const name in table) {
     const g = table[name], p = g.attributes.position, n = g.attributes.normal, f = SHADE[name], c = new Float32Array(p.count * 3);
@@ -471,7 +484,7 @@
     return rimmed ? SH.rim(m, k) : m;
   }
 
-  const OUTLINED = new Set(['torso', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'sleeveCap']);
+  const OUTLINED = new Set(['torso', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'toe', 'sleeveCap']);
   let outlineM = null;
   function outlineMat() {
     if (outlineM) return outlineM;
@@ -485,14 +498,14 @@
 
   /* [name, joints it follows, color key, what body type scales it ('body', 'limb' or nothing), casts a shadow] */
   const PART_DEFS = [
-    ['torso', ['chest'], 'jersey', 'body', 1], ['pads', ['chest'], 'jersey', 'body', 1], ['neck', ['chest'], 'skin'],
+    ['torso', ['chest'], 'jersey', 'body', 1], ['pads', ['chest'], 'jersey', 'body', 1], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body', 1], ['towel', ['pelvis'], 'towel', 'body', 0, 1],
     ['helmet', ['head'], 'helmet', '', 1], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 0, 1], ['hair', ['head'], 'helmet', '', 0, 1], ['brim', ['head'], 'helmet', '', 0, 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb', 1], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['elL', 'elR'], 'arm', 'limb', 1], ['wrist', ['elL', 'elR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['elL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
     ['thigh', ['hipL', 'hipR'], 'pants', 'limb', 1], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
-    ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1],  // the shoe widens with the leg, or a thick ankle pokes through it
+    ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
   ];
 
   /* Body types: [shoulder and hip width, depth, height, limb thickness]. Linemen are wide and deep, receivers and
@@ -515,10 +528,11 @@
   function setBuild(f, b) {
     f.bodyS.set(b[0], 1, b[1]);
     f.limbS.set(b[3], 1, b[3]);
-    f.shL.position.x = -0.31 * b[0];
-    f.shR.position.x = 0.31 * b[0];
+    f.shL.position.x = f.shX[0] = -0.31 * b[0];
+    f.shR.position.x = f.shX[1] = 0.31 * b[0];
     f.hipL.position.x = -0.11 * (0.5 + 0.5 * b[0]);
     f.hipR.position.x = 0.11 * (0.5 + 0.5 * b[0]);
+    f.toeL.position.z = f.toeR.position.z = TOE_Z * b[3];  // the shoe is drawn wider and longer with the leg: the joint goes with it
     f.num.scale.set(b[0], 1, b[1]);
     f.nameplate.scale.set(b[0], 1, b[1]);
     f.root.scale.setScalar(PSCALE * b[2]);
@@ -639,8 +653,13 @@
     f.root.add(f.pelvis);
     f.pelvis.position.y = HIP;
     f.pelvis.add(f.chest);
-    f.chest.add(f.head);
-    f.head.position.y = 0.83;
+    /* a neck under the head (1.43): the head turned and nodded about a point inside the pads; now the neck takes part
+       of every turn and nod and the head the rest */
+    f.nk = g();
+    f.nk.position.y = NECK_Y;
+    f.chest.add(f.nk);
+    f.nk.add(f.head);
+    f.head.position.y = 0.83 - NECK_Y;
     for (const [sh, el, side] of [[f.shL, f.elL, -1], [f.shR, f.elR, 1]]) {
       sh.position.set(side * 0.31, 0.56, 0);
       el.position.y = -0.3;
@@ -664,6 +683,9 @@
       ank.position.y = -ANKLE;
       hip.add(knee);
       knee.add(ank);
+      const toe = f[side < 0 ? 'toeL' : 'toeR'] = g();
+      toe.position.set(TOE_AT[0], TOE_AT[1], TOE_AT[2]);
+      ank.add(toe);
       f.pelvis.add(hip);
     }
     f.root.scale.setScalar(PSCALE);
@@ -707,6 +729,8 @@
     f.landed = false;
     f.pvx = f.pvy = 0;  // how fast he was going a frame ago: what a hit is measured from
     f.look = f.tip = f.twist = 0;  // how far the helmet is turned toward what he is watching and tipped up at it, and how far the shoulders have come round to help
+    f.shX = [-0.31, 0.31];  // where each shoulder sits with the arm down (setBuild widens it): applyPose lifts it from there
+    f.toeB = [0, 0];  // how far each shoe is bent at the toes
     f.sx = f.sy = f.svx = f.svy = 0;  // how far he is drawn from the engine's spot to make room (back from the man he is blocking, or clear of a pile), and how fast that is changing
     return f;
   }
@@ -719,8 +743,16 @@
     f.chest.rotation.x = c[CHRX];
     f.chest.rotation.y = c[CHRY];
     f.chest.rotation.z = c[CHRZ];
-    f.head.rotation.x = c[HEADRX];
-    f.head.rotation.y = c[HEADRY];
+    f.nk.rotation.x = c[HEADRX] * 0.4;
+    f.nk.rotation.y = c[HEADRY] * 0.4;
+    f.head.rotation.x = c[HEADRX] * 0.6;
+    f.head.rotation.y = c[HEADRY] * 0.6;
+    for (let k = 0; k < 2; k++) {
+      /* the shoulder blade does about a third of lifting an arm: the shoulder rises and comes in as the upper arm
+         goes above level, and comes forward a little as it reaches out in front */
+      const x = c[k ? SRX : SLX], z = c[k ? SRZ : SLZ], cz = Math.cos(z), up = Math.max(0, -Math.cos(x) * cz), fwd = Math.max(0, Math.sin(x) * cz);
+      (k ? f.shR : f.shL).position.set(f.shX[k] + (k ? -1 : 1) * 0.028 * up, 0.56 + 0.055 * up, -0.03 * fwd * (1 - up));  // the arm solvers measure from here, so a hand still goes where it is sent
+    }
     f.shL.rotation.x = c[SLX];
     f.shL.rotation.z = c[SLZ];
     f.elL.rotation.x = c[EL];
@@ -752,6 +784,21 @@
 
   const ZERO4 = new T.Matrix4().makeScale(0, 0, 0), fit4 = new T.Matrix4();
 
+  /* The toes: when a shoe is pitched down onto its toe and the toe is on the turf (the push-off of a stride, a
+     backpedal, a three-point stance, a man on his knees), the front of the shoe lies flatter on the ground. Worked
+     out from where the foot is, so no pose has to ask for it. */
+  function bendToes(f) {
+    for (let k = 0; k < 2; k++) {
+      const ank = k ? f.ankR : f.ankL;
+      ank.updateWorldMatrix(true, false);
+      const e = ank.matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
+      const down = Math.asin(clamp(e[9] / sc, -1, 1)), tip = (e[13] - SOLE * e[5] - TOE * e[9] - f.root.position.y) / sc;  // how far the toe points down, and how high its tip is
+      const on = 1 - clamp((tip - 0.02) / 0.09, 0, 1), want = clamp(down, 0, 1.1) * 0.6 * on * on * (3 - 2 * on);
+      f.toeB[k] += (want - f.toeB[k]) * 0.5;
+      (k ? f.toeR : f.toeL).rotation.x = f.toeB[k];
+    }
+  }
+
   /* Lettering too small to read is not drawn. Every number, name and shoulder number is a draw of its own, and with 48
      figures they were most of the frame's draws: from the game camera a name is under a pixel tall and the bench's
      shoulder numbers are specks. `lod` is on only while the game's own camera is drawing (never for portraits or the
@@ -778,6 +825,7 @@
         q.visible = on;
       }
     }
+    bendToes(f);
     f.root.updateMatrixWorld(true);
     for (const p of parts) {
       const n = p.joints.length, sc = p.fit === 'body' ? f.bodyS : p.fit === 'limb' ? f.limbS : null, gone = (f.hide && f.hide.has(p.name)) || (p.opt && !(f.extra && f.extra.has(p.name)));
@@ -6733,6 +6781,7 @@
     const keepTarget = renderer.getRenderTarget(), keepColor = renderer.getClearColor(col2).getHex(), keepAlpha = renderer.getClearAlpha();
     renderer.setRenderTarget(st.rt);
     renderer.setClearColor(0x000000, 0);
+    for (const who of [st.f, st.a && st.a.f, st.b && st.b.f]) if (who) for (let i = 0; i < 4; i++) bendToes(who);  // the toes settle over a few frames in a game: a still gets them settled
     renderer.clear();
     renderer.render(st.sc, st.cam);
     const pw = st.pw || PW, ph = st.ph || PH;
@@ -6788,7 +6837,7 @@
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },
       get TH_OFF() { return TH_OFF; },
-      gripBall, aimPalm, GL, GR, WLF, WRF, WLY, WRY, SRZ, SLZ, SRX2: SRX, SLX2: SLX, ER2: ER, EL2: EL,
+      bendToes, gripBall, aimPalm, GL, GR, WLF, WRF, WLY, WRY, SRZ, SLZ, SRX2: SRX, SLX2: SLX, ER2: ER, EL2: EL,
     }),
     /* test hook: the pose player i is drawn in now (the joint angles in the order of the pose layout), and a few of his figure's states */
     bench() {
@@ -6797,7 +6846,7 @@
     },
     poseOf(i) {
       const f = figs[SIDELINE + i];
-      return f ? { pose: Array.from(f.cur), heading: f.heading, wind: f.wind, fall: f.fall, off: [f.ox, f.oy] } : null;
+      return f ? { pose: Array.from(f.cur), heading: f.heading, wind: f.wind, fall: f.fall, off: [f.ox, f.oy], toes: f.toeB.slice() } : null;
     },
     /* test hook: where player i's hand is (k: 0 left, 1 right), as field [x, y, height in yards], and his shoulder pad */
     handOf(i, k) {
