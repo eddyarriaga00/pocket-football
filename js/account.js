@@ -238,7 +238,7 @@
       if (u) setA({ uid: u.uid, email: u.email, name: u.name, since: u.created || A().since });
       backend().onUser(x => {
         user = x;
-        if (x) refreshTop();
+        refreshTop();
       });
       return u;
     }).catch(e => {
@@ -363,6 +363,7 @@
      whether your save is in your account right now, and the account's settings (name, password, sign out, delete). */
   let back = null, mode = 'up', sent = '';
   const LAST = 'pg.acct.last';  // the email last used on this phone, typed in for you next time
+  if (load(LAST, '')) mode = 'in';  // a phone that has signed in before opens on Sign in, not Create account
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const IC = {
     cloud: I('<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/>'),
@@ -574,16 +575,23 @@
       }
       lock(1);
       note(up ? 'Creating your account…' : 'Signing in…', 1);
+      /* what follows either one: made is true for an account that did not exist a moment ago */
+      const finish = async made => {
+        save(LAST, e);
+        setA({ uid: user.uid, email: user.email, name: user.name, synced: made ? 0 : A().uid === user.uid ? A().synced : 0, since: user.created || A().since || Date.now() });
+        if (made && PG.online && PG.online.setName) PG.online.setName(n);
+        if (!made && user.name && PG.online && PG.online.setName && !PG.online.profile().name) PG.online.setName(user.name);
+        await sync(made ? 'signup' : 'signin');
+        if (made) mode = 'welcome';
+        else {
+          mode = 'in';
+          toast('Signed in as ' + (user.name || user.email));
+        }
+        draw();
+      };
       try {
         user = up ? await backend().signUp(n, e, p) : await backend().signIn(e, p);
-        save(LAST, e);
-        setA({ uid: user.uid, email: user.email, name: user.name, synced: up ? 0 : A().uid === user.uid ? A().synced : 0, since: user.created || A().since || Date.now() });
-        if (up && PG.online && PG.online.setName) PG.online.setName(n);
-        if (!up && user.name && PG.online && PG.online.setName && !PG.online.profile().name) PG.online.setName(user.name);
-        await sync(up ? 'signup' : 'signin');
-        if (up) mode = 'welcome';
-        else toast('Signed in as ' + (user.name || user.email));
-        draw();
+        await finish(up);
       } catch (x) {
         lock(0);
         note('');
@@ -592,16 +600,31 @@
           field('pw', MSG[c]);
           pw.select();
         } else if (/email-already-in-use|credential-already-in-use/.test(c)) {
-          field('email', '');
-          note('');
-          const el = document.querySelector('.afield[data-f="email"] .aerr');
-          el.innerHTML = `${esc(MSG[c].replace(' Sign in instead.', ''))} <button type="button" class="alink" id="ato-in">Sign in instead</button>`;
-          el.parentNode.classList.add('bad');
-          $('#ato-in').onclick = () => {
-            save(LAST, e);
-            mode = 'in';
-            draw();
-          };
+          /* Create account with an email that already has one: you meant to sign in. The password you typed is
+             tried as that account's; if it is not the one (or the account was made with Google), the Sign in side
+             opens with your email in it and says what to do */
+          lock(1);
+          note('You already have an account. Signing you in…', 1);
+          let got = null;
+          try {
+            got = await backend().signIn(e, p);
+          } catch (_) {
+            /* not that password */
+          }
+          if (got) {
+            user = got;
+            try {
+              await finish(false);
+            } catch (y) {
+              lock(0);
+              note(msg(y));
+            }
+            return;
+          }
+          save(LAST, e);
+          mode = 'in';
+          draw();
+          note('You already have an account with that email. Type its password, or use Continue with Google if that is how you made it.');
         } else if (/invalid-email/.test(c)) field('email', MSG[c]);
         else if (/weak-password/.test(c)) field('pw', MSG[c]);
         else note(msg(x));
@@ -1033,8 +1056,16 @@
 
   /* the title's account button carries a dot: white when your save is in the account, grey while it waits */
   function refreshTop() {
-    const b = document.querySelector('#tacct i');
-    if (b && PG.account) b.dataset.st = PG.account.status();
+    const b = document.querySelector('#mA');
+    if (!b || !PG.account || !PG.acctChip) return;
+    const t = document.createElement('div');
+    t.innerHTML = PG.acctChip();
+    const n = t.firstChild;
+    if (b.className === n.className && b.innerHTML === n.innerHTML) return;
+    b.className = n.className;
+    b.innerHTML = n.innerHTML;
+    if (n.hasAttribute('aria-label')) b.setAttribute('aria-label', n.getAttribute('aria-label'));
+    else b.removeAttribute('aria-label');
   }
 
   PG.account = {

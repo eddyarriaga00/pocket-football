@@ -7447,6 +7447,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.33', 'November 2026', ['Create account now signs you in when the email already has an account', 'The Sign in button on the menu changes to your name as soon as you are signed in', 'A phone that has signed in before opens on Sign in']],
     ['1.32', 'November 2026', ['Signing in no longer restarts the game when your account has no careers in it yet']],
     ['1.31', 'November 2026', ['Signing in with Google on a phone no longer restarts the game: it now goes to Google and back in the same tab']],
     ['1.30', 'November 2026', ["Signing in on a phone with careers no longer asks which save to keep when the account's copy is empty"]],
@@ -8624,7 +8625,7 @@
   const PG = Object.assign(window.PG, {
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
-    startGame, showMenu, toMenu, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, mkRoster, kitsHtml, watchPotd, keepScroll,
+    startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, mkRoster, kitsHtml, watchPotd, keepScroll,
     vk, teamGrid, showTeams, inkOn,
     get saves() {
       return PG_SAVES;
