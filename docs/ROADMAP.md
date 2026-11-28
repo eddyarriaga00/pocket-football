@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b98335e`, before the impatient-player test tool (2026-11-28)
   - `b4333f3`, before the ball held in the throwing hand (1.40) (2026-11-28)
   - `92a7d67`, before the staged test scenes moved out of the renderer (2026-11-28)
   - `6506eb3`, before the refactor of the long functions (2026-11-28; no change in behaviour intended, no version raised)
@@ -3734,6 +3735,21 @@ The owner: "make sure controller is fully good and keyboard and mouse".
   server about every file first), and a frame-time reading on a phone before touching running speed.
 
 - **2026-11-28, the ball in the throwing hand (1.40).** The owner: "when throwing the football, my character doesn't appear to hold it correctly and such". The cause: the ball's middle was put 0.05 from the middle of the hand (TH_GRIP), and the ball is 0.11 across at its widest in figure units, so the hand was inside the ball and it sat on the end of his wrist. `gripBall(f, dir, out, bs)` in js/render3d.js lays the palm against it: out from the hand along the palm side of the forearm (0.8), along the forearm (0.45) and toward where the ball points (0.35), by the distance to the ball's surface in that direction less a little for the fingers. Used for the wind-up, the throw (set and on the run) and the two celebrations that hold the ball up. `PG.r3d.throwStrip` (tools/stage.js) now draws the ball by the same rule. Proof: every pose, the engine, the career and the menus identical to before; only the camera-ball-markers number changed (new one stored). Filmed in a game from behind and from the side. Note for filming: the camera's near distance is 2, so a test camera closer than about 2.6 yards shows a figure black and inside out; that is the test camera, not the game. Not changed: the hand has no wrist or finger joints, so it does not close round the ball; the ball still turns to its flight line at the moment the throw starts.
+
+- **2026-11-28, fast forward and skipping tested (no game change).** The owner: "make sure to bug test the fast forwarding and play a test
+  game how a player would play skipping perhaps a lot of cut scenes etc". New tool `tools/impatient.js` (`IM.exh(how, n)`,
+  `IM.career(pos, how, n)`, `IM.quits()`): a player who taps every cutscene, intro and replay away ('skip'), mashes the snap button
+  ('mash'), flips fast forward and skips drives at random moments, mid-play and mid-kick included ('flip'), or watches everything at
+  3x ('watch'). It steps the game as the frame loop does (three steps a frame while fast forward is on and a drive is watched), draws
+  every third frame, and checks after every frame: numbers finite, the clock never rising or below zero, no cutscene button or replay
+  badge left behind, nobody missing from a live play, the scoreboard up, nothing stuck for 40 seconds. 22 games (exhibitions, QB and
+  WR careers) without a finding: 63 scenes skipped, 42 replays skipped, 109 fast-forward flips, 92 drives skipped (17 mid-play, 6
+  mid-kick), about 15,000 frames at 3x. Leaving from the pause menu in a scene, a replay, a 3x drive, between plays and before the
+  snap leaves nothing on the menu, and the game stays still while paused. The play of the game from the final screen: tapped early,
+  late, twice, and left to run out, in a career and an exhibition, all back to the result screen. In the real frame loop two seconds
+  at 3x covered about six seconds of play. Checked and found not to be a fault: at 3x the fall and the get-up keep pace (the man is up
+  at 1.7 game seconds either way), because they run on the engine's clock. Not covered: a phone, real finger taps (the tests click
+  and press keys), sound at 3x.
 
 ## Morning hand-off
 
