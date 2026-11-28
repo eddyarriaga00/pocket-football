@@ -1958,7 +1958,13 @@
     return false;
   }
 
-  const armRange = q => 32 + ((q.pow ?? q.rt) - 60) * 0.55;
+  const armRange = q => 32 + ((q.pow ?? q.rt) - 60) * 0.55;  // how far away the computer's quarterback will look for a man
+  /* How far the ball can travel in the air, from his hand to where it comes down: about 55 yards for an ordinary
+     NFL arm and 65 for the strongest (the long throws of a season are 60 to 65 air yards). That is with his feet
+     set: with a rusher on him he cannot step into it and loses a sixth of it. A go route keeps going, so given
+     time in the pocket the ball can be let go for a man forty and fifty yards downfield. */
+  let FARQ = 0.9, FARE = 3, FARO = 0.3;
+  const armMax = q => (44 + ((q.pow ?? q.rt) - 60) * 0.55) * (pressure(q) ? 0.84 : 1);
 
   /* type: 'bullet' (flat and fast), 'lob' (high and slow), or undefined for the default arc */
   /* Your throw: holding a receiver's letter (on the field, on the pad, or its number key) fills the power bar, and
@@ -2028,7 +2034,7 @@
     const pw = pwOf(c.t);
     G.pwShow = { pw, t: 1.1 };  // the bar stays up for a moment, showing what was thrown
     throwTo(ps.recs[c.i], null, pw);
-    if (ps.air && ps.air.target) Object.assign(G.pwShow, { q: ps.air.q, ideal: ps.air.ideal });  // and how close it was to the right ball
+    if (ps.air && ps.air.target) Object.assign(G.pwShow, { q: ps.air.q0 ?? ps.air.q, ideal: ps.air.ideal });  // and how close it was to the right ball
   }
 
   /* where a throw to r would meet him, and how long it would be in the air (sf: the power's speed factor) */
@@ -2059,7 +2065,7 @@
     const q = ps.qb;
     if (!q || r.down) return 0;
     const [tx, ty, T] = aimAt(q, r, 1);
-    if (hyp(tx - q.x, ty - q.y) > armRange(q)) return 0;
+    if (hyp(tx - q.x, ty - q.y) > armMax(q)) return 0;
     let room = 99;
     const rx = 0.32 * (q.team === 0 ? 1 - 0.2 * hard() : 1);  // their usual reaction to a throw, quicker on the harder settings (defAI)
     for (const o of P) if (o.team !== q.team && !o.down && !o.eng) room = Math.min(room, Math.max(0, hyp(o.x - tx, o.y - ty) - o.spd * Math.max(0, T - rx)));
@@ -2078,10 +2084,11 @@
        are. */
     const ideal = r ? idealPow(q, r) : 0.5, mine = typeof type === 'number';
     const pw = mine ? clamp(type, 0, 1) : type === 'bullet' ? 1 : type === 'lob' ? 0 : 0.5;
-    const tq = !r ? 0 : mine ? throwQ(pw - ideal) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
+    const tq0 = !r ? 0 : mine ? throwQ(pw - ideal) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
+    let tq = tq0;
     const sf = pw < 0.5 ? lerp(0.9, 1, pw * 2) : lerp(1, 1.22, pw * 2 - 1), hf = pw < 0.5 ? lerp(1.35, 1, pw * 2) : lerp(1, 0.55, pw * 2 - 1);
     if (r) {
-      const range = armRange(q);
+      const range = armMax(q);
       [tx, ty, T] = aimAt(q, r, sf);
       d = hyp(tx - q.x, ty - q.y);
       if (d > range) {
@@ -2090,13 +2097,17 @@
         ty = q.y + (ty - q.y) * k;
         d = range;
       }
-      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (1 - 0.6 * tq);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
+      /* Nobody is exact at sixty yards: past forty in the air even the right ball is less of a sure thing, down to
+         a third of its worth at the end of his arm (NFL passers complete about one in three thrown that far) */
+      const far = clamp((d - 40) / 22, 0, 1);
+      tq *= 1 - far * FARQ;
+      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (1 - 0.6 * tq) * (1 + far * FARE);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
       tx = clamp(tx + (rnd() - rnd()) * err, 1, FW - 1);
       ty = clamp(ty + (rnd() - rnd()) * err, -9, 109);
       /* Now and then a throw gets away from him: behind the man, at his feet, over his head. Likelier on a long
          ball, with the rush on him, and the weaker the arm; a perfect throw (tq) never does. NFL passers miss their
          man on something like one throw in eight. */
-      const offP = (0.05 + Math.max(0, d - 10) * 0.003 + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
+      const offP = (0.05 + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
       if (rnd() < offP) {
         const ang = rnd(6.283), by = rnd(2.6, 4);
         offT = { ix: tx, iy: ty };
@@ -2109,7 +2120,7 @@
       d = hyp(tx - q.x, ty - q.y);
       T = d / 20;
     }
-    ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, ideal, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
+    ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, q0: tq0, ideal, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
     if (r && watched() && !ps.free && Math.random() < 0.015) ps.dhold = freeSnap();  // a defender had a fistful of jersey downfield
     ps.rel = { q, t: ps.t };  // the release: a rusher who arrives in the next half second may hit him late (see tick)
     if (!r && watched() && Math.abs(q.x - ps.bx) < 4 && (q.y - ps.los) * G.dir < 0 && Math.random() < 0.35) ps.ground = q.y;  // thrown away from inside the pocket, nobody near it: grounding, when the officials see it  // he arrives as the ball leaves, and drives him into the turf
@@ -2179,7 +2190,7 @@
     if (ps.t < 1.5) seek(q, ps.drop.x, ps.drop.y);
     else q.dvx = q.dvy = 0;
     const me = !AUTO && G.me && G.me.team === q.team ? G.me : null;
-    if (me && me.callT > 0 && ps.t > 0.6 && me.route && !me.down && dist(me, q) < armRange(q)) {
+    if (me && me.callT > 0 && ps.t > 0.6 && me.route && !me.down && dist(me, q) < armMax(q) - 8) {
       throwTo(me);
       return;
     }
@@ -7447,6 +7458,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.34', 'November 2026', ['The deep ball: with time in the pocket you can now throw 55 to 65 yards in the air to a man running long, by the strength of the arm', 'A rusher on you takes a sixth off how far you can throw', 'Past 40 yards in the air even the right power is no sure thing']],
     ['1.33', 'November 2026', ['Create account now signs you in when the email already has an account', 'The Sign in button on the menu changes to your name as soon as you are signed in', 'A phone that has signed in before opens on Sign in']],
     ['1.32', 'November 2026', ['Signing in no longer restarts the game when your account has no careers in it yet']],
     ['1.31', 'November 2026', ['Signing in with Google on a phone no longer restarts the game: it now goes to Google and back in the same tab']],
@@ -8641,6 +8653,10 @@
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power
       roomFor,  // how open a receiver would be if thrown to now (the green ring); tools/passcheck.js checks it against what happens
+      set far(v) {
+        [FARQ, FARE, FARO] = v;
+      },
+      throwTo, armMax,  // a throw from a test, and how far his arm carries
       set hang(v) {
         HANG = v;
       },
@@ -8677,10 +8693,20 @@
             G.state = 'pre';
             snap();
             let k = 0;
-            let held = 0;
+            let held = 0, air = 0;
             while (G.state === 'live' && k++ < 4000) {
               if (o.hold && ps && !ps.thrown && ps.t < 6) ps.think = 1;  // o.hold: the quarterback keeps the ball, to time how long the protection lasts
               if (ps) held = ps.t;
+              if (o.bomb && ps && !ps.thrown) {  // o.bomb: he waits that many seconds, then lets it go for the deepest man (how far the long ball carries)
+                ps.think = 1;
+                if (ps.t >= o.bomb && ps.carrier === ps.qb) {
+                  const r = ps.recs.filter(w => !w.down).sort((a, b) => (b.y - a.y) * G.dir)[0];
+                  if (r) {
+                    throwTo(r, null, idealPow(ps.qb, r));
+                    air = ps.air ? Math.round(ps.air.dist) : 0;
+                  }
+                }
+              }
               if (o.hold && ps) for (const q of P) {
                 if (q.eng) (q.wasEng = (q.wasEng || 0) + 1);
                 if (q.block) (q.didBlock = (q.didBlock || 0) + 1);
@@ -8689,7 +8715,7 @@
             }
             const s1 = G.stats[0];
             const tg = ps && ps.tgt;
-            out.push({ y: s1.rush - s0.rush + s1.pass - s0.pass, comp: s1.comp - s0.comp, att: s1.att - s0.att, last: G.last, def: G.dp.n, to: tg ? tg.role + ':' + tg.rn : null, t: held,
+            out.push({ air, y: s1.rush - s0.rush + s1.pass - s0.pass, comp: s1.comp - s0.comp, att: s1.att - s0.att, last: G.last, def: G.dp.n, to: tg ? tg.role + ':' + tg.rn : null, t: held,
               by: o.hold && ps && ps.tackler ? ps.tackler.role + ':' + ps.tackler.asg + ':' + (ps.tackler.wasEng || 0) : null,
               extra: o.hold ? P.filter(q => q.team === 0 && !q.isOL && !q.route && q !== (ps && ps.qb)).map(q => q.role + ':' + (q.didBlock || 0)).join(' ') : null });
           }
