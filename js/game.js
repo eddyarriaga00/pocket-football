@@ -2493,43 +2493,9 @@
     }
   }
 
-  function tick(dt) {
-    ps.t += dt;
-    if (ps.rel && !ps.rel.done && ps.t - ps.rel.t < 0.5) {
-      /* roughing the passer: a rusher who gets there just after the ball is gone, now and then hits him late and hard */
-      const q = ps.rel.q;
-      if (P.some(o => o.team !== q.team && !o.down && hyp(o.x - q.x, o.y - q.y) < 1.0)) {
-        ps.rel.done = true;
-        if (watched() && !ps.lateFlag && Math.random() < 0.06) ps.lateFlag = 'Roughing the passer';
-      }
-    }
-    if (!G.drill && G.try2 == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a two-point try
-    const off = ps.offTeam;
-    if (ps.mode === 'run' && !ps.handoff) {
-      const rn = ps.runner, dl = G.op.run.delay || 0;
-      /* a run-pass option is handed off a second in, unless a throw is being wound up at that moment (then a little longer) */
-      const give = ps.rpo ? ps.t > RPO_T && !(G.chg && ps.t < RPO_T + 0.6)
-        : rn === ps.qb ? ps.t > (G.op.run.fast ? 0.1 : 0.45) : ps.mot && ps.mot.sweep ? dist(rn, ps.qb) < 1.8 || ps.t > 0.5  // from jet motion: handed off as he flies past
-        : ps.t > dl + 0.3 && (G.op.run.toss || dist(rn, ps.qb) < 1.3 || ps.t > dl + 0.9);
-      if (give) {
-        // a toss is pitched at once, so the defense sees it sooner
-        ps.handoff = true;
-        ps.carrier = rn;
-        openField(0.24, 0.62);
-      }
-    }
-    const cl = new Set(), c = ps.carrier, uod = userOnD(), me = AUTO ? null : G.me;
-    if (c) {
-      // the ball carrier's fastest moment, for the top speed card: his speed held over about a third of a second, the
-      // way tracking chips report it (a juke or a hit is a jolt of a frame or two, not a speed; unsmoothed it read 27 mph)
-      c.sv = (c.sv || 0) + (hyp(c.vx, c.vy) - (c.sv || 0)) * Math.min(1, dt / 0.35);
-      c.top = Math.max(c.top || 0, c.sv);
-    }
-    for (const p of P) if (p.bt && !p.down && btValid(p)) cl.add(p.bt);
-    if (uod) {
-      if (G.lock) G.sel = G.me;
-      else if (!G.sel || G.sel.team !== 0 || G.sel.down) switchDef();
-    }
+  /* One step of a live play, in parts (1.40: these were stretches of tick). Every player's timers and what he does
+     next; */
+  function tickPlayers(dt, c, cl, off) {
     for (const p of P) {
       if (p.down) continue;
       p.tcd -= dt;
@@ -2589,11 +2555,10 @@
       if (p.team === off) offAI(p, cl);
       else defAI(p);
     }
-    if (uod) {
-      const s = G.sel;
-      if (s && !s.down && s.stun <= 0 && !s.eng && s.dive <= 0 && inp.manual) manual(s);
-    }
-    // career: the locked player away from the ball (routes, blocking)
+  }
+
+  /* ...the user's own block, when he is a blocker; */
+  function tickUserBlock(dt, off, me) {
     if (me && off === 0 && !ps.turnover && me !== ps.carrier && !me.down && me.stun <= 0 && inp.manual && !(ps.mode === 'run' && !ps.handoff && me === ps.runner)) {
       if (me.block) {
         const d = me.block;
@@ -2615,7 +2580,10 @@
         }
       }
     }
-    // engaged pairs
+  }
+
+  /* ...the men locked up in blocks; */
+  function tickBlocks(dt, uod) {
     for (const d of P) {
       const b = d.eng;
       if (!b) continue;
@@ -2649,20 +2617,10 @@
         b.beat = 1.6;
       }
     }
-    integrate(dt);
-    // ball
-    if (ps.air) {
-      const a = ps.air;
-      a.t += dt;
-      const s = Math.min(1, a.t / a.T);
-      a.x = lerp(a.x0, a.x1, s);
-      a.y = lerp(a.y0, a.y1, s);
-      a.z = 1.8 * (1 - s) + 1.2 * s + a.h * 4 * s * (1 - s);
-      if (s >= 1) resolvePass();
-    }
-    if (ps.fum && !ps.fum.scoop && G.state === 'live' && scramble(dt)) return;
-    // tackles
-    const c2 = ps.carrier;
+  }
+
+  /* ...and the tackles: every defender in reach of the man with the ball. True when the play ended here. */
+  function tickTackles(dt, uod, c2) {
     if (c2 && G.state === 'live') {
       for (const o of P) {
         if (o.team === c2.team || o.down || o.stun > 0 || o.tcd > 0) continue;
@@ -2750,10 +2708,10 @@
               vo('fumble', { pri: 2 });
               if (PG.audio) PG.audio.crowd.ooh(0.9);
             }
-            return;
+            return true;
           }
           finish('tackle');
-          return;
+          return true;
         }
         release(o);
         c2.shrugN = (c2.shrugN || 0) + 1;  // drawn as a stumble through the tackle (render3d.js); the game itself does not read it
@@ -2776,6 +2734,72 @@
       else if (c2.x < 0 || c2.x > FW) finish('oob');
       else if (c2.y < -10 || c2.y > 110 || ps.t > 30) finish('tackle');
     }
+  }
+
+  function tick(dt) {
+    ps.t += dt;
+    if (ps.rel && !ps.rel.done && ps.t - ps.rel.t < 0.5) {
+      /* roughing the passer: a rusher who gets there just after the ball is gone, now and then hits him late and hard */
+      const q = ps.rel.q;
+      if (P.some(o => o.team !== q.team && !o.down && hyp(o.x - q.x, o.y - q.y) < 1.0)) {
+        ps.rel.done = true;
+        if (watched() && !ps.lateFlag && Math.random() < 0.06) ps.lateFlag = 'Roughing the passer';
+      }
+    }
+    if (!G.drill && G.try2 == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a two-point try
+    const off = ps.offTeam;
+    if (ps.mode === 'run' && !ps.handoff) {
+      const rn = ps.runner, dl = G.op.run.delay || 0;
+      /* a run-pass option is handed off a second in, unless a throw is being wound up at that moment (then a little longer) */
+      const give = ps.rpo ? ps.t > RPO_T && !(G.chg && ps.t < RPO_T + 0.6)
+        : rn === ps.qb ? ps.t > (G.op.run.fast ? 0.1 : 0.45) : ps.mot && ps.mot.sweep ? dist(rn, ps.qb) < 1.8 || ps.t > 0.5  // from jet motion: handed off as he flies past
+        : ps.t > dl + 0.3 && (G.op.run.toss || dist(rn, ps.qb) < 1.3 || ps.t > dl + 0.9);
+      if (give) {
+        // a toss is pitched at once, so the defense sees it sooner
+        ps.handoff = true;
+        ps.carrier = rn;
+        openField(0.24, 0.62);
+      }
+    }
+    const cl = new Set();
+    const c = ps.carrier;
+    const uod = userOnD();
+    const me = AUTO ? null : G.me;
+    if (c) {
+      // the ball carrier's fastest moment, for the top speed card: his speed held over about a third of a second, the
+      // way tracking chips report it (a juke or a hit is a jolt of a frame or two, not a speed; unsmoothed it read 27 mph)
+      c.sv = (c.sv || 0) + (hyp(c.vx, c.vy) - (c.sv || 0)) * Math.min(1, dt / 0.35);
+      c.top = Math.max(c.top || 0, c.sv);
+    }
+    for (const p of P) if (p.bt && !p.down && btValid(p)) cl.add(p.bt);
+    if (uod) {
+      if (G.lock) G.sel = G.me;
+      else if (!G.sel || G.sel.team !== 0 || G.sel.down) switchDef();
+    }
+    tickPlayers(dt, c, cl, off);
+    if (uod) {
+      const s = G.sel;
+      if (s && !s.down && s.stun <= 0 && !s.eng && s.dive <= 0 && inp.manual) manual(s);
+    }
+    // career: the locked player away from the ball (routes, blocking)
+    tickUserBlock(dt, off, me);
+    // engaged pairs
+    tickBlocks(dt, uod);
+    integrate(dt);
+    // ball
+    if (ps.air) {
+      const a = ps.air;
+      a.t += dt;
+      const s = Math.min(1, a.t / a.T);
+      a.x = lerp(a.x0, a.x1, s);
+      a.y = lerp(a.y0, a.y1, s);
+      a.z = 1.8 * (1 - s) + 1.2 * s + a.h * 4 * s * (1 - s);
+      if (s >= 1) resolvePass();
+    }
+    if (ps.fum && !ps.fum.scoop && G.state === 'live' && scramble(dt)) return;
+    // tackles
+    const c2 = ps.carrier;
+    if (tickTackles(dt, uod, c2)) return;
   }
 
   /* The box score: one line per player who did something on a played snap (simulated drives have no players).
@@ -3437,6 +3461,214 @@
     updHud();
   }
 
+  /* How a play ends, by the way it ended (1.40: these were branches of finish0). They share the play's working
+     values through FIN: what finish0 worked out first (the carrier, the line, the side with the ball) is read out at
+     the top of each, and what they decide for the rest of finish0 (the words for the card, whether the clock stops,
+     whether it was a score) is written as FIN.name. */
+  const FIN = {};
+
+  function finishTouchdown(kind, arg) {
+    const { c, los, dir, off, me } = FIN;
+    const t = c.team;
+    G.score[t] += 6;
+    /* the try: when you run the whole team you choose after the celebration; everyone else decides right here */
+    let tryTxt = '';
+    if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
+    else if (wantsTwo(t)) {
+      const ok = rnd() < 0.48;  // the league converts a little under half
+      if (ok) G.score[t] += 2;
+      tryTxt = ok ? ' · two-point try is good' : ' · two-point try fails';
+      FIN.tryRes = ok ? 'two.good' : 'two.miss';
+    } else {
+      const xp = rnd() < 0.96;
+      if (xp) G.score[t]++;
+      tryTxt = xp ? ' · extra point is good' : ' · extra point missed';
+      FIN.tryRes = xp ? 'xp.good' : 'xp.miss';
+    }
+    FIN.big = 'Touchdown!';
+    G.sig = 'td';
+    FIN.sub = tname(t) + (ps.mode === 'ko' ? (ps.punt ? ' · punt return' : ' · kick return') : '') + tryTxt;
+    {
+      const gain = Math.round(((t === 0 ? 100 : 0) - los) * dir), nm = c.name || 'him';
+      const how = ps.mode === 'ko' ? `${ps.punt ? 'Punt' : 'Kickoff'} return, ${nm}` : t !== off ? `${ps.fum ? 'Fumble' : 'Interception'} return, ${nm}`
+        : ps.caught ? `${gain}-yd pass${ps.passer && ps.passer !== c ? ` from ${ps.passer.name}` : ''} to ${nm}` : `${gain}-yd run, ${nm}`;
+      G.lastScore = logScore(t, 'TD', how + (FIN.tryRes ? ` (${{ 'xp.good': (kname(t) ? kname(t) + ' ' : '') + 'kick good', 'xp.miss': 'kick missed', 'two.good': 'two-point try good', 'two.miss': 'two-point try failed' }[FIN.tryRes]})` : ''), t === off && ps.mode !== 'ko' ? driveNow(off, t === 0 ? 100 : 0) : null);
+    }
+    FIN.score = true;
+    if (ps.mode === 'ko') {
+      /* a return: no yards from scrimmage, nobody's turnover */
+      if (me && c === me) retStat(Math.round(((t === 0 ? 100 : 0) - ps.land) * dir), true);
+    } else if (t === off) addYds(off, Math.round(((t === 0 ? 100 : 0) - los) * dir), true);
+    else {
+      G.stats[off].to++;
+      if (!ps.fum) {
+        credit(c, 'int', 1);
+        credit(ps.passer, 'pint', 1);
+      }
+    }
+    credit(c, 'td', 1);
+    if (t === off && ps.mode !== 'ko' && !AUTO) driveCard('Touchdown drive', G.lastScore.drive);
+    G.celeb = celebFor(t, c);
+    G.hero = c ? { team: t, role: c.role, num: c.num, name: c.name, x: c.x, y: c.y } : null;  // the last man to score a touchdown, and where
+    kickoff(1 - t);
+    confetti(t);
+    if (t === 0) {
+      buzz([40, 60, 40, 60, 90]);
+      snd('horn');
+      snd('fanfare');
+      snd('boom');  // the cannon behind the end zone
+    }
+    react(t, 1.4, 5.5);
+  }
+
+  function finishFumble(kind, arg) {
+    const { c, me } = FIN;
+    const t = arg.team, f = ps.fum.forced, ez = t === 0 ? c.y <= 0 : c.y >= 100;
+    FIN.stop = true;
+    FIN.big = ps.fum.muff ? 'Muffed punt!' : 'Fumble!';
+    if (ps.mode === 'ko' && G.kr && me && ps.fum.by === me && t !== 0) {
+      G.kr = false;  // you put it on the ground: the coach sends somebody else back for the rest of the day
+      G.my.krf = (G.my.krf || 0) + 1;
+      setTimeout(() => toast('Coach: somebody else returns kicks today'), 2600);
+    }
+    FIN.sub = `${c.name} recovers for the ${tname(t)}` + (f ? ` · forced by ${f.name}` : '');
+    G.stats[1 - t].to++;
+    react(t, 1.2, 3);
+    snd('whoop', { x: c.x, delay: 0.4 });
+    setBall(t, ez ? (t === 0 ? 20 : 80) : c.y, c.x);
+  }
+
+  function finishTackleOrOut(kind, arg) {
+    const { c, los, dir, off, me } = FIN;
+    const t = c.team, x = c.x;
+    let y = c.y;  // where the officials spot him (see the challenge below)
+    if (me && ps.tackler === me) G.my.tkl++;
+    credit(ps.tackler, 'tkl', 1);
+    if (ps.mode === 'ko') {
+      FIN.stop = true;
+      const ez = t === 0 ? y <= 0 : y >= 100, ry = Math.max(0, Math.round((y - ps.land) * dir));
+      FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
+      FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
+      setBall(t, ez ? (ps.punt ? (t === 0 ? 20 : 80) : t === 0 ? KTB : 100 - KTB) : y, x);  // a punt downed in the end zone still comes out to the 20
+      if (ry >= 30) react(t, 0.8, 2.5);
+      if (me && c === me && !ez) retStat(ry, false);
+      if (ps.callBack || (!ez && ry >= 8 && watched() && Math.random() < 0.07)) {
+        /* a block in the back on the return: ten yards against the returning side from where he was brought down
+           (half the distance near its own goal) */
+        const room = t === 0 ? y : 100 - y, yd = Math.max(1, Math.min(10, Math.floor(room / 2)));
+        setBall(t, y - (t === 0 ? 1 : -1) * yd, x);
+        FIN.big = 'Flag';
+        FIN.sub = ps.callBack ? `Touchdown called back · illegal block in the back, ${tname(t)}` : `Illegal block in the back, ${tname(t)} · ${yd} yards off the return`;
+        ts(t).pen++;
+        ts(t).peny += yd;
+        G.adm = true;
+        refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
+      }
+    } else if (t !== off && ps.fum && ps.fum.scoop) {
+      FIN.stop = true;
+      FIN.big = 'Fumble!';
+      FIN.sub = `${c.name} scoops it up · ${tname(t)} ball`;
+      G.stats[off].to++;
+      react(t, 1.2, 3);
+      snd('whoop', { x, delay: 0.4 });
+      const ez = t === 0 ? y <= 0 : y >= 100;
+      setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
+    } else if (t !== off) {
+      FIN.stop = true;
+      FIN.big = 'Interception!';
+      FIN.sub = tname(t) + ' ball';
+      G.stats[off].to++;
+      G.stats[off].att++;
+      credit(c, 'int', 1);
+      credit(ps.passer, 'att', 1);
+      credit(ps.passer, 'pint', 1);
+      react(t, 1.2, 3);
+      snd('whoop', { x, delay: 0.4 });
+      const ez = t === 0 ? y <= 0 : y >= 100;
+      setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
+    } else if (off === 0 ? y <= 0 : y >= 100) {
+      G.score[1 - off] += 2;
+      FIN.big = 'Safety!';
+      FIN.sub = tname(1 - off) + ' +2';
+      FIN.score = true;
+      logScore(1 - off, 'SAF', `${c.name || 'Ball carrier'} downed in the end zone`, null);
+      react(1 - off, 1.2, 3);
+      setBall(1 - off, off === 0 ? 65 : 35, FW / 2);  // where a free kick from the 20 is brought back to, on the average
+      G.pendKO = 1 - off;  // and in a watched game the side that gave up the safety kicks it from its own 20
+      G.freeK = true;
+    } else {
+      /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
+         other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
+         officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
+      G.review = null;
+      const near = (c.y - ps.fd) * dir;
+      if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
+        const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
+        y = spot;
+        G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+      }
+      const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
+      addYds(off, gi, false, sack);
+      FIN.stop = kind === 'oob' && lateClock();  // out of bounds stops it for good only late in a half (see lateClock)
+      FIN.rpGain = gi;
+      if (sack && me && ps.tackler === me) G.my.sack++;
+      if (sack) credit(ps.tackler, 'sack', 1);
+      if (sack) ts(1 - off).sk++;
+      FIN.sub = `${c.name} #${c.num}${ps.caught?' · catch':''}${kind==='oob'?' · out of bounds':''}${ps.slid?' · slide':''}`;
+      if (sack) {
+        react(1 - off, 0.9, 2.2);
+        snd('whoop', { x: c.x, delay: 0.5 });  // and so do the men who got there
+      } else if (gi >= 15) react(off, 0.6 + Math.min(0.6, gi / 50), 2.6);
+      else if (gi < 0) react(1 - off, 0.4, 1.5);
+      const inches = !AUTO && !QUIET && Math.abs((y - ps.fd) * dir) < 0.35 && ps.fd > 1 && ps.fd < 99;  // too close to call by eye: the chains come out
+      if ((y - ps.fd) * dir >= 0) {
+        const dn = G.down;
+        setBall(off, y, x);
+        FIN.big = 'First down';
+        G.sig = 'fd';
+        FIN.sub = inches ? 'Measurement · the nose of the ball is past the stick' : `${gi}-yard ${ps.caught?'catch':'run'} · ${c.name}`;
+        if (off === 0) {
+          snd('chime');
+          if (gi < 15) react(0, 0.45, 1.8);
+          /* the ones that matter (a third or fourth down made, or a good gain) get the stadium announcer, and the crowd
+             finishing his sentence; not on the road, where it is the other team's announcer */
+          if (!AUTO && !QUIET && !G.drill && PG.audio && !G.home && (dn >= 3 || gi >= 8)) PG.audio.firstDown(TEAMS[G.tm[0]].name, vk(G.tm[0]));
+        }
+      } else {
+        G.down++;
+        G.los = clamp(y, 1, 99);
+        G.bx = hash(x);
+        G.togo = (ps.fd - G.los) * dir;
+        FIN.big = sack ? 'Sack!' : gi > 0 ? `+${gi} yard${gi>1?'s':''}` : gi === 0 ? 'No gain' : `Loss of ${-gi}`;
+        if (inches) FIN.sub = `Measurement · short by ${Math.max(1, Math.round((ps.fd - y) * dir * 36))} inches`;
+      }
+    }
+  }
+
+  function finishFieldGoal(kind, arg) {
+    const { los, off } = FIN;
+    const d = ps.kick.dist | 0;
+    if (arg) {
+      G.score[off] += 3;
+      FIN.big = 'It’s good!';
+      G.sig = 'td';
+      FIN.sub = `${d}-yard field goal` + (ps.kick.post ? ' · in off the upright' : '');
+      G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd field goal${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
+      if (!AUTO) driveCard('Field goal drive', G.lastScore.drive);
+      FIN.score = true;
+      kickoff(1 - off);
+      if (off === 0) snd('chime');
+      react(off, 0.9, 3);
+    } else {
+      FIN.big = ps.kick.blocked ? 'Blocked!' : 'No good';
+      G.sig = 'inc';
+      FIN.sub = `${d}-yard attempt` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
+      FIN.stop = true;
+      react(1 - off, 0.7, 2);
+      setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
+    }
+  }
+
   function finish0(kind, arg) {
     if (kind === 'fg' && G.patKick != null) return finishPat(!!arg);  // an extra point, not a field goal
     /* Brought down, or out of bounds, already in the end zone he is attacking: that is a touchdown. The tackle check
@@ -3456,278 +3688,106 @@
         return flagAfter('Holding', o, ps.los - d * yd, ps.bx, false, `${yd} yard${yd === 1 ? '' : 's'}, replay the down`);
       }
     }
-    const off = ps.offTeam, dir = G.dir, c = ps.carrier, los = ps.los, me = QUIET ? null : G.me;
+    const off = ps.offTeam;
+    const dir = G.dir;
+    const c = ps.carrier;
+    const los = ps.los;
+    const me = QUIET ? null : G.me;
     if (kind === 'tackle' && c && c.team === off && !ps.turnover && !ps.lateFlag && ps.tackler && watched() && Math.random() < 0.012) ps.lateFlag = 'Facemask';  // a hand in the bars on the way down
     if (kind === 'oob' && c && c.team === off && !ps.turnover && !ps.lateFlag && watched() && P.some(o => o.team !== off && !o.down && hyp(o.x - c.x, o.y - c.y) < 1.4) && Math.random() < 0.1) ps.lateFlag = 'Unnecessary roughness';  // a shove after he is out
     G.chg = null;  // a throw still being wound up dies with the play
-    let big = '', sub = '', stop = false, score = false, rpGain = 0, tryRes = '';
+    FIN.big = '';
+    FIN.sub = '';
+    FIN.stop = false;
+    FIN.score = false;
+    FIN.rpGain = 0;
+    FIN.tryRes = '';
     const s0 = G.score.slice();  // the score before this play, for the booth
+    Object.assign(FIN, { c, los, dir, off, me });
     if (kind === 'inc') {
-      big = arg || 'Incomplete';
+      FIN.big = arg || 'Incomplete';
       G.sig = 'inc';
-      stop = true;
+      FIN.stop = true;
       G.down++;
       G.stats[off].att++;
       credit(ps.passer, 'att', 1);
       react(1 - off, 0.35, 1.4);
     } else if (kind === 'td') {
-      const t = c.team;
-      G.score[t] += 6;
-      /* the try: when you run the whole team you choose after the celebration; everyone else decides right here */
-      let tryTxt = '';
-      if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
-      else if (wantsTwo(t)) {
-        const ok = rnd() < 0.48;  // the league converts a little under half
-        if (ok) G.score[t] += 2;
-        tryTxt = ok ? ' · two-point try is good' : ' · two-point try fails';
-        tryRes = ok ? 'two.good' : 'two.miss';
-      } else {
-        const xp = rnd() < 0.96;
-        if (xp) G.score[t]++;
-        tryTxt = xp ? ' · extra point is good' : ' · extra point missed';
-        tryRes = xp ? 'xp.good' : 'xp.miss';
-      }
-      big = 'Touchdown!';
-      G.sig = 'td';
-      sub = tname(t) + (ps.mode === 'ko' ? (ps.punt ? ' · punt return' : ' · kick return') : '') + tryTxt;
-      {
-        const gain = Math.round(((t === 0 ? 100 : 0) - los) * dir), nm = c.name || 'him';
-        const how = ps.mode === 'ko' ? `${ps.punt ? 'Punt' : 'Kickoff'} return, ${nm}` : t !== off ? `${ps.fum ? 'Fumble' : 'Interception'} return, ${nm}`
-          : ps.caught ? `${gain}-yd pass${ps.passer && ps.passer !== c ? ` from ${ps.passer.name}` : ''} to ${nm}` : `${gain}-yd run, ${nm}`;
-        G.lastScore = logScore(t, 'TD', how + (tryRes ? ` (${{ 'xp.good': (kname(t) ? kname(t) + ' ' : '') + 'kick good', 'xp.miss': 'kick missed', 'two.good': 'two-point try good', 'two.miss': 'two-point try failed' }[tryRes]})` : ''), t === off && ps.mode !== 'ko' ? driveNow(off, t === 0 ? 100 : 0) : null);
-      }
-      score = true;
-      if (ps.mode === 'ko') {
-        /* a return: no yards from scrimmage, nobody's turnover */
-        if (me && c === me) retStat(Math.round(((t === 0 ? 100 : 0) - ps.land) * dir), true);
-      } else if (t === off) addYds(off, Math.round(((t === 0 ? 100 : 0) - los) * dir), true);
-      else {
-        G.stats[off].to++;
-        if (!ps.fum) {
-          credit(c, 'int', 1);
-          credit(ps.passer, 'pint', 1);
-        }
-      }
-      credit(c, 'td', 1);
-      if (t === off && ps.mode !== 'ko' && !AUTO) driveCard('Touchdown drive', G.lastScore.drive);
-      G.celeb = celebFor(t, c);
-      G.hero = c ? { team: t, role: c.role, num: c.num, name: c.name, x: c.x, y: c.y } : null;  // the last man to score a touchdown, and where
-      kickoff(1 - t);
-      confetti(t);
-      if (t === 0) {
-        buzz([40, 60, 40, 60, 90]);
-        snd('horn');
-        snd('fanfare');
-        snd('boom');  // the cannon behind the end zone
-      }
-      react(t, 1.4, 5.5);
+      finishTouchdown(kind, arg);
     } else if (kind === 'fumble') {
-      const t = arg.team, f = ps.fum.forced, ez = t === 0 ? c.y <= 0 : c.y >= 100;
-      stop = true;
-      big = ps.fum.muff ? 'Muffed punt!' : 'Fumble!';
-      if (ps.mode === 'ko' && G.kr && me && ps.fum.by === me && t !== 0) {
-        G.kr = false;  // you put it on the ground: the coach sends somebody else back for the rest of the day
-        G.my.krf = (G.my.krf || 0) + 1;
-        setTimeout(() => toast('Coach: somebody else returns kicks today'), 2600);
-      }
-      sub = `${c.name} recovers for the ${tname(t)}` + (f ? ` · forced by ${f.name}` : '');
-      G.stats[1 - t].to++;
-      react(t, 1.2, 3);
-      snd('whoop', { x: c.x, delay: 0.4 });
-      setBall(t, ez ? (t === 0 ? 20 : 80) : c.y, c.x);
+      finishFumble(kind, arg);
     } else if (kind === 'tackle' || kind === 'oob') {
-      const t = c.team, x = c.x;
-      let y = c.y;  // where the officials spot him (see the challenge below)
-      if (me && ps.tackler === me) G.my.tkl++;
-      credit(ps.tackler, 'tkl', 1);
-      if (ps.mode === 'ko') {
-        stop = true;
-        const ez = t === 0 ? y <= 0 : y >= 100, ry = Math.max(0, Math.round((y - ps.land) * dir));
-        big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
-        sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
-        setBall(t, ez ? (ps.punt ? (t === 0 ? 20 : 80) : t === 0 ? KTB : 100 - KTB) : y, x);  // a punt downed in the end zone still comes out to the 20
-        if (ry >= 30) react(t, 0.8, 2.5);
-        if (me && c === me && !ez) retStat(ry, false);
-        if (ps.callBack || (!ez && ry >= 8 && watched() && Math.random() < 0.07)) {
-          /* a block in the back on the return: ten yards against the returning side from where he was brought down
-             (half the distance near its own goal) */
-          const room = t === 0 ? y : 100 - y, yd = Math.max(1, Math.min(10, Math.floor(room / 2)));
-          setBall(t, y - (t === 0 ? 1 : -1) * yd, x);
-          big = 'Flag';
-          sub = ps.callBack ? `Touchdown called back · illegal block in the back, ${tname(t)}` : `Illegal block in the back, ${tname(t)} · ${yd} yards off the return`;
-          ts(t).pen++;
-          ts(t).peny += yd;
-          G.adm = true;
-          refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
-        }
-      } else if (t !== off && ps.fum && ps.fum.scoop) {
-        stop = true;
-        big = 'Fumble!';
-        sub = `${c.name} scoops it up · ${tname(t)} ball`;
-        G.stats[off].to++;
-        react(t, 1.2, 3);
-        snd('whoop', { x, delay: 0.4 });
-        const ez = t === 0 ? y <= 0 : y >= 100;
-        setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
-      } else if (t !== off) {
-        stop = true;
-        big = 'Interception!';
-        sub = tname(t) + ' ball';
-        G.stats[off].to++;
-        G.stats[off].att++;
-        credit(c, 'int', 1);
-        credit(ps.passer, 'att', 1);
-        credit(ps.passer, 'pint', 1);
-        react(t, 1.2, 3);
-        snd('whoop', { x, delay: 0.4 });
-        const ez = t === 0 ? y <= 0 : y >= 100;
-        setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
-      } else if (off === 0 ? y <= 0 : y >= 100) {
-        G.score[1 - off] += 2;
-        big = 'Safety!';
-        sub = tname(1 - off) + ' +2';
-        score = true;
-        logScore(1 - off, 'SAF', `${c.name || 'Ball carrier'} downed in the end zone`, null);
-        react(1 - off, 1.2, 3);
-        setBall(1 - off, off === 0 ? 65 : 35, FW / 2);  // where a free kick from the 20 is brought back to, on the average
-        G.pendKO = 1 - off;  // and in a watched game the side that gave up the safety kicks it from its own 20
-        G.freeK = true;
-      } else {
-        /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
-           other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
-           officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
-        G.review = null;
-        const near = (c.y - ps.fd) * dir;
-        if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
-          const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
-          y = spot;
-          G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
-        }
-        const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
-        addYds(off, gi, false, sack);
-        stop = kind === 'oob' && lateClock();  // out of bounds stops it for good only late in a half (see lateClock)
-        rpGain = gi;
-        if (sack && me && ps.tackler === me) G.my.sack++;
-        if (sack) credit(ps.tackler, 'sack', 1);
-        if (sack) ts(1 - off).sk++;
-        sub = `${c.name} #${c.num}${ps.caught?' · catch':''}${kind==='oob'?' · out of bounds':''}${ps.slid?' · slide':''}`;
-        if (sack) {
-          react(1 - off, 0.9, 2.2);
-          snd('whoop', { x: c.x, delay: 0.5 });  // and so do the men who got there
-        } else if (gi >= 15) react(off, 0.6 + Math.min(0.6, gi / 50), 2.6);
-        else if (gi < 0) react(1 - off, 0.4, 1.5);
-        const inches = !AUTO && !QUIET && Math.abs((y - ps.fd) * dir) < 0.35 && ps.fd > 1 && ps.fd < 99;  // too close to call by eye: the chains come out
-        if ((y - ps.fd) * dir >= 0) {
-          const dn = G.down;
-          setBall(off, y, x);
-          big = 'First down';
-          G.sig = 'fd';
-          sub = inches ? 'Measurement · the nose of the ball is past the stick' : `${gi}-yard ${ps.caught?'catch':'run'} · ${c.name}`;
-          if (off === 0) {
-            snd('chime');
-            if (gi < 15) react(0, 0.45, 1.8);
-            /* the ones that matter (a third or fourth down made, or a good gain) get the stadium announcer, and the crowd
-               finishing his sentence; not on the road, where it is the other team's announcer */
-            if (!AUTO && !QUIET && !G.drill && PG.audio && !G.home && (dn >= 3 || gi >= 8)) PG.audio.firstDown(TEAMS[G.tm[0]].name, vk(G.tm[0]));
-          }
-        } else {
-          G.down++;
-          G.los = clamp(y, 1, 99);
-          G.bx = hash(x);
-          G.togo = (ps.fd - G.los) * dir;
-          big = sack ? 'Sack!' : gi > 0 ? `+${gi} yard${gi>1?'s':''}` : gi === 0 ? 'No gain' : `Loss of ${-gi}`;
-          if (inches) sub = `Measurement · short by ${Math.max(1, Math.round((ps.fd - y) * dir * 36))} inches`;
-        }
-      }
+      finishTackleOrOut(kind, arg);
     } else if (kind === 'fg') {
-      const d = ps.kick.dist | 0;
-      if (arg) {
-        G.score[off] += 3;
-        big = 'It’s good!';
-        G.sig = 'td';
-        sub = `${d}-yard field goal` + (ps.kick.post ? ' · in off the upright' : '');
-        G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd field goal${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
-        if (!AUTO) driveCard('Field goal drive', G.lastScore.drive);
-        score = true;
-        kickoff(1 - off);
-        if (off === 0) snd('chime');
-        react(off, 0.9, 3);
-      } else {
-        big = ps.kick.blocked ? 'Blocked!' : 'No good';
-        G.sig = 'inc';
-        sub = `${d}-yard attempt` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
-        stop = true;
-        react(1 - off, 0.7, 2);
-        setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
-      }
+      finishFieldGoal(kind, arg);
     } else if (kind === 'kotb') {
-      big = 'Touchback';
-      sub = tname(off) + ' ball';
-      stop = true;
+      FIN.big = 'Touchback';
+      FIN.sub = tname(off) + ' ball';
+      FIN.stop = true;
       setBall(off, off === 0 ? KTB : 100 - KTB, FW / 2);
     } else if (kind === 'koshort') {
-      big = 'Short of the landing zone';
-      sub = `${tname(off)} ball at their 40`;
-      stop = true;
+      FIN.big = 'Short of the landing zone';
+      FIN.sub = `${tname(off)} ball at their 40`;
+      FIN.stop = true;
       setBall(off, off === 0 ? 40 : 60, FW / 2);
     } else if (kind === 'punt') {
-      big = arg.blocked ? 'Blocked!' : 'Punt';
-      sub = arg.blocked ? `Punt blocked · ${tname(1 - off)} ball at ${spotTxt(arg.y)}` : arg.tb ? 'Touchback' : `${arg.fair ? 'Fair catch' : arg.down ? `${arg.d} yards, downed` : arg.d + ' yards'} · ${tname(1 - off)} ball at ${spotTxt(arg.y)}`;
-      stop = true;
+      FIN.big = arg.blocked ? 'Blocked!' : 'Punt';
+      FIN.sub = arg.blocked ? `Punt blocked · ${tname(1 - off)} ball at ${spotTxt(arg.y)}` : arg.tb ? 'Touchback' : `${arg.fair ? 'Fair catch' : arg.down ? `${arg.d} yards, downed` : arg.d + ' yards'} · ${tname(1 - off)} ball at ${spotTxt(arg.y)}`;
+      FIN.stop = true;
       if (!arg.blocked) credit(ps.qb, 'punts', 1);
       credit(ps.qb, 'puntyd', arg.d || 0);
       if (!arg.tb && (off === 0 ? arg.y >= 80 : arg.y <= 20)) credit(ps.qb, 'in20', 1);
       setBall(1 - off, arg.y, arg.x);
     }
-    if (G.poss === off && G.down > 4 && !score) {
+    if (G.poss === off && G.down > 4 && !FIN.score) {
       setBall(1 - off, G.los, G.bx);
-      sub = 'Turnover on downs';
-      stop = true;
+      FIN.sub = 'Turnover on downs';
+      FIN.stop = true;
       react(1 - off, 0.9, 2.5);
     }
-    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop) sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
+    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
     if (G.review && youChallenge() && !AUTO && !QUIET) setTimeout(() => {
       if (G.review && G.state !== 'menu') toast('Close spot · challenge it on the next screen · a timeout if it stands');
     }, 1300);
-    G.runoff = !stop && !score && !G.drill ? Math.min((hurry(off) && G.poss === off ? 8 : 13) * (kind === 'oob' ? 0.75 : 1), G.clock) : 0;  // the clock keeps running after an in-bounds tackle (there is no clock in practice); a hurry-up offense gets back to the line sooner
+    G.runoff = !FIN.stop && !FIN.score && !G.drill ? Math.min((hurry(off) && G.poss === off ? 8 : 13) * (kind === 'oob' ? 0.75 : 1), G.clock) : 0;  // the clock keeps running after an in-bounds tackle (there is no clock in practice); a hurry-up offense gets back to the line sooner
     G.clock -= G.runoff;
     twoMinute();
     cpuTimeout();
-    if (G.ot && score) G.otS ? otCheck() : (G.final = true);  // a game already in overtime when this rule came in keeps the old one
-    G.last = sub === 'Turnover on downs' ? sub : big;
-    if (big === 'First down' || (big === 'Touchdown!' && c && c.team === off && ps.mode !== 'ko' && ps.try2 == null && G.try2 == null)) ts(off).fd++;
+    if (G.ot && FIN.score) G.otS ? otCheck() : (G.final = true);  // a game already in overtime when this rule came in keeps the old one
+    G.last = FIN.sub === 'Turnover on downs' ? FIN.sub : FIN.big;
+    if (FIN.big === 'First down' || (FIN.big === 'Touchdown!' && c && c.team === off && ps.mode !== 'ko' && ps.try2 == null && G.try2 == null)) ts(off).fd++;
     if (ps.third != null && !ps.thirdDone) {
       ps.thirdDone = true;
       const t3 = G.third || (G.third = [[0, 0], [0, 0]]);
       t3[ps.third][0]++;
-      if (big === 'First down' || (kind === 'td' && c && c.team === ps.third)) t3[ps.third][1]++;
+      if (FIN.big === 'First down' || (kind === 'td' && c && c.team === ps.third)) t3[ps.third][1]++;
     }
-    callPlay(kind, kind === 'td' ? tryRes : arg, big, sub, rpGain, c, s0);
+    callPlay(kind, kind === 'td' ? FIN.tryRes : arg, FIN.big, FIN.sub, FIN.rpGain, c, s0);
     if (!AUTO && !QUIET && !G.drill && G.highs) highCheck();
     if (!AUTO && !QUIET && !G.drill && c && c.team === off && (kind === 'td' || kind === 'tackle' || kind === 'oob')) {
       /* the broadcast's tracking numbers: how unlikely a catch was, and how fast a long run got */
-      const gain = kind === 'td' ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : rpGain, caught = !!ps.caught, cp = caught ? ps.cp : null, mph = (c.top || 0) * 2.0455;  // read now: the play is gone when the card goes up
+      const gain = kind === 'td' ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught = !!ps.caught, cp = caught ? ps.cp : null, mph = (c.top || 0) * 2.0455;  // read now: the play is gone when the card goes up
       if (cp != null && cp < 0.32 && gain >= 8) later(() => statCard(c, Math.round(cp * 100) + '%', 'Completion probability', `${gain}-yard catch`), kind === 'td' ? 6000 : 1000);
       else if (gain >= 25 && mph >= 15) later(() => statCard(c, mph.toFixed(1), 'Top speed · mph', `${gain}-yard ${caught ? 'catch' : 'run'}${kind === 'td' ? ' · touchdown' : ''}`), 6000);
     }
     if (!AUTO && !QUIET && !G.drill && c && c.team === off) {
       /* your man's line if he was in it (a career), otherwise the scorer's, or the runner's after 20 yards or more */
-      const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = rpGain;  // read now: the play is gone by the time the card goes up
+      const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = FIN.rpGain;  // read now: the play is gone by the time the card goes up
       if (kind === 'td') setTimeout(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
       else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) setTimeout(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
     }
-    if (G.drive && (score || G.poss !== off)) G.drive.done = true;
+    if (G.drive && (FIN.score || G.poss !== off)) G.drive.done = true;
     if (kind !== 'td') snd('whistle');
     for (const p of P) {
       p.eng = null;
       p.block = null;
     }
     ps.after = 0;
-    G.rp = !QUIET && !AUTO && SET.replay !== false && (kind === 'td' || kind === 'fumble' || big === 'Interception!' || rpGain >= 28);
+    G.rp = !QUIET && !AUTO && SET.replay !== false && (kind === 'td' || kind === 'fumble' || FIN.big === 'Interception!' || FIN.rpGain >= 28);
     /* is this the play of the game so far? Scores, takeaways, sacks and long gains count; yours count a little more. */
     if (!AUTO && !QUIET && c && !G.drill) {
-      const gain = rpGain || (kind === 'td' && c.team === off && ps.mode !== 'ko' ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : 0);
-      const pick6 = big === 'Interception!', sack = big === 'Sack!';
+      const gain = FIN.rpGain || (kind === 'td' && c.team === off && ps.mode !== 'ko' ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : 0);
+      const pick6 = FIN.big === 'Interception!', sack = FIN.big === 'Sack!';
       const sc = (kind === 'td' ? 60 + gain * 0.6 : pick6 ? 55 : kind === 'fumble' ? 50 : sack ? 22 : gain) * (c.team === 0 ? 1.2 : 1);
       if (sc >= 15 && (!G.potd || sc > G.potd.score)) {
         const how = ps.mode === 'ko' ? (ps.punt ? 'punt return' : 'kick return') : c.team !== off ? 'return' : ps.caught ? 'catch' : 'run';
@@ -3739,8 +3799,8 @@
     if (G.drill) {
       /* what this rep came to, for whoever scores the drill */
       const own = !!c && c.team === off, td = kind === 'td' && own;
-      G.drill.reps.push({ play: G.op.n, big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : rpGain, caught: own && !!ps.caught, td,
-        takeaway: big === 'Interception!' || (kind === 'td' && !own) || (kind === 'fumble' && arg.team !== off), tkl: ps.userTkl || 0 });
+      G.drill.reps.push({ play: G.op.n, big: FIN.big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught: own && !!ps.caught, td,
+        takeaway: FIN.big === 'Interception!' || (kind === 'td' && !own) || (kind === 'fumble' && arg.team !== off), tkl: ps.userTkl || 0 });
     }
     G.state = 'dead';
     /* The man of the moment (1.25): after a sack the sacker, after an interception or a fumble taken away the man who
@@ -3748,13 +3808,13 @@
        to him for a short celebration, his side round him: the same shots as a touchdown, quicker. Watched games
        only, never in a hurry-up, and Settings' Cutscenes switch turns it off. */
     G.moment = null;
-    if (!score && cutsOn() && !(hurry(0) || hurry(1))) {
-      const who = big === 'Sack!' ? ps.tackler : big === 'Interception!' || (kind === 'fumble' && c && c.team !== off) ? c : null;
-      if (who && P.indexOf(who) >= 0) G.moment = { team: who.team, who, kind: big === 'Sack!' ? 'sack' : 'takeaway', group: 0, at: who.down ? 1.9 : who.fell ? 1.7 : 0.5,
-        style: big === 'Sack!' ? [4, 9, 13, 7, 16, 0, 8][Math.floor(Math.random() * 7)] : [14, 15, 11, 9, 4, 2, 17][Math.floor(Math.random() * 7)] };
+    if (!FIN.score && cutsOn() && !(hurry(0) || hurry(1))) {
+      const who = FIN.big === 'Sack!' ? ps.tackler : FIN.big === 'Interception!' || (kind === 'fumble' && c && c.team !== off) ? c : null;
+      if (who && P.indexOf(who) >= 0) G.moment = { team: who.team, who, kind: FIN.big === 'Sack!' ? 'sack' : 'takeaway', group: 0, at: who.down ? 1.9 : who.fell ? 1.7 : 0.5,
+        style: FIN.big === 'Sack!' ? [4, 9, 13, 7, 16, 0, 8][Math.floor(Math.random() * 7)] : [14, 15, 11, 9, 4, 2, 17][Math.floor(Math.random() * 7)] };
     }
-    G.deadT = score ? (!AUTO && !QUIET && G.celeb ? 4.9 : 2.6) : G.moment ? G.moment.at + 2.7 : !AUTO && hurry(G.poss) && G.poss === off ? 1.1 : 1.7;
-    banner(big, sub, Math.min(2400, G.deadT * 1000 - 150));
+    G.deadT = FIN.score ? (!AUTO && !QUIET && G.celeb ? 4.9 : 2.6) : G.moment ? G.moment.at + 2.7 : !AUTO && hurry(G.poss) && G.poss === off ? 1.1 : 1.7;
+    banner(FIN.big, FIN.sub, Math.min(2400, G.deadT * 1000 - 150));
     updHud();
   }
 
