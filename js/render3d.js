@@ -57,7 +57,7 @@
   /* Leg lengths, in figure units (hips at HIP = 1): thigh, knee to ankle, the ankle above the sole, and the toe of
      the shoe ahead of the ankle. The foot turns on the ankle, so a planted sole can lie flat while the shin leans,
      and the heel can peel up over the toe as he pushes off (the shoe is stiff, so the toe is where it hinges). */
-  const L1 = 0.5, ANKLE = 0.44, SOLE = 0.067, TOE = 0.2;
+  const L1 = 0.5, ANKLE = 0.44, SOLE = 0.067, TOE = 0.2, BALL = 0.125;  // BALL: the ball of the foot ahead of the ankle, where the shoe bends: a lifted heel turns about it (1.44; it turned about the tip of the toe)
 
   /* ---------- geometry ---------- */
   function merge(list) {
@@ -137,6 +137,24 @@
      shoulder blade behind. The hem hangs just over the pants. */
   const TORSO = [[0.01, 0.0], [0.118, 0.004], [0.138, 0.04], [0.158, 0.1], [0.19, 0.2], [0.216, 0.32], [0.24, 0.43], [0.247, 0.5], [0.224, 0.58], [0.158, 0.64], [0.108, 0.675], [0.092, 0.69]];  // an athlete's taper: a narrow waist under a wide chest
   const chestOut = y => 0.02 * bell((y - 0.4) / 0.1), backOut = y => 0.012 * bell((y - 0.45) / 0.11);
+  /* The trunk bends in two places (1.44): at the belt, as it always did, and at the waist (WAIST_Y above the belt),
+     where the ribs turn on the belly. The jersey is cut in two there. The upper piece ends flat at the waist; the lower
+     piece goes on up inside it, drawn in a little, so that when he bends the gap that opens on the far side shows
+     jersey and not daylight. */
+  const WAIST_Y = 0.27, WAIST_UP = 0.15;
+  function torsoPart(seg, upper) {
+    const g = mkTorso(seg), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      if (upper) {
+        if (y < WAIST_Y) p.setY(i, WAIST_Y);
+      } else if (y > WAIST_Y) {
+        const u = Math.min(1, (y - WAIST_Y) / WAIST_UP), k = lerp(0.97, 0.8, u);
+        p.setXYZ(i, p.getX(i) * k, Math.min(y, WAIST_Y + WAIST_UP), p.getZ(i) * k);
+      }
+    }
+    return g;
+  }
   const mkTorso = seg => sculpt(TORSO, seg, (v, front, back) => {
     v.z = v.z * 0.74 - chestOut(v.y) * front + backOut(v.y) * back;  // tucked in: the jersey narrows into the waist of the pants (it used to flare out over them, and he looked to be in a bodysuit)
   });
@@ -350,7 +368,8 @@
 
   /* the far model: what you see from the gameplay camera, kept light because 45 figures are drawn every frame */
   const GEO = {
-    torso: mkTorso(12),
+    torso: torsoPart(12, true),
+    belly: torsoPart(12, false),
     pads: shoulderPads(14, 8, 8, 5),
     neck: mkNeck(10),
     hips: mkHips(12),
@@ -393,7 +412,8 @@
      a collar. render() swaps these in when the camera is close (replays, celebrations, the close view), and the
      portraits always use them. A part missing here uses the far model's. */
   const GEO_HI = {
-    torso: mkTorso(24),
+    torso: torsoPart(24, true),
+    belly: torsoPart(24, false),
     pads: shoulderPads(28, 16, 16, 10),
     collar: collar(6, 18),
     neck: mkNeck(16),
@@ -427,6 +447,7 @@
   };
   const SHADE = {
     torso: (x, y) => lerp(0.6, 1, ease(0.57, 0.4, y)) * lerp(0.7, 1, ease(-0.06, 0.03, y)) * (y > 0.2 ? lerp(0.78, 1, ease(0.21, 0.15, Math.abs(x))) : 1),  // under the pads, at the hem, under the arms
+    belly: (x, y) => lerp(0.6, 1, ease(0.57, 0.4, y)) * lerp(0.7, 1, ease(-0.06, 0.03, y)) * (y > 0.2 ? lerp(0.78, 1, ease(0.21, 0.15, Math.abs(x))) : 1),  // the same jersey, below the waist
     pads: (x, y, z, ny) => lerp(0.66, 1, ease(-0.55, 0.1, ny)),  // the underside
     neck: () => 0.68,
     hips: (x, y) => (y > 0.098 && y < 0.134 ? 0.42 : 1) * (y > 0.14 ? 0.6 : 1) * lerp(0.86, 1, ease(0.12, 0.02, y)),  // the belt, the waistband's lip, a shade under it
@@ -462,7 +483,7 @@
 
   /* What each part is made of (see SH.rim): jersey cloth, a helmet's clear coat, the metal of a facemask, the satin of
      the pants; the rest (skin, socks, gloves, shoes) a plain matte. One material per part, shared by every figure. */
-  const FINISH = { torso: 'cloth', pads: 'cloth', sleeveCap: 'cloth', helmet: 'gloss', stripe: 'gloss', mask: 'metal', hips: 'satin', thigh: 'satin' };
+  const FINISH = { torso: 'cloth', belly: 'cloth', pads: 'cloth', sleeveCap: 'cloth', helmet: 'gloss', stripe: 'gloss', mask: 'metal', hips: 'satin', thigh: 'satin' };
   let toonRamp = null;
   function partMat(name, rimmed = true) {
     const k = FINISH[name];
@@ -484,7 +505,7 @@
     return rimmed ? SH.rim(m, k) : m;
   }
 
-  const OUTLINED = new Set(['torso', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'toe', 'sleeveCap']);
+  const OUTLINED = new Set(['torso', 'belly', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'toe', 'sleeveCap']);
   let outlineM = null;
   function outlineMat() {
     if (outlineM) return outlineM;
@@ -498,12 +519,12 @@
 
   /* [name, joints it follows, color key, what body type scales it ('body', 'limb' or nothing), casts a shadow] */
   const PART_DEFS = [
-    ['torso', ['chest'], 'jersey', 'body', 1], ['pads', ['chest'], 'jersey', 'body', 1], ['neck', ['nk'], 'skin'],
+    ['torso', ['chest'], 'jersey', 'body', 1], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body', 1], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body', 1], ['towel', ['pelvis'], 'towel', 'body', 0, 1],
     ['helmet', ['head'], 'helmet', '', 1], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 0, 1], ['hair', ['head'], 'helmet', '', 0, 1], ['brim', ['head'], 'helmet', '', 0, 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb', 1], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
-    ['foreArm', ['elL', 'elR'], 'arm', 'limb', 1], ['wrist', ['elL', 'elR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
-    ['playband', ['elL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
+    ['foreArm', ['faL', 'faR'], 'arm', 'limb', 1], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
+    ['playband', ['faL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
     ['thigh', ['hipL', 'hipR'], 'pants', 'limb', 1], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
     ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
   ];
@@ -652,7 +673,15 @@
     const f = { root: g(), pelvis: g(), chest: g(), head: g(), shL: g(), elL: g(), shR: g(), elR: g(), hipL: g(), kneeL: g(), ankL: g(), hipR: g(), kneeR: g(), ankR: g() };
     f.root.add(f.pelvis);
     f.pelvis.position.y = HIP;
-    f.pelvis.add(f.chest);
+    /* pelvis > waist (turns at the belt) > mid (turns at the waist) > chest. The chest keeps its old space, measured
+       from the belt, so everything that hangs from it or measures in it is as it was. */
+    f.waist = g();
+    f.mid = g();
+    f.mid.position.y = WAIST_Y;
+    f.chest.position.y = -WAIST_Y;
+    f.pelvis.add(f.waist);
+    f.waist.add(f.mid);
+    f.mid.add(f.chest);
     /* a neck under the head (1.43): the head turned and nodded about a point inside the pads; now the neck takes part
        of every turn and nod and the head the rest */
     f.nk = g();
@@ -673,7 +702,10 @@
       kn.position.y = -0.082;
       kn2.position.y = -0.036;
       th.position.set(-side * 0.008, -0.016, -0.04);
-      el.add(wr);
+      /* the forearm turns with the wrist (1.44): half of the turn is in the forearm, with its bands, and half at the wrist */
+      const fa = f['fa' + s] = g();
+      el.add(fa);
+      fa.add(wr);
       wr.add(kn, th);
       kn.add(kn2);
     }
@@ -740,9 +772,8 @@
     f.pelvis.position.y = c[PELY];
     f.pelvis.rotation.x = c[PELRX];
     f.pelvis.rotation.z = c[PELRZ];
-    f.chest.rotation.x = c[CHRX];
-    f.chest.rotation.y = c[CHRY];
-    f.chest.rotation.z = c[CHRZ];
+    f.waist.rotation.set(c[CHRX] * 0.6, c[CHRY] * 0.5, c[CHRZ] * 0.6);  // most of a bend is still at the belt; a turn is shared evenly
+    f.mid.rotation.set(c[CHRX] * 0.4, c[CHRY] * 0.5, c[CHRZ] * 0.4);
     f.nk.rotation.x = c[HEADRX] * 0.4;
     f.nk.rotation.y = c[HEADRY] * 0.4;
     f.head.rotation.x = c[HEADRX] * 0.6;
@@ -774,7 +805,7 @@
     for (let k = 0; k < 2; k++) {
       const sd = k ? -1 : 1, g = clamp(c[k ? GR : GL], -1, 1), wr = k ? f.wrR : f.wrL;  // sd: which way "toward the palm" turns on this side
       const k1 = g >= 0 ? 0.3 + g * 1.15 : 0.3 * (1 + g), k2 = g >= 0 ? 0.4 + g * 1.2 : 0.4 * (1 + g);
-      wr.rotation.y = clamp(c[k ? WRY : WLY], -1.6, 1.6);
+      wr.rotation.y = (k ? f.faR : f.faL).rotation.y = clamp(c[k ? WRY : WLY], -1.6, 1.6) * 0.5;
       wr.rotation.z = sd * clamp(c[k ? WRF : WLF], -1.2, 1.2);
       (k ? f.knR : f.knL).rotation.z = sd * k1;
       (k ? f.kn2R : f.kn2L).rotation.z = sd * k2;
@@ -792,8 +823,12 @@
       const ank = k ? f.ankR : f.ankL;
       ank.updateWorldMatrix(true, false);
       const e = ank.matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-      const down = Math.asin(clamp(e[9] / sc, -1, 1)), tip = (e[13] - SOLE * e[5] - TOE * e[9] - f.root.position.y) / sc;  // how far the toe points down, and how high its tip is
-      const on = 1 - clamp((tip - 0.02) / 0.09, 0, 1), want = clamp(down, 0, 1.1) * 0.6 * on * on * (3 - 2 * on);
+      const down = Math.asin(clamp(e[9] / sc, -1, 1)), ball = (e[13] - SOLE * e[5] - BALL * e[9] - f.root.position.y) / sc;  // how far the toe points down, and how high the ball of the foot is
+      const tip = (e[13] - SOLE * e[5] - TOE * e[9] - f.root.position.y) / sc, onB = 1 - clamp((ball - 0.015) / 0.05, 0, 1), onT = 1 - clamp((tip - 0.02) / 0.09, 0, 1);
+      /* a set pose turns a lifted heel about the ball of the foot, and there the toes lie flat; the running stride
+         still turns it about the tip of the toe (turning it about the ball over-straightened the leg pushing off, and
+         the knee snapped), so there the toes bend most of the way */
+      const want = clamp(down, 0, 1.2) * Math.max(onB * onB * (3 - 2 * onB), 0.6 * onT * onT * (3 - 2 * onT));
       f.toeB[k] += (want - f.toeB[k]) * 0.5;
       (k ? f.toeR : f.toeL).rotation.x = f.toeB[k];
     }
@@ -845,7 +880,7 @@
      seat. Green-brown on a dry field, mud in the rain, a wet grey in the snow. Kept per player (team and number) for
      the game; drawn by tinting his parts' colors when the next play is set, so it costs nothing per frame and never
      touches how a play runs. */
-  const DIRT = new Map(), DIRT_PART = { thigh: 0.5, pantStripe: 0.4, shin: 0.34, hips: 0.2, torso: 0.18, pads: 0.12, sleeveCap: 0.12 }, dcA = new T.Color(), dcB = new T.Color();
+  const DIRT = new Map(), DIRT_PART = { thigh: 0.5, pantStripe: 0.4, shin: 0.34, hips: 0.2, torso: 0.18, belly: 0.18, pads: 0.12, sleeveCap: 0.12 }, dcA = new T.Color(), dcB = new T.Color();
   let dirtGame = null;
   function dirtied(c, d, wx) {
     if (!(d > 0)) return c;
@@ -1948,7 +1983,7 @@
       tg[PELRX] = tg[PELRZ] = 0;
       for (let k = 0; k < 2; k++) {
         const o = k ? 8 : 4, a = v[o] - v[2], b = v[o + 1], pitch = Math.max(0, v[o + 3]), toeUp = Math.min(0, v[o + 3]);
-        legIK(-a * sn + b * c - (k ? f.hipR : f.hipL).position.x, a * c + b * sn + TOE * (1 - Math.cos(pitch)) + SOLE * Math.sin(pitch), v[o + 2] + SOLE * Math.cos(pitch) + TOE * Math.sin(pitch), v[3], pitch + toeUp);
+        legIK(-a * sn + b * c - (k ? f.hipR : f.hipL).position.x, a * c + b * sn + BALL * (1 - Math.cos(pitch)) + SOLE * Math.sin(pitch), v[o + 2] + SOLE * Math.cos(pitch) + BALL * Math.sin(pitch), v[3], pitch + toeUp);
         tg[k ? HR : HL] = LEG[0];
         tg[k ? KR : KL] = LEG[1];
         tg[k ? AR : AL] = LEG[2];
@@ -2004,10 +2039,29 @@
       else y0 = a;
     };
     const fx = -Math.sin(f.heading), fz = -Math.cos(f.heading);
-    if (s.G.state === 'scene') g0 = g1 = 0;
-    else if (p.down || p.fell || p.flat > 0) g0 = g1 = -0.25;
-    else if (s.celeb && s.G.state === 'dead') g0 = g1 = s.celeb.who === p ? 0.55 : 0.1;
-    else if (p.eng || p.block) {
+    /* an arm held up says what its hand is doing: a bent arm up is a fist (a pump, a flex), a straight one is an open
+       hand (a wave, a point at the sky, a high five waiting) */
+    const shown = (k, low) => {
+      const up = Math.max(0, -Math.cos(tg[k ? SRX : SLX]) * Math.cos(tg[k ? SRZ : SLZ]));
+      return up > 0.25 ? (tg[k ? ER : EL] > 0.9 ? 0.95 : -0.7) : low;
+    };
+    if (s.G.state === 'scene') {
+      g0 = shown(0, 0);
+      g1 = shown(1, p.act === 'trophy' || p.act === 'coin' ? 0.6 : 0);
+    } else if (p.down || p.fell || p.flat > 0) g0 = g1 = -0.25;
+    else if (s.celeb && s.G.state === 'dead') {
+      const me = s.celeb.who === p;
+      g0 = shown(0, me ? 0.3 : 0.1);
+      g1 = shown(1, me ? 0.3 : 0.1);
+      if (me && cel && cel.who === p) {
+        if (celebBall === 1 || (celebBall === 5 && celebT < 0.62)) g1 = 0.6, b1 = -0.3;  // the ball held up in his right hand
+        else if (celebBall === 4) g0 = g1 = 0.4;  // held at his chest in both
+      }
+    } else if (PX.down >= 0) {
+      // on the turf: the fingers nearly straight and standing on their tips
+      if (PX.down) g1 = -0.45;
+      else g0 = -0.45;
+    } else if (p.eng || p.block) {
       g0 = g1 = -0.85;
       b0 = b1 = -0.8;
       y0 = aimPalm(f, 0, fx, 0.1, fz);
@@ -2234,7 +2288,7 @@
       hi = Math.max(hi, sole[k]);
     }
     tg[PELY] -= low;
-    if (hi - low > 0.004) tg[sole[1] > sole[0] ? AR : AL] -= Math.asin(Math.min(0.9, (hi - low) / TOE));
+    if (hi - low > 0.004) tg[sole[1] > sole[0] ? AR : AL] -= Math.asin(Math.min(0.9, (hi - low) / BALL));
   }
 
   /* ---------- the defense's own motions (1.37) ----------
@@ -2262,6 +2316,16 @@
     tg[CHRZ] = -tg[CHRZ];
     tg[PELRZ] = -tg[PELRZ];
     tg[HEADRY] = -tg[HEADRY];
+  }
+
+  /* A three-point stance (1.44: the hand hung a hand's width above the turf). The down hand is put on the ground a
+     little ahead of its shoulder, at the height that stands the fingertips on the turf. */
+  const DOWNAT = new T.Vector3();
+  function handDown(f, tg, k) {
+    const e = (k ? f.shR : f.shL).matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
+    DOWNAT.set(e[12] - Math.sin(f.heading) * 0.14 * sc, f.root.position.y + 0.145 * sc, e[14] - Math.cos(f.heading) * 0.14 * sc);
+    handTo(f, tg, k, DOWNAT, 1);
+    PX.down = k;
   }
 
   function handTo(f, tg, k, world, e, wide) {
@@ -3913,12 +3977,14 @@
       tg[ER] = 0.05;
       tg[SLX] = 0.7;
       tg[EL] = 1.1;
+      handDown(f, tg, 1);
     } else if (st === 'rush') {
       /* a defensive lineman is not set like the men blocking him: a sprinter's stance, hips above his shoulders
          and his weight on the hand that is down, the back foot well behind him, the other arm cocked at his hip */
       PX.eyes = false;
       put(tg, [PELY, 0.6, CHRX, -1.12, HEADRX, 1.0, HL, 1.35, KL, -1.95, HR, 0.45, KR, -1.75, SRX, 1.2, ER, 0.05, SLX, -0.3, EL, 1.5, SLZ, -0.12], 1);
       if (f.seed > 3.14) mirror(tg);
+      handDown(f, tg, f.seed > 3.14 ? 0 : 1);
     } else if (st === 'db') {
       /* a defensive back: square to his man, feet under his shoulders, knees bent and chest over them, arms
          loose in front; a safety, deeper, stands taller. His weight shifts from foot to foot while he waits. */
@@ -4631,7 +4697,7 @@
       tg[PELY] = lerp(tg[PELY], 0.97, e);
       tg[PELRZ] = lerp(tg[PELRZ], -0.3 * s, e);
       for (let k = 0; k < 2; k++) {
-        legIK(-s * 0.1 + (k ? 0.05 : -0.05), k ? -0.04 : 0.06, SOLE + TOE * Math.sin(0.9) * 0.5, tg[PELY], 0.9);
+        legIK(-s * 0.1 + (k ? 0.05 : -0.05), k ? -0.04 : 0.06, SOLE + BALL * Math.sin(0.9) * 0.5, tg[PELY], 0.9);
         const I = k ? [HR, KR, AR, HRZ, ARZ, ARY] : [HL, KL, AL, HLZ, ALZ, ALY];
         for (let j = 0; j < 6; j++) tg[I[j]] = lerp(tg[I[j]], LEG[j], e);
       }
@@ -4680,6 +4746,7 @@
     PX.thHead = null;
     PX.turnRate = 13;
     PX.inHand = 0;
+    PX.down = -1;  // the hand he has on the turf in a three-point stance (0 left, 1 right)
     PX.poseRate = 0;
     PX.armRate = 0;
     PX.setNow = false;  // thLegs: the throw has placed his feet; thHead: where the throw wants his helmet turned; inHand: the ball is in his throwing hand, not held at his chest
@@ -6837,7 +6904,7 @@
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },
       get TH_OFF() { return TH_OFF; },
-      bendToes, gripBall, aimPalm, GL, GR, WLF, WRF, WLY, WRY, SRZ, SLZ, SRX2: SRX, SLX2: SLX, ER2: ER, EL2: EL,
+      BALL, bendToes, gripBall, aimPalm, GL, GR, WLF, WRF, WLY, WRY, SRZ, SLZ, SRX2: SRX, SLX2: SLX, ER2: ER, EL2: EL,
     }),
     /* test hook: the pose player i is drawn in now (the joint angles in the order of the pose layout), and a few of his figure's states */
     bench() {

@@ -7534,6 +7534,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.44', 'November 2026', ['The trunk bends at the waist as well as the belt, so a player leaning, twisting or getting into a stance curves instead of tipping in one piece', 'Linemen put their fingers on the turf in a three-point stance', 'Hands join in celebrations and cutscenes: a fist for a pump, an open hand for a wave, a grip on a ball held up', 'The forearm turns with the wrist']],
     ['1.43', 'November 2026', ['Shoes bend at the toes now: on the push-off of every stride, in a backpedal and in a stance the front of the shoe lies on the turf', 'Players have a neck: the head turns and nods on it, where before it pivoted from inside the pads', 'Shoulders rise and come in when an arm goes up, and come forward on a reach']],
     ['1.42', 'November 2026', ['Players have real hands now: a wrist that bends and turns, four fingers with two knuckles each, and a thumb', 'Hands close round the ball to carry and throw it, open flat to block and to fend a tackler off, spread for a pass coming in, and make loose fists on the run']],
     ['1.41', 'November 2026', ['On the reaction page after a career game, Continue now sits in its own bar at the bottom of the screen with the posts scrolling above it. It used to float over the posts']],
