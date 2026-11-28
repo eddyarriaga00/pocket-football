@@ -295,6 +295,7 @@
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
     G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };
+    G.alt = !AUTO && PG.locker && PG.locker.worn(o.a) ? [PG.locker.worn(o.a), ''] : null;  // your side in the alternate jersey you chose for this team (js/locker.js)
     kickoff(first);
     P = [];
     ps = null;
@@ -4255,6 +4256,7 @@
       if (G.callout && w !== 0) analyst(w > 0 ? 'call.won' : 'call.lost', 1, { big: true, ttl: 12 });
       else analyst('a.final', 0.8, { big: true, ttl: 10 });
     }
+    if (!AUTO && !G.drill && G.mode !== 'camp' && PG.locker) PG.locker.game({ team: G.tm[0], won: G.score[0] > G.score[1], title: !!G.title });
     if (!AUTO && !G.drill && PG.milestones) PG.milestones.game({ us: G.score[0], them: G.score[1], stats: G.stats, ot: G.ot, diff: G.diff, weather: G.env && G.env.weather, scores: G.scores || [] });
     /* the handshake at midfield first (a cutscene: skipped in simulations, practice, and when they are switched off) */
     const done = () => {
@@ -7007,6 +7009,7 @@
 
   /* small pictures for the menu: a mode's own picture, or the badge of the team a saved career or season is with */
   const MENU_ICON = {
+    kit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3l3.500 2 3.500-2 5.500 4-2.800 3.600-2.200-1.400V21H8V9.200L5.800 10.600 3 7z"/></svg>',
     career: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.6 3.4-7.5 8-7.5s8 2.9 8 7.5z"/></svg>',
     season: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-4 4.9V16h3v3H8v-3h3v-3.1A5 5 0 017 8zM3 4.5h3V9a3.5 3.5 0 01-3-3.4zm18 0v1.1A3.5 3.5 0 0118 9V4.5z"/></svg>',
     exh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l4 12h2.4l4-12h-2.7L8.2 14.6 5.7 6zm11.6 9.4c.5 1.8 2 2.8 4 2.8 2.200 0 3.700-1.200 3.700-3.100 0-1.700-1-2.500-3.200-3.100-1.300-.4-1.700-.6-1.700-1.200 0-.5.500-.9 1.200-.9.800 0 1.300.4 1.500 1.100l2-.7c-.4-1.500-1.700-2.400-3.500-2.400-2 0-3.400 1.200-3.400 3 0 1.600 1 2.400 3 3 1.400.4 1.900.7 1.900 1.300 0 .6-.6 1-1.400 1-1 0-1.700-.5-2-1.500z"/></svg>',
@@ -7063,14 +7066,14 @@
     /* The start menu (1.27, redrawn): the wordmark over the stadium, then down where the thumb is a featured card
        for your career with your player standing in it, the other modes as tiles two across, and a bar of small
        things along the bottom. `intro` is the first showing after the title screen: everything rises in. */
-    const strip = s => String(s || '').replace(/^Continue:\s*/, ''), url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;
+    const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><h1>Pocket<wbr><em>Football</em></h1>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss)) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
-  <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
+  <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
     const go = f => () => {
       if (camp) camp.seen();
@@ -7088,6 +7091,7 @@
     $('#mS').onclick = showSettings;
     $('#mH').onclick = showHow;
     if (PG.milestones) $('#mM').onclick = PG.milestones.open;
+    if ($('#mJ')) $('#mJ').onclick = PG.locker.open;
     if ($('#mF')) $('#mF').onclick = go(() => PG.career.hall());
     if ($('#mA')) $('#mA').onclick = () => PG.account.open(showMenu);
     if (PG.account) PG.account.wire(showMenu);
@@ -7534,6 +7538,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.45', 'November 2026', ['Jerseys to find: finishing a game can turn up an alternate uniform, for your team or any other. Your first game always finds one, and so does winning a title', "Six styles for every team, each cut from that team's own colors: Midnight, Frost, Solid, Flip, Slate and Chrome", 'A new Jerseys screen on the menu shows what you have found. Tap one to wear it, and your side plays in it in every mode']],
     ['1.44', 'November 2026', ['The trunk bends at the waist as well as the belt, so a player leaning, twisting or getting into a stance curves instead of tipping in one piece', 'Linemen put their fingers on the turf in a three-point stance', 'Hands join in celebrations and cutscenes: a fist for a pump, an open hand for a wave, a grip on a ball held up', 'The forearm turns with the wrist']],
     ['1.43', 'November 2026', ['Shoes bend at the toes now: on the push-off of every stride, in a backpedal and in a stance the front of the shoe lies on the turf', 'Players have a neck: the head turns and nods on it, where before it pivoted from inside the pads', 'Shoulders rise and come in when an arm goes up, and come forward on a reach']],
     ['1.42', 'November 2026', ['Players have real hands now: a wrist that bends and turns, four fingers with two knuckles each, and a thumb', 'Hands close round the ball to carry and throw it, open flat to block and to fend a tackler off, spread for a pass coming in, and make loose fists on the run']],
@@ -7781,9 +7786,10 @@
   /* the teams' uniforms as small 3D portraits: [team index, home kit?, caption] each. Empty when 3D is off. */
   function kitsHtml(list) {
     if (!R3 || !R3.portrait) return '';
-    const fig = ([ti, home, cap]) => {
-      const url = R3.portrait(TEAMS[ti], home, home ? 12 : 21);
-      return url ? `<figure><img src="${url}" alt="${TEAMS[ti].name} ${home?'home':'away'} uniform"><figcaption>${TEAMS[ti].ab} · ${cap}</figcaption></figure>` : '';
+    const fig = ([ti, home, cap], i) => {
+      const alt = i === 0 && PG.locker ? PG.locker.worn(ti) : '';  // the first of the two is yours: in the jersey you chose for that team
+      const url = R3.portrait(alt ? { ...TEAMS[ti], alt } : TEAMS[ti], home, home ? 12 : 21);
+      return url ? `<figure><img src="${url}" alt="${TEAMS[ti].name} ${home?'home':'away'} uniform"><figcaption>${TEAMS[ti].ab} · ${alt ? esc(PG.locker.nameOf(alt)) : cap}</figcaption></figure>` : '';
     };
     return `<div class="kits">${list.map(fig).join('<em>vs</em>')}</div>`;
   }
@@ -8294,7 +8300,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {

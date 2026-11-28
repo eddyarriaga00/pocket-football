@@ -1430,3 +1430,22 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .tacct{min-height:34px}
 .acctoast{pointer-events:none}   /* it says something and goes: it never takes a tap from what is under it */
 .acct .abig.adanger{background:#c9283b;border-color:#c9283b;color:#fff}
+
+/* ---------- the jersey locker (1.45) ---------- */
+.lkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.lkg button{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.lkg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.lkg button.no{opacity:.38}
+.lkg img{display:block;width:84px;height:112px}
+.lkg b{font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lkg span{font-size:10px;color:var(--mute);letter-spacing:.04em}
+.lkg i{position:absolute;top:6px;right:6px;font-style:normal;font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:6px;background:var(--acc);color:var(--acc-ink)}
+.lkh{margin:16px 0 0;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+@media (min-width:700px){.lkg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#drop{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top,0px));z-index:250;transform:translate(-50%,-14px);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 16px 8px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--acc);box-shadow:0 12px 30px rgba(0,0,0,.5);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#drop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#drop img{display:block;width:54px;height:72px}
+#drop span{display:grid;text-align:left;gap:1px}
+#drop small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+#drop b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+#drop em{font-style:normal;font-size:11px;color:var(--mute)}

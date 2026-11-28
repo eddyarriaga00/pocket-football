@@ -920,10 +920,47 @@
   };
   const sockFor = (pants, t) => lumOf(pants) > 0.6 ? (lumOf(t.c1) < 0.6 ? t.c1 : t.c2) : '#f1f1f1';
 
+  /* Alternate uniforms (1.45; js/locker.js says which a player has found and is wearing). Each is a way of re-cutting
+     a team's own two colors, so every team has all of them and none is anybody else's: [what it does to the kit].
+     `pop` is the team color that shows best on the new jersey. No yellow anywhere. */
+  const INK = '#15171c', SNOW = '#f4f4f4', STEEL = '#d3dae4';
+  const popOn = (t, dark) => {
+    const a = lumOf(t.c1), b = lumOf(t.c2);
+    return dark ? (a > 0.22 ? t.c1 : b > 0.22 ? t.c2 : STEEL) : (a < 0.6 ? t.c1 : b < 0.6 ? t.c2 : INK);
+  };
+  const readOn = (c, jersey) => (Math.abs(lumOf(c) - lumOf(jersey)) > 0.28 ? c : lumOf(jersey) > 0.5 ? INK : SNOW);
+  const ALT = {
+    night: (t, c) => {
+      const p = popOn(t, true);
+      return { ...c, jersey: INK, pants: INK, helmet: INK, sock: INK, stripe: p, trim: p, number: p, mask: p, shoe: '#0c0c10' };
+    },
+    frost: (t, c) => {
+      const p = popOn(t, false);
+      return { ...c, jersey: SNOW, pants: SNOW, helmet: SNOW, sock: SNOW, stripe: p, trim: p, number: p, mask: p, shoe: '#f1f1f1' };
+    },
+    solid: (t, c) => ({ ...c, jersey: t.c1, pants: t.c1, helmet: t.c1, sock: t.c1, stripe: readOn(t.c2, t.c1), trim: readOn(t.c2, t.c1), number: readOn(t.c2, t.c1) }),
+    flip: (t, c) => ({ ...c, jersey: t.c2, pants: t.c1, helmet: t.c1, sock: sockFor(t.c1, t), stripe: readOn(t.c2, t.c1), trim: readOn(t.c1, t.c2), number: readOn(t.c1, t.c2) }),
+    slate: (t, c) => {
+      const p = popOn(t, true);
+      return { ...c, jersey: '#59626f', pants: '#2a2f38', helmet: '#2a2f38', sock: '#2a2f38', stripe: p, trim: p, number: SNOW, mask: p };
+    },
+    chrome: (t, c) => ({ ...c, jersey: t.c1, pants: STEEL, helmet: STEEL, sock: sockFor(STEEL, t), stripe: t.c1, trim: STEEL, number: readOn(STEEL, t.c1), mask: SNOW, visor: '#2d6cdf' }),
+  };
+  const altTeams = new Map();
+  /* a team as it is dressed for one game: in an alternate, or told which of its two kits to wear (`force`: 'h' or
+     'a') so it does not look like the alternate across from it. `src` is the team itself. */
+  function altTeam(t, alt, force) {
+    const k = t.ab + '|' + alt + '|' + force + '|' + t.c1 + t.c2;
+    if (!altTeams.has(k)) altTeams.set(k, { ...t, alt, force, src: t });
+    return altTeams.get(k);
+  }
+
   function teamColors(t, home, skin) {
-    return home
+    if (t.force) home = t.force === 'h';
+    const c = home
       ? { jersey: t.c1, pants: t.c2, helmet: t.c2, stripe: t.c1, trim: t.c2, sock: sockFor(t.c2, t), number: t.c2, skin, glove: '#f1f1f1', shoe: '#1b1b1f', mask: '#aeb6c2', visor: '#14161c' }
       : { jersey: '#f1f1f1', pants: t.c1, helmet: t.c1, stripe: '#f1f1f1', trim: t.c1, sock: sockFor(t.c1, t), number: t.c1, skin, glove: '#f1f1f1', shoe: '#1b1b1f', mask: '#aeb6c2', visor: '#14161c' };
+    return t.alt && ALT[t.alt] ? ALT[t.alt](t, c) : c;
   }
 
   /* The height a pass is drawn at. The engine throws from 1.8 yards up to 1.2; the figures are drawn 1.6 times life
@@ -6125,7 +6162,7 @@
     /* the reserves are the team's own (roster.js): ten of its backups a side, each in his own number and name and built
        for his position */
     const benchOf = t => {
-      const ti = (PG.TEAMS || []).indexOf(t), all = ti >= 0 && PG.roster ? PG.roster.reserves(ti) : [];
+      const ti = (PG.TEAMS || []).indexOf(t.src || t), all = ti >= 0 && PG.roster ? PG.roster.reserves(ti) : [];
       return all.length ? [...Array(SIDELINE / 2)].map((_, k) => all[Math.floor(k * all.length / (SIDELINE / 2))]) : null;
     };
     const bench = [benchOf(t0), benchOf(t1)];
@@ -6562,10 +6599,16 @@
     const G = s.G;
     const P = s.P;
     const ps = s.ps;
-    const t0 = s.teams[G.tm[0]];
-    const t1 = s.teams[G.tm[1]];
+    let t0 = s.teams[G.tm[0]];
+    let t1 = s.teams[G.tm[1]];
+    const wear = s.alt && ALT[s.alt[0]] ? s.alt[0] : '';
+    if (wear) {
+      // your side in an alternate: the other side wears whichever of its kits stands apart from it
+      t1 = altTeam(t1, '', lumOf(ALT[wear](t0, teamColors(t0, true, '#000')).jersey) > 0.55 ? 'h' : 'a');
+      t0 = altTeam(t0, wear, '');
+    }
     const lg = G.mode === 'career' || G.mode === 'season';
-    const key = G.tm[0] + '-' + G.tm[1] + '-' + (G.home || 0) + (lg ? 'L' : '');
+    const key = G.tm[0] + '-' + G.tm[1] + '-' + (G.home || 0) + (lg ? 'L' : '') + wear;
     const e = s.env || NIGHT;
     const ek = e.time + '|' + e.weather + '|' + (e.roof ? 'roof' : '');
     if (ek !== envKey) {
@@ -6868,7 +6911,7 @@
   function portrait(team, home, num, look, w) {
     if (!renderer || renderer.getContext().isContextLost()) return null;  // a lost context reads back noise: no picture rather than a wrong one
     w = Math.round(w || PW);
-    const key = team.ab + (home ? 'h' : 'a') + num + (look ? JSON.stringify(look) : '') + team.c1 + team.c2 + (w === PW ? '' : '@' + w);
+    const key = team.ab + (home ? 'h' : 'a') + (team.alt || '') + num + (look ? JSON.stringify(look) : '') + team.c1 + team.c2 + (w === PW ? '' : '@' + w);
     if (portraits.has(key)) return portraits.get(key);
     const st = studioOf(), cv = document.createElement('canvas'), h = Math.round(w * PH / PW), keep = { rt: st.rt, buf: st.buf };
     dress(st, team, home, num, look);
