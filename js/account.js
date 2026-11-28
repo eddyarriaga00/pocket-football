@@ -120,6 +120,21 @@
         if (!u.displayName && (info.username || (info.profile && info.profile.login))) await u.updateProfile({ displayName: String(info.username || info.profile.login) }).catch(() => {});
         return Object.assign(U(u), { isNew: !!info.isNewUser });
       },
+      /* Google, from the same-tab trip (below): the ID token Google sent back, linked or signed in as the pop-up does */
+      async token(idToken) {
+        const cred = F().auth.GoogleAuthProvider.credential(idToken), cur = auth.currentUser;
+        let r;
+        if (cur && cur.isAnonymous) {
+          try {
+            r = await cur.linkWithCredential(cred);
+          } catch (e) {
+            if (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') r = await auth.signInWithCredential(cred);
+            else throw e;
+          }
+        } else r = await auth.signInWithCredential(cred);
+        const info = r.additionalUserInfo || {};
+        return Object.assign(U(r.user), { isNew: !!info.isNewUser });
+      },
       async signIn(email, pw) {
         return U((await auth.signInWithEmailAndPassword(email, pw)).user);
       },
@@ -601,20 +616,14 @@
     }
     if (btn) btn.classList.add('busy');
     lock(1);
+    if (k === 'google' && sameTab()) {
+      note('Taking you to Google…', 1);
+      return leave();
+    }
     note('Finish signing in with ' + name + ' in the window that opened.', 1);
     try {
       user = await backend().oauth(k);
-      if (user.email) save(LAST, user.email);
-      setA({ uid: user.uid, email: user.email, name: user.name, synced: A().uid === user.uid ? A().synced : 0, since: user.created || A().since || Date.now() });
-      /* the chat shows names to everyone: only the first name goes there, and only if you have none yet */
-      const first = plain(String(user.name || '').split(/\s+/)[0], 16);
-      if (first && PG.online && PG.online.setName && !PG.online.profile().name && !(PG.online.dirty && PG.online.dirty(first))) PG.online.setName(first);
-      await sync(user.isNew ? 'signup' : 'signin');
-      if (user.isNew) mode = 'welcome';
-      else {
-        mode = 'in';
-        toast('Signed in with ' + name);
-      }
+      await signedIn(name);
       draw();
     } catch (x) {
       lock(0);
@@ -625,6 +634,71 @@
       else note(msg(x));
     }
   }
+
+  /* what follows a Google or GitHub sign-in, whichever way it came back */
+  async function signedIn(name) {
+    if (user.email) save(LAST, user.email);
+    setA({ uid: user.uid, email: user.email, name: user.name, synced: A().uid === user.uid ? A().synced : 0, since: user.created || A().since || Date.now() });
+    /* the chat shows names to everyone: only the first name goes there, and only if you have none yet */
+    const first = plain(String(user.name || '').split(/\s+/)[0], 16);
+    if (first && PG.online && PG.online.setName && !PG.online.profile().name && !(PG.online.dirty && PG.online.dirty(first))) PG.online.setName(first);
+    await sync(user.isNew ? 'signup' : 'signin');
+    if (user.isNew) mode = 'welcome';
+    else {
+      mode = 'in';
+      toast('Signed in with ' + name);
+    }
+  }
+
+  /* ---------- Google on a phone: the same tab goes to Google and comes back ----------
+     A phone opens the sign-in window as another tab, and while you are in it the game's tab is often unloaded: you
+     come back to a game starting over, and the answer has nowhere to land. So on a touch screen, and in the
+     home-screen app, this tab itself goes to Google and Google sends it back here with a signed ID token after the
+     #, which Firebase takes as the sign-in. Careers are on the phone, so leaving the page loses nothing. The client
+     id is the project's public web client; this address is on its list of allowed return addresses (docs/ACCOUNTS.md). */
+  const GOOGLE = '884284719107-m0lurtl1375gulnlhjp7arnjn2b3s5d0.apps.googleusercontent.com', GO = 'pg.acct.go';
+  const HOME = () => location.origin + location.pathname.replace(/index\.html$/, '');
+  const live = () => !be || !be.fake;
+  const sameTab = () => live() && !(PG.online.emu && PG.online.emu()) && /^https:/.test(location.href)
+    && (matchMedia('(pointer:coarse)').matches || matchMedia('(display-mode:standalone)').matches || navigator.standalone === true);
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  function leave() {
+    const state = rnd();
+    save(GO, { state, at: Date.now() });
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?client_id=' + GOOGLE + '&redirect_uri=' + encodeURIComponent(HOME())
+      + '&response_type=id_token&scope=' + encodeURIComponent('openid email profile') + '&nonce=' + rnd() + '&state=' + state + '&prompt=select_account');
+  }
+  /* back from Google: the answer is read and taken out of the address at once, then checked against what was sent */
+  function arrived() {
+    const h = String(location.hash || '');
+    if (!/[#&](id_token|error)=/.test(h) || !/[#&]state=/.test(h)) return null;
+    const q = new URLSearchParams(h.slice(1)), go = load(GO, null);
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {
+      location.hash = '';
+    }
+    save(GO, null);
+    if (!go || go.state !== q.get('state') || Date.now() - go.at > 15 * 60000) return null;
+    return { token: q.get('id_token') || '', error: q.get('error') || '' };
+  }
+  const came = arrived();
+  if (came) setTimeout(async() => {
+    back = null;
+    mode = 'up';
+    if (!came.token) return open();  // you turned back at Google: the form again, nothing said
+    page(`<div class="ahero load"><span class="aic">${IC.cloud}</span><h2>Account</h2><p class="amute">Signing you in…</p></div><div class="acard askel"><i></i><i></i><i></i></div>`);
+    try {
+      await start();
+      user = await backend().token(came.token);
+      await signedIn('Google');
+      draw();
+    } catch (x) {
+      user = null;
+      draw();
+      note(msg(x));
+    }
+  }, 0);
 
   /* forgot your password: a screen of its own, and what to do once the email is sent */
   function drawReset() {
@@ -968,9 +1042,10 @@
   };
   if (/[?&]test\b/.test(location.search)) PG.account.test = { backend(b) {
     be = b;
+    be.fake = true;
     ready = null;
     user = null;
     conflict = null;
     offer = null;
-  }, sync, state: () => ({ user, conflict: !!conflict, offer: !!offer, lastErr, acct: A() }) };
+  }, sync, state: () => ({ user, conflict: !!conflict, offer: !!offer, lastErr, acct: A() }), sameTab, leaveUrl: () => HOME() };
 })();
