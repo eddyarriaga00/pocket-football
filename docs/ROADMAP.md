@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c07ed4c`, before before 1.35: pages could be pulled past their ends (2026-11-27)
   - `e8a63f8`, before before 1.34: a throw could not travel more than about 45 yards (2026-11-27)
   - `448d759`, before before 1.33: Create account with an existing email only showed an error (2026-11-27)
   - `7a88fb9`, before before 1.32: an empty account copy restarted the game on sign-in (2026-11-27)
@@ -3669,6 +3670,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 1.33 (2026-11-28): the owner's failed sign-ins were on the Create account side with an email that already had an account. Create account now tries the typed password as that account's and signs in; if it is not the one, the Sign in side opens with the email in it and a line saying to type the password or use Google. A phone with a remembered email opens on Sign in. refreshTop() looked for basketball's #tacct and never found football's #mA: it now redraws the menu's account button (name, initials, dot) from PG.acctChip() whenever the sign-in state or the copy changes. Checked against a stand-in at 390x844: right password signs in, wrong one lands on Sign in with the note, menu button reads the name with a green dot, audit empty.
 
 1.34 (2026-11-28): the long ball. A throw was cut off at armRange (32 + (pow-60)*0.55: 43 yards from the hand for an 80 arm), so a man running free at fifty yards got an underthrown ball. armMax() is now the limit for a throw: 44 + (pow-60)*0.55 (55 for an 80 arm, 65.5 for a 99), times 0.84 with a rusher on him. armRange stays as how far the computer's quarterback looks, so the simulated games are unchanged (fingerprint the same). Past 40 air yards the throw's quality, placement and miss chance fade (FARQ, FARE, FARO), tuned in the play lab's new bomb option: Four Verticals, held 3.5 s, right power, 138 throws, 58 air yards on average, 61 the longest, 50% caught. A played QB career game and two exhibitions clean.
+
+1.35 (2026-11-28): the owner's phone showed the field under the Controls page when it was pulled past its bottom (the menu's background scrolls with its text). Every scrolling area now has overscroll-behavior: none (one rule on *, and the chat list changed from contain). Computed value checked on the menu; audit of the menus empty at 390x844. Not seen on an iPhone: Safari honours this from iOS 16.
 
 ## Morning hand-off
 

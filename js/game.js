@@ -7458,6 +7458,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.35', 'November 2026', ['Pages no longer pull past their top or bottom']],
     ['1.34', 'November 2026', ['The deep ball: with time in the pocket you can now throw 55 to 65 yards in the air to a man running long, by the strength of the arm', 'A rusher on you takes a sixth off how far you can throw', 'Past 40 yards in the air even the right power is no sure thing']],
     ['1.33', 'November 2026', ['Create account now signs you in when the email already has an account', 'The Sign in button on the menu changes to your name as soon as you are signed in', 'A phone that has signed in before opens on Sign in']],
     ['1.32', 'November 2026', ['Signing in no longer restarts the game when your account has no careers in it yet']],
