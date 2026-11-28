@@ -31,18 +31,6 @@
     return a;
   }
 
-  /* the old league: every team meets every other once (the circle method) */
-  function roundRobin(n) {
-    const t = shuffle([...Array(n).keys()]), rounds = [];
-    for (let r = 0; r < n - 1; r++) {
-      const week = [];
-      for (let i = 0; i < n / 2; i++) week.push([t[i], t[n - 1 - i]]);
-      rounds.push(week);
-      t.splice(1, 0, t.pop());
-    }
-    return rounds;
-  }
-
   /* The full league's ten weeks. Every week every team plays, so each week is 16 games. lg counts the seasons: which
      division of its conference a division crosses over with turns over from one season to the next. */
   function schedule(lg) {

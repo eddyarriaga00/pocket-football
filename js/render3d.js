@@ -60,8 +60,6 @@
   const L1 = 0.5, ANKLE = 0.44, SOLE = 0.067, TOE = 0.2;
 
   /* ---------- geometry ---------- */
-  const cap = (r, len, y) => new T.CapsuleGeometry(r, len, 3, 8).translate(0, y, 0);
-
   function merge(list) {
     const flat = list.map(g => g.index ? g.toNonIndexed() : g);
     let n = 0;
@@ -850,9 +848,7 @@
     if (a === 'heart') {
       // the anthem: standing tall, the right hand flat on the chest over the heart, the left at his side, chin up
       armIK(-0.43, -0.13, -0.2);
-      tg[SRX] = ARM[0];
-      tg[SRZ] = ARM[1];
-      tg[ER] = ARM[2];
+      setArm(tg, 1);
       tg[SLX] = 0.04;
       tg[EL] = 0.12;
       tg[CHRX] = 0.05;
@@ -1760,6 +1756,43 @@
     ARM[2] = bend;
   }
 
+  /* what armIK and legIK worked out, put into a pose: one arm (k: 1 the right) or one leg, as it is or blended in */
+  function setArm(tg, k) {
+    tg[k ? SRX : SLX] = ARM[0];
+    tg[k ? SRZ : SLZ] = ARM[1];
+    tg[k ? ER : EL] = ARM[2];
+  }
+
+  function mixArm(tg, k, e) {
+    tg[k ? SRX : SLX] = lerp(tg[k ? SRX : SLX], ARM[0], e);
+    tg[k ? SRZ : SLZ] = lerp(tg[k ? SRZ : SLZ], ARM[1], e);
+    tg[k ? ER : EL] = lerp(tg[k ? ER : EL], ARM[2], e);
+  }
+
+  function setLeg(tg, k) {
+    tg[k ? HR : HL] = LEG[0];
+    tg[k ? KR : KL] = LEG[1];
+    tg[k ? AR : AL] = LEG[2];
+    tg[k ? HRZ : HLZ] = LEG[3];
+    tg[k ? ARZ : ALZ] = LEG[4];
+    tg[k ? ARY : ALY] = LEG[5];
+  }
+
+  /* where a throw is going and when the ball leaves the hand, kept on the figure: from the pass in the air, or
+     (with no pass to go by) straight ahead */
+  function throwAim(f, p, a) {
+    if (a && !a.kick && (a.x1 !== p.x || a.y1 !== p.y)) {
+      f.thx = a.x1 - p.x;
+      f.thy = a.y1 - p.y;
+      f.thRel = throwRel(f.wind || 0, a.T);
+    }
+    if (f.thx === undefined || !(f.thRel > 0)) {
+      f.thx = -Math.sin(f.heading);
+      f.thy = Math.cos(f.heading);
+      f.thRel = throwRel(f.wind || 0, 9);
+    }
+  }
+
   /* ---------- the throw ----------
      The whole body throws (2026-11-27; before, only the arms and chest moved over a fixed pair of legs, and the ball
      left his chest while the arm was still going back). Six moments, each a row of TK, in the frame of the throw: `a`
@@ -1823,13 +1856,9 @@
     tg[CHRY] = v[13];
     tg[CHRZ] = v[14];
     armIK(v[15], v[16], v[17]);
-    tg[SRX] = ARM[0];
-    tg[SRZ] = ARM[1];
-    tg[ER] = ARM[2];
+    setArm(tg, 1);
     armIK(v[18], v[19], v[20]);
-    tg[SLX] = ARM[0];
-    tg[SLZ] = ARM[1];
-    tg[EL] = ARM[2];
+    setArm(tg, 0);
     tg[HEADRX] = -v[12] * 0.6;
     TH_OFF = legs ? v[2] : 0;
     if (legs) {
@@ -1979,9 +2008,7 @@
       HAND.y = Math.max(HAND.y, 0.06 * sc);
       HAND.applyMatrix4(inv4);
       armIK(HAND.x - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z);
-      tg[k ? SRX : SLX] = ARM[0];
-      tg[k ? SRZ : SLZ] = ARM[1];
-      tg[k ? ER : EL] = ARM[2];
+      setArm(tg, k);
     }
     inv4.copy(f.pelvis.matrixWorld).invert();
     for (let k = 0; k < 2; k++) {
@@ -1991,12 +2018,7 @@
       HAND.y = SOLE * sc;
       HAND.applyMatrix4(inv4);
       legIK(HAND.x - hip.position.x, -(HAND.z - hip.position.z), 0, -(HAND.y - hip.position.y), 0.5);
-      tg[k ? HR : HL] = LEG[0];
-      tg[k ? KR : KL] = LEG[1];
-      tg[k ? AR : AL] = LEG[2];
-      tg[k ? HRZ : HLZ] = LEG[3];
-      tg[k ? ARZ : ALZ] = LEG[4];
-      tg[k ? ARY : ALY] = LEG[5];
+      setLeg(tg, k);
     }
     over = null;  // solving a limb can push its elbow or knee under: one more look at the grass alone
     nb = 0;
@@ -2075,9 +2097,7 @@
     HAND.copy(world).applyMatrix4(inv4);
     const side = HAND.x;
     armIK(HAND.x + (wide || 0) - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z);
-    tg[k ? SRX : SLX] = lerp(tg[k ? SRX : SLX], ARM[0], e);
-    tg[k ? SRZ : SLZ] = lerp(tg[k ? SRZ : SLZ], ARM[1], e);
-    tg[k ? ER : EL] = lerp(tg[k ? ER : EL], ARM[2], e);
+    mixArm(tg, k, e);
     return side;  // how far to his right the spot is, in his own chest's measure
   }
 
@@ -2199,9 +2219,7 @@
       const w = (k ? 1 : -1) * side * wide, sh = k ? f.shR : f.shL;
       HAND.set(CHEST.x + ux * out - uz * w, CHEST.y, CHEST.z + uz * out + ux * w).applyMatrix4(inv4);
       armIK(HAND.x - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z);
-      tg[k ? SRX : SLX] = ARM[0];
-      tg[k ? SRZ : SLZ] = ARM[1];
-      tg[k ? ER : EL] = ARM[2];
+      setArm(tg, k);
     }
     f.cur.set(KEEP);
   }
@@ -2279,9 +2297,7 @@
       // a phone call: the ball at his ear, the other hand on his hip, weight on one leg, nodding along; then he hangs up
       const done = t % 3.4 > 2.7 ? smooth((t % 3.4 - 2.7) / 0.3) : 0;
       armIK(-0.19, lerp(0.3, -0.1, done), lerp(-0.08, -0.4, done));
-      tg[SRX] = ARM[0];
-      tg[SRZ] = ARM[1];
-      tg[ER] = ARM[2];
+      setArm(tg, 1);
       tg[SLX] = 0.3;
       tg[SLZ] = -0.75;
       tg[EL] = 1.9;
@@ -3074,19 +3090,1397 @@
     f.popSt = s.G.state;
   }
 
+  /* ---------- a figure's pose, in parts (1.40) ----------
+     poseFor() works out what a player is doing and hands him to one of the functions below: on the turf, diving,
+     blocking, set before the snap, on the move and so on. They share one frame's working values through PX.
+     The ones poseFor works out once and nobody changes (how fast he is going, whether he has the ball, his stride)
+     are read out at the top of each part; the ones a part sets for the end of poseFor (which way to face, how
+     fast to ease into the pose, whether his eyes are free) are written as PX.name. */
+  const PX = {};
+
+  function turfHowHeFalls(f, p, s, dt) {
+    const { ps, pileOn, flat } = PX;
+    if (f.fall === 0) {
+      // decide once which way he goes down
+      const tk = ps.tackler;
+      f.fallSide = 0;
+      if (p.down && tk && tk !== p) {
+        // the ball carrier: away from the hit
+        let rel = Math.atan2(-(tk.x - p.x), tk.y - p.y) - f.heading;
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        if (Math.abs(rel) < 1.0) f.fallDir = -1;  // met head on: onto his back
+        else if (Math.abs(rel) > 2.1) f.fallDir = 1;  // caught from behind: face down
+        else {
+          f.fallDir = 1;
+          f.fallSide = rel > 0 ? -1 : 1;
+        }  // hit from the side: bowled over the other way
+        const tf = s.figOf ? s.figOf(tk) : null;
+        f.dBig = !!tf && tf !== f && time - (tf.dHit === undefined ? -9 : tf.dHit) < 0.3;
+        if (f.dBig && Math.abs(rel) < 2.1) {
+          // a hit stick that lands: he is not dragged down, he is knocked back off his feet
+          f.fallDir = -1;
+          f.fallSide = 0;
+        }
+      } else if (p.fell || pileOn) f.fallDir = 1;  // the tackler, and anyone piling on, lands forward on his man
+      if (!(p.down && tk && tk !== p)) f.dBig = false;
+      if (p.fell && p === tk && ps.carrier && ps.carrier.down && ps.carrier !== p) {
+        /* which tackle this is (1.37: there was one, a shoulder at the hip from any side). From where he is as the
+           runner sees him: 0 met in front, the form tackle; 1 from the side, round the waist and rolled down;
+           2 run down from behind, hauled down by the hips with the tackler laid out behind him; 3 a diving
+           tackle, round the knees; 4 a hit stick, chest to chest and through him. */
+        const c = ps.carrier, cf = s.figOf ? s.figOf(c) : null;
+        let rel = Math.atan2(-(p.x - c.x), p.y - c.y) - (cf ? cf.heading : 0);
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        f.dTk = f.dove ? 3 : time - (f.dHit === undefined ? -9 : f.dHit) < 0.3 ? 4 : Math.abs(rel) < 1.0 ? 0 : Math.abs(rel) > 2.1 ? 2 : 1;
+        f.dTkS = rel > 0 ? 1 : -1;
+      }
+      else if (p.slide) f.fallDir = -1;  // a quarterback's slide: onto his back, feet first
+      if (p.lying) f.fall = 0.999;  // a cutscene's hurt man: already down when it starts
+      /* the hit, for the rag doll (see flop): the man tackled feels all of it, the tackler and the pile some; a man
+         run over is knocked the way the runner was going; a slide and a staged fall are not hits at all */
+      const hit = hitOf(s), mine = hit && p === hit.cr && p.down && !p.slide;
+      f.imp = 0;
+      f.fallT = 0.3;
+      f.spin = 0;
+      if (p.lying || p.slide) f.rg.fill(0);
+      else if (mine) {
+        ragHit(f, Math.min(1.3, hit.imp * (f.dBig ? 1.45 : 1)), hit.x, hit.y, 1);
+        f.fallT = hit.T * (f.dBig ? 0.85 : 1);
+      } else if (hit && p === hit.tq) {
+        ragHit(f, hit.imp, -hit.x, -hit.y, 0.45);  // he stops, and the rest of him keeps going
+        f.fallT = hit.T;
+      } else if (flat && ps.carrier && ps.carrier !== p) {
+        const cf = s.figOf ? s.figOf(ps.carrier) : null, vx = cf ? cf.pvx : ps.carrier.vx || 0, vy = cf ? cf.pvy : ps.carrier.vy || 0, vl = Math.hypot(vx, vy);
+        ragHit(f, clamp(vl / 8, 0.5, 1.1), vl > 0.5 ? vx / vl : 0, vl > 0.5 ? vy / vl : s.dir, 1);
+        f.fallT = 0.24;
+      } else if (pileOn || p.fell) {
+        const vl = Math.hypot(f.pvx, f.pvy);
+        f.pimp = clamp(vl / 9, 0.3, 0.9);  // how hard he arrives, from how fast he was coming
+        ragHit(f, f.pimp, -Math.sin(f.heading), Math.cos(f.heading), 0.5);
+      }
+      /* a gang tackle is not one moment: the second man in is a beat behind the first */
+      f.pileHit = false;
+      f.pileWait = pileOn ? Math.max(0, pileOf(s).indexOf(p)) * 0.12 : 0;
+    }
+  }
+
+  function turfBody(f, p, s, dt) {
+    const { ps, pileOn, flat, tk, up, tg, e, wrap } = PX;
+    if (tk) {
+      /* The tackle, as two men and not one after the other. He bends to the hit inside a tenth of a second, his
+         shoulder at the runner's hip and his arms round him, and rides him down: he finishes lying across the
+         runner's legs with his head to one side. He is drawn a little nearer than the engine has him, so that his
+         shoulder really is at the hip. */
+      const v = f.dTk || 0, e1 = v === 3 ? 1 : smooth(Math.min(1, f.fall * 3)), dx = tk.x - p.x, dy = tk.y - p.y, dl = Math.hypot(dx, dy) || 1;
+      const pull = (dl - [0.96, 0.9, 1.3, 1.45, 0.72][v]) * e1 * (1 - smooth(Math.min(1, up * 2)));
+      const cf = s.figOf ? s.figOf(tk) : null, sc = f.root.scale.y, side = f.seed > 3.14 ? 1 : -1;
+      if (v === 2 || v === 3) {
+        /* from behind, or diving: laid out along the turf behind him, his arms the only part of him on the man */
+        tg[PELY] = v === 3 ? 0.28 : lerp(lerp(HIP, 0.7, e1), 0.28, e);  // a diver is down there already
+        tg[PELRX] = v === 3 ? -1.5 : -(0.95 * e1 + 0.55 * e);
+        tg[HL] = lerp(0.5, 0.06, e);
+        tg[KL] = lerp(-0.7, -0.12, e);
+        tg[HR] = lerp(-0.2, -0.08, e);
+        tg[KR] = lerp(-0.45, -0.3, e);
+        tg[HEADRX] = 0.6;
+      } else if (v === 4) {
+        /* through him: he stays long and lands on top, chest on chest */
+        tg[PELY] = lerp(lerp(HIP, 0.9, e1), 0.5, e);
+        tg[PELRX] = -(0.8 * e1 + 0.7 * e);
+        tg[HL] = lerp(0.95, 0.2, e);
+        tg[KL] = lerp(-0.6, -0.35, e);
+        tg[HR] = lerp(-0.3, 0.05, e);
+        tg[KR] = lerp(-0.5, -0.2, e);
+        tg[HEADRX] = 0.45;
+      } else {
+        tg[PELY] = lerp(lerp(HIP, 0.8, e1), 0.46, e);
+        tg[PELRX] = -(0.85 * e1 + 0.5 * e);
+        tg[HL] = lerp(0.9, 0.62, e);
+        tg[KL] = lerp(-0.9, -0.76, e);
+        tg[HR] = lerp(0.3, 0.45, e);
+        tg[KR] = lerp(-0.5, -0.6, e);
+        tg[HEADRX] = 0.5;
+        if (v === 1) {
+          // rolled down beside him: onto his own hip, legs trailing
+          tg[PELRZ] = -f.dTkS * 0.55 * e;
+          tg[HR] = lerp(0.3, 0.15, e);
+          tg[KR] = lerp(-0.5, -0.4, e);
+        }
+      }
+      tg[HEADRY] = side * 0.6 * e1;
+      f.ox = dx / dl * pull;
+      f.oy = dy / dl * pull;
+      PX.hx = dx;
+      PX.hy = dy;
+      if (cf) {
+        /* a hand on each side of the runner, reaching a little past him: at his hips; round his knees for a dive;
+           high and low for a tackle from the side; round his chest for a hit */
+        HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
+        if (v === 3) HIPS.setFromMatrixPosition(cf.kneeL.matrixWorld).add(HAND.setFromMatrixPosition(cf.kneeR.matrixWorld)).multiplyScalar(0.5);
+        else if (v === 4) cf.chest.localToWorld(HIPS.set(0, 0.25, 0));
+        for (let k = 0; k < 2; k++) REACH[k].set(HIPS.x + (-dy * (k ? -1 : 1) * 0.19 + dx * 0.1) / dl * sc, HIPS.y, HIPS.z + (-dx * (k ? -1 : 1) * 0.19 - dy * 0.1) / dl * sc);
+        if (v === 1) {
+          cf.chest.localToWorld(HAND.set(0, 0.3, 0));
+          const k = f.dTkS > 0 ? 1 : 0;
+          REACH[k].y = HAND.y;
+          REACH[k].x += HAND.x - HIPS.x;
+          REACH[k].z += HAND.z - HIPS.z;
+        }
+        PX.reach = REACH;
+      } else {
+        tg[SLX] = 1.35;
+        tg[SRX] = 1.35;
+        tg[SLZ] = 0.55;
+        tg[SRZ] = -0.55;
+        tg[EL] = 0.75;
+        tg[ER] = 0.75;
+      }
+    } else {
+      tg[PELY] = lerp(HIP, wrap ? 0.34 : 0.24, e);
+      if (f.fallSide && !flat) {
+        tg[PELRZ] = 1.45 * e * f.fallSide;
+        tg[PELRX] = -0.25 * e;
+      } else tg[PELRX] = -1.5 * e * (flat ? -1 : f.fallDir);
+      if (wrap) {
+        tg[SLX] = 1.35;
+        tg[SRX] = 1.35;
+        tg[SLZ] = 0.55;
+        tg[SRZ] = -0.55;
+        tg[EL] = 0.75;
+        tg[ER] = 0.75;
+        tg[HEADRX] = 0.45;
+      }  // arms locked around the ball
+        else if (p.down && ps.carrier === p && (f.fallSide || f.fallDir < 0)) {
+          /* the runner goes down on his back or his side with the ball still tucked away and his free arm out to break the fall */
+          tg[SRX] = 0.55;
+          tg[SRZ] = -0.2;
+          tg[ER] = 2.0;
+          tg[SLX] = 1.5;
+          tg[SLZ] = -0.8;
+          tg[EL] = 0.45;
+          tg[HEADRX] = 0.25;
+          if (f.fallSide > 0) {
+            /* rolled onto his free-arm side: that arm goes out past his head along the turf. Held out to break the
+               fall it ended up straight under him, and the ground solver propped his whole body up on that hand. */
+            tg[SLX] = 2.7;
+            tg[SLZ] = 0.15;
+            tg[EL] = 0.3;
+          }
+        } else if (p.down && ps.carrier === p) {
+          /* on his face: the ball held out in front of him in the crook of his arm, the other hand down to break the fall */
+          tg[SRX] = 2.5;
+          tg[SRZ] = 0.1;
+          tg[ER] = 1.1;
+          tg[SLX] = 2.2;
+          tg[SLZ] = -0.6;
+          tg[EL] = 0.7;
+          tg[HEADRX] = 0.35;
+        } else {
+          tg[SLX] = 2.5;
+          tg[SRX] = 2.8;
+          tg[SLZ] = -0.5;
+          tg[SRZ] = 0.4;
+          tg[EL] = 0.5;
+          tg[ER] = 0.3;
+          tg[HEADRX] = 0.2;
+        }
+      tg[HL] = 0.2;
+      tg[KL] = -0.4;
+      tg[HR] = -0.1;
+      tg[KR] = -0.15;
+      if (pileOn) {
+        tg[PELRX] = -1.55 * e;  // flat out across the pile
+        tg[HL] = tg[HR] = 0.05;
+        tg[KL] = -0.25;
+        tg[KR] = -0.1;
+      }
+    }
+  }
+
+  function turfOntoThePile(f, p, s, dt) {
+    const { ps, pileOn, up, e, cd } = PX;
+    if (pileOn) {
+      /* across the pile: drawn in until his chest is over the runner's, and kept on top of everyone already down */
+      const rf = s.figOf(cd), mine = pileOf(s), low = mine.indexOf(p) === 1;
+      if (rf) {
+        /* Two men join a tackle differently (2026-11-21: both used to lie flat across the runner's chest, arms out,
+           and he did not feel them, and with the tackler that made a stack three men high). The first goes high:
+           his chest onto the runner's, his arms round him. The second comes in beside him: he lands on the turf at
+           the runner's shoulder, a yard short of the others, and gets both hands on him. Each hits as he arrives:
+           the runner (and the tackler under him, a little) is shoved the way that man came from, on top of whatever
+           the first hit is still doing to him. */
+        rf.chest.localToWorld(HIPS.set(0, low ? 0.45 : 0.3, 0));
+        const off2 = smooth(Math.min(1, up / 0.6)), dx = HIPS.x - p.x, dy = -HIPS.z - p.y, dl = Math.hypot(dx, dy) || 1, pull = Math.max(0, dl - (low ? 1.75 : 0.55)) * e * (1 - off2);  // a man is about 1.6 yards from hips to helmet at the size he is drawn: the second lies short of the others, his hands the only part of him on the runner
+        if (up < 0.3) {
+          const sc = f.root.scale.y, wide = low ? 0.13 : 0.22, hy = HIPS.y + 0.05 * sc;
+          for (let k = 0; k < 2; k++) REACH[k].set(HIPS.x + (-dy * (k ? -1 : 1) * wide + dx * 0.08) / dl * sc, hy, HIPS.z + (-dx * (k ? -1 : 1) * wide - dy * 0.08) / dl * sc);
+          PX.reach = REACH;
+        }
+        if (!f.pileHit && f.fall >= 0.5) {
+          f.pileHit = true;
+          const k = f.pimp || 0.4;
+          ragKick(rf, k, dx / dl, dy / dl, low ? 0.7 : 0.85);
+          ragKick(ps.tackler && s.figOf(ps.tackler), k, dx / dl, dy / dl, 0.35);
+          if (f.landed === false && f.imp > 0) f.bv = 0;  // (his own bounce comes when he lands, in flop)
+        }
+        /* getting up he rolls back off the pile, away from its middle (between the runner and the tackler), not through them */
+        const tf = ps.tackler && s.figOf(ps.tackler), mx = tf ? (cd.x + ps.tackler.x) / 2 : cd.x, my = tf ? (cd.y + ps.tackler.y) / 2 : cd.y;
+        let bx = p.x - mx, by = p.y - my;
+        const bl = Math.hypot(bx, by) || 1;
+        bx /= bl;
+        by /= bl;
+        f.ox = dx / dl * pull + bx * 2 * off2;
+        f.oy = dy / dl * pull + by * 2 * off2;
+      }
+      PX.onto = [rf, ps.tackler && s.figOf(ps.tackler), ...mine.slice(0, mine.indexOf(p)).map(q => s.figOf(q))].filter(Boolean);
+      if (PX.onto.length < 2) PX.onto.push(rf);  // always the pile rule (helmet and knees too), even with nobody but the runner down
+    }
+  }
+
+  function poseOnTurf(f, p, s, dt) {
+    const { ps, pileOn, flat, tg, cd } = PX;
+    // on the turf (or on the pile)
+    PX.eyes = false;
+    turfHowHeFalls(f, p, s, dt);
+    if (f.pileWait > 0) {
+      f.pileWait -= dt;
+      f.fall = Math.max(f.fall, 0.0001);
+    } else f.fall = Math.min(1, f.fall + dt / f.fallT);
+    const e = f.fall * f.fall * (3 - 2 * f.fall);
+    const wrap = (p.fell || pileOn) && !p.down && !flat;
+    /* After the whistle nobody stays down: up onto a knee, then to his feet. The tackler goes first and the man
+       underneath a beat later. */
+    const lieOn = s.G.moment && s.G.state === 'dead' && p === ps.carrier && s.G.moment.who !== p;  // the man who was sacked, or who lost it, stays down while the other side has its moment: he does not get up into their picture
+    const up = s.G.state === 'dead' && !flat && !lieOn ? clamp(((ps.after || 0) - (p.down ? 1.05 : pileOn ? 0.45 : 0.85)) / (pileOn ? 0.5 : 0.75), 0, 1) : 0;  // the top of the pile off first, then the tackler, then the man with the ball
+    const tk = wrap && p === ps.tackler && ps.carrier && ps.carrier.down && ps.carrier !== p ? ps.carrier : null;
+    PX.reach = null;
+    Object.assign(PX, { tk, up, e, wrap });
+    turfBody(f, p, s, dt);
+    /* The drive: a form tackle carries both men a stride on through the hit, together, before they are down: the
+       tackler's legs keep going and the runner goes where he is pushed. Worked out once a tackle (from where the
+       tackler was to where the runner was, longer the faster he came in) and drawn on both, so the wrap holds. */
+    const cr = ps.carrier;
+    const tq = ps.tackler;
+    if (cr && tq && cr !== tq && cr.down && (p === cr || (p === tq && p.fell))) {
+      let dv = DRIVE.get(ps);
+      if (!dv) {
+        const ddx = cr.x - tq.x, ddy = cr.y - tq.y, dl = Math.hypot(ddx, ddy) || 1, D = clamp(0.5 + Math.hypot(tq.vx || 0, tq.vy || 0) * 0.04, 0.5, 0.8);
+        DRIVE.set(ps, dv = { x: ddx / dl * D, y: ddy / dl * D });
+      }
+      const k = smooth(Math.min(1, f.fall * 1.6));
+      f.ox += dv.x * k;
+      f.oy += dv.y * k;
+    }
+    PX.onto = tk && s.figOf ? s.figOf(tk) : null;
+    turfOntoThePile(f, p, s, dt);
+    /* a hard hit head on takes him off his feet: up and over before he comes down */
+    if (f.imp > 0.8 && f.fallDir < 0 && !f.fallSide && !wrap && !flat) tg[PELY] += Math.sin(Math.PI * Math.min(1, f.fall)) * 0.2 * (f.imp - 0.55);
+    flop(f, tg, dt, up, flat ? -1 : f.fallDir, p.down && ps.carrier === p ? (f.ballL ? 'L' : 'R') : null);
+    const sx = pileOn ? f.sx : 0;
+    const sy = pileOn ? f.sy : 0;  // where he will really be drawn: a pile man getting up is also being stepped clear
+    settle(f, tg, p.x + f.ox + sx, -(p.y + f.oy + sy), PX.reach, PX.onto, pileOn ? smooth(Math.min(1, f.fall * 2.5)) : smooth(clamp((f.fall - 0.45) / 0.55, 0, 1)), pileOn);  // a man diving onto bodies is held off them from early in the dive  // nothing under the turf; a tackler on his man, hands round him
+    if (up > 0 && pileOn) {
+      const e2 = smooth(Math.max(0, (up - 0.6) / 0.4));  // first he slides back off the pile still lying on it, then onto his feet once he is clear: no kneeling down through the men under him
+      for (let i = 0; i < NPOSE; i++) tg[i] = lerp(tg[i], STAND[i], e2);
+    } else if (up > 0) {
+      const a1 = Math.min(1, up * 2), a2 = Math.max(0, up * 2 - 1), e1 = a1 * a1 * (3 - 2 * a1), e2 = a2 * a2 * (3 - 2 * a2);
+      for (let i = 0; i < NPOSE; i++) tg[i] = lerp(lerp(tg[i], KNEEL[i], e1), STAND[i], e2);
+    }
+    if (wrap && ps.carrier && ps.carrier.down) {
+      PX.hx = ps.carrier.x - p.x;
+      PX.hy = ps.carrier.y - p.y;
+    }  // facing the man he brought down
+    PX.snap = true;
+  }
+
+  function poseHitStick(f, p, s, dt) {
+    const { tg } = PX;
+    /* The hit stick (rebuilt in 1.37: it was one held pose). Three moments in a quarter of a second (HITK): he
+       sinks and loads, hips down and elbows back; he comes up through the man off his back foot, one shoulder
+       leading and the forearms ripping up; and he finishes long, chest through the runner. */
+    PX.eyes = false;
+    keyed(tg, HITK, clamp(1 - p.hit / 0.24, 0, 1));
+    if (f.seed > 3.14) mirror(tg);
+    plant(tg);
+    f.dHit = time;  // for the tackle that follows, and the man it lands on
+    PX.hx = p.vx;
+    PX.hy = p.vy;
+    PX.snap = true;
+  }
+
+  function poseDive(f, p, s, dt) {
+    const { ps, tg } = PX;
+    /* A dive: he leaves his feet, laid out flat with both arms stretched at the man or the ball, and comes down on
+       his chest. u runs 0 to 1 over the flight: he launches off the back leg, is level by the middle, and is on
+       the turf at the end (the prone branch below takes over from there). */
+    PX.eyes = false;
+    if (!f.dove) f.dvT = 0;
+    f.dove = true;
+    f.dvT += dt;
+    f.dvh = [p.vx, p.vy];
+    const u = clamp(f.dvT / 0.28, 0, 1), lay = smooth(Math.min(1, u * 1.8));
+    tg[PELY] = lerp(0.82, 0.24, u * u) + Math.sin(u * Math.PI) * 0.1;
+    tg[PELRX] = lerp(-0.7, -1.52, lay);
+    tg[CHRX] = -0.05;
+    tg[HEADRX] = 0.55 * lay;  // head up, eyes on what he is diving at
+    tg[SLX] = lerp(2.2, 3.0, lay);
+    tg[SRX] = lerp(2.2, 3.0, lay);
+    tg[SLZ] = -0.12;
+    tg[SRZ] = 0.12;
+    tg[EL] = 0.08;
+    tg[ER] = 0.08;
+    tg[HL] = lerp(0.5, 0.05, lay);  // the drive leg straightens behind him
+    tg[HR] = lerp(-0.5, -0.12, lay);
+    tg[KL] = lerp(-0.9, -0.08, lay);
+    tg[KR] = lerp(-0.2, -0.3, lay);
+    {
+      /* at a man, his arms go for the man: round the thighs, one hand each side, from the moment he is laid out */
+      const dc = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.air ? ps.carrier : null, df = dc && s.figOf ? s.figOf(dc) : null;
+      if (df && df !== f && Math.hypot(dc.x - p.x, dc.y - p.y) < 3) {
+        HIPS.setFromMatrixPosition(df.pelvis.matrixWorld);
+        HIPS.y *= 0.7;
+        for (let k = 0; k < 2; k++) handTo(f, tg, k, HIPS, lay * 0.85, k ? 0.16 : -0.16);
+        PX.armRate = 30;
+      }
+    }
+    PX.hx = p.vx;
+    PX.hy = p.vy;
+    PX.snap = true;
+  }
+
+  function poseAfterDive(f, p, s, dt) {
+    const { tg } = PX;
+    /* After a dive that missed: face down on the turf where he landed, then up through a knee to his feet over
+       the last third of a second (the game holds him out of the play for that long) */
+    PX.eyes = false;
+    const rise = clamp(1 - p.stun / 0.34, 0, 1), a1 = Math.min(1, rise * 2), a2 = Math.max(0, rise * 2 - 1), e1 = a1 * a1 * (3 - 2 * a1), e2 = a2 * a2 * (3 - 2 * a2);
+    tg[PELY] = 0.2;
+    tg[PELRX] = -1.52;
+    tg[HEADRX] = 0.35;
+    tg[SLX] = 2.7;
+    tg[SRX] = 2.5;
+    tg[SLZ] = -0.3;
+    tg[SRZ] = 0.3;
+    tg[EL] = 0.7;
+    tg[ER] = 0.5;
+    tg[HL] = 0.05;
+    tg[HR] = -0.1;
+    tg[KL] = -0.1;
+    tg[KR] = -0.25;
+    if (rise > 0) for (let i = 0; i < NPOSE; i++) tg[i] = lerp(lerp(tg[i], KNEEL[i], e1), STAND[i], e2);
+    if (f.dvh) {
+      PX.hx = f.dvh[0];
+      PX.hy = f.dvh[1];
+    }
+    PX.snap = true;
+  }
+
+  function poseMissedTackle(f, p, s, dt) {
+    const { ps, tg } = PX;
+    /* A missed tackle (rebuilt in 1.37: it was a wobble on the spot). His arms close on air and he goes on past
+       where the runner was, a hand down to the turf to save himself, then up off it and round to find the man
+       (WHIFF). Stiff-armed or run through, he is knocked back on his heels instead (WHIFFB). It lasts as long as
+       the game holds him out of the play. */
+    PX.eyes = false;
+    if (!(f.dWl > 0) || p.stun > f.dWl + 0.05) {
+      f.dW0 = p.stun;
+      f.dWb = -Math.sin(f.heading) * p.vx + Math.cos(f.heading) * p.vy < -1.5;  // going backward: he was thrown off
+      f.dWm = f.seed > 3.14;
+    }
+    f.dWl = p.stun;
+    const u = clamp(1 - p.stun / f.dW0, 0, 1);
+    keyed(tg, f.dWb ? WHIFFB : WHIFF, u);
+    if (f.dWm) mirror(tg);
+    plant(tg);
+    if (u > 0.6) {
+      PX.eyes = true;
+      const c = ps.carrier;
+      if (c && c !== p && !f.dWb) {
+        PX.hx = c.x - p.x;
+        PX.hy = c.y - p.y;
+        PX.turnRate = 6;
+      }
+    }
+    PX.poseRate = 26;
+  }
+
+  function poseCelebrating(f, p, s, dt) {
+    const { tg } = PX;
+    // a teammate still running to the scorer runs (the last branch); he celebrates once he is there
+    PX.eyes = false;
+    if (p.team === s.celeb.team) {
+      const w = s.celeb.who, grp = s.celeb.group || 0;
+      PX.snap = celebrate(f, p === w, tg, s.celeb.style ?? -1, grp, w ? Math.atan2(p.y - w.y, p.x - w.x) * 2 : 0);
+      if (p === w || (grp === 3 && w)) {
+        PX.hx = camera.position.x - p.x;  // the scorer plays to the camera, and so does everyone when the side poses for its picture
+        PX.hy = -camera.position.z - p.y;
+        PX.turnRate = 14;
+      } else if (w && Math.hypot(w.x - p.x, w.y - p.y) < 6) {
+        PX.hx = w.x - p.x;  // gathered round him, facing him
+        PX.hy = w.y - p.y;
+      }
+    } else {
+      // heads down; and some with their hands on their helmets
+      tg[CHRX] = -0.18;
+      tg[HEADRX] = -0.4;
+      tg[SLX] = 0.15;
+      tg[SRX] = 0.15;
+      tg[SLZ] = -0.4;
+      tg[SRZ] = 0.4;
+      tg[EL] = 1.5;
+      tg[ER] = 1.5;
+      if (f.seed > 3.8) {
+        tg[CHRX] = 0.05;
+        tg[HEADRX] = 0.15;
+        tg[SLX] = tg[SRX] = 2.75;
+        tg[SLZ] = -0.55;
+        tg[SRZ] = 0.55;
+        tg[EL] = tg[ER] = 2.25;
+      }
+    }
+  }
+
+  function poseBlocking(f, p, s, dt) {
+    const { ps, tg } = PX;
+    // locked up in a block
+    const o = p.eng || p.block, w = Math.sin(time * 15 + f.seed), of = s.figOf ? s.figOf(o) : null;
+    PX.eyes = false;  // on the man in front of him
+    PX.hx = o.x - p.x;
+    PX.hy = o.y - p.y;
+    if (of && of !== f) {
+      /* The engine holds the two of them about 0.8 yards apart, and at the size they are drawn that is chest inside
+         chest, with no room for an arm. So each is drawn back from the other until there is room for their arms
+         between them, and the helmets go past each other instead of through. */
+      const dl = Math.hypot(PX.hx, PX.hy) || 1, need = 0.18 * (f.bodyS.z * f.root.scale.y + of.bodyS.z * of.root.scale.y) + 0.58, back = Math.max(0, need - dl) / 2;
+      PX.wantX = -PX.hx / dl * back;
+      PX.wantY = -PX.hy / dl * back;
+      tg[PELRZ] = 0.13;
+    }
+    /* Four different jobs, four different bodies (until 1.17 every block was the same crouch):
+       pass protection sits back, chest up and seat down, on short choppy feet;
+       a run block is low and leaning, the legs driving in long pumps;
+       a pass rusher leans in behind his hands and, every second or two, throws an arm over to get by;
+       a run defender sits low and square, arms long, holding his ground. */
+    const mine = p.team === ps.offTeam, passing = ps.mode === 'pass' && !ps.thrown && !ps.open, job = mine ? (passing ? 0 : 1) : passing ? 2 : 3;
+    const wj = job === 0 ? Math.sin(time * 19 + f.seed) : w, amp = [0.16, 0.38, 0.32, 0.2][job];
+    /* A pass rusher's moves (1.37: there was one, the arm over). About every second and a half he tries
+       something, a third of a second of it, on one side or the other, and which one changes from try to try:
+       0 the bull rush, sinking and driving up through the blocker with both arms going long; 1 the swim, one arm
+       over the top while the other hand pulls the blocker's down; 2 the rip, that shoulder dipped under and the
+       arm driven up through; 3 the club, a forearm swung across the blocker's arms. Between tries his hands
+       fight for the blocker's chest. */
+    const cyc = time * 0.7 + f.seed * 0.37, mu = cyc % 1 < 0.3 ? (cyc % 1) / 0.3 : -1, me = job === 2 && mu >= 0 ? Math.sin(mu * Math.PI) : 0, mv = Math.floor(cyc + f.seed * 3) % 4, sd = Math.floor(cyc) % 2 ? 1 : -1;
+    tg[PELY] = HIP - [0.15, 0.13, 0.1, 0.17][job] - me * [0.1, -0.03, 0.14, 0][mv];
+    tg[CHRX] = [-0.12, -0.52, -0.46, -0.26][job] + (of ? 0 : -0.1) - me * [0.2, 0, 0.15, 0][mv];
+    tg[HEADRX] = [0.12, 0.42, 0.36, 0.24][job] + me * [0.15, 0, 0.1, 0][mv];
+    tg[CHRY] = me * sd * [0, 0.45, -0.5, 0.3][mv];
+    tg[SLX] = 1.45;
+    tg[SRX] = 1.45;
+    tg[EL] = 0.25;
+    tg[ER] = 0.25;
+    tg[HL] = [0.6, 0.5, 0.48, 0.55][job] + wj * (amp + (mv === 0 ? 0.2 * me : 0));
+    tg[HR] = [0.6, 0.5, 0.48, 0.55][job] - wj * (amp + (mv === 0 ? 0.2 * me : 0));
+    tg[KL] = tg[KR] = [-1.0, -0.8, -0.75, -0.95][job];
+    tg[HLZ] = -0.1;
+    tg[HRZ] = 0.1;  // a base wider than his hips
+    plant(tg);
+    tg[PELRZ] += me * sd * [0, 0.08, 0.2, 0][mv];
+    /* hands on him: the blocker's inside, on the chest plate; the defender's wider and higher, on the shoulder pads */
+    if (of && of !== f) handsOn(f, tg, p.x + f.sx, -(p.y + f.sy), of, !p.block, w * 0.012 + (mv === 0 ? me * 0.03 : 0));
+    if (job === 0) {
+      // the punch: one hand, then the other, shot out and brought back
+      const pu = Math.max(0, Math.sin(time * 6.5 + f.seed * 3));
+      tg[Math.sin(time * 3.25 + f.seed * 1.5) > 0 ? ER : EL] += 0.55 * (1 - pu);
+    } else if (job === 2) {
+      const A = sd > 0 ? [SRX, SRZ, ER] : [SLX, SLZ, EL], B = sd > 0 ? [SLX, SLZ, EL] : [SRX, SRZ, ER];
+      if (me > 0 && mv === 1) {
+        tg[A[0]] = lerp(tg[A[0]], 2.75, me);
+        tg[A[2]] = lerp(tg[A[2]], 0.9, me);
+        tg[B[0]] = lerp(tg[B[0]], 0.95, me);
+        tg[B[2]] = lerp(tg[B[2]], 1.35, me);
+      } else if (me > 0 && mv === 2) {
+        tg[A[0]] = lerp(tg[A[0]], lerp(0.35, 2.2, smooth(mu)), me);
+        tg[A[1]] = lerp(tg[A[1]], -sd * 0.2, me);
+        tg[A[2]] = lerp(tg[A[2]], 1.6, me);
+      } else if (me > 0 && mv === 3) {
+        tg[A[0]] = lerp(tg[A[0]], lerp(1.9, 1.1, mu), me);
+        tg[A[1]] = lerp(tg[A[1]], -sd * lerp(-0.5, 0.75, smooth(mu)), me);
+        tg[A[2]] = lerp(tg[A[2]], 0.55, me);
+      } else if (me > 0) {
+        tg[EL] *= 1 - 0.35 * me;
+        tg[ER] *= 1 - 0.35 * me;
+      } else {
+        const hf = Math.sin(time * 9 + f.seed * 2);
+        tg[EL] += 0.3 * Math.max(0, hf);
+        tg[ER] += 0.3 * Math.max(0, -hf);
+      }
+      if (f.dBat > 0.02) {
+        /* the ball is coming out: the hand he can spare goes up into the lane */
+        const k = f.seed > 3.14 ? 1 : 0;
+        put(tg, k ? [SRX, 2.9, SRZ, 0.18, ER, 0.15] : [SLX, 2.9, SLZ, -0.18, EL, 0.15], f.dBat);
+        tg[HEADRX] = lerp(tg[HEADRX], 0.5, f.dBat);
+      }
+    } else if (job === 3) {
+      /* A run defender does not only lean on his man: he finds the ball over the blocker's shoulder, and when the
+         runner comes past within reach the arm on that side comes off the block and goes for him. */
+      const c = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down ? ps.carrier : null, cf = c && s.figOf ? s.figOf(c) : null;
+      if (c) {
+        let rel = Math.atan2(-(c.x - p.x), c.y - p.y) - f.heading;
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        tg[HEADRY] = clamp(rel, -1.1, 1.1) * 0.85;
+        const far = Math.hypot(c.x - p.x, c.y - p.y), e = smooth(clamp((2.5 - far) / 1.1, 0, 1));
+        if (cf && cf !== f && e > 0 && Math.abs(rel) < 2.2) {
+          HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
+          HIPS.y += 0.15 * f.root.scale.y;
+          handTo(f, tg, rel < 0 ? 1 : 0, HIPS, e);
+          tg[CHRY] += clamp(rel, -0.5, 0.5) * 0.6 * e;
+        }
+      }
+    }
+    PX.armRate = 12;  // the hands are solved onto a man who is moving: followed a little softly, they do not chatter
+  }
+
+  function poseSetThrow(f, p, s, dt) {
+    const { ps, tg } = PX;
+    /* The throw (see TK): from wherever the wind-up left him through the cock, the stride and the whip to the
+       release, then the finish. A quarterback who wound up while the power bar filled is cocked already and goes
+       straight to the whip. The finish fits the power: a bullet snaps down with the chest over the front knee, a
+       lob is pushed up and out and finishes high. */
+    const a = ps.air, pw = p.thrP === undefined ? 0.5 : p.thrP;
+    throwAim(f, p, a);
+    const age = TH_LEN - p.thrT, x = throwX(age, f.wind || 0, f.thRel), psi = throwBody(f, tg, x, true), fin = smooth(clamp(x - 2, 0, 1)), th = Math.atan2(-f.thx, f.thy) - psi, far = Math.hypot(f.thx, f.thy) || 1, off = TH_OFF * f.root.scale.y;
+    PX.eyes = false;  // on the man he is throwing to
+    tg[SRX] += (0.5 - pw) * 0.5 * fin;
+    tg[CHRX] -= (pw - 0.5) * 0.2 * fin;
+    PX.thHead = psi - tg[CHRY];
+    PX.hx = -Math.sin(th);
+    PX.hy = Math.cos(th);
+    PX.turnRate = 60;
+    PX.wantX = f.thx / far * off;
+    PX.wantY = f.thy / far * off;
+    PX.thLegs = true;
+    PX.inHand = age < f.thRel ? 1 : 0;
+    PX.snap = true;
+  }
+
+  function poseHolder(f, p, s, dt) {
+    const { ps, tg } = PX;
+    /* the holder: down on one knee beside the spot, hands out for the snap, then one finger on top of the ball
+       until it is kicked out from under it */
+    const d = s.dir;
+    tg.set(KNEEL);
+    tg[CHRX] = -0.3;
+    tg[HEADRX] = 0.25;
+    PX.eyes = false;
+    PX.hx = ps.bx - p.x - Math.sign(p.x - ps.bx || 1) * 0.6;
+    PX.hy = d * 0.9;
+    const near = Math.hypot(ball.position.x - p.x, -ball.position.z - p.y) < 2.4 && ball.visible;
+    inv4.copy(f.chest.matrixWorld).invert();
+    if (near) HAND.copy(ball.position);
+    else HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.75, -(p.y + d * 0.5));
+    if (near && ps.air && ps.air.t > s.kickHit) HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.5, -p.y);  // it has gone: the hand stays where it was
+    HAND.y += near ? 0.16 : 0;
+    HAND.applyMatrix4(inv4);
+    for (let k = 0; k < 2; k++) {
+      const sh = k ? f.shR : f.shL;
+      armIK(HAND.x + (near ? 0 : k ? 0.1 : -0.1) - sh.position.x, HAND.y - (near && k ? 0.12 : 0) - sh.position.y, HAND.z - sh.position.z);
+      setArm(tg, k);
+    }
+    PX.armRate = 30;
+    PX.poseRate = 9;
+  }
+
+  function poseKicking(f, p, s, dt) {
+    const { tg, kickV } = PX;
+    /* The kick (1.18: until then the leg swung after the ball had gone, and nobody kicked a kickoff at all). The
+       ball waits for the foot (see the ball, below). A tenth of a second of backswing into the ball, a high finish
+       with a hop off the standing foot, then the leg comes down; a punter's finish is higher. */
+    const v = kickV, hit = smooth(clamp(v / 0.1, 0, 1)), up = smooth(clamp((v - 0.1) / 0.16, 0, 1)), dn = smooth(clamp((v - 0.32) / 0.22, 0, 1)), top = s.kickPunt ? 2.15 : 1.6;
+    PX.eyes = false;  // head down through the kick
+    tg[HR] = lerp(lerp(lerp(-0.95, 0.35, hit), top, up), 0.25, dn);
+    tg[KR] = lerp(v < 0.065 ? -1.45 : lerp(-1.45, -0.08, clamp((v - 0.065) / 0.035, 0, 1)), -0.5, dn);
+    tg[AR] = -0.35 * (1 - dn);  // the toe pointed
+    tg[HL] = lerp(-0.05, -0.3, up) * (1 - dn);
+    tg[KL] = -0.22;
+    tg[AL] = 0.2 * up * (1 - dn);
+    tg[PELY] = HIP - 0.035 + 0.07 * up * (1 - dn);
+    tg[CHRX] = lerp(-0.12, 0.16, up) * (1 - dn);
+    tg[CHRY] = 0.32 * up * (1 - dn);
+    tg[HEADRX] = lerp(0.45, 0.1, up);
+    tg[SLX] = 0.25;
+    tg[SLZ] = -lerp(0.7, 1.25, hit) * (1 - dn * 0.7);
+    tg[EL] = 0.15;
+    tg[SRX] = lerp(-0.7, 0.5, up);
+    tg[SRZ] = 0.4;
+    tg[ER] = 0.5;
+    if (s.kickAt) {
+      PX.hx = s.kickAt[2];
+      PX.hy = s.kickAt[3];
+    }
+    PX.snap = true;
+  }
+
+  function poseStance(f, p, s, dt) {
+    const { ps, tg } = PX;
+    // set before the snap: he gets down into it over half a second, he does not drop into it
+    const st = stanceOf(p, s);
+    PX.setNow = true;
+    f.stT = (f.stT || 0) + dt;
+    PX.poseRate = lerp(7, 60, smooth(clamp(f.stT / 0.5, 0, 1)));
+    if (st === 'line') {
+      PX.eyes = false;  // a lineman in his stance looks at the man across from him
+      tg[PELY] = 0.56;
+      tg[CHRX] = -1.2;
+      tg[HEADRX] = 0.85;
+      tg[HL] = 1.3;
+      tg[KL] = -1.85;
+      tg[HR] = 1.15;
+      tg[KR] = -1.7;
+      tg[SRX] = 1.2;
+      tg[ER] = 0.05;
+      tg[SLX] = 0.7;
+      tg[EL] = 1.1;
+    } else if (st === 'rush') {
+      /* a defensive lineman is not set like the men blocking him: a sprinter's stance, hips above his shoulders
+         and his weight on the hand that is down, the back foot well behind him, the other arm cocked at his hip */
+      PX.eyes = false;
+      put(tg, [PELY, 0.6, CHRX, -1.12, HEADRX, 1.0, HL, 1.35, KL, -1.95, HR, 0.45, KR, -1.75, SRX, 1.2, ER, 0.05, SLX, -0.3, EL, 1.5, SLZ, -0.12], 1);
+      if (f.seed > 3.14) mirror(tg);
+    } else if (st === 'db') {
+      /* a defensive back: square to his man, feet under his shoulders, knees bent and chest over them, arms
+         loose in front; a safety, deeper, stands taller. His weight shifts from foot to foot while he waits. */
+      const deep = clamp((Math.abs(p.y - ps.los) - 6) / 6, 0, 1), sway = Math.sin(time * 2.6 + f.seed * 4);
+      put(tg, [PELY, lerp(0.87, 0.94, deep), CHRX, lerp(-0.42, -0.22, deep), HEADRX, lerp(0.34, 0.18, deep), HL, lerp(0.55, 0.35, deep), KL, lerp(-1.0, -0.6, deep), HR, lerp(0.55, 0.35, deep), KR, lerp(-1.0, -0.6, deep),
+        SLX, 0.3, SRX, 0.3, SLZ, -0.14, SRZ, 0.14, EL, lerp(0.95, 1.1, deep), ER, lerp(0.95, 1.1, deep), HLZ, -0.07, HRZ, 0.07], 1);
+      tg[PELRZ] = sway * 0.035;
+      tg[HL] += sway * 0.05;
+      tg[HR] -= sway * 0.05;
+    } else if (st === 'under') {
+      tg[PELY] = 0.8;
+      tg[CHRX] = -0.55;
+      tg[HEADRX] = 0.4;
+      tg[HL] = 0.75;
+      tg[KL] = -1.25;
+      tg[HR] = 0.75;
+      tg[KR] = -1.25;
+      tg[SLX] = 0.95;
+      tg[SRX] = 0.95;
+      tg[EL] = 0.3;
+      tg[ER] = 0.3;
+    } else if (st === 'two') {
+      tg[PELY] = 0.89;
+      tg[CHRX] = -0.35;
+      tg[HEADRX] = 0.25;
+      tg[HL] = 0.5;
+      tg[KL] = -0.95;
+      tg[HR] = 0.5;
+      tg[KR] = -0.95;
+      tg[SLX] = 0.3;
+      tg[SRX] = 0.3;
+      tg[EL] = 1.0;
+      tg[ER] = 1.0;
+    } else {
+      tg[PELY] = 0.95;
+      tg[CHRX] = -0.22;
+      tg[HEADRX] = 0.15;
+      tg[HL] = 0.45;
+      tg[KL] = -0.6;
+      tg[HR] = -0.1;
+      tg[KR] = -0.35;
+      tg[SLX] = 0.3;
+      tg[EL] = 0.9;
+      tg[SRX] = -0.2;
+      tg[ER] = 0.7;
+    }
+    /* talk before the snap: the quarterback in the shotgun points out a defender as he starts his cadence, and on
+       most snaps the middle linebacker spreads his arms to set his front. Which snaps, and which way the arm goes,
+       come from the play's number and the man's own seed, so it is not the same every time. */
+    const pt = s.G.preT || 0, pn = s.G.pn || 0;
+    if (ps.mode !== 'kick' && ps.mode !== 'ko') {
+      if (p === ps.qb && st === 'two' && pt > 0.55 && pt < 1.35) {
+        const e = smooth(clamp((pt - 0.55) / 0.2, 0, 1)) * (1 - smooth(clamp((pt - 1.15) / 0.2, 0, 1)));
+        tg[SRX] = lerp(tg[SRX], 1.5, e);
+        tg[ER] = lerp(tg[ER], 0.08, e);
+        tg[SRZ] = lerp(tg[SRZ], ((pn * 37) % 5 - 2) * 0.16, e);
+        tg[CHRX] = lerp(tg[CHRX], -0.12, e);
+      } else if (p.role === 'MLB' && p.team !== ps.offTeam && Math.floor(pn * 2.7 + f.seed) % 3 !== 0 && pt > 0.8 && pt < 1.6) {
+        const e = smooth(clamp((pt - 0.8) / 0.2, 0, 1)) * (1 - smooth(clamp((pt - 1.4) / 0.2, 0, 1)));
+        tg[SLX] = lerp(tg[SLX], 1.0, e);
+        tg[SRX] = lerp(tg[SRX], 1.0, e);
+        tg[SLZ] = lerp(tg[SLZ], -0.95, e);
+        tg[SRZ] = lerp(tg[SRZ], 0.95, e);
+        tg[EL] = lerp(tg[EL], 0.2, e);
+        tg[ER] = lerp(tg[ER], 0.2, e);
+      }
+    }
+    plant(tg);
+    PX.hx = 0;
+    PX.hy = p.team === ps.offTeam ? s.dir : -s.dir;
+  }
+
+  function moveBallCarriage(f, p, s, dt) {
+    const { inPocket, tg, dropping, qbSet, carrier } = PX;
+    if (inPocket) {
+      tg[SLX] = 0.8;
+      tg[SRX] = 0.8;
+      tg[SLZ] = 0.25;
+      tg[SRZ] = -0.25;
+      tg[EL] = 1.75;
+      tg[ER] = 1.75;
+      tg[CHRX] = -0.06;
+      if (dropping) {
+        // going back: the ball up by the back shoulder, the front arm across his chest to it, standing tall
+        tg[SRX] = 1.15;
+        tg[ER] = 2.05;
+        tg[SRZ] = -0.1;
+        tg[SLX] = 1.0;
+        tg[EL] = 1.9;
+        tg[SLZ] = 0.5;
+        tg[CHRY] = 0.2;
+        tg[CHRX] = -0.02;
+        tg[PELRZ] = 0;
+      } else if (qbSet) {
+        // set to throw: the ball a little higher and nearer the throwing shoulder than when he carries it
+        tg[SRX] = 1.0;
+        tg[ER] = 1.95;
+        tg[SRZ] = -0.15;
+        tg[SLX] = 0.95;
+        tg[EL] = 1.85;
+        tg[SLZ] = 0.4;
+        tg[CHRX] = -0.04;
+      }
+    }  // ball in both hands at the chest
+      else if (carrier) {
+        tg[SRX] = 0.5;
+        tg[SRZ] = -0.15;
+        tg[ER] = 2.0;
+      }
+  }
+
+  function moveHandoff(f, p, s, dt) {
+    const { tg, ps } = PX;
+    if (ps.mode === 'run' && s.live && ps.runner && ps.runner !== ps.qb) {
+      // the exchange
+      if (p === ps.qb && !ps.handoff) {
+        // both hands on the ball, out in front of his belt where the back will take it (the ball is drawn there)
+        armIK(-0.25, 0.11 - f.shR.position.y, -0.31);
+        setArm(tg, 1);
+        armIK(0.25, 0.11 - f.shL.position.y, -0.31);
+        setArm(tg, 0);
+      }
+        else if (p === ps.qb && ps.t < 1.7) {
+          tg[SRX] = 1.25;
+          tg[SRZ] = 0.5;
+          tg[ER] = 0.15;
+          tg[CHRY] = -0.35;
+          tg[SLX] = 0.2;
+          tg[EL] = 0.9;
+        }  // arm left out after the give
+        else if (p === ps.runner && !ps.handoff) {
+          tg[SLX] = 1.0;
+          tg[EL] = 1.5;
+          tg[SRX] = 0.45;
+          tg[ER] = 1.75;
+          tg[SLZ] = 0.2;
+          tg[SRZ] = -0.2;
+        }  // arms make a pocket
+    }
+  }
+
+  function moveThrowing(f, p, s, dt) {
+    const { tg, ps, winding, thSet } = PX;
+    if (winding) {
+      /* winding up as the power bar fills: he turns side-on to the man he has picked, the ball goes back behind
+         the ear with the elbow high, the front hand comes off it, and his weight settles on the back leg */
+      const e = smooth(s.charge), r = s.G.chg && ps.recs ? ps.recs[s.G.chg.i] : null;
+      PX.eyes = false;  // on the man he has picked
+      f.wind = e;
+      PX.inHand = Math.min(1, e * 4);
+      if (r) {
+        f.thx = r.x - p.x;
+        f.thy = r.y - p.y;
+      } else if (f.thx === undefined) {
+        f.thx = 0;
+        f.thy = s.dir;
+      }
+      if (thSet) {
+        const psi = throwBody(f, tg, e, true), th = Math.atan2(-f.thx, f.thy) - psi, far = Math.hypot(f.thx, f.thy) || 1, off = TH_OFF * f.root.scale.y;
+        PX.thHead = psi - tg[CHRY];
+        PX.hx = -Math.sin(th);
+        PX.hy = Math.cos(th);
+        PX.turnRate = 22;
+        PX.wantX = f.thx / far * off;
+        PX.wantY = f.thy / far * off;
+        PX.thLegs = true;
+      } else {
+        throwUpper(f, tg, e, Math.min(1, e * 2.5));
+        PX.hx = f.thx;
+        PX.hy = f.thy;
+      }
+    } else if (p.thrT > 0) {
+      /* a throw on the run: the legs keep going, the chest and arm do the throwing */
+      const a = ps.air;
+      throwAim(f, p, a);
+      const age = TH_LEN - p.thrT;
+      throwUpper(f, tg, throwX(age, f.wind || 0, f.thRel), 1);
+      PX.eyes = false;
+      PX.thHead = -tg[CHRY];
+      PX.hx = f.thx;
+      PX.hy = f.thy;
+      PX.turnRate = 30;
+      PX.inHand = age < f.thRel ? 1 : 0;
+      PX.snap = true;
+    }
+  }
+
+  function moveForTheBall(f, p, s, dt) {
+    const { tg, ps } = PX;
+    if (ps.air && !ps.air.kick && ps.air.T - ps.air.t < 0.5) {
+      const a = ps.air, bx = a.x - p.x, by = a.y - p.y;
+      if (a.target === p) {
+        /* The catch: the chest turns to the ball and both hands go out to meet it, as high as the ball is.
+           A ball dropping in over the shoulder is taken with the arms up and the head back. */
+        let rel = Math.atan2(-bx, by) - f.heading;
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        const over = Math.abs(rel) > 1.9, elev = Math.atan2(passZ(a) - 2.5, Math.max(0.8, Math.hypot(bx, by))), reach = over ? 2.7 : clamp(1.45 + elev, 1.2, 2.8);
+        /* a ball at chest height is taken as a real receiver takes it (CMU capture 34_01): hands out in front of the
+           chest with the elbows bent, not with the arms locked out; higher balls straighten the arms */
+        const chestK = over ? 0 : clamp((1.75 - reach) / 0.4, 0, 1);
+        tg[SLX] = lerp(reach, 0.97, chestK);
+        tg[SRX] = lerp(reach, 0.97, chestK);
+        tg[SLZ] = over ? -0.15 : 0.22;
+        tg[SRZ] = over ? 0.15 : -0.22;
+        tg[EL] = lerp(0.35, 1.3, chestK);
+        tg[ER] = lerp(0.35, 1.3, chestK);
+        tg[CHRY] = over ? 0 : clamp(rel, -1.1, 1.1);
+        tg[HEADRX] = over ? 0.4 : clamp(elev * 0.7, -0.05, 0.45);
+        /* Contested (a defender within 1.8 yards of where it comes down): he goes up for it, both arms high,
+           and takes it at the top of the jump, then lands and runs. Off target (it comes down a yard or more off his
+           line, with nobody near): he stretches for it, chest out over the front foot and arms long toward the ball. */
+        const left = a.T - a.t, cx = a.x1 - p.x, cy = a.y1 - p.y, miss = Math.hypot(cx, cy);
+        if (Math.min(a.x1, FW - a.x1) < 2.2 && left < 0.3) {
+          // coming down within two yards of the sideline: he gets his toes down in bounds as he takes it (see below)
+          f.tap = Math.max(f.tap, smooth(1 - left / 0.3));
+          f.tapSide = a.x1 < FW / 2 ? -1 : 1;
+        }
+        let fight = 99;
+        for (const o of s.P || []) if (o.team !== p.team && !o.down) fight = Math.min(fight, Math.hypot(o.x - a.x1, o.y - a.y1));
+        if (fight < 1.8 && left < 0.42) {
+          // over the shoulder too: a deep ball with a man on him is fought for in the air
+          const up = Math.sin(clamp(1 - left / 0.42, 0, 1) * Math.PI / 2);
+          f.leap = Math.max(f.leap, up);
+          tg[SLX] = tg[SRX] = lerp(reach, 3.0, up);
+          tg[EL] = tg[ER] = lerp(0.35, 0.1, up);
+          tg[SLZ] = 0.1;
+          tg[SRZ] = -0.1;
+          tg[CHRY] *= 1 - up;
+          tg[CHRX] = 0.12 * up;
+          tg[HEADRX] = lerp(tg[HEADRX], 0.5, up);
+        } else if (!over && miss > 0.9 && miss < 2.6 && left < 0.36) {
+          PX.stretch = smooth(1 - left / 0.36);
+          let rl = Math.atan2(-cx, cy) - f.heading;
+          rl = Math.atan2(Math.sin(rl), Math.cos(rl));
+          tg[CHRY] = clamp(rl, -1.1, 1.1);
+          tg[CHRX] = lerp(tg[CHRX], -0.55, PX.stretch);
+          tg[SLX] = tg[SRX] = lerp(reach, 1.6, PX.stretch);
+          tg[EL] = tg[ER] = lerp(0.35, 0.04, PX.stretch);
+          tg[HEADRX] = lerp(tg[HEADRX], -0.05, PX.stretch);
+        }
+        /* The hands go to the ball itself over the last quarter of a second or so (a ball coming over his shoulder,
+           only at the very end): until 1.16 they were held out in its general direction and the ball arrived
+           wherever it arrived. Each hand a little to its own side of it. */
+        const home = smooth(clamp(1 - left / (over ? 0.12 : 0.28), 0, 1));
+        if (home > 0) {
+          inv4.copy(f.chest.matrixWorld).invert();
+          HAND.set(a.x, passZ(a), -a.y).applyMatrix4(inv4);
+          for (let k = 0; k < 2; k++) {
+            const sh = k ? f.shR : f.shL;
+            armIK(HAND.x + (k ? 0.07 : -0.07) - sh.position.x, HAND.y - sh.position.y, HAND.z + 0.03 - sh.position.z);
+            mixArm(tg, k, home);
+          }
+          PX.armRate = 45;
+        }
+      } else if (p.team !== ps.offTeam && a.T - a.t < 0.42 && Math.hypot(p.x - a.x1, p.y - a.y1) < 2.4) {
+        /* A defender at the catch point plays the ball (rebuilt in 1.37: it was always the right hand, straight
+           up). The arm on the ball's side goes up for it and his chest turns to it; the other hand goes to the
+           receiver, to play through him. Right under it he goes up with both hands, as an interception is made.
+           The hand finds the ball itself as it arrives, and carries on through it afterwards (dPbT). */
+        const near = Math.hypot(p.x - a.x1, p.y - a.y1), left = a.T - a.t, ch = Math.cos(f.heading), sh = Math.sin(f.heading);
+        const k = near < 0.9 ? 2 : (a.x1 - p.x) * ch + (a.y1 - p.y) * sh > 0 ? 1 : 0;
+        let rel = Math.atan2(-(a.x1 - p.x), a.y1 - p.y) - f.heading;  // to where it comes down: steadier than the ball itself, which goes by overhead
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        if (Math.abs(rel) < 1.6 && near > 0.5) tg[CHRY] = clamp(rel, -0.8, 0.8) * 0.55;
+        tg[HEADRX] = 0.35;
+        for (let j = 0; j < 2; j++) {
+          if (k === 2 || k === j) {
+            tg[j ? SRX : SLX] = 2.7;
+            tg[j ? SRZ : SLZ] = j ? 0.12 : -0.12;
+            tg[j ? ER : EL] = 0.15;
+          } else {
+            tg[j ? SRX : SLX] = 1.15;
+            tg[j ? SRZ : SLZ] = j ? -0.2 : 0.2;
+            tg[j ? ER : EL] = 1.0;
+          }
+        }
+        if (near < 1.5) f.leap = Math.max(f.leap, Math.sin(clamp(1 - left / 0.42, 0, 1) * Math.PI / 2) * 0.85);
+        const home = smooth(clamp(1 - left / 0.22, 0, 1));
+        if (home > 0) {
+          HAND.set(a.x, passZ(a), -a.y);
+          TRUNK[0].copy(HAND);
+          for (let j = 0; j < 2; j++) if (k === 2 || k === j) handTo(f, tg, j, TRUNK[0], home, k === 2 ? (j ? 0.07 : -0.07) : 0);
+          PX.armRate = 45;
+        }
+        f.dPbT = 0.3;
+        f.dPbK = k;
+      }
+    }
+  }
+
+  function moveJuke(f, p, s, dt) {
+    const { tg } = PX;
+    if (p.juke > 0 && !(p.spinT > 0) && f.jk0) {
+      const u = clamp(1 - p.juke / f.jk0, 0, 1), sd = f.jkSide, free = f.ballL ? [SRX, SRZ, ER, 1] : [SLX, SLZ, EL, -1];
+      if (u < 0.35) {
+        const e = Math.sin(u / 0.35 * Math.PI / 2);
+        tg[PELY] -= 0.19 * e;  // a real hard cut takes the hips down to about four fifths of standing height (CMU capture 78_28)
+        tg[PELRZ] = sd * 0.22 * e;
+        tg[CHRY] = sd * 0.32 * e;
+        tg[HEADRY] = sd * 0.25 * e;
+        tg[CHRX] = Math.min(tg[CHRX], -0.25 * e);
+      } else {
+        const e = Math.sin((u - 0.35) / 0.65 * Math.PI);
+        tg[PELY] -= 0.1 * e;
+        tg[PELRZ] = -sd * 0.42 * e;
+        tg[CHRY] = -sd * 0.18 * e;
+        tg[CHRX] = Math.min(tg[CHRX], -0.2 * e);
+        tg[free[0]] = lerp(tg[free[0]], 0.55, e);
+        tg[free[1]] = lerp(tg[free[1]], 0.75 * free[3], e);
+        tg[free[2]] = lerp(tg[free[2]], 0.5, e);
+      }
+    }
+  }
+
+  function moveTruckOrStiffArm(f, p, s, dt) {
+    const { tg } = PX;
+    if (p.truck > 0) {
+      // shoulder down, both arms over the ball
+      PX.eyes = false;
+      tg[CHRX] = -0.85;
+      tg[HEADRX] = 0.55;
+      tg[SLX] = 0.9;
+      tg[SRX] = 0.9;
+      tg[SLZ] = 0.3;
+      tg[SRZ] = -0.3;
+      tg[EL] = 1.7;
+      tg[ER] = 1.7;
+      tg[PELY] -= 0.1;
+    } else if (p.stiff > 0) {
+      tg[SLX] = 1.45;
+      tg[SLZ] = -0.55;
+      tg[EL] = 0.05;
+      tg[CHRY] = 0.28;
+      /* The stiff arm goes to the man: the nearest defender on his feet within reach, in front of him or beside
+         him. The chest turns part of the way, and the free hand is put on his shoulder pad (or as far toward it as
+         the arm goes), instead of the arm always locking out to the same side. */
+      let near = null, nd = 2.4;
+      for (const o of s.P || []) if (o.team !== p.team && !o.down && !o.fell) {
+        const d = Math.hypot(o.x - p.x, o.y - p.y);
+        if (d < nd) {
+          nd = d;
+          near = o;
+        }
+      }
+      if (near) {
+        const ch = Math.cos(f.heading), sh = Math.sin(f.heading), sc = f.root.scale.y, dx = near.x - p.x, dy = near.y - p.y;
+        const rx = (dx * ch + dy * sh) / sc, fz = (-dx * sh + dy * ch) / sc;  // to his right and ahead of him, in his own lengths
+        if (fz > -0.3) {
+          const ang = Math.atan2(rx, Math.max(0.05, fz)), yaw = clamp(-ang * 0.6, -0.8, 0.5), cy = Math.cos(yaw), sy = Math.sin(yaw);  // a turn of the chest is counted to his left, the man's bearing to his right
+          const x = rx * cy + fz * sy, z = rx * sy - fz * cy, far = Math.hypot(x, z) || 1, to = Math.max(0.2, far - 0.26) / far;  // in the turned chest's space (z is behind him); the hand stops at his pads, not inside him
+          const k = ang > 0.35 ? 1 : 0, shd = k ? f.shR : f.shL;  // a man on his right gets the right hand: the ball goes under the other arm
+          armIK(x * to - shd.position.x, -0.04, z * to - shd.position.z);
+          setArm(tg, k);
+          if (k) {
+            tg[SLX] = 0.5;
+            tg[SLZ] = 0.15;
+            tg[EL] = 2.0;
+            f.ballL = true;
+          }
+          tg[CHRY] = yaw;
+          PX.eyes = false;
+          tg[HEADRY] = clamp(-ang - yaw, -0.6, 0.6) * 0.6;  // a look at the man he is fending off
+        }
+      }
+    }
+  }
+
+  function moveDefender(f, p, s, dt) {
+    const { tg, carrier, ps, sp } = PX;
+    {
+      /* ---- the defender on the move (1.37) ---- */
+      const dCar = s.live && !ps.air && ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down && p.team !== undefined ? ps.carrier : null;
+      const dFar = dCar ? Math.hypot(dCar.x - p.x, dCar.y - p.y) : 99, dFig = dCar && s.figOf ? s.figOf(dCar) : null;
+      if (dCar && dFar < 3.4 && !carrier) {
+        /* breaking down: over the last three yards to the man with the ball he comes under control, hips sinking,
+           chest over his knees, and his arms come off the run and out in front of him, wide, ready to wrap */
+        const e = smooth(clamp((3.4 - dFar) / 2.2, 0, 1));
+        tg[PELY] -= 0.09 * e;
+        tg[CHRX] = lerp(tg[CHRX], Math.min(tg[CHRX], -0.4), e);
+        tg[HEADRX] = lerp(tg[HEADRX], 0.32, e);
+        put(tg, [SLX, 0.7, SRX, 0.7, SLZ, -0.42, SRZ, 0.42, EL, 0.95, ER, 0.95], e * 0.85);
+      }
+      if (f.dShed > 0) {
+        /* off a block: the rip. The arm nearest the blocker drives up and through under his, that shoulder dips
+           and turns past him, and the other arm clubs down behind; over in under half a second. */
+        f.dShed = Math.max(0, f.dShed - dt);
+        const u = 1 - f.dShed / 0.45, e = Math.sin(u * Math.PI), sd = f.dShS, R = sd > 0;
+        tg[PELY] -= 0.1 * e;
+        tg[CHRX] = Math.min(tg[CHRX], -0.12 - 0.42 * e);
+        tg[CHRY] += sd * 0.6 * e;
+        tg[PELRZ] += sd * 0.12 * e;
+        tg[R ? SRX : SLX] = lerp(tg[R ? SRX : SLX], lerp(0.25, 2.5, smooth(u)), Math.min(1, e * 1.6));
+        tg[R ? ER : EL] = lerp(tg[R ? ER : EL], lerp(1.75, 0.85, u), Math.min(1, e * 1.6));
+        tg[R ? SRZ : SLZ] = lerp(tg[R ? SRZ : SLZ], sd * 0.1, e);
+        tg[R ? SLX : SRX] = lerp(tg[R ? SLX : SRX], -0.55, e);
+        tg[R ? EL : ER] = lerp(tg[R ? EL : ER], 0.55, e);
+      }
+      if (p.beat > 1.05 && !p.block && s.live && p.team === ps.offTeam) {
+        /* and the blocker he has just beaten: left grabbing at where the man was, off balance over his toes */
+        const e = Math.sin(clamp((1.6 - p.beat) / 0.55, 0, 1) * Math.PI);
+        tg[PELY] -= 0.07 * e;
+        tg[CHRX] = Math.min(tg[CHRX], -0.55 * e);
+        put(tg, [SLX, 1.3, SRX, 1.25, SLZ, 0.1, SRZ, -0.1, EL, 0.45, ER, 0.55], e);
+        tg[HEADRX] = lerp(tg[HEADRX], 0.4, e);
+      }
+      if (p.strip > 0) {
+        /* The strip (it was one arm waving): a punch at the ball. The hand on the ball's side is cocked above
+           it, chops down through it and comes back up, four times a second, while the other hand gets hold of
+           the runner; short of him, the fist is carried cocked at the shoulder. */
+        PX.eyes = false;
+        const cocked = f.seed > 3.14 ? [SRX, 0.95, SRZ, 0.2, ER, 2.0] : [SLX, 0.95, SLZ, -0.2, EL, 2.0];
+        if (dFig && dFig !== f && dFar < 1.7) {
+          const on = smooth(clamp((1.7 - dFar) / 0.35, 0, 1));
+          put(tg, cocked, 1 - on);
+          const ph = ((0.5 - p.strip) / 0.25 % 1 + 1) % 1, hgt = ph < 0.45 ? lerp(0.08, 0.4, smooth(ph / 0.45)) : ph < 0.7 ? lerp(0.4, -0.14, Math.pow((ph - 0.45) / 0.25, 2)) : lerp(-0.14, 0.08, smooth((ph - 0.7) / 0.3));
+          (dFig.ballL ? dFig.elL : dFig.elR).localToWorld(REACH[0].set(0, -0.16, -0.05));  // the ball, in the crook of his arm
+          dFig.chest.localToWorld(REACH[1].set(0, 0.4, 0));  // and his shoulders, for the other hand
+          inv4.copy(f.chest.matrixWorld).invert();
+          const k = HAND.copy(REACH[0]).applyMatrix4(inv4).x > 0 ? 1 : 0;
+          REACH[0].y += hgt * f.root.scale.y;
+          handTo(f, tg, k, REACH[0], on);
+          handTo(f, tg, 1 - k, REACH[1], 0.8 * on, k ? -0.12 : 0.12);
+          let rel = Math.atan2(-(dCar.x - p.x), dCar.y - p.y) - f.heading;
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          tg[CHRY] = clamp(rel, -0.7, 0.7) * 0.8 * on;
+          tg[CHRX] = Math.min(tg[CHRX], -0.3);
+          tg[HEADRX] = 0.28;
+          PX.armRate = 40;
+        } else put(tg, cocked, 1);
+      }
+      if (f.dBat > 0.02 && !p.strip) {
+        /* hands up at the throw: both arms as high as they go, and off the ground as it leaves his hand */
+        const e = f.dBat;
+        put(tg, [SLX, 2.85, SRX, 2.9, SLZ, -0.14, SRZ, 0.14, EL, 0.12, ER, 0.12, CHRX, 0.03, HEADRX, 0.3], e);
+        if (ps.qb && ps.qb.thrT > 0.3 && sp < 4) f.leap = Math.max(f.leap, 0.42 * e);
+      }
+      if (f.dPbT > 0 && !(ps.air && !ps.air.kick) && !carrier) {
+        /* a hand that went for a pass does not stop where the ball was: it carries on down and across his body,
+           the shoulders turning with it, as he lands and runs on */
+        const u = clamp(1 - f.dPbT / 0.3, 0, 1), w = 1 - smooth(clamp((u - 0.6) / 0.4, 0, 1)), dn = smooth(Math.min(1, u * 1.7)), k = f.dPbK;
+        for (let j = 0; j < 2; j++) if (k === 2 || k === j) {
+          tg[j ? SRX : SLX] = lerp(tg[j ? SRX : SLX], lerp(2.6, 0.85, dn), w);
+          tg[j ? SRZ : SLZ] = lerp(tg[j ? SRZ : SLZ], (j ? -1 : 1) * lerp(0, 0.6, dn), w);
+          tg[j ? ER : EL] = lerp(tg[j ? ER : EL], lerp(0.15, 0.55, dn), w);
+        }
+        if (k !== 2) tg[CHRY] += (k ? 1 : -1) * 0.5 * Math.sin(u * Math.PI) * w;
+        tg[CHRX] = Math.min(tg[CHRX], -0.28 * Math.sin(u * Math.PI));
+      }
+    }
+  }
+
+  function moveGesture(f, p, s, dt) {
+    const { tg, ps, sp, ge } = PX;
+    if (ge && ge.who === p && s.G.state === 'dead' && sp < 3.5 && !carrierHeld(p, ps)) {
+      /* after the whistle (see gesture() in game.js): in over a quarter of a second, held, and out again before the huddle */
+      const a = ps.after || 0, e = smooth(clamp((a - 0.25) / 0.25, 0, 1)) * (1 - smooth(clamp((a - 1.4) / 0.25, 0, 1)));
+      if (e > 0) {
+        const to = (i, v) => (tg[i] = lerp(tg[i], v, e));
+        PX.eyes = false;
+        if (ge.kind === 'point') {
+          // first down: the free arm straight out upfield, with a jab in it
+          const k = ps.carrier === p ? 0 : 1;  // the man with the ball points with the other hand
+          to(k ? SRX : SLX, 1.5 + 0.12 * Math.sin(time * 14));
+          to(k ? SRZ : SLZ, 0);
+          to(k ? ER : EL, 0.05);
+          to(CHRX, 0.02);
+          PX.hx = 0;
+          PX.hy = p.team === ps.offTeam ? s.dir : -s.dir;
+        } else if (ge.kind === 'wave') {
+          // no catch: both arms out low in front of him, crossing and uncrossing
+          const w = Math.sin(time * 10);
+          to(SLX, 0.95);
+          to(SRX, 0.95);
+          to(SLZ, 0.1 + 0.45 * w);
+          to(SRZ, -0.1 - 0.45 * w);
+          to(EL, 0.12);
+          to(ER, 0.12);
+          to(CHRX, -0.12);
+        } else if (ge.kind === 'pump') {
+          // the kick is good: a fist, pumped twice
+          to(SRX, 2.2 + 0.35 * Math.sin(time * 12));
+          to(ER, 1.7);
+          to(SRZ, 0.15);
+          to(CHRX, 0.05);
+        } else if (ge.kind === 'aw') {
+          // the one that got away: both hands on top of his helmet, head down
+          to(SLX, 2.75);
+          to(SRX, 2.75);
+          to(SLZ, 0.25);
+          to(SRZ, -0.25);
+          to(EL, 2.05);
+          to(ER, 2.05);
+          to(HEADRX, 0.3);
+          to(CHRX, -0.12);
+        } else if (ge.kind === 'help') {
+          // helping the runner up: he turns to him, bends, and holds a hand down to him
+          to(SRX, 0.95);
+          to(ER, 0.12);
+          to(SRZ, 0.05);
+          to(CHRX, -0.5);
+          to(HEADRX, 0.3);
+          if (ge.to) {
+            PX.hx = ge.to.x - p.x;
+            PX.hy = ge.to.y - p.y;
+          }
+        } else {
+          // a sack: both arms out and bent up, chest out, a couple of pumps
+          const pump = 0.12 * Math.sin(time * 11);
+          to(SLX, 0.15);
+          to(SRX, 0.15);
+          to(SLZ, -1.3);
+          to(SRZ, 1.3);
+          to(EL, 1.9 + pump);
+          to(ER, 1.9 + pump);
+          to(CHRX, 0.12);
+          to(HEADRX, -0.2);
+        }
+      }
+    }
+  }
+
+  function moveLegs(f, p, s, dt) {
+    const { tg, qbSet, gait } = PX;
+    if (p.hurdle > 0) {
+      // lead leg up and over, trail leg tucked
+      const up = Math.sin(clamp(1 - p.hurdle / 0.5, 0, 1) * Math.PI);
+      tg[PELY] = HIP + 0.62 * up;
+      tg[HL] = 1.5;
+      tg[KL] = -0.25;
+      tg[HR] = -0.5;
+      tg[KR] = -1.5;
+      tg[CHRX] = -0.3;
+      PX.snap = true;
+    } else if (f.leap > 0.03) {
+      // off the ground for the ball: knees drawn up under him, one more than the other, toes down
+      const up = f.leap;
+      tg[PELY] = HIP + 0.5 * up;
+      tg[HL] = 0.65 * up;
+      tg[KL] = -1.25 * up;
+      tg[HR] = 0.2 * up;
+      tg[KR] = -0.75 * up;
+      PX.snap = true;
+    } else if (PX.thLegs) PX.striding = false;
+    else if (gait) {
+      /* last, so the legs reach the turf from wherever the hips have ended up (lower when he drops a shoulder) */
+      strideLegs(tg, gait, tg[PELY]);
+      PX.striding = true;
+    } else if (qbSet && !(p.thrT > 0)) {
+      /* the quarterback set in the pocket: a throwing base, front foot toward the target and back foot behind him,
+         knees bent, and a little life in it while he reads */
+      tg[PELY] = 0.935 + Math.sin(time * 6 + f.seed) * 0.006;
+      for (let k = 0; k < 2; k++) {
+        legIK(k ? 0.09 : -0.09, k ? -0.13 : 0.17, SOLE, tg[PELY], 0);
+        setLeg(tg, k);
+      }
+    } else plant(tg);
+  }
+
+  function poseMoving(f, p, s, dt) {
+    const { ps, tg, sp, inPocket, dropping, qbSet, run, gait, sn, carrier, winding, thSet } = PX;
+    /* on the move, or standing */
+    let facing = sp > 1 ? 1 : 0;
+    let look = null;
+    if (sp > 1) {
+      PX.hx = p.vx;
+      PX.hy = p.vy;
+    }
+    const cover = s.live && p.team !== ps.offTeam && !ps.open && !ps.air && p.asg !== 'rush' && ps.qb;
+    if (inPocket) {
+      const open = dropping ? 1.0 : qbSet ? 0.45 : 0;  // how far his body is turned to his throwing side
+      PX.hx = Math.sin(open) * s.dir;
+      PX.hy = Math.cos(open) * s.dir;
+      facing = p.vy * s.dir >= 0 ? 1 : -1;
+    } else if (cover) {
+      /* Eyes on the quarterback. At a jog he stays square to him and shuffles or backpedals. When he has real
+         ground to cover across the field (or is being run off deep) he turns his hips and runs with it, looking
+         back over his shoulder: nobody shuffles at a sprint. */
+      PX.hx = ps.qb.x - p.x;
+      PX.hy = ps.qb.y - p.y;
+      const toQb = (p.vx * PX.hx + p.vy * PX.hy) / ((Math.hypot(PX.hx, PX.hy) || 1) * (sp || 1));  // 1 closing on him, -1 backing straight away
+      f.turned = sp > (toQb < -0.8 ? 6.4 : 4.6) - (f.turned ? 1 : 0) && toQb < 0.8;
+      if (f.turned) {
+        look = Math.atan2(-PX.hx, PX.hy);
+        PX.hx = p.vx;
+        PX.hy = p.vy;
+      } else facing = toQb >= 0 ? 1 : -1;
+    } else f.turned = false;
+    const back = facing < 0;
+    const dirn = back ? -1 : 1;
+    const moving = Math.min(1, run * 3);
+    /* legs: the stride (see above) gives each foot a place on the turf; the hips ride at the height it asks for */
+    const lat = gait ? gait.base / 0.22 : 0;  // how much of this is a sideways shuffle
+    /* arms, shoulders, the roll of the hips: the body on the stride (strideBody); standing, the arms hang */
+    if (gait) strideBody(tg, gait, sn, dirn);
+    else tg[EL] = tg[ER] = 0.3;
+    if (lat > 0.05) {
+      /* shuffling: elbows bent and a little out, hands ready in front of him */
+      tg[SLX] = lerp(tg[SLX], 0.4, lat);
+      tg[SRX] = lerp(tg[SRX], 0.4, lat);
+      tg[SLZ] = -0.22 * lat;
+      tg[SRZ] = 0.22 * lat;
+      tg[EL] = lerp(tg[EL], 1.25, lat);
+      tg[ER] = lerp(tg[ER], 1.25, lat);
+    }
+    if (look !== null) {
+      const rel = look - f.heading;
+      tg[CHRY] += clamp(Math.atan2(Math.sin(rel), Math.cos(rel)), -0.95, 0.95);  // running one way, chest and helmet turned back to the quarterback
+    }
+    /* The lean. Upright at a walk and further forward the faster he runs (a real jog leans about 0.22: the old line
+       leaned a walker nearly as far). A backpedal keeps the chest over the toes and the hips low, as a defensive back
+       is taught, instead of leaning back. And he leans with what his speed is doing: into a start, back against a
+       stop, the hips sinking as he brakes. */
+    const acc = f.snap || !(dt > 0) || f.spWas === undefined ? 0 : clamp((sp - f.spWas) / dt, -30, 30);
+    f.spWas = sp;
+    f.accS = f.snap ? 0 : (f.accS || 0) + (acc - (f.accS || 0)) * (1 - Math.exp(-dt * 5));
+    const push = back || lat > 0.5 ? 0 : clamp(f.accS * 0.013, -0.14, 0.16) * moving;
+    tg[CHRX] = lerp(back ? -0.17 * moving : -(0.03 + 0.31 * Math.pow(run, 1.3)) - push, -0.2, lat);
+    tg[HEADRX] = -tg[CHRX] * 0.6;
+    tg[PELY] = (gait ? lerp(HIP, gait.h, gait.walk) : HIP) - (back ? 0.03 * moving : 0) - Math.max(0, -push) * 0.25;  // the body rises between plants
+    tg[PELRZ] = f.lean + (gait ? gait.roll : 0);  // leans into a cut, and rolls with the stride
+    if (sp < 0.5) {
+      // standing: breathe, and some rest hands on hips
+      tg[CHRX] += Math.sin(time * 2 + f.seed) * 0.012;
+      if (!s.live && f.seed > 3.6) {
+        tg[SLZ] = -0.45;
+        tg[SRZ] = 0.45;
+        tg[EL] = 1.6;
+        tg[ER] = 1.6;
+        tg[SLX] = 0.15;
+        tg[SRX] = 0.15;
+      }
+    }
+    moveBallCarriage(f, p, s, dt);  // ball tucked away
+    /* Securing a catch: for a quarter of a second after it the ball is pulled into the belly with both hands, the
+       left hand coming across to the right and the elbows folding, before it goes under one arm (CMU capture 34_01,
+       the receiver's hands from the catch at chest height to the ball held at the belly). */
+    if (carrier && (ps.caught || ps.turnover) && p !== ps.qb && f.secPs !== ps) {
+      f.secPs = ps;
+      f.secT = 0.26;
+    }
+    if (!carrier) f.secT = 0;
+    if (f.secT > 0) {
+      f.secT = Math.max(0, f.secT - dt);
+      const x = 4 * (1 - f.secT / 0.26), i = Math.min(3, Math.floor(x)), a = x - i, k = Math.min(1, f.secT / 0.08);  // the last few hundredths ease into the carry
+      for (let c = 0; c < SECURE_CH.length; c++) tg[SECURE_CH[c]] = lerp(tg[SECURE_CH[c]], lerp(SECURE[i][c], SECURE[i + 1][c], a), k);
+    }
+    moveHandoff(f, p, s, dt);
+    if (p.pump > 0 && !winding && inPocket) {
+      /* the pump fake: the ball goes back by his ear, the arm starts forward, and he pulls it down again */
+      const e = Math.sin(clamp(1 - p.pump / 0.42, 0, 1) * Math.PI);
+      throwUpper(f, tg, 1.4 * e, Math.min(1, e * 3));
+      PX.inHand = Math.min(1, e * 3);
+      PX.snap = true;
+    }
+    moveThrowing(f, p, s, dt);
+    moveForTheBall(f, p, s, dt);
+    /* The juke (reworked 2026-11-17; it was only a tilt of the hips): first the plant, low on the outside foot with
+       the shoulders and helmet selling the other way, then the cut, leaning hard into the new direction with the free
+       arm thrown out for balance. The side is read from the burst of speed sideways the move gives him (doJuke). */
+    if (p.juke > (f.jkLast || 0) + 0.05) {
+      f.jk0 = p.juke;
+      f.jkSide = Math.sign(p.vx * Math.cos(f.heading)) || 1;  // 1: the cut goes to his right
+    }
+    f.jkLast = p.juke;
+    moveJuke(f, p, s, dt);
+    /* the spin: low through it, the ball locked away in both arms against his chest */
+    if (p.spinT > 0) {
+      const e = Math.sin(clamp(1 - p.spinT / 0.5, 0, 1) * Math.PI);
+      tg[PELY] -= 0.12 * e;
+      tg[CHRX] = Math.min(tg[CHRX], -0.3 * e);
+      tg[SLX] = tg[SRX] = 0.75;
+      tg[SLZ] = 0.32;
+      tg[SRZ] = -0.32;
+      tg[EL] = tg[ER] = 1.85;
+      tg[PELRZ] = 0.12 * e;
+    }
+    /* a broken tackle (game.js counts them on p.shrugN): a stumble through it, chest pitched forward, the free arm
+       flung out, a wobble at the hips, then back into his stride */
+    if ((p.shrugN || 0) !== (f.shrugSeen || 0)) {
+      f.shrugSeen = p.shrugN;
+      f.shrug = 0.45;
+    }
+    if (f.shrug > 0) {
+      f.shrug = Math.max(0, f.shrug - dt);
+      const e = Math.sin(clamp(1 - f.shrug / 0.45, 0, 1) * Math.PI), free = f.ballL ? [SRX, SRZ, 1] : [SLX, SLZ, -1];
+      tg[PELY] -= 0.1 * e;
+      tg[CHRX] = Math.min(tg[CHRX], -0.45 * e);
+      tg[PELRZ] += Math.sin(time * 26 + f.seed) * 0.13 * e;
+      tg[free[0]] = lerp(tg[free[0]], 0.9, e);
+      tg[free[1]] = lerp(tg[free[1]], 1.0 * free[2], e);
+      tg[HEADRX] = lerp(tg[HEADRX], 0.2, e);
+    }
+    moveTruckOrStiffArm(f, p, s, dt);  // free arm locked out, or on the tackler
+    moveDefender(f, p, s, dt);
+    if (qbSet && !winding && !(p.thrT > 0)) {
+      /* reading the field, he pats the ball: the front hand comes off it and taps it, about once a second */
+      const pat = Math.pow(Math.max(0, Math.sin(time * 5.6 + f.seed)), 8);
+      tg[EL] -= 0.3 * pat;
+      tg[SLZ] -= 0.12 * pat;
+    }
+    const ge = ps.gest;
+    Object.assign(PX, { ge });
+    moveGesture(f, p, s, dt);
+    if (PX.stretch > 0) tg[PELY] -= 0.12 * PX.stretch;  // lower into the lunge
+    moveLegs(f, p, s, dt);  // standing still: on the turf, not a centimetre in it
+    if (f.tap > 0.05 && !(p.hurdle > 0) && !(f.leap > 0.03)) {
+      /* the toe tap: both feet together on the field side, up on the toes with the heels lifted, and the body
+         leaning out over the sideline. Blended over his stride by how far into it he is. */
+      const e = f.tap, s = Math.sign(f.tapSide * Math.cos(f.heading)) || 1;  // the sideline is to his right (1) or his left (-1)
+      tg[PELY] = lerp(tg[PELY], 0.97, e);
+      tg[PELRZ] = lerp(tg[PELRZ], -0.3 * s, e);
+      for (let k = 0; k < 2; k++) {
+        legIK(-s * 0.1 + (k ? 0.05 : -0.05), k ? -0.04 : 0.06, SOLE + TOE * Math.sin(0.9) * 0.5, tg[PELY], 0.9);
+        const I = k ? [HR, KR, AR, HRZ, ARZ, ARY] : [HL, KL, AL, HLZ, ALZ, ALY];
+        for (let j = 0; j < 6; j++) tg[I[j]] = lerp(tg[I[j]], LEG[j], e);
+      }
+    }
+  }
+
   function poseFor(f, p, s, dt) {
     if (p.wkx > 1 && p.jog) dt *= p.wkx;  // the walk between plays is shown fast forward: his own clock runs with it
-    const tg = TG, ps = s.ps;
+    const tg = TG;
+    const ps = s.ps;
     tg.fill(0);
     f.leap = Math.max(0, (f.leap || 0) - dt / 0.3);  // a jump for the ball comes back down over about a third of a second
     f.tap = Math.max(0, (f.tap || 0) - dt / 0.35);  // a toe tap at the sideline, the same
     f.ballL = false;
-    let stretch = 0;  // reaching out for a ball off his line: how far into the lunge
-    const sp = Math.hypot(p.vx, p.vy), run = Math.min(1, sp / 7.5);
+    PX.stretch = 0;  // reaching out for a ball off his line: how far into the lunge
+    const sp = Math.hypot(p.vx, p.vy);
+    const run = Math.min(1, sp / 7.5);
     /* The stride lengthens with speed (about 1.5 yards a step at a jog, 2.5 flat out), and the phase advances by the
        ground actually covered. That keeps the feet moving at the pace of the turf instead of skating over it. */
-    let striding = false;
-    const carrier = ps.carrier === p && !ps.air, inPocket = carrier && p === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open;
+    PX.striding = false;
+    const carrier = ps.carrier === p && !ps.air;
+    const inPocket = carrier && p === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open;
     const winding = s.charge >= 0 && carrier && p === ps.qb && !ps.thrown;  // the user is holding a receiver's letter: the power bar is filling
     /* The quarterback's drop. He turns half away from the line, the ball up at his back shoulder, and goes back in
        crossover steps with his eyes downfield: three steps from the shotgun, five from under center, seven on play
@@ -3098,16 +4492,33 @@
       f.dropStep = clamp(far / (far > 4.5 ? (ps.pa ? 7 : 5) : 3), 0.6, 1.3);
       f.ph = 0;
     }
-    const dropping = pocketLive && !winding && ps.t < 1.8 && p.vy * s.dir < -1, qbSet = pocketLive && sp < 0.6 && ps.t > 0.25;
-    const gait = stridePhase(f, p.vx + f.svx, p.vy + f.svy, dt, dropping ? f.dropStep : 0), sn = Math.sin(f.ph);  // being moved clear of a pile is ground covered too: he steps there, he does not slide
+    const dropping = pocketLive && !winding && ps.t < 1.8 && p.vy * s.dir < -1;
+    const qbSet = pocketLive && sp < 0.6 && ps.t > 0.25;
+    const gait = stridePhase(f, p.vx + f.svx, p.vy + f.svy, dt, dropping ? f.dropStep : 0);
+    const sn = Math.sin(f.ph);  // being moved clear of a pile is ground covered too: he steps there, he does not slide
     if (gait && dropping) gait.base *= 0.3;  // his feet cross as he goes back: it is not a shuffle
-    let hx = null, hy = 0, snap = false, eyes = true, wantX = 0, wantY = 0, thLegs = false, thHead = null, turnRate = 13, inHand = 0, poseRate = 0, armRate = 0, setNow = false;  // thLegs: the throw has placed his feet; thHead: where the throw wants his helmet turned; inHand: the ball is in his throwing hand, not held at his chest
+    PX.hx = null;
+    PX.hy = 0;
+    PX.snap = false;
+    PX.eyes = true;
+    PX.wantX = 0;
+    PX.wantY = 0;
+    PX.thLegs = false;
+    PX.thHead = null;
+    PX.turnRate = 13;
+    PX.inHand = 0;
+    PX.poseRate = 0;
+    PX.armRate = 0;
+    PX.setNow = false;  // thLegs: the throw has placed his feet; thHead: where the throw wants his helmet turned; inHand: the ball is in his throwing hand, not held at his chest
     const thSet = sp < 2;  // a set throw: slow enough to plant and step into it  // eyes: his helmet is free to turn to what he is watching; wantX, wantY: how far from the engine's spot a block, or a pile, wants him drawn
     /* the kicker (s.kicker, found by render): kickV is how far into the swing he is, from a tenth of a second before
        his foot meets the ball; before that, on a kickoff, he is running up to it */
-    const kickT = s.kicker === p && ps.air && ps.air.kick ? ps.air.t - (s.kickHit - 0.1) : -9, kickV = kickT >= 0 && kickT < 0.55 && !p.down ? kickT : -1, kickRun = s.kicker === p && kickT < 0.55 && kickT > -8 && !p.down;
+    const kickT = s.kicker === p && ps.air && ps.air.kick ? ps.air.t - (s.kickHit - 0.1) : -9;
+    const kickV = kickT >= 0 && kickT < 0.55 && !p.down ? kickT : -1;
+    const kickRun = s.kicker === p && kickT < 0.55 && kickT > -8 && !p.down;
     const flat = p.flat > 0 && !p.down && !p.fell;  // run over: on his back for a moment
-    const cd = ps.carrier, settled = s.G.state === 'dead' || s.G.state === 'replay';
+    const cd = ps.carrier;
+    const settled = s.G.state === 'dead' || s.G.state === 'replay';
     const pileOn = !!cd && cd.down && cd !== p && !p.down && !p.fell && !flat && !!s.figOf && settled && pileOf(s).includes(p);  // diving onto the pile (see pileOf)
     if (cd && cd.down && cd !== p && !p.down && !p.fell && !flat && !pileOn && s.figOf && settled) {
       /* a tackle has been made and he is still on his feet beside it: stand him clear of the men on the ground (their
@@ -3125,8 +4536,8 @@
         clearOf(p.x + PUSH[0], -p.y + PUSH[1], TRUNK[0], TRUNK[1], room * 0.8);
       }
       const far = Math.hypot(PUSH[0], PUSH[1]), most = 0.8;  // a step, not a slide: a man in the very middle of it stays nearer than he should
-      wantX = PUSH[0] * (far > most ? most / far : 1);
-      wantY = -PUSH[1] * (far > most ? most / far : 1);
+      PX.wantX = PUSH[0] * (far > most ? most / far : 1);
+      PX.wantY = -PUSH[1] * (far > most ? most / far : 1);
     }
     if (!(p.down || p.fell || flat || pileOn)) f.fall = 0;
     if (!(p.dive > 0) && !(p.stun > 0)) f.dove = false;  // back on his feet after a dive
@@ -3166,516 +4577,29 @@
     tg[ER] = 0.25;
     tg[CHRX] = -0.05;
 
+    Object.assign(PX, { ps, pileOn, flat, tg, cd, kickV, sp, inPocket, dropping, qbSet, run, gait, sn, carrier, winding, thSet });
     if (p.act && s.G.state === 'scene') {
       // a cutscene's actor doing what the scene asks (actPose); he faces p.face when he is standing still
-      eyes = false;
-      snap = actPose(f, p, tg, s);
+      PX.eyes = false;
+      PX.snap = actPose(f, p, tg, s);
       if (p.face !== undefined && Math.hypot(p.vx, p.vy) < 0.6) {
-        hx = -Math.sin(p.face);
-        hy = Math.cos(p.face);
+        PX.hx = -Math.sin(p.face);
+        PX.hy = Math.cos(p.face);
       }
     } else if ((p.down || p.fell || flat || pileOn) && !(s.celeb && s.celeb.kind && (s.celeb.who === p || p !== ps.carrier))) {
-      // on the turf (or on the pile)
-      eyes = false;
-      if (f.fall === 0) {
-        // decide once which way he goes down
-        const tk = ps.tackler;
-        f.fallSide = 0;
-        if (p.down && tk && tk !== p) {
-          // the ball carrier: away from the hit
-          let rel = Math.atan2(-(tk.x - p.x), tk.y - p.y) - f.heading;
-          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          if (Math.abs(rel) < 1.0) f.fallDir = -1;  // met head on: onto his back
-          else if (Math.abs(rel) > 2.1) f.fallDir = 1;  // caught from behind: face down
-          else {
-            f.fallDir = 1;
-            f.fallSide = rel > 0 ? -1 : 1;
-          }  // hit from the side: bowled over the other way
-          const tf = s.figOf ? s.figOf(tk) : null;
-          f.dBig = !!tf && tf !== f && time - (tf.dHit === undefined ? -9 : tf.dHit) < 0.3;
-          if (f.dBig && Math.abs(rel) < 2.1) {
-            // a hit stick that lands: he is not dragged down, he is knocked back off his feet
-            f.fallDir = -1;
-            f.fallSide = 0;
-          }
-        } else if (p.fell || pileOn) f.fallDir = 1;  // the tackler, and anyone piling on, lands forward on his man
-        if (!(p.down && tk && tk !== p)) f.dBig = false;
-        if (p.fell && p === tk && ps.carrier && ps.carrier.down && ps.carrier !== p) {
-          /* which tackle this is (1.37: there was one, a shoulder at the hip from any side). From where he is as the
-             runner sees him: 0 met in front, the form tackle; 1 from the side, round the waist and rolled down;
-             2 run down from behind, hauled down by the hips with the tackler laid out behind him; 3 a diving
-             tackle, round the knees; 4 a hit stick, chest to chest and through him. */
-          const c = ps.carrier, cf = s.figOf ? s.figOf(c) : null;
-          let rel = Math.atan2(-(p.x - c.x), p.y - c.y) - (cf ? cf.heading : 0);
-          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          f.dTk = f.dove ? 3 : time - (f.dHit === undefined ? -9 : f.dHit) < 0.3 ? 4 : Math.abs(rel) < 1.0 ? 0 : Math.abs(rel) > 2.1 ? 2 : 1;
-          f.dTkS = rel > 0 ? 1 : -1;
-        }
-        else if (p.slide) f.fallDir = -1;  // a quarterback's slide: onto his back, feet first
-        if (p.lying) f.fall = 0.999;  // a cutscene's hurt man: already down when it starts
-        /* the hit, for the rag doll (see flop): the man tackled feels all of it, the tackler and the pile some; a man
-           run over is knocked the way the runner was going; a slide and a staged fall are not hits at all */
-        const hit = hitOf(s), mine = hit && p === hit.cr && p.down && !p.slide;
-        f.imp = 0;
-        f.fallT = 0.3;
-        f.spin = 0;
-        if (p.lying || p.slide) f.rg.fill(0);
-        else if (mine) {
-          ragHit(f, Math.min(1.3, hit.imp * (f.dBig ? 1.45 : 1)), hit.x, hit.y, 1);
-          f.fallT = hit.T * (f.dBig ? 0.85 : 1);
-        } else if (hit && p === hit.tq) {
-          ragHit(f, hit.imp, -hit.x, -hit.y, 0.45);  // he stops, and the rest of him keeps going
-          f.fallT = hit.T;
-        } else if (flat && ps.carrier && ps.carrier !== p) {
-          const cf = s.figOf ? s.figOf(ps.carrier) : null, vx = cf ? cf.pvx : ps.carrier.vx || 0, vy = cf ? cf.pvy : ps.carrier.vy || 0, vl = Math.hypot(vx, vy);
-          ragHit(f, clamp(vl / 8, 0.5, 1.1), vl > 0.5 ? vx / vl : 0, vl > 0.5 ? vy / vl : s.dir, 1);
-          f.fallT = 0.24;
-        } else if (pileOn || p.fell) {
-          const vl = Math.hypot(f.pvx, f.pvy);
-          f.pimp = clamp(vl / 9, 0.3, 0.9);  // how hard he arrives, from how fast he was coming
-          ragHit(f, f.pimp, -Math.sin(f.heading), Math.cos(f.heading), 0.5);
-        }
-        /* a gang tackle is not one moment: the second man in is a beat behind the first */
-        f.pileHit = false;
-        f.pileWait = pileOn ? Math.max(0, pileOf(s).indexOf(p)) * 0.12 : 0;
-      }
-      if (f.pileWait > 0) {
-        f.pileWait -= dt;
-        f.fall = Math.max(f.fall, 0.0001);
-      } else f.fall = Math.min(1, f.fall + dt / f.fallT);
-      const e = f.fall * f.fall * (3 - 2 * f.fall), wrap = (p.fell || pileOn) && !p.down && !flat;
-      /* After the whistle nobody stays down: up onto a knee, then to his feet. The tackler goes first and the man
-         underneath a beat later. */
-      const lieOn = s.G.moment && s.G.state === 'dead' && p === ps.carrier && s.G.moment.who !== p;  // the man who was sacked, or who lost it, stays down while the other side has its moment: he does not get up into their picture
-      const up = s.G.state === 'dead' && !flat && !lieOn ? clamp(((ps.after || 0) - (p.down ? 1.05 : pileOn ? 0.45 : 0.85)) / (pileOn ? 0.5 : 0.75), 0, 1) : 0;  // the top of the pile off first, then the tackler, then the man with the ball
-      const tk = wrap && p === ps.tackler && ps.carrier && ps.carrier.down && ps.carrier !== p ? ps.carrier : null;
-      let reach = null;
-      if (tk) {
-        /* The tackle, as two men and not one after the other. He bends to the hit inside a tenth of a second, his
-           shoulder at the runner's hip and his arms round him, and rides him down: he finishes lying across the
-           runner's legs with his head to one side. He is drawn a little nearer than the engine has him, so that his
-           shoulder really is at the hip. */
-        const v = f.dTk || 0, e1 = v === 3 ? 1 : smooth(Math.min(1, f.fall * 3)), dx = tk.x - p.x, dy = tk.y - p.y, dl = Math.hypot(dx, dy) || 1;
-        const pull = (dl - [0.96, 0.9, 1.3, 1.45, 0.72][v]) * e1 * (1 - smooth(Math.min(1, up * 2)));
-        const cf = s.figOf ? s.figOf(tk) : null, sc = f.root.scale.y, side = f.seed > 3.14 ? 1 : -1;
-        if (v === 2 || v === 3) {
-          /* from behind, or diving: laid out along the turf behind him, his arms the only part of him on the man */
-          tg[PELY] = v === 3 ? 0.28 : lerp(lerp(HIP, 0.7, e1), 0.28, e);  // a diver is down there already
-          tg[PELRX] = v === 3 ? -1.5 : -(0.95 * e1 + 0.55 * e);
-          tg[HL] = lerp(0.5, 0.06, e);
-          tg[KL] = lerp(-0.7, -0.12, e);
-          tg[HR] = lerp(-0.2, -0.08, e);
-          tg[KR] = lerp(-0.45, -0.3, e);
-          tg[HEADRX] = 0.6;
-        } else if (v === 4) {
-          /* through him: he stays long and lands on top, chest on chest */
-          tg[PELY] = lerp(lerp(HIP, 0.9, e1), 0.5, e);
-          tg[PELRX] = -(0.8 * e1 + 0.7 * e);
-          tg[HL] = lerp(0.95, 0.2, e);
-          tg[KL] = lerp(-0.6, -0.35, e);
-          tg[HR] = lerp(-0.3, 0.05, e);
-          tg[KR] = lerp(-0.5, -0.2, e);
-          tg[HEADRX] = 0.45;
-        } else {
-          tg[PELY] = lerp(lerp(HIP, 0.8, e1), 0.46, e);
-          tg[PELRX] = -(0.85 * e1 + 0.5 * e);
-          tg[HL] = lerp(0.9, 0.62, e);
-          tg[KL] = lerp(-0.9, -0.76, e);
-          tg[HR] = lerp(0.3, 0.45, e);
-          tg[KR] = lerp(-0.5, -0.6, e);
-          tg[HEADRX] = 0.5;
-          if (v === 1) {
-            // rolled down beside him: onto his own hip, legs trailing
-            tg[PELRZ] = -f.dTkS * 0.55 * e;
-            tg[HR] = lerp(0.3, 0.15, e);
-            tg[KR] = lerp(-0.5, -0.4, e);
-          }
-        }
-        tg[HEADRY] = side * 0.6 * e1;
-        f.ox = dx / dl * pull;
-        f.oy = dy / dl * pull;
-        hx = dx;
-        hy = dy;
-        if (cf) {
-          /* a hand on each side of the runner, reaching a little past him: at his hips; round his knees for a dive;
-             high and low for a tackle from the side; round his chest for a hit */
-          HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
-          if (v === 3) HIPS.setFromMatrixPosition(cf.kneeL.matrixWorld).add(HAND.setFromMatrixPosition(cf.kneeR.matrixWorld)).multiplyScalar(0.5);
-          else if (v === 4) cf.chest.localToWorld(HIPS.set(0, 0.25, 0));
-          for (let k = 0; k < 2; k++) REACH[k].set(HIPS.x + (-dy * (k ? -1 : 1) * 0.19 + dx * 0.1) / dl * sc, HIPS.y, HIPS.z + (-dx * (k ? -1 : 1) * 0.19 - dy * 0.1) / dl * sc);
-          if (v === 1) {
-            cf.chest.localToWorld(HAND.set(0, 0.3, 0));
-            const k = f.dTkS > 0 ? 1 : 0;
-            REACH[k].y = HAND.y;
-            REACH[k].x += HAND.x - HIPS.x;
-            REACH[k].z += HAND.z - HIPS.z;
-          }
-          reach = REACH;
-        } else {
-          tg[SLX] = 1.35;
-          tg[SRX] = 1.35;
-          tg[SLZ] = 0.55;
-          tg[SRZ] = -0.55;
-          tg[EL] = 0.75;
-          tg[ER] = 0.75;
-        }
-      } else {
-        tg[PELY] = lerp(HIP, wrap ? 0.34 : 0.24, e);
-        if (f.fallSide && !flat) {
-          tg[PELRZ] = 1.45 * e * f.fallSide;
-          tg[PELRX] = -0.25 * e;
-        } else tg[PELRX] = -1.5 * e * (flat ? -1 : f.fallDir);
-        if (wrap) {
-          tg[SLX] = 1.35;
-          tg[SRX] = 1.35;
-          tg[SLZ] = 0.55;
-          tg[SRZ] = -0.55;
-          tg[EL] = 0.75;
-          tg[ER] = 0.75;
-          tg[HEADRX] = 0.45;
-        }  // arms locked around the ball
-          else if (p.down && ps.carrier === p && (f.fallSide || f.fallDir < 0)) {
-            /* the runner goes down on his back or his side with the ball still tucked away and his free arm out to break the fall */
-            tg[SRX] = 0.55;
-            tg[SRZ] = -0.2;
-            tg[ER] = 2.0;
-            tg[SLX] = 1.5;
-            tg[SLZ] = -0.8;
-            tg[EL] = 0.45;
-            tg[HEADRX] = 0.25;
-            if (f.fallSide > 0) {
-              /* rolled onto his free-arm side: that arm goes out past his head along the turf. Held out to break the
-                 fall it ended up straight under him, and the ground solver propped his whole body up on that hand. */
-              tg[SLX] = 2.7;
-              tg[SLZ] = 0.15;
-              tg[EL] = 0.3;
-            }
-          } else if (p.down && ps.carrier === p) {
-            /* on his face: the ball held out in front of him in the crook of his arm, the other hand down to break the fall */
-            tg[SRX] = 2.5;
-            tg[SRZ] = 0.1;
-            tg[ER] = 1.1;
-            tg[SLX] = 2.2;
-            tg[SLZ] = -0.6;
-            tg[EL] = 0.7;
-            tg[HEADRX] = 0.35;
-          } else {
-            tg[SLX] = 2.5;
-            tg[SRX] = 2.8;
-            tg[SLZ] = -0.5;
-            tg[SRZ] = 0.4;
-            tg[EL] = 0.5;
-            tg[ER] = 0.3;
-            tg[HEADRX] = 0.2;
-          }
-        tg[HL] = 0.2;
-        tg[KL] = -0.4;
-        tg[HR] = -0.1;
-        tg[KR] = -0.15;
-        if (pileOn) {
-          tg[PELRX] = -1.55 * e;  // flat out across the pile
-          tg[HL] = tg[HR] = 0.05;
-          tg[KL] = -0.25;
-          tg[KR] = -0.1;
-        }
-      }
-      /* The drive: a form tackle carries both men a stride on through the hit, together, before they are down: the
-         tackler's legs keep going and the runner goes where he is pushed. Worked out once a tackle (from where the
-         tackler was to where the runner was, longer the faster he came in) and drawn on both, so the wrap holds. */
-      const cr = ps.carrier, tq = ps.tackler;
-      if (cr && tq && cr !== tq && cr.down && (p === cr || (p === tq && p.fell))) {
-        let dv = DRIVE.get(ps);
-        if (!dv) {
-          const ddx = cr.x - tq.x, ddy = cr.y - tq.y, dl = Math.hypot(ddx, ddy) || 1, D = clamp(0.5 + Math.hypot(tq.vx || 0, tq.vy || 0) * 0.04, 0.5, 0.8);
-          DRIVE.set(ps, dv = { x: ddx / dl * D, y: ddy / dl * D });
-        }
-        const k = smooth(Math.min(1, f.fall * 1.6));
-        f.ox += dv.x * k;
-        f.oy += dv.y * k;
-      }
-      let onto = tk && s.figOf ? s.figOf(tk) : null;
-      if (pileOn) {
-        /* across the pile: drawn in until his chest is over the runner's, and kept on top of everyone already down */
-        const rf = s.figOf(cd), mine = pileOf(s), low = mine.indexOf(p) === 1;
-        if (rf) {
-          /* Two men join a tackle differently (2026-11-21: both used to lie flat across the runner's chest, arms out,
-             and he did not feel them, and with the tackler that made a stack three men high). The first goes high:
-             his chest onto the runner's, his arms round him. The second comes in beside him: he lands on the turf at
-             the runner's shoulder, a yard short of the others, and gets both hands on him. Each hits as he arrives:
-             the runner (and the tackler under him, a little) is shoved the way that man came from, on top of whatever
-             the first hit is still doing to him. */
-          rf.chest.localToWorld(HIPS.set(0, low ? 0.45 : 0.3, 0));
-          const off2 = smooth(Math.min(1, up / 0.6)), dx = HIPS.x - p.x, dy = -HIPS.z - p.y, dl = Math.hypot(dx, dy) || 1, pull = Math.max(0, dl - (low ? 1.75 : 0.55)) * e * (1 - off2);  // a man is about 1.6 yards from hips to helmet at the size he is drawn: the second lies short of the others, his hands the only part of him on the runner
-          if (up < 0.3) {
-            const sc = f.root.scale.y, wide = low ? 0.13 : 0.22, hy = HIPS.y + 0.05 * sc;
-            for (let k = 0; k < 2; k++) REACH[k].set(HIPS.x + (-dy * (k ? -1 : 1) * wide + dx * 0.08) / dl * sc, hy, HIPS.z + (-dx * (k ? -1 : 1) * wide - dy * 0.08) / dl * sc);
-            reach = REACH;
-          }
-          if (!f.pileHit && f.fall >= 0.5) {
-            f.pileHit = true;
-            const k = f.pimp || 0.4;
-            ragKick(rf, k, dx / dl, dy / dl, low ? 0.7 : 0.85);
-            ragKick(ps.tackler && s.figOf(ps.tackler), k, dx / dl, dy / dl, 0.35);
-            if (f.landed === false && f.imp > 0) f.bv = 0;  // (his own bounce comes when he lands, in flop)
-          }
-          /* getting up he rolls back off the pile, away from its middle (between the runner and the tackler), not through them */
-          const tf = ps.tackler && s.figOf(ps.tackler), mx = tf ? (cd.x + ps.tackler.x) / 2 : cd.x, my = tf ? (cd.y + ps.tackler.y) / 2 : cd.y;
-          let bx = p.x - mx, by = p.y - my;
-          const bl = Math.hypot(bx, by) || 1;
-          bx /= bl;
-          by /= bl;
-          f.ox = dx / dl * pull + bx * 2 * off2;
-          f.oy = dy / dl * pull + by * 2 * off2;
-        }
-        onto = [rf, ps.tackler && s.figOf(ps.tackler), ...mine.slice(0, mine.indexOf(p)).map(q => s.figOf(q))].filter(Boolean);
-        if (onto.length < 2) onto.push(rf);  // always the pile rule (helmet and knees too), even with nobody but the runner down
-      }
-      /* a hard hit head on takes him off his feet: up and over before he comes down */
-      if (f.imp > 0.8 && f.fallDir < 0 && !f.fallSide && !wrap && !flat) tg[PELY] += Math.sin(Math.PI * Math.min(1, f.fall)) * 0.2 * (f.imp - 0.55);
-      flop(f, tg, dt, up, flat ? -1 : f.fallDir, p.down && ps.carrier === p ? (f.ballL ? 'L' : 'R') : null);
-      const sx = pileOn ? f.sx : 0, sy = pileOn ? f.sy : 0;  // where he will really be drawn: a pile man getting up is also being stepped clear
-      settle(f, tg, p.x + f.ox + sx, -(p.y + f.oy + sy), reach, onto, pileOn ? smooth(Math.min(1, f.fall * 2.5)) : smooth(clamp((f.fall - 0.45) / 0.55, 0, 1)), pileOn);  // a man diving onto bodies is held off them from early in the dive  // nothing under the turf; a tackler on his man, hands round him
-      if (up > 0 && pileOn) {
-        const e2 = smooth(Math.max(0, (up - 0.6) / 0.4));  // first he slides back off the pile still lying on it, then onto his feet once he is clear: no kneeling down through the men under him
-        for (let i = 0; i < NPOSE; i++) tg[i] = lerp(tg[i], STAND[i], e2);
-      } else if (up > 0) {
-        const a1 = Math.min(1, up * 2), a2 = Math.max(0, up * 2 - 1), e1 = a1 * a1 * (3 - 2 * a1), e2 = a2 * a2 * (3 - 2 * a2);
-        for (let i = 0; i < NPOSE; i++) tg[i] = lerp(lerp(tg[i], KNEEL[i], e1), STAND[i], e2);
-      }
-      if (wrap && ps.carrier && ps.carrier.down) {
-        hx = ps.carrier.x - p.x;
-        hy = ps.carrier.y - p.y;
-      }  // facing the man he brought down
-      snap = true;
+      poseOnTurf(f, p, s, dt);
     } else if (p.dive > 0 && p.hit > 0) {
-      /* The hit stick (rebuilt in 1.37: it was one held pose). Three moments in a quarter of a second (HITK): he
-         sinks and loads, hips down and elbows back; he comes up through the man off his back foot, one shoulder
-         leading and the forearms ripping up; and he finishes long, chest through the runner. */
-      eyes = false;
-      keyed(tg, HITK, clamp(1 - p.hit / 0.24, 0, 1));
-      if (f.seed > 3.14) mirror(tg);
-      plant(tg);
-      f.dHit = time;  // for the tackle that follows, and the man it lands on
-      hx = p.vx;
-      hy = p.vy;
-      snap = true;
+      poseHitStick(f, p, s, dt);
     } else if (p.dive > 0) {
-      /* A dive: he leaves his feet, laid out flat with both arms stretched at the man or the ball, and comes down on
-         his chest. u runs 0 to 1 over the flight: he launches off the back leg, is level by the middle, and is on
-         the turf at the end (the prone branch below takes over from there). */
-      eyes = false;
-      if (!f.dove) f.dvT = 0;
-      f.dove = true;
-      f.dvT += dt;
-      f.dvh = [p.vx, p.vy];
-      const u = clamp(f.dvT / 0.28, 0, 1), lay = smooth(Math.min(1, u * 1.8));
-      tg[PELY] = lerp(0.82, 0.24, u * u) + Math.sin(u * Math.PI) * 0.1;
-      tg[PELRX] = lerp(-0.7, -1.52, lay);
-      tg[CHRX] = -0.05;
-      tg[HEADRX] = 0.55 * lay;  // head up, eyes on what he is diving at
-      tg[SLX] = lerp(2.2, 3.0, lay);
-      tg[SRX] = lerp(2.2, 3.0, lay);
-      tg[SLZ] = -0.12;
-      tg[SRZ] = 0.12;
-      tg[EL] = 0.08;
-      tg[ER] = 0.08;
-      tg[HL] = lerp(0.5, 0.05, lay);  // the drive leg straightens behind him
-      tg[HR] = lerp(-0.5, -0.12, lay);
-      tg[KL] = lerp(-0.9, -0.08, lay);
-      tg[KR] = lerp(-0.2, -0.3, lay);
-      {
-        /* at a man, his arms go for the man: round the thighs, one hand each side, from the moment he is laid out */
-        const dc = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.air ? ps.carrier : null, df = dc && s.figOf ? s.figOf(dc) : null;
-        if (df && df !== f && Math.hypot(dc.x - p.x, dc.y - p.y) < 3) {
-          HIPS.setFromMatrixPosition(df.pelvis.matrixWorld);
-          HIPS.y *= 0.7;
-          for (let k = 0; k < 2; k++) handTo(f, tg, k, HIPS, lay * 0.85, k ? 0.16 : -0.16);
-          armRate = 30;
-        }
-      }
-      hx = p.vx;
-      hy = p.vy;
-      snap = true;
+      poseDive(f, p, s, dt);
     } else if (p.stun > 0 && f.dove) {
-      /* After a dive that missed: face down on the turf where he landed, then up through a knee to his feet over
-         the last third of a second (the game holds him out of the play for that long) */
-      eyes = false;
-      const rise = clamp(1 - p.stun / 0.34, 0, 1), a1 = Math.min(1, rise * 2), a2 = Math.max(0, rise * 2 - 1), e1 = a1 * a1 * (3 - 2 * a1), e2 = a2 * a2 * (3 - 2 * a2);
-      tg[PELY] = 0.2;
-      tg[PELRX] = -1.52;
-      tg[HEADRX] = 0.35;
-      tg[SLX] = 2.7;
-      tg[SRX] = 2.5;
-      tg[SLZ] = -0.3;
-      tg[SRZ] = 0.3;
-      tg[EL] = 0.7;
-      tg[ER] = 0.5;
-      tg[HL] = 0.05;
-      tg[HR] = -0.1;
-      tg[KL] = -0.1;
-      tg[KR] = -0.25;
-      if (rise > 0) for (let i = 0; i < NPOSE; i++) tg[i] = lerp(lerp(tg[i], KNEEL[i], e1), STAND[i], e2);
-      if (f.dvh) {
-        hx = f.dvh[0];
-        hy = f.dvh[1];
-      }
-      snap = true;
+      poseAfterDive(f, p, s, dt);
     } else if (p.stun > 0) {
-      /* A missed tackle (rebuilt in 1.37: it was a wobble on the spot). His arms close on air and he goes on past
-         where the runner was, a hand down to the turf to save himself, then up off it and round to find the man
-         (WHIFF). Stiff-armed or run through, he is knocked back on his heels instead (WHIFFB). It lasts as long as
-         the game holds him out of the play. */
-      eyes = false;
-      if (!(f.dWl > 0) || p.stun > f.dWl + 0.05) {
-        f.dW0 = p.stun;
-        f.dWb = -Math.sin(f.heading) * p.vx + Math.cos(f.heading) * p.vy < -1.5;  // going backward: he was thrown off
-        f.dWm = f.seed > 3.14;
-      }
-      f.dWl = p.stun;
-      const u = clamp(1 - p.stun / f.dW0, 0, 1);
-      keyed(tg, f.dWb ? WHIFFB : WHIFF, u);
-      if (f.dWm) mirror(tg);
-      plant(tg);
-      if (u > 0.6) {
-        eyes = true;
-        const c = ps.carrier;
-        if (c && c !== p && !f.dWb) {
-          hx = c.x - p.x;
-          hy = c.y - p.y;
-          turnRate = 6;
-        }
-      }
-      poseRate = 26;
+      poseMissedTackle(f, p, s, dt);
     } else if (s.celeb && s.G.state === 'dead' && !(p !== s.celeb.who && sp > 1.3)) {
-      // a teammate still running to the scorer runs (the last branch); he celebrates once he is there
-      eyes = false;
-      if (p.team === s.celeb.team) {
-        const w = s.celeb.who, grp = s.celeb.group || 0;
-        snap = celebrate(f, p === w, tg, s.celeb.style ?? -1, grp, w ? Math.atan2(p.y - w.y, p.x - w.x) * 2 : 0);
-        if (p === w || (grp === 3 && w)) {
-          hx = camera.position.x - p.x;  // the scorer plays to the camera, and so does everyone when the side poses for its picture
-          hy = -camera.position.z - p.y;
-          turnRate = 14;
-        } else if (w && Math.hypot(w.x - p.x, w.y - p.y) < 6) {
-          hx = w.x - p.x;  // gathered round him, facing him
-          hy = w.y - p.y;
-        }
-      } else {
-        // heads down; and some with their hands on their helmets
-        tg[CHRX] = -0.18;
-        tg[HEADRX] = -0.4;
-        tg[SLX] = 0.15;
-        tg[SRX] = 0.15;
-        tg[SLZ] = -0.4;
-        tg[SRZ] = 0.4;
-        tg[EL] = 1.5;
-        tg[ER] = 1.5;
-        if (f.seed > 3.8) {
-          tg[CHRX] = 0.05;
-          tg[HEADRX] = 0.15;
-          tg[SLX] = tg[SRX] = 2.75;
-          tg[SLZ] = -0.55;
-          tg[SRZ] = 0.55;
-          tg[EL] = tg[ER] = 2.25;
-        }
-      }
+      poseCelebrating(f, p, s, dt);
     } else if (p.eng || p.block) {
-      // locked up in a block
-      const o = p.eng || p.block, w = Math.sin(time * 15 + f.seed), of = s.figOf ? s.figOf(o) : null;
-      eyes = false;  // on the man in front of him
-      hx = o.x - p.x;
-      hy = o.y - p.y;
-      if (of && of !== f) {
-        /* The engine holds the two of them about 0.8 yards apart, and at the size they are drawn that is chest inside
-           chest, with no room for an arm. So each is drawn back from the other until there is room for their arms
-           between them, and the helmets go past each other instead of through. */
-        const dl = Math.hypot(hx, hy) || 1, need = 0.18 * (f.bodyS.z * f.root.scale.y + of.bodyS.z * of.root.scale.y) + 0.58, back = Math.max(0, need - dl) / 2;
-        wantX = -hx / dl * back;
-        wantY = -hy / dl * back;
-        tg[PELRZ] = 0.13;
-      }
-      /* Four different jobs, four different bodies (until 1.17 every block was the same crouch):
-         pass protection sits back, chest up and seat down, on short choppy feet;
-         a run block is low and leaning, the legs driving in long pumps;
-         a pass rusher leans in behind his hands and, every second or two, throws an arm over to get by;
-         a run defender sits low and square, arms long, holding his ground. */
-      const mine = p.team === ps.offTeam, passing = ps.mode === 'pass' && !ps.thrown && !ps.open, job = mine ? (passing ? 0 : 1) : passing ? 2 : 3;
-      const wj = job === 0 ? Math.sin(time * 19 + f.seed) : w, amp = [0.16, 0.38, 0.32, 0.2][job];
-      /* A pass rusher's moves (1.37: there was one, the arm over). About every second and a half he tries
-         something, a third of a second of it, on one side or the other, and which one changes from try to try:
-         0 the bull rush, sinking and driving up through the blocker with both arms going long; 1 the swim, one arm
-         over the top while the other hand pulls the blocker's down; 2 the rip, that shoulder dipped under and the
-         arm driven up through; 3 the club, a forearm swung across the blocker's arms. Between tries his hands
-         fight for the blocker's chest. */
-      const cyc = time * 0.7 + f.seed * 0.37, mu = cyc % 1 < 0.3 ? (cyc % 1) / 0.3 : -1, me = job === 2 && mu >= 0 ? Math.sin(mu * Math.PI) : 0, mv = Math.floor(cyc + f.seed * 3) % 4, sd = Math.floor(cyc) % 2 ? 1 : -1;
-      tg[PELY] = HIP - [0.15, 0.13, 0.1, 0.17][job] - me * [0.1, -0.03, 0.14, 0][mv];
-      tg[CHRX] = [-0.12, -0.52, -0.46, -0.26][job] + (of ? 0 : -0.1) - me * [0.2, 0, 0.15, 0][mv];
-      tg[HEADRX] = [0.12, 0.42, 0.36, 0.24][job] + me * [0.15, 0, 0.1, 0][mv];
-      tg[CHRY] = me * sd * [0, 0.45, -0.5, 0.3][mv];
-      tg[SLX] = 1.45;
-      tg[SRX] = 1.45;
-      tg[EL] = 0.25;
-      tg[ER] = 0.25;
-      tg[HL] = [0.6, 0.5, 0.48, 0.55][job] + wj * (amp + (mv === 0 ? 0.2 * me : 0));
-      tg[HR] = [0.6, 0.5, 0.48, 0.55][job] - wj * (amp + (mv === 0 ? 0.2 * me : 0));
-      tg[KL] = tg[KR] = [-1.0, -0.8, -0.75, -0.95][job];
-      tg[HLZ] = -0.1;
-      tg[HRZ] = 0.1;  // a base wider than his hips
-      plant(tg);
-      tg[PELRZ] += me * sd * [0, 0.08, 0.2, 0][mv];
-      /* hands on him: the blocker's inside, on the chest plate; the defender's wider and higher, on the shoulder pads */
-      if (of && of !== f) handsOn(f, tg, p.x + f.sx, -(p.y + f.sy), of, !p.block, w * 0.012 + (mv === 0 ? me * 0.03 : 0));
-      if (job === 0) {
-        // the punch: one hand, then the other, shot out and brought back
-        const pu = Math.max(0, Math.sin(time * 6.5 + f.seed * 3));
-        tg[Math.sin(time * 3.25 + f.seed * 1.5) > 0 ? ER : EL] += 0.55 * (1 - pu);
-      } else if (job === 2) {
-        const A = sd > 0 ? [SRX, SRZ, ER] : [SLX, SLZ, EL], B = sd > 0 ? [SLX, SLZ, EL] : [SRX, SRZ, ER];
-        if (me > 0 && mv === 1) {
-          tg[A[0]] = lerp(tg[A[0]], 2.75, me);
-          tg[A[2]] = lerp(tg[A[2]], 0.9, me);
-          tg[B[0]] = lerp(tg[B[0]], 0.95, me);
-          tg[B[2]] = lerp(tg[B[2]], 1.35, me);
-        } else if (me > 0 && mv === 2) {
-          tg[A[0]] = lerp(tg[A[0]], lerp(0.35, 2.2, smooth(mu)), me);
-          tg[A[1]] = lerp(tg[A[1]], -sd * 0.2, me);
-          tg[A[2]] = lerp(tg[A[2]], 1.6, me);
-        } else if (me > 0 && mv === 3) {
-          tg[A[0]] = lerp(tg[A[0]], lerp(1.9, 1.1, mu), me);
-          tg[A[1]] = lerp(tg[A[1]], -sd * lerp(-0.5, 0.75, smooth(mu)), me);
-          tg[A[2]] = lerp(tg[A[2]], 0.55, me);
-        } else if (me > 0) {
-          tg[EL] *= 1 - 0.35 * me;
-          tg[ER] *= 1 - 0.35 * me;
-        } else {
-          const hf = Math.sin(time * 9 + f.seed * 2);
-          tg[EL] += 0.3 * Math.max(0, hf);
-          tg[ER] += 0.3 * Math.max(0, -hf);
-        }
-        if (f.dBat > 0.02) {
-          /* the ball is coming out: the hand he can spare goes up into the lane */
-          const k = f.seed > 3.14 ? 1 : 0;
-          put(tg, k ? [SRX, 2.9, SRZ, 0.18, ER, 0.15] : [SLX, 2.9, SLZ, -0.18, EL, 0.15], f.dBat);
-          tg[HEADRX] = lerp(tg[HEADRX], 0.5, f.dBat);
-        }
-      } else if (job === 3) {
-        /* A run defender does not only lean on his man: he finds the ball over the blocker's shoulder, and when the
-           runner comes past within reach the arm on that side comes off the block and goes for him. */
-        const c = ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down ? ps.carrier : null, cf = c && s.figOf ? s.figOf(c) : null;
-        if (c) {
-          let rel = Math.atan2(-(c.x - p.x), c.y - p.y) - f.heading;
-          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          tg[HEADRY] = clamp(rel, -1.1, 1.1) * 0.85;
-          const far = Math.hypot(c.x - p.x, c.y - p.y), e = smooth(clamp((2.5 - far) / 1.1, 0, 1));
-          if (cf && cf !== f && e > 0 && Math.abs(rel) < 2.2) {
-            HIPS.setFromMatrixPosition(cf.pelvis.matrixWorld);
-            HIPS.y += 0.15 * f.root.scale.y;
-            handTo(f, tg, rel < 0 ? 1 : 0, HIPS, e);
-            tg[CHRY] += clamp(rel, -0.5, 0.5) * 0.6 * e;
-          }
-        }
-      }
-      armRate = 12;  // the hands are solved onto a man who is moving: followed a little softly, they do not chatter
+      poseBlocking(f, p, s, dt);
     } else if (p.fc) {
       // fair catch: one arm straight up, waving, eyes on the ball
       tg[SRX] = 3.05;
@@ -3684,799 +4608,15 @@
       tg[HEADRX] = 0.1;
       tg[CHRX] = 0.04;
     } else if (p.thrT > 0 && thSet) {
-      /* The throw (see TK): from wherever the wind-up left him through the cock, the stride and the whip to the
-         release, then the finish. A quarterback who wound up while the power bar filled is cocked already and goes
-         straight to the whip. The finish fits the power: a bullet snaps down with the chest over the front knee, a
-         lob is pushed up and out and finishes high. */
-      const a = ps.air, pw = p.thrP === undefined ? 0.5 : p.thrP;
-      if (a && !a.kick && (a.x1 !== p.x || a.y1 !== p.y)) {
-        f.thx = a.x1 - p.x;
-        f.thy = a.y1 - p.y;
-        f.thRel = throwRel(f.wind || 0, a.T);
-      }
-      if (f.thx === undefined || !(f.thRel > 0)) {
-        f.thx = -Math.sin(f.heading);
-        f.thy = Math.cos(f.heading);
-        f.thRel = throwRel(f.wind || 0, 9);
-      }
-      const age = TH_LEN - p.thrT, x = throwX(age, f.wind || 0, f.thRel), psi = throwBody(f, tg, x, true), fin = smooth(clamp(x - 2, 0, 1)), th = Math.atan2(-f.thx, f.thy) - psi, far = Math.hypot(f.thx, f.thy) || 1, off = TH_OFF * f.root.scale.y;
-      eyes = false;  // on the man he is throwing to
-      tg[SRX] += (0.5 - pw) * 0.5 * fin;
-      tg[CHRX] -= (pw - 0.5) * 0.2 * fin;
-      thHead = psi - tg[CHRY];
-      hx = -Math.sin(th);
-      hy = Math.cos(th);
-      turnRate = 60;
-      wantX = f.thx / far * off;
-      wantY = f.thy / far * off;
-      thLegs = true;
-      inHand = age < f.thRel ? 1 : 0;
-      snap = true;
+      poseSetThrow(f, p, s, dt);
     } else if (s.holder === p && sp < 1 && (s.pre || (ps.air && ps.air.kick && ps.air.t < s.kickHit + 0.3))) {
-      /* the holder: down on one knee beside the spot, hands out for the snap, then one finger on top of the ball
-         until it is kicked out from under it */
-      const d = s.dir;
-      tg.set(KNEEL);
-      tg[CHRX] = -0.3;
-      tg[HEADRX] = 0.25;
-      eyes = false;
-      hx = ps.bx - p.x - Math.sign(p.x - ps.bx || 1) * 0.6;
-      hy = d * 0.9;
-      const near = Math.hypot(ball.position.x - p.x, -ball.position.z - p.y) < 2.4 && ball.visible;
-      inv4.copy(f.chest.matrixWorld).invert();
-      if (near) HAND.copy(ball.position);
-      else HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.75, -(p.y + d * 0.5));
-      if (near && ps.air && ps.air.t > s.kickHit) HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.5, -p.y);  // it has gone: the hand stays where it was
-      HAND.y += near ? 0.16 : 0;
-      HAND.applyMatrix4(inv4);
-      for (let k = 0; k < 2; k++) {
-        const sh = k ? f.shR : f.shL;
-        armIK(HAND.x + (near ? 0 : k ? 0.1 : -0.1) - sh.position.x, HAND.y - (near && k ? 0.12 : 0) - sh.position.y, HAND.z - sh.position.z);
-        tg[k ? SRX : SLX] = ARM[0];
-        tg[k ? SRZ : SLZ] = ARM[1];
-        tg[k ? ER : EL] = ARM[2];
-      }
-      armRate = 30;
-      poseRate = 9;
+      poseHolder(f, p, s, dt);
     } else if (kickV >= 0) {
-      /* The kick (1.18: until then the leg swung after the ball had gone, and nobody kicked a kickoff at all). The
-         ball waits for the foot (see the ball, below). A tenth of a second of backswing into the ball, a high finish
-         with a hop off the standing foot, then the leg comes down; a punter's finish is higher. */
-      const v = kickV, hit = smooth(clamp(v / 0.1, 0, 1)), up = smooth(clamp((v - 0.1) / 0.16, 0, 1)), dn = smooth(clamp((v - 0.32) / 0.22, 0, 1)), top = s.kickPunt ? 2.15 : 1.6;
-      eyes = false;  // head down through the kick
-      tg[HR] = lerp(lerp(lerp(-0.95, 0.35, hit), top, up), 0.25, dn);
-      tg[KR] = lerp(v < 0.065 ? -1.45 : lerp(-1.45, -0.08, clamp((v - 0.065) / 0.035, 0, 1)), -0.5, dn);
-      tg[AR] = -0.35 * (1 - dn);  // the toe pointed
-      tg[HL] = lerp(-0.05, -0.3, up) * (1 - dn);
-      tg[KL] = -0.22;
-      tg[AL] = 0.2 * up * (1 - dn);
-      tg[PELY] = HIP - 0.035 + 0.07 * up * (1 - dn);
-      tg[CHRX] = lerp(-0.12, 0.16, up) * (1 - dn);
-      tg[CHRY] = 0.32 * up * (1 - dn);
-      tg[HEADRX] = lerp(0.45, 0.1, up);
-      tg[SLX] = 0.25;
-      tg[SLZ] = -lerp(0.7, 1.25, hit) * (1 - dn * 0.7);
-      tg[EL] = 0.15;
-      tg[SRX] = lerp(-0.7, 0.5, up);
-      tg[SRZ] = 0.4;
-      tg[ER] = 0.5;
-      if (s.kickAt) {
-        hx = s.kickAt[2];
-        hy = s.kickAt[3];
-      }
-      snap = true;
+      poseKicking(f, p, s, dt);
     } else if (s.pre && sp < 0.4) {
-      // set before the snap: he gets down into it over half a second, he does not drop into it
-      const st = stanceOf(p, s);
-      setNow = true;
-      f.stT = (f.stT || 0) + dt;
-      poseRate = lerp(7, 60, smooth(clamp(f.stT / 0.5, 0, 1)));
-      if (st === 'line') {
-        eyes = false;  // a lineman in his stance looks at the man across from him
-        tg[PELY] = 0.56;
-        tg[CHRX] = -1.2;
-        tg[HEADRX] = 0.85;
-        tg[HL] = 1.3;
-        tg[KL] = -1.85;
-        tg[HR] = 1.15;
-        tg[KR] = -1.7;
-        tg[SRX] = 1.2;
-        tg[ER] = 0.05;
-        tg[SLX] = 0.7;
-        tg[EL] = 1.1;
-      } else if (st === 'rush') {
-        /* a defensive lineman is not set like the men blocking him: a sprinter's stance, hips above his shoulders
-           and his weight on the hand that is down, the back foot well behind him, the other arm cocked at his hip */
-        eyes = false;
-        put(tg, [PELY, 0.6, CHRX, -1.12, HEADRX, 1.0, HL, 1.35, KL, -1.95, HR, 0.45, KR, -1.75, SRX, 1.2, ER, 0.05, SLX, -0.3, EL, 1.5, SLZ, -0.12], 1);
-        if (f.seed > 3.14) mirror(tg);
-      } else if (st === 'db') {
-        /* a defensive back: square to his man, feet under his shoulders, knees bent and chest over them, arms
-           loose in front; a safety, deeper, stands taller. His weight shifts from foot to foot while he waits. */
-        const deep = clamp((Math.abs(p.y - ps.los) - 6) / 6, 0, 1), sway = Math.sin(time * 2.6 + f.seed * 4);
-        put(tg, [PELY, lerp(0.87, 0.94, deep), CHRX, lerp(-0.42, -0.22, deep), HEADRX, lerp(0.34, 0.18, deep), HL, lerp(0.55, 0.35, deep), KL, lerp(-1.0, -0.6, deep), HR, lerp(0.55, 0.35, deep), KR, lerp(-1.0, -0.6, deep),
-          SLX, 0.3, SRX, 0.3, SLZ, -0.14, SRZ, 0.14, EL, lerp(0.95, 1.1, deep), ER, lerp(0.95, 1.1, deep), HLZ, -0.07, HRZ, 0.07], 1);
-        tg[PELRZ] = sway * 0.035;
-        tg[HL] += sway * 0.05;
-        tg[HR] -= sway * 0.05;
-      } else if (st === 'under') {
-        tg[PELY] = 0.8;
-        tg[CHRX] = -0.55;
-        tg[HEADRX] = 0.4;
-        tg[HL] = 0.75;
-        tg[KL] = -1.25;
-        tg[HR] = 0.75;
-        tg[KR] = -1.25;
-        tg[SLX] = 0.95;
-        tg[SRX] = 0.95;
-        tg[EL] = 0.3;
-        tg[ER] = 0.3;
-      } else if (st === 'two') {
-        tg[PELY] = 0.89;
-        tg[CHRX] = -0.35;
-        tg[HEADRX] = 0.25;
-        tg[HL] = 0.5;
-        tg[KL] = -0.95;
-        tg[HR] = 0.5;
-        tg[KR] = -0.95;
-        tg[SLX] = 0.3;
-        tg[SRX] = 0.3;
-        tg[EL] = 1.0;
-        tg[ER] = 1.0;
-      } else {
-        tg[PELY] = 0.95;
-        tg[CHRX] = -0.22;
-        tg[HEADRX] = 0.15;
-        tg[HL] = 0.45;
-        tg[KL] = -0.6;
-        tg[HR] = -0.1;
-        tg[KR] = -0.35;
-        tg[SLX] = 0.3;
-        tg[EL] = 0.9;
-        tg[SRX] = -0.2;
-        tg[ER] = 0.7;
-      }
-      /* talk before the snap: the quarterback in the shotgun points out a defender as he starts his cadence, and on
-         most snaps the middle linebacker spreads his arms to set his front. Which snaps, and which way the arm goes,
-         come from the play's number and the man's own seed, so it is not the same every time. */
-      const pt = s.G.preT || 0, pn = s.G.pn || 0;
-      if (ps.mode !== 'kick' && ps.mode !== 'ko') {
-        if (p === ps.qb && st === 'two' && pt > 0.55 && pt < 1.35) {
-          const e = smooth(clamp((pt - 0.55) / 0.2, 0, 1)) * (1 - smooth(clamp((pt - 1.15) / 0.2, 0, 1)));
-          tg[SRX] = lerp(tg[SRX], 1.5, e);
-          tg[ER] = lerp(tg[ER], 0.08, e);
-          tg[SRZ] = lerp(tg[SRZ], ((pn * 37) % 5 - 2) * 0.16, e);
-          tg[CHRX] = lerp(tg[CHRX], -0.12, e);
-        } else if (p.role === 'MLB' && p.team !== ps.offTeam && Math.floor(pn * 2.7 + f.seed) % 3 !== 0 && pt > 0.8 && pt < 1.6) {
-          const e = smooth(clamp((pt - 0.8) / 0.2, 0, 1)) * (1 - smooth(clamp((pt - 1.4) / 0.2, 0, 1)));
-          tg[SLX] = lerp(tg[SLX], 1.0, e);
-          tg[SRX] = lerp(tg[SRX], 1.0, e);
-          tg[SLZ] = lerp(tg[SLZ], -0.95, e);
-          tg[SRZ] = lerp(tg[SRZ], 0.95, e);
-          tg[EL] = lerp(tg[EL], 0.2, e);
-          tg[ER] = lerp(tg[ER], 0.2, e);
-        }
-      }
-      plant(tg);
-      hx = 0;
-      hy = p.team === ps.offTeam ? s.dir : -s.dir;
+      poseStance(f, p, s, dt);
     } else {
-      /* on the move, or standing */
-      let facing = sp > 1 ? 1 : 0, look = null;
-      if (sp > 1) {
-        hx = p.vx;
-        hy = p.vy;
-      }
-      const cover = s.live && p.team !== ps.offTeam && !ps.open && !ps.air && p.asg !== 'rush' && ps.qb;
-      if (inPocket) {
-        const open = dropping ? 1.0 : qbSet ? 0.45 : 0;  // how far his body is turned to his throwing side
-        hx = Math.sin(open) * s.dir;
-        hy = Math.cos(open) * s.dir;
-        facing = p.vy * s.dir >= 0 ? 1 : -1;
-      } else if (cover) {
-        /* Eyes on the quarterback. At a jog he stays square to him and shuffles or backpedals. When he has real
-           ground to cover across the field (or is being run off deep) he turns his hips and runs with it, looking
-           back over his shoulder: nobody shuffles at a sprint. */
-        hx = ps.qb.x - p.x;
-        hy = ps.qb.y - p.y;
-        const toQb = (p.vx * hx + p.vy * hy) / ((Math.hypot(hx, hy) || 1) * (sp || 1));  // 1 closing on him, -1 backing straight away
-        f.turned = sp > (toQb < -0.8 ? 6.4 : 4.6) - (f.turned ? 1 : 0) && toQb < 0.8;
-        if (f.turned) {
-          look = Math.atan2(-hx, hy);
-          hx = p.vx;
-          hy = p.vy;
-        } else facing = toQb >= 0 ? 1 : -1;
-      } else f.turned = false;
-      const back = facing < 0, dirn = back ? -1 : 1, moving = Math.min(1, run * 3);
-      /* legs: the stride (see above) gives each foot a place on the turf; the hips ride at the height it asks for */
-      const lat = gait ? gait.base / 0.22 : 0;  // how much of this is a sideways shuffle
-      /* arms, shoulders, the roll of the hips: the body on the stride (strideBody); standing, the arms hang */
-      if (gait) strideBody(tg, gait, sn, dirn);
-      else tg[EL] = tg[ER] = 0.3;
-      if (lat > 0.05) {
-        /* shuffling: elbows bent and a little out, hands ready in front of him */
-        tg[SLX] = lerp(tg[SLX], 0.4, lat);
-        tg[SRX] = lerp(tg[SRX], 0.4, lat);
-        tg[SLZ] = -0.22 * lat;
-        tg[SRZ] = 0.22 * lat;
-        tg[EL] = lerp(tg[EL], 1.25, lat);
-        tg[ER] = lerp(tg[ER], 1.25, lat);
-      }
-      if (look !== null) {
-        const rel = look - f.heading;
-        tg[CHRY] += clamp(Math.atan2(Math.sin(rel), Math.cos(rel)), -0.95, 0.95);  // running one way, chest and helmet turned back to the quarterback
-      }
-      /* The lean. Upright at a walk and further forward the faster he runs (a real jog leans about 0.22: the old line
-         leaned a walker nearly as far). A backpedal keeps the chest over the toes and the hips low, as a defensive back
-         is taught, instead of leaning back. And he leans with what his speed is doing: into a start, back against a
-         stop, the hips sinking as he brakes. */
-      const acc = f.snap || !(dt > 0) || f.spWas === undefined ? 0 : clamp((sp - f.spWas) / dt, -30, 30);
-      f.spWas = sp;
-      f.accS = f.snap ? 0 : (f.accS || 0) + (acc - (f.accS || 0)) * (1 - Math.exp(-dt * 5));
-      const push = back || lat > 0.5 ? 0 : clamp(f.accS * 0.013, -0.14, 0.16) * moving;
-      tg[CHRX] = lerp(back ? -0.17 * moving : -(0.03 + 0.31 * Math.pow(run, 1.3)) - push, -0.2, lat);
-      tg[HEADRX] = -tg[CHRX] * 0.6;
-      tg[PELY] = (gait ? lerp(HIP, gait.h, gait.walk) : HIP) - (back ? 0.03 * moving : 0) - Math.max(0, -push) * 0.25;  // the body rises between plants
-      tg[PELRZ] = f.lean + (gait ? gait.roll : 0);  // leans into a cut, and rolls with the stride
-      if (sp < 0.5) {
-        // standing: breathe, and some rest hands on hips
-        tg[CHRX] += Math.sin(time * 2 + f.seed) * 0.012;
-        if (!s.live && f.seed > 3.6) {
-          tg[SLZ] = -0.45;
-          tg[SRZ] = 0.45;
-          tg[EL] = 1.6;
-          tg[ER] = 1.6;
-          tg[SLX] = 0.15;
-          tg[SRX] = 0.15;
-        }
-      }
-      if (inPocket) {
-        tg[SLX] = 0.8;
-        tg[SRX] = 0.8;
-        tg[SLZ] = 0.25;
-        tg[SRZ] = -0.25;
-        tg[EL] = 1.75;
-        tg[ER] = 1.75;
-        tg[CHRX] = -0.06;
-        if (dropping) {
-          // going back: the ball up by the back shoulder, the front arm across his chest to it, standing tall
-          tg[SRX] = 1.15;
-          tg[ER] = 2.05;
-          tg[SRZ] = -0.1;
-          tg[SLX] = 1.0;
-          tg[EL] = 1.9;
-          tg[SLZ] = 0.5;
-          tg[CHRY] = 0.2;
-          tg[CHRX] = -0.02;
-          tg[PELRZ] = 0;
-        } else if (qbSet) {
-          // set to throw: the ball a little higher and nearer the throwing shoulder than when he carries it
-          tg[SRX] = 1.0;
-          tg[ER] = 1.95;
-          tg[SRZ] = -0.15;
-          tg[SLX] = 0.95;
-          tg[EL] = 1.85;
-          tg[SLZ] = 0.4;
-          tg[CHRX] = -0.04;
-        }
-      }  // ball in both hands at the chest
-        else if (carrier) {
-          tg[SRX] = 0.5;
-          tg[SRZ] = -0.15;
-          tg[ER] = 2.0;
-        }  // ball tucked away
-      /* Securing a catch: for a quarter of a second after it the ball is pulled into the belly with both hands, the
-         left hand coming across to the right and the elbows folding, before it goes under one arm (CMU capture 34_01,
-         the receiver's hands from the catch at chest height to the ball held at the belly). */
-      if (carrier && (ps.caught || ps.turnover) && p !== ps.qb && f.secPs !== ps) {
-        f.secPs = ps;
-        f.secT = 0.26;
-      }
-      if (!carrier) f.secT = 0;
-      if (f.secT > 0) {
-        f.secT = Math.max(0, f.secT - dt);
-        const x = 4 * (1 - f.secT / 0.26), i = Math.min(3, Math.floor(x)), a = x - i, k = Math.min(1, f.secT / 0.08);  // the last few hundredths ease into the carry
-        for (let c = 0; c < SECURE_CH.length; c++) tg[SECURE_CH[c]] = lerp(tg[SECURE_CH[c]], lerp(SECURE[i][c], SECURE[i + 1][c], a), k);
-      }
-      if (ps.mode === 'run' && s.live && ps.runner && ps.runner !== ps.qb) {
-        // the exchange
-        if (p === ps.qb && !ps.handoff) {
-          // both hands on the ball, out in front of his belt where the back will take it (the ball is drawn there)
-          armIK(-0.25, 0.11 - f.shR.position.y, -0.31);
-          tg[SRX] = ARM[0];
-          tg[SRZ] = ARM[1];
-          tg[ER] = ARM[2];
-          armIK(0.25, 0.11 - f.shL.position.y, -0.31);
-          tg[SLX] = ARM[0];
-          tg[SLZ] = ARM[1];
-          tg[EL] = ARM[2];
-        }
-          else if (p === ps.qb && ps.t < 1.7) {
-            tg[SRX] = 1.25;
-            tg[SRZ] = 0.5;
-            tg[ER] = 0.15;
-            tg[CHRY] = -0.35;
-            tg[SLX] = 0.2;
-            tg[EL] = 0.9;
-          }  // arm left out after the give
-          else if (p === ps.runner && !ps.handoff) {
-            tg[SLX] = 1.0;
-            tg[EL] = 1.5;
-            tg[SRX] = 0.45;
-            tg[ER] = 1.75;
-            tg[SLZ] = 0.2;
-            tg[SRZ] = -0.2;
-          }  // arms make a pocket
-      }
-      if (p.pump > 0 && !winding && inPocket) {
-        /* the pump fake: the ball goes back by his ear, the arm starts forward, and he pulls it down again */
-        const e = Math.sin(clamp(1 - p.pump / 0.42, 0, 1) * Math.PI);
-        throwUpper(f, tg, 1.4 * e, Math.min(1, e * 3));
-        inHand = Math.min(1, e * 3);
-        snap = true;
-      }
-      if (winding) {
-        /* winding up as the power bar fills: he turns side-on to the man he has picked, the ball goes back behind
-           the ear with the elbow high, the front hand comes off it, and his weight settles on the back leg */
-        const e = smooth(s.charge), r = s.G.chg && ps.recs ? ps.recs[s.G.chg.i] : null;
-        eyes = false;  // on the man he has picked
-        f.wind = e;
-        inHand = Math.min(1, e * 4);
-        if (r) {
-          f.thx = r.x - p.x;
-          f.thy = r.y - p.y;
-        } else if (f.thx === undefined) {
-          f.thx = 0;
-          f.thy = s.dir;
-        }
-        if (thSet) {
-          const psi = throwBody(f, tg, e, true), th = Math.atan2(-f.thx, f.thy) - psi, far = Math.hypot(f.thx, f.thy) || 1, off = TH_OFF * f.root.scale.y;
-          thHead = psi - tg[CHRY];
-          hx = -Math.sin(th);
-          hy = Math.cos(th);
-          turnRate = 22;
-          wantX = f.thx / far * off;
-          wantY = f.thy / far * off;
-          thLegs = true;
-        } else {
-          throwUpper(f, tg, e, Math.min(1, e * 2.5));
-          hx = f.thx;
-          hy = f.thy;
-        }
-      } else if (p.thrT > 0) {
-        /* a throw on the run: the legs keep going, the chest and arm do the throwing */
-        const a = ps.air;
-        if (a && !a.kick && (a.x1 !== p.x || a.y1 !== p.y)) {
-          f.thx = a.x1 - p.x;
-          f.thy = a.y1 - p.y;
-          f.thRel = throwRel(f.wind || 0, a.T);
-        }
-        if (f.thx === undefined || !(f.thRel > 0)) {
-          f.thx = -Math.sin(f.heading);
-          f.thy = Math.cos(f.heading);
-          f.thRel = throwRel(f.wind || 0, 9);
-        }
-        const age = TH_LEN - p.thrT;
-        throwUpper(f, tg, throwX(age, f.wind || 0, f.thRel), 1);
-        eyes = false;
-        thHead = -tg[CHRY];
-        hx = f.thx;
-        hy = f.thy;
-        turnRate = 30;
-        inHand = age < f.thRel ? 1 : 0;
-        snap = true;
-      }
-      if (ps.air && !ps.air.kick && ps.air.T - ps.air.t < 0.5) {
-        const a = ps.air, bx = a.x - p.x, by = a.y - p.y;
-        if (a.target === p) {
-          /* The catch: the chest turns to the ball and both hands go out to meet it, as high as the ball is.
-             A ball dropping in over the shoulder is taken with the arms up and the head back. */
-          let rel = Math.atan2(-bx, by) - f.heading;
-          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          const over = Math.abs(rel) > 1.9, elev = Math.atan2(passZ(a) - 2.5, Math.max(0.8, Math.hypot(bx, by))), reach = over ? 2.7 : clamp(1.45 + elev, 1.2, 2.8);
-          /* a ball at chest height is taken as a real receiver takes it (CMU capture 34_01): hands out in front of the
-             chest with the elbows bent, not with the arms locked out; higher balls straighten the arms */
-          const chestK = over ? 0 : clamp((1.75 - reach) / 0.4, 0, 1);
-          tg[SLX] = lerp(reach, 0.97, chestK);
-          tg[SRX] = lerp(reach, 0.97, chestK);
-          tg[SLZ] = over ? -0.15 : 0.22;
-          tg[SRZ] = over ? 0.15 : -0.22;
-          tg[EL] = lerp(0.35, 1.3, chestK);
-          tg[ER] = lerp(0.35, 1.3, chestK);
-          tg[CHRY] = over ? 0 : clamp(rel, -1.1, 1.1);
-          tg[HEADRX] = over ? 0.4 : clamp(elev * 0.7, -0.05, 0.45);
-          /* Contested (a defender within 1.8 yards of where it comes down): he goes up for it, both arms high,
-             and takes it at the top of the jump, then lands and runs. Off target (it comes down a yard or more off his
-             line, with nobody near): he stretches for it, chest out over the front foot and arms long toward the ball. */
-          const left = a.T - a.t, cx = a.x1 - p.x, cy = a.y1 - p.y, miss = Math.hypot(cx, cy);
-          if (Math.min(a.x1, FW - a.x1) < 2.2 && left < 0.3) {
-            // coming down within two yards of the sideline: he gets his toes down in bounds as he takes it (see below)
-            f.tap = Math.max(f.tap, smooth(1 - left / 0.3));
-            f.tapSide = a.x1 < FW / 2 ? -1 : 1;
-          }
-          let fight = 99;
-          for (const o of s.P || []) if (o.team !== p.team && !o.down) fight = Math.min(fight, Math.hypot(o.x - a.x1, o.y - a.y1));
-          if (fight < 1.8 && left < 0.42) {
-            // over the shoulder too: a deep ball with a man on him is fought for in the air
-            const up = Math.sin(clamp(1 - left / 0.42, 0, 1) * Math.PI / 2);
-            f.leap = Math.max(f.leap, up);
-            tg[SLX] = tg[SRX] = lerp(reach, 3.0, up);
-            tg[EL] = tg[ER] = lerp(0.35, 0.1, up);
-            tg[SLZ] = 0.1;
-            tg[SRZ] = -0.1;
-            tg[CHRY] *= 1 - up;
-            tg[CHRX] = 0.12 * up;
-            tg[HEADRX] = lerp(tg[HEADRX], 0.5, up);
-          } else if (!over && miss > 0.9 && miss < 2.6 && left < 0.36) {
-            stretch = smooth(1 - left / 0.36);
-            let rl = Math.atan2(-cx, cy) - f.heading;
-            rl = Math.atan2(Math.sin(rl), Math.cos(rl));
-            tg[CHRY] = clamp(rl, -1.1, 1.1);
-            tg[CHRX] = lerp(tg[CHRX], -0.55, stretch);
-            tg[SLX] = tg[SRX] = lerp(reach, 1.6, stretch);
-            tg[EL] = tg[ER] = lerp(0.35, 0.04, stretch);
-            tg[HEADRX] = lerp(tg[HEADRX], -0.05, stretch);
-          }
-          /* The hands go to the ball itself over the last quarter of a second or so (a ball coming over his shoulder,
-             only at the very end): until 1.16 they were held out in its general direction and the ball arrived
-             wherever it arrived. Each hand a little to its own side of it. */
-          const home = smooth(clamp(1 - left / (over ? 0.12 : 0.28), 0, 1));
-          if (home > 0) {
-            inv4.copy(f.chest.matrixWorld).invert();
-            HAND.set(a.x, passZ(a), -a.y).applyMatrix4(inv4);
-            for (let k = 0; k < 2; k++) {
-              const sh = k ? f.shR : f.shL;
-              armIK(HAND.x + (k ? 0.07 : -0.07) - sh.position.x, HAND.y - sh.position.y, HAND.z + 0.03 - sh.position.z);
-              tg[k ? SRX : SLX] = lerp(tg[k ? SRX : SLX], ARM[0], home);
-              tg[k ? SRZ : SLZ] = lerp(tg[k ? SRZ : SLZ], ARM[1], home);
-              tg[k ? ER : EL] = lerp(tg[k ? ER : EL], ARM[2], home);
-            }
-            armRate = 45;
-          }
-        } else if (p.team !== ps.offTeam && a.T - a.t < 0.42 && Math.hypot(p.x - a.x1, p.y - a.y1) < 2.4) {
-          /* A defender at the catch point plays the ball (rebuilt in 1.37: it was always the right hand, straight
-             up). The arm on the ball's side goes up for it and his chest turns to it; the other hand goes to the
-             receiver, to play through him. Right under it he goes up with both hands, as an interception is made.
-             The hand finds the ball itself as it arrives, and carries on through it afterwards (dPbT). */
-          const near = Math.hypot(p.x - a.x1, p.y - a.y1), left = a.T - a.t, ch = Math.cos(f.heading), sh = Math.sin(f.heading);
-          const k = near < 0.9 ? 2 : (a.x1 - p.x) * ch + (a.y1 - p.y) * sh > 0 ? 1 : 0;
-          let rel = Math.atan2(-(a.x1 - p.x), a.y1 - p.y) - f.heading;  // to where it comes down: steadier than the ball itself, which goes by overhead
-          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          if (Math.abs(rel) < 1.6 && near > 0.5) tg[CHRY] = clamp(rel, -0.8, 0.8) * 0.55;
-          tg[HEADRX] = 0.35;
-          for (let j = 0; j < 2; j++) {
-            if (k === 2 || k === j) {
-              tg[j ? SRX : SLX] = 2.7;
-              tg[j ? SRZ : SLZ] = j ? 0.12 : -0.12;
-              tg[j ? ER : EL] = 0.15;
-            } else {
-              tg[j ? SRX : SLX] = 1.15;
-              tg[j ? SRZ : SLZ] = j ? -0.2 : 0.2;
-              tg[j ? ER : EL] = 1.0;
-            }
-          }
-          if (near < 1.5) f.leap = Math.max(f.leap, Math.sin(clamp(1 - left / 0.42, 0, 1) * Math.PI / 2) * 0.85);
-          const home = smooth(clamp(1 - left / 0.22, 0, 1));
-          if (home > 0) {
-            HAND.set(a.x, passZ(a), -a.y);
-            TRUNK[0].copy(HAND);
-            for (let j = 0; j < 2; j++) if (k === 2 || k === j) handTo(f, tg, j, TRUNK[0], home, k === 2 ? (j ? 0.07 : -0.07) : 0);
-            armRate = 45;
-          }
-          f.dPbT = 0.3;
-          f.dPbK = k;
-        }
-      }
-      /* The juke (reworked 2026-11-17; it was only a tilt of the hips): first the plant, low on the outside foot with
-         the shoulders and helmet selling the other way, then the cut, leaning hard into the new direction with the free
-         arm thrown out for balance. The side is read from the burst of speed sideways the move gives him (doJuke). */
-      if (p.juke > (f.jkLast || 0) + 0.05) {
-        f.jk0 = p.juke;
-        f.jkSide = Math.sign(p.vx * Math.cos(f.heading)) || 1;  // 1: the cut goes to his right
-      }
-      f.jkLast = p.juke;
-      if (p.juke > 0 && !(p.spinT > 0) && f.jk0) {
-        const u = clamp(1 - p.juke / f.jk0, 0, 1), sd = f.jkSide, free = f.ballL ? [SRX, SRZ, ER, 1] : [SLX, SLZ, EL, -1];
-        if (u < 0.35) {
-          const e = Math.sin(u / 0.35 * Math.PI / 2);
-          tg[PELY] -= 0.19 * e;  // a real hard cut takes the hips down to about four fifths of standing height (CMU capture 78_28)
-          tg[PELRZ] = sd * 0.22 * e;
-          tg[CHRY] = sd * 0.32 * e;
-          tg[HEADRY] = sd * 0.25 * e;
-          tg[CHRX] = Math.min(tg[CHRX], -0.25 * e);
-        } else {
-          const e = Math.sin((u - 0.35) / 0.65 * Math.PI);
-          tg[PELY] -= 0.1 * e;
-          tg[PELRZ] = -sd * 0.42 * e;
-          tg[CHRY] = -sd * 0.18 * e;
-          tg[CHRX] = Math.min(tg[CHRX], -0.2 * e);
-          tg[free[0]] = lerp(tg[free[0]], 0.55, e);
-          tg[free[1]] = lerp(tg[free[1]], 0.75 * free[3], e);
-          tg[free[2]] = lerp(tg[free[2]], 0.5, e);
-        }
-      }
-      /* the spin: low through it, the ball locked away in both arms against his chest */
-      if (p.spinT > 0) {
-        const e = Math.sin(clamp(1 - p.spinT / 0.5, 0, 1) * Math.PI);
-        tg[PELY] -= 0.12 * e;
-        tg[CHRX] = Math.min(tg[CHRX], -0.3 * e);
-        tg[SLX] = tg[SRX] = 0.75;
-        tg[SLZ] = 0.32;
-        tg[SRZ] = -0.32;
-        tg[EL] = tg[ER] = 1.85;
-        tg[PELRZ] = 0.12 * e;
-      }
-      /* a broken tackle (game.js counts them on p.shrugN): a stumble through it, chest pitched forward, the free arm
-         flung out, a wobble at the hips, then back into his stride */
-      if ((p.shrugN || 0) !== (f.shrugSeen || 0)) {
-        f.shrugSeen = p.shrugN;
-        f.shrug = 0.45;
-      }
-      if (f.shrug > 0) {
-        f.shrug = Math.max(0, f.shrug - dt);
-        const e = Math.sin(clamp(1 - f.shrug / 0.45, 0, 1) * Math.PI), free = f.ballL ? [SRX, SRZ, 1] : [SLX, SLZ, -1];
-        tg[PELY] -= 0.1 * e;
-        tg[CHRX] = Math.min(tg[CHRX], -0.45 * e);
-        tg[PELRZ] += Math.sin(time * 26 + f.seed) * 0.13 * e;
-        tg[free[0]] = lerp(tg[free[0]], 0.9, e);
-        tg[free[1]] = lerp(tg[free[1]], 1.0 * free[2], e);
-        tg[HEADRX] = lerp(tg[HEADRX], 0.2, e);
-      }
-      if (p.truck > 0) {
-        // shoulder down, both arms over the ball
-        eyes = false;
-        tg[CHRX] = -0.85;
-        tg[HEADRX] = 0.55;
-        tg[SLX] = 0.9;
-        tg[SRX] = 0.9;
-        tg[SLZ] = 0.3;
-        tg[SRZ] = -0.3;
-        tg[EL] = 1.7;
-        tg[ER] = 1.7;
-        tg[PELY] -= 0.1;
-      } else if (p.stiff > 0) {
-        tg[SLX] = 1.45;
-        tg[SLZ] = -0.55;
-        tg[EL] = 0.05;
-        tg[CHRY] = 0.28;
-        /* The stiff arm goes to the man: the nearest defender on his feet within reach, in front of him or beside
-           him. The chest turns part of the way, and the free hand is put on his shoulder pad (or as far toward it as
-           the arm goes), instead of the arm always locking out to the same side. */
-        let near = null, nd = 2.4;
-        for (const o of s.P || []) if (o.team !== p.team && !o.down && !o.fell) {
-          const d = Math.hypot(o.x - p.x, o.y - p.y);
-          if (d < nd) {
-            nd = d;
-            near = o;
-          }
-        }
-        if (near) {
-          const ch = Math.cos(f.heading), sh = Math.sin(f.heading), sc = f.root.scale.y, dx = near.x - p.x, dy = near.y - p.y;
-          const rx = (dx * ch + dy * sh) / sc, fz = (-dx * sh + dy * ch) / sc;  // to his right and ahead of him, in his own lengths
-          if (fz > -0.3) {
-            const ang = Math.atan2(rx, Math.max(0.05, fz)), yaw = clamp(-ang * 0.6, -0.8, 0.5), cy = Math.cos(yaw), sy = Math.sin(yaw);  // a turn of the chest is counted to his left, the man's bearing to his right
-            const x = rx * cy + fz * sy, z = rx * sy - fz * cy, far = Math.hypot(x, z) || 1, to = Math.max(0.2, far - 0.26) / far;  // in the turned chest's space (z is behind him); the hand stops at his pads, not inside him
-            const k = ang > 0.35 ? 1 : 0, shd = k ? f.shR : f.shL;  // a man on his right gets the right hand: the ball goes under the other arm
-            armIK(x * to - shd.position.x, -0.04, z * to - shd.position.z);
-            tg[k ? SRX : SLX] = ARM[0];
-            tg[k ? SRZ : SLZ] = ARM[1];
-            tg[k ? ER : EL] = ARM[2];
-            if (k) {
-              tg[SLX] = 0.5;
-              tg[SLZ] = 0.15;
-              tg[EL] = 2.0;
-              f.ballL = true;
-            }
-            tg[CHRY] = yaw;
-            eyes = false;
-            tg[HEADRY] = clamp(-ang - yaw, -0.6, 0.6) * 0.6;  // a look at the man he is fending off
-          }
-        }
-      }  // free arm locked out, or on the tackler
-      {
-        /* ---- the defender on the move (1.37) ---- */
-        const dCar = s.live && !ps.air && ps.carrier && ps.carrier !== p && ps.carrier.team !== p.team && !ps.carrier.down && p.team !== undefined ? ps.carrier : null;
-        const dFar = dCar ? Math.hypot(dCar.x - p.x, dCar.y - p.y) : 99, dFig = dCar && s.figOf ? s.figOf(dCar) : null;
-        if (dCar && dFar < 3.4 && !carrier) {
-          /* breaking down: over the last three yards to the man with the ball he comes under control, hips sinking,
-             chest over his knees, and his arms come off the run and out in front of him, wide, ready to wrap */
-          const e = smooth(clamp((3.4 - dFar) / 2.2, 0, 1));
-          tg[PELY] -= 0.09 * e;
-          tg[CHRX] = lerp(tg[CHRX], Math.min(tg[CHRX], -0.4), e);
-          tg[HEADRX] = lerp(tg[HEADRX], 0.32, e);
-          put(tg, [SLX, 0.7, SRX, 0.7, SLZ, -0.42, SRZ, 0.42, EL, 0.95, ER, 0.95], e * 0.85);
-        }
-        if (f.dShed > 0) {
-          /* off a block: the rip. The arm nearest the blocker drives up and through under his, that shoulder dips
-             and turns past him, and the other arm clubs down behind; over in under half a second. */
-          f.dShed = Math.max(0, f.dShed - dt);
-          const u = 1 - f.dShed / 0.45, e = Math.sin(u * Math.PI), sd = f.dShS, R = sd > 0;
-          tg[PELY] -= 0.1 * e;
-          tg[CHRX] = Math.min(tg[CHRX], -0.12 - 0.42 * e);
-          tg[CHRY] += sd * 0.6 * e;
-          tg[PELRZ] += sd * 0.12 * e;
-          tg[R ? SRX : SLX] = lerp(tg[R ? SRX : SLX], lerp(0.25, 2.5, smooth(u)), Math.min(1, e * 1.6));
-          tg[R ? ER : EL] = lerp(tg[R ? ER : EL], lerp(1.75, 0.85, u), Math.min(1, e * 1.6));
-          tg[R ? SRZ : SLZ] = lerp(tg[R ? SRZ : SLZ], sd * 0.1, e);
-          tg[R ? SLX : SRX] = lerp(tg[R ? SLX : SRX], -0.55, e);
-          tg[R ? EL : ER] = lerp(tg[R ? EL : ER], 0.55, e);
-        }
-        if (p.beat > 1.05 && !p.block && s.live && p.team === ps.offTeam) {
-          /* and the blocker he has just beaten: left grabbing at where the man was, off balance over his toes */
-          const e = Math.sin(clamp((1.6 - p.beat) / 0.55, 0, 1) * Math.PI);
-          tg[PELY] -= 0.07 * e;
-          tg[CHRX] = Math.min(tg[CHRX], -0.55 * e);
-          put(tg, [SLX, 1.3, SRX, 1.25, SLZ, 0.1, SRZ, -0.1, EL, 0.45, ER, 0.55], e);
-          tg[HEADRX] = lerp(tg[HEADRX], 0.4, e);
-        }
-        if (p.strip > 0) {
-          /* The strip (it was one arm waving): a punch at the ball. The hand on the ball's side is cocked above
-             it, chops down through it and comes back up, four times a second, while the other hand gets hold of
-             the runner; short of him, the fist is carried cocked at the shoulder. */
-          eyes = false;
-          const cocked = f.seed > 3.14 ? [SRX, 0.95, SRZ, 0.2, ER, 2.0] : [SLX, 0.95, SLZ, -0.2, EL, 2.0];
-          if (dFig && dFig !== f && dFar < 1.7) {
-            const on = smooth(clamp((1.7 - dFar) / 0.35, 0, 1));
-            put(tg, cocked, 1 - on);
-            const ph = ((0.5 - p.strip) / 0.25 % 1 + 1) % 1, hgt = ph < 0.45 ? lerp(0.08, 0.4, smooth(ph / 0.45)) : ph < 0.7 ? lerp(0.4, -0.14, Math.pow((ph - 0.45) / 0.25, 2)) : lerp(-0.14, 0.08, smooth((ph - 0.7) / 0.3));
-            (dFig.ballL ? dFig.elL : dFig.elR).localToWorld(REACH[0].set(0, -0.16, -0.05));  // the ball, in the crook of his arm
-            dFig.chest.localToWorld(REACH[1].set(0, 0.4, 0));  // and his shoulders, for the other hand
-            inv4.copy(f.chest.matrixWorld).invert();
-            const k = HAND.copy(REACH[0]).applyMatrix4(inv4).x > 0 ? 1 : 0;
-            REACH[0].y += hgt * f.root.scale.y;
-            handTo(f, tg, k, REACH[0], on);
-            handTo(f, tg, 1 - k, REACH[1], 0.8 * on, k ? -0.12 : 0.12);
-            let rel = Math.atan2(-(dCar.x - p.x), dCar.y - p.y) - f.heading;
-            rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-            tg[CHRY] = clamp(rel, -0.7, 0.7) * 0.8 * on;
-            tg[CHRX] = Math.min(tg[CHRX], -0.3);
-            tg[HEADRX] = 0.28;
-            armRate = 40;
-          } else put(tg, cocked, 1);
-        }
-        if (f.dBat > 0.02 && !p.strip) {
-          /* hands up at the throw: both arms as high as they go, and off the ground as it leaves his hand */
-          const e = f.dBat;
-          put(tg, [SLX, 2.85, SRX, 2.9, SLZ, -0.14, SRZ, 0.14, EL, 0.12, ER, 0.12, CHRX, 0.03, HEADRX, 0.3], e);
-          if (ps.qb && ps.qb.thrT > 0.3 && sp < 4) f.leap = Math.max(f.leap, 0.42 * e);
-        }
-        if (f.dPbT > 0 && !(ps.air && !ps.air.kick) && !carrier) {
-          /* a hand that went for a pass does not stop where the ball was: it carries on down and across his body,
-             the shoulders turning with it, as he lands and runs on */
-          const u = clamp(1 - f.dPbT / 0.3, 0, 1), w = 1 - smooth(clamp((u - 0.6) / 0.4, 0, 1)), dn = smooth(Math.min(1, u * 1.7)), k = f.dPbK;
-          for (let j = 0; j < 2; j++) if (k === 2 || k === j) {
-            tg[j ? SRX : SLX] = lerp(tg[j ? SRX : SLX], lerp(2.6, 0.85, dn), w);
-            tg[j ? SRZ : SLZ] = lerp(tg[j ? SRZ : SLZ], (j ? -1 : 1) * lerp(0, 0.6, dn), w);
-            tg[j ? ER : EL] = lerp(tg[j ? ER : EL], lerp(0.15, 0.55, dn), w);
-          }
-          if (k !== 2) tg[CHRY] += (k ? 1 : -1) * 0.5 * Math.sin(u * Math.PI) * w;
-          tg[CHRX] = Math.min(tg[CHRX], -0.28 * Math.sin(u * Math.PI));
-        }
-      }
-      if (qbSet && !winding && !(p.thrT > 0)) {
-        /* reading the field, he pats the ball: the front hand comes off it and taps it, about once a second */
-        const pat = Math.pow(Math.max(0, Math.sin(time * 5.6 + f.seed)), 8);
-        tg[EL] -= 0.3 * pat;
-        tg[SLZ] -= 0.12 * pat;
-      }
-      const ge = ps.gest;
-      if (ge && ge.who === p && s.G.state === 'dead' && sp < 3.5 && !carrierHeld(p, ps)) {
-        /* after the whistle (see gesture() in game.js): in over a quarter of a second, held, and out again before the huddle */
-        const a = ps.after || 0, e = smooth(clamp((a - 0.25) / 0.25, 0, 1)) * (1 - smooth(clamp((a - 1.4) / 0.25, 0, 1)));
-        if (e > 0) {
-          const to = (i, v) => (tg[i] = lerp(tg[i], v, e));
-          eyes = false;
-          if (ge.kind === 'point') {
-            // first down: the free arm straight out upfield, with a jab in it
-            const k = ps.carrier === p ? 0 : 1;  // the man with the ball points with the other hand
-            to(k ? SRX : SLX, 1.5 + 0.12 * Math.sin(time * 14));
-            to(k ? SRZ : SLZ, 0);
-            to(k ? ER : EL, 0.05);
-            to(CHRX, 0.02);
-            hx = 0;
-            hy = p.team === ps.offTeam ? s.dir : -s.dir;
-          } else if (ge.kind === 'wave') {
-            // no catch: both arms out low in front of him, crossing and uncrossing
-            const w = Math.sin(time * 10);
-            to(SLX, 0.95);
-            to(SRX, 0.95);
-            to(SLZ, 0.1 + 0.45 * w);
-            to(SRZ, -0.1 - 0.45 * w);
-            to(EL, 0.12);
-            to(ER, 0.12);
-            to(CHRX, -0.12);
-          } else if (ge.kind === 'pump') {
-            // the kick is good: a fist, pumped twice
-            to(SRX, 2.2 + 0.35 * Math.sin(time * 12));
-            to(ER, 1.7);
-            to(SRZ, 0.15);
-            to(CHRX, 0.05);
-          } else if (ge.kind === 'aw') {
-            // the one that got away: both hands on top of his helmet, head down
-            to(SLX, 2.75);
-            to(SRX, 2.75);
-            to(SLZ, 0.25);
-            to(SRZ, -0.25);
-            to(EL, 2.05);
-            to(ER, 2.05);
-            to(HEADRX, 0.3);
-            to(CHRX, -0.12);
-          } else if (ge.kind === 'help') {
-            // helping the runner up: he turns to him, bends, and holds a hand down to him
-            to(SRX, 0.95);
-            to(ER, 0.12);
-            to(SRZ, 0.05);
-            to(CHRX, -0.5);
-            to(HEADRX, 0.3);
-            if (ge.to) {
-              hx = ge.to.x - p.x;
-              hy = ge.to.y - p.y;
-            }
-          } else {
-            // a sack: both arms out and bent up, chest out, a couple of pumps
-            const pump = 0.12 * Math.sin(time * 11);
-            to(SLX, 0.15);
-            to(SRX, 0.15);
-            to(SLZ, -1.3);
-            to(SRZ, 1.3);
-            to(EL, 1.9 + pump);
-            to(ER, 1.9 + pump);
-            to(CHRX, 0.12);
-            to(HEADRX, -0.2);
-          }
-        }
-      }
-      if (stretch > 0) tg[PELY] -= 0.12 * stretch;  // lower into the lunge
-      if (p.hurdle > 0) {
-        // lead leg up and over, trail leg tucked
-        const up = Math.sin(clamp(1 - p.hurdle / 0.5, 0, 1) * Math.PI);
-        tg[PELY] = HIP + 0.62 * up;
-        tg[HL] = 1.5;
-        tg[KL] = -0.25;
-        tg[HR] = -0.5;
-        tg[KR] = -1.5;
-        tg[CHRX] = -0.3;
-        snap = true;
-      } else if (f.leap > 0.03) {
-        // off the ground for the ball: knees drawn up under him, one more than the other, toes down
-        const up = f.leap;
-        tg[PELY] = HIP + 0.5 * up;
-        tg[HL] = 0.65 * up;
-        tg[KL] = -1.25 * up;
-        tg[HR] = 0.2 * up;
-        tg[KR] = -0.75 * up;
-        snap = true;
-      } else if (thLegs) striding = false;
-      else if (gait) {
-        /* last, so the legs reach the turf from wherever the hips have ended up (lower when he drops a shoulder) */
-        strideLegs(tg, gait, tg[PELY]);
-        striding = true;
-      } else if (qbSet && !(p.thrT > 0)) {
-        /* the quarterback set in the pocket: a throwing base, front foot toward the target and back foot behind him,
-           knees bent, and a little life in it while he reads */
-        tg[PELY] = 0.935 + Math.sin(time * 6 + f.seed) * 0.006;
-        for (let k = 0; k < 2; k++) {
-          legIK(k ? 0.09 : -0.09, k ? -0.13 : 0.17, SOLE, tg[PELY], 0);
-          tg[k ? HR : HL] = LEG[0];
-          tg[k ? KR : KL] = LEG[1];
-          tg[k ? AR : AL] = LEG[2];
-          tg[k ? HRZ : HLZ] = LEG[3];
-          tg[k ? ARZ : ALZ] = LEG[4];
-          tg[k ? ARY : ALY] = LEG[5];
-        }
-      } else plant(tg);  // standing still: on the turf, not a centimetre in it
-      if (f.tap > 0.05 && !(p.hurdle > 0) && !(f.leap > 0.03)) {
-        /* the toe tap: both feet together on the field side, up on the toes with the heels lifted, and the body
-           leaning out over the sideline. Blended over his stride by how far into it he is. */
-        const e = f.tap, s = Math.sign(f.tapSide * Math.cos(f.heading)) || 1;  // the sideline is to his right (1) or his left (-1)
-        tg[PELY] = lerp(tg[PELY], 0.97, e);
-        tg[PELRZ] = lerp(tg[PELRZ], -0.3 * s, e);
-        for (let k = 0; k < 2; k++) {
-          legIK(-s * 0.1 + (k ? 0.05 : -0.05), k ? -0.04 : 0.06, SOLE + TOE * Math.sin(0.9) * 0.5, tg[PELY], 0.9);
-          const I = k ? [HR, KR, AR, HRZ, ARZ, ARY] : [HL, KL, AL, HLZ, ALZ, ALY];
-          for (let j = 0; j < 6; j++) tg[I[j]] = lerp(tg[I[j]], LEG[j], e);
-        }
-      }
+      poseMoving(f, p, s, dt);
     }
     if (p.arms === 'over') {
       /* helped off: an arm over each trainer's shoulders, head down, a little bent */
@@ -4516,30 +4656,30 @@
         inv4.copy(f.chest.matrixWorld).invert();
         HAND.set(lerp(ps.bx, p.x, back), lerp(0.24, 0.62, back), -lerp(ps.los, p.y - d * 0.75, back)).applyMatrix4(inv4);
         armIK(HAND.x - f.shR.position.x, HAND.y - f.shR.position.y, HAND.z - f.shR.position.z);
-        tg[SRX] = lerp(tg[SRX], ARM[0], on);
-        tg[SRZ] = lerp(tg[SRZ], ARM[1], on);
-        tg[ER] = lerp(tg[ER], ARM[2], on);
-        if (t >= 0) armRate = 50;
+        mixArm(tg, 1, on);
+        if (t >= 0) PX.armRate = 50;
       }
     }
     if (kickRun && s.kickAt && kickV < 0) {
       // running up to the ball, facing where it will go
-      hx = s.kickAt[2];
-      hy = s.kickAt[3];
+      PX.hx = s.kickAt[2];
+      PX.hy = s.kickAt[3];
     }
     /* heading */
-    if (hx !== null && (hx || hy)) {
-      const want = Math.atan2(-hx, hy);
+    if (PX.hx !== null && (PX.hx || PX.hy)) {
+      const want = Math.atan2(-PX.hx, PX.hy);
       let d = want - f.heading;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      f.heading += f.snap ? d : turnRate > 13 ? d * (1 - Math.exp(-dt * turnRate)) : clamp(d * (1 - Math.exp(-dt * turnRate)), -11 * dt, 11 * dt);  // nobody turns right round in a frame or two: about a quarter of a second for a half turn
+      f.heading += f.snap ? d : PX.turnRate > 13 ? d * (1 - Math.exp(-dt * PX.turnRate)) : clamp(d * (1 - Math.exp(-dt * PX.turnRate)), -11 * dt, 11 * dt);  // nobody turns right round in a frame or two: about a quarter of a second for a half turn
       f.lean += ((f.snap ? 0 : clamp(d * 0.9 * run, -0.32, 0.32)) - f.lean) * (1 - Math.exp(-dt * 9));
     } else f.lean *= Math.exp(-dt * 9);
     if (p.spinT > 0) f.heading += dt * Math.PI * 2 / 0.5;
     /* eyes: the helmet turns to what he is watching, as far as a neck goes (over the shoulder), and tips up at a ball
        high in the air. What is straight behind him he does not try to see. */
-    let yaw = 0, tip = 0, twist = 0;
-    if (eyes && !(p.spinT > 0) && watching(f, p, s, inPocket)) {
+    let yaw = 0;
+    let tip = 0;
+    let twist = 0;
+    if (PX.eyes && !(p.spinT > 0) && watching(f, p, s, inPocket)) {
       const dx = EYE[0] - p.x - f.ox, dy = EYE[1] - p.y - f.oy, far = Math.hypot(dx, dy);
       let rel = Math.atan2(-dx, dy) - f.heading - tg[CHRY];
       rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -4554,22 +4694,24 @@
     f.tip += (tip - f.tip) * turn;
     f.twist += (twist - f.twist) * turn;
     tg[HEADRY] += f.look;
-    if (thHead !== null) tg[HEADRY] = clamp(thHead, -1.3, 1.3);
+    if (PX.thHead !== null) tg[HEADRY] = clamp(PX.thHead, -1.3, 1.3);
     tg[HEADRX] += f.tip;
     tg[CHRY] += f.twist;
     /* standing room (at a block, beside a pile) comes and goes over a few tenths of a second, so nobody jumps */
-    const ease = f.snap ? 1 : 1 - Math.exp(-dt * 6), mx = (wantX - f.sx) * ease, my = (wantY - f.sy) * ease;
+    const ease = f.snap ? 1 : 1 - Math.exp(-dt * 6);
+    const mx = (PX.wantX - f.sx) * ease;
+    const my = (PX.wantY - f.sy) * ease;
     f.sx += mx;
     f.sy += my;
     f.svx = f.snap || !(dt > 0) ? 0 : mx / dt;
     f.svy = f.snap || !(dt > 0) ? 0 : my / dt;
-    if (thLegs) {
+    if (PX.thLegs) {
       // the throw moves his hips over his feet itself: followed exactly, and the easing takes him back afterward
-      f.sx = wantX;
-      f.sy = wantY;
+      f.sx = PX.wantX;
+      f.sy = PX.wantY;
       f.svx = f.svy = 0;
     }
-    f.hand = inHand;
+    f.hand = PX.inHand;
     f.ox += f.sx;
     f.oy += f.sy;
     if (!(p.thrT > 0) && !winding) f.wind = 0;
@@ -4577,11 +4719,11 @@
     const jumped = f.snap;
     if (kickRun && s.kickAt) {
       // drawn up to the ball: his standing foot beside it, wherever the engine has him (he steps there: see below)
-      wantX = s.kickAt[0] - p.x;
-      wantY = s.kickAt[1] - p.y;
+      PX.wantX = s.kickAt[0] - p.x;
+      PX.wantY = s.kickAt[1] - p.y;
     }
-    if (!setNow) f.stT = 0;
-    easePose(f, tg, f.snap ? 1 : poseRate ? 1 - Math.exp(-dt * poseRate) : snap ? 1 - Math.exp(-dt * 60) : 1 - Math.exp(-dt * 28), striding, dt, armRate && !f.snap ? 1 - Math.exp(-dt * armRate) : undefined);
+    if (!PX.setNow) f.stT = 0;
+    easePose(f, tg, f.snap ? 1 : PX.poseRate ? 1 - Math.exp(-dt * PX.poseRate) : PX.snap ? 1 - Math.exp(-dt * 60) : 1 - Math.exp(-dt * 28), PX.striding, dt, PX.armRate && !f.snap ? 1 - Math.exp(-dt * PX.armRate) : undefined);
     f.snap = false;
     if (POPS) popCheck(f, p, s, dt, jumped);
     applyPose(f);
@@ -7476,6 +7618,56 @@
     },
     lodTest(on) {
       lodOn = on !== false;
+    },
+    /* test hooks for tools/regress.js: every figure's pose and place as one number, and a way to start every figure
+       from the same state on any page load (their seeds are random when they are made) */
+    poseHash() {
+      let h = 7;
+      for (const f of figs) {
+        for (let i = 0; i < NPOSE; i++) h = (h * 31 + Math.round(f.cur[i] * 1e4)) | 0;
+        h = (h * 31 + Math.round(f.root.position.x * 1e3) + Math.round(f.root.position.y * 1e3) * 3 + Math.round(f.root.position.z * 1e3) * 7 + Math.round(f.heading * 1e3) * 11) | 0;
+      }
+      return h;
+    },
+    /* every staged scene (see defRun, tackleRun, catchRun, blockRun) at several moments, as one number each: the
+       motions a watched game may never reach */
+    stageHash() {
+      const ar = arenaOf(), fa = ar.a.f, fb = ar.b.f, out = {}, keep = time;
+      const hf = h => {
+        for (const f of [fa, fb]) {
+          for (let i = 0; i < NPOSE; i++) h = (h * 31 + Math.round(f.cur[i] * 1e4)) | 0;
+          h = (h * 31 + Math.round(f.root.position.x * 1e3) + Math.round(f.root.position.z * 1e3) * 7 + Math.round(f.heading * 1e3) * 11) | 0;
+        }
+        return h;
+      };
+      const each = (name, run, times) => {
+        let h = 7;
+        for (const t of times) {
+          time = 0;
+          fa.seed = 1.1;
+          fb.seed = 4.4;
+          run(t);
+          h = hf(h);
+        }
+        out[name] = h;
+      };
+      const T5 = [-0.2, 0, 0.15, 0.4, 0.9];
+      for (const [kind, o] of [['tackle', {}], ['tackle', { angle: 1.57 }], ['tackle', { angle: 3.14 }], ['tackle', { miss: 1 }], ['tackle', { miss: 1, moved: 'stiff' }], ['tackle', { miss: 1, moved: 'truck' }],
+        ['hit', {}], ['hit', { miss: 1 }], ['dive', {}], ['dive', { miss: 1 }], ['strip', {}], ['close', {}], ['shed', {}], ['rush', { at: 1.2 }], ['rush', { at: 2.7, run: 1 }], ['hold', {}], ['swat', {}], ['pick', {}],
+        ['bat', {}], ['stance', { role: 'DE1' }], ['stance', { role: 'CB1' }], ['stance', { role: 'MLB' }]]) each(kind + JSON.stringify(o), t => defRun(kind, fa, fb, t, o), T5);
+      for (const a of [0, 1.2, 2.6, -1.8]) each('tackleRun' + a, t => tackleRun(a, fa, fb, t, null, []), [-0.06, 0.12, 0.3, 0.95, 1.6, 2.4]);
+      for (const k of ['leap', 'stretch']) each('catch ' + k, t => catchRun(k, fa, fb, t), [-0.36, -0.12, 0, 0.12, 0.4]);
+      for (const d of [0.6, 1]) each('block ' + d, t => blockRun(d, fa, fb, t, 0), [0.3, 0.6, 1.4]);
+      time = keep;
+      return out;
+    },
+    reseed() {
+      time = 0;
+      figs.forEach((f, i) => {
+        f.seed = (i * 0.6180339887 % 1) * 6.28;
+        f.ph = (i * 0.3819660113 % 1) * 6.28;
+        f.snap = true;
+      });
     },
     get cam() {
       return camera;

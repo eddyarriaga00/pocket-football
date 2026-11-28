@@ -6986,10 +6986,9 @@
     if (G.state === 'menu') G.env = null;  // the stadium behind the menus is always a clear night
     toMenu();
     const cs = PG.career && PG.career.summary(), camp = PG.camp, offer = !!camp && camp.fresh() && !cs && !(PG.season && PG.season.summary());
-    const ss = PG.season && PG.season.summary(), ct = cs && PG.career.data ? PG.career.data.team : null, st = ss && PG.season.data ? PG.season.data.team : null;
+    const ss = PG.season && PG.season.summary(), st = ss && PG.season.data ? PG.season.data.team : null;
     // the hero: your career player if there is one, else your season's team, else your team in the settings
     const cd = cs && PG.career.data, hi = cd ? cd.team : st != null ? st : SET.me || 0;
-    const hero = heroHtml(TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, cd ? `<b>${esc(cd.name)}</b> #${cd.num} · ${cd.pos}` : `<b>${esc(TEAMS[hi].city)}</b> ${esc(TEAMS[hi].name)}`);
     /* The start menu (1.27, redrawn): the wordmark over the stadium, then down where the thumb is a featured card
        for your career with your player standing in it, the other modes as tiles two across, and a bar of small
        things along the bottom. `intro` is the first showing after the title screen: everything rises in. */
