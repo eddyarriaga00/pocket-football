@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `92a7d67`, before the staged test scenes moved out of the renderer (2026-11-28)
   - `6506eb3`, before the refactor of the long functions (2026-11-28; no change in behaviour intended, no version raised)
   - `ae53caf`, before the page security policy, the stricter token check and the shared escaping helper (1.39; index.html, js/boot.js, account.js, data.js) (2026-11-28)
   - `2a9f02e`, before the player model and the football were reshaped (1.38; render3d.js only) (2026-11-28)
@@ -3718,6 +3719,18 @@ The owner: "make sure controller is fully good and keyboard and mouse".
     the menu and account screens were not restructured (no fingerprint covers how they look); the test hooks at
     the end of render3d.js, about a thousand lines, still ship with the game; unused styles in game.css were not
     hunted.
+
+- **2026-11-28, the staged test scenes out of the game's download.** The owner: "is there any other refactoring or such we could do to make
+  the game load and run better with no regressions", then "do whatever is easiest first". Measured first: 1.6 MB of code in 17 files
+  (about 470 KB compressed), about 2 ms a frame on the menu scene on a desktop (138 draw calls, 248k triangles); nothing measured on a
+  phone. The easiest win: the staged scenes (headStrip to celebStrip, and stageHash: 975 lines) moved from js/render3d.js to
+  tools/stage.js, which only a test page loads. `PG.r3d.kit()` hands it the renderer's parts (the four that change, time, celebT,
+  renderer and TH_OFF, through getters). render3d.js 394,601 to 342,480 bytes. A test page now loads `stage` with the other tools.
+  Proof: the 30 staged scenes hash the same from the new file; `RG.all(6000)` on old and new code under the same conditions differs in
+  nothing; two exhibitions and a receiver's career game without an error. (The stored `rg.A/B/C` baselines no longer match either
+  version in the career and a few menu screens: the test page's state had drifted, so compare old and new in the same sitting.)
+  Still open from the same list: a launch that starts from the saved copy after one small version check (the service worker asks the
+  server about every file first), and a frame-time reading on a phone before touching running speed.
 
 ## Morning hand-off
 

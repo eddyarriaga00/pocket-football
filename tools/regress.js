@@ -1,5 +1,6 @@
 /* Regression fingerprints, for refactors: numbers that must come out the same before and after a change that is
-   not meant to alter anything. Load after harness.js, audit.js and film.js, on a page opened with ?test.
+   not meant to alter anything. Load after stage.js (the staged scenes:
+   PG.r3d.stageHash and the strips), harness.js, audit.js and film.js, on a page opened with ?test.
 
      RG.pose(4000)   a watched, seeded exhibition: every figure's pose and place, every frame, as one number (h),
                      and the camera, ball and markers as another (sc)
