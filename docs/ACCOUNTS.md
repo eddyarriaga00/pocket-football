@@ -57,3 +57,5 @@ For that, Google must know the address it may send people back to. Google Cloud 
 Google Auth Platform → Clients → "Web client (auto created by Google Service)" → **Authorized redirect URIs** holds
 `https://eddyarriaga00.github.io/pocket-football/` (added 2026-11-28). If the game moves to another address, add the
 new one there too, exactly as the browser shows it, ending in `/`.
+
+Security as a whole (the page policy, the token check, what to keep true) is in docs/SECURITY.md.

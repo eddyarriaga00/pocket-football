@@ -5,7 +5,7 @@
   'use strict';
   const { TEAMS, BASE, rnd, pick, clamp, load, save, scr, $ } = PG;
   const KEY = 'pg.career.v1';
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = window.PG.esc;
   const fmt = n => Math.round(n).toLocaleString('en-US');
 
   /* role: the engine slot the player takes. attrs: [key,label]. w: overall weights. arch: starting builds. */

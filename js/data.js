@@ -228,6 +228,9 @@
   const ORD = ['1st', '2nd', '3rd', '4th'];
 
   /* the number Settings › About shows: raise it when a release changes what players see */
-  const VERSION = '1.38';
-  window.PG = { data: { VERSION, TEAMS, CONF, DIV, SUR, OLR, OLX, OFFR, DEFR, BASE, QUICK, NUM, FORM, FNAME, ROUTES, RNAME, OFF, DPOS, DEF, STYLES, SCHEME, LCOL, ORD } };
+  const VERSION = '1.39';
+  /* Text into markup, safely: the one place it is done (1.39: six files each had a copy). Anything a person typed,
+     and anything that came from the network, goes through this before it is written into the page. */
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  window.PG = { esc, data: { VERSION, TEAMS, CONF, DIV, SUR, OLR, OLX, OFFR, DEFR, BASE, QUICK, NUM, FORM, FNAME, ROUTES, RNAME, OFF, DPOS, DEF, STYLES, SCHEME, LCOL, ORD } };
 })();

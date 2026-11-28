@@ -1,5 +1,5 @@
 /* Interface audit for PocketFootball. Load tools/harness.js first, then:
-   await fetch('tools/audit.js?'+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t))
+   await new Promise(ok => { const s = document.createElement('script'); s.src = 'tools/audit.js?' + Date.now(); s.onload = ok; document.head.appendChild(s); })
    A.check('label')    inspect what is on screen now; findings are added to the log
    await A.menus()     walk the menu screens and inspect each (it starts a new test season and a new test career)
    A.play('exh')       a scripted game ('exh', 'season', 'career', 'camp') that inspects every new layout it passes through

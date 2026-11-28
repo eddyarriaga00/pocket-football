@@ -1,5 +1,5 @@
 /* Test harness for PocketFootball. Load it in the browser console or the preview pane:
-   await fetch('tools/harness.js?'+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t))
+   await new Promise(ok => { const s = document.createElement('script'); s.src = 'tools/harness.js?' + Date.now(); s.onload = ok; document.head.appendChild(s); })
    Then:  H.sim(12,180)   computer vs computer balance numbers
    H.exh(2,120)    exhibition with a scripted "user" (exercises kickoffs, play calling, passing)
    H.career('WR',2) new test career at a position, n games; returns stat lines

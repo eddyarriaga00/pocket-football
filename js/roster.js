@@ -153,7 +153,7 @@
      his position; names: { slot: { first, last, num } } for named teammates (a career's feed) who take those slots;
      rt: { slot: rating } where a mode keeps its own (Season's starters age); stat: slot => a short stat line } */
   function html(ti, ovr, o = {}) {
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = window.PG.esc;
     let list = team(ti).map(p => {
       const nm = p.slot && o.names && o.names[p.slot];
       return nm ? { ...p, first: nm.first || p.first, last: nm.last, full: `${nm.first || p.first} ${nm.last}`, num: nm.num ?? p.num } : { ...p };

@@ -25,7 +25,7 @@
   };
 
   const NAME_MAX = 16, TEXT_MAX = 140, EVERY = 2500, KEEP = 50;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = window.PG.esc;
 
   /* ---------- libraries, loaded on first use ---------- */
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';

@@ -1,5 +1,5 @@
 /* A test quarterback that throws like a person, for judging how passing feels. Needs tools/harness.js loaded first.
-   await fetch('tools/human.js?'+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t))
+   await new Promise(ok => { const s = document.createElement('script'); s.src = 'tools/human.js?' + Date.now(); s.onload = ok; document.head.appendChild(s); })
    HP.run(6)               six exhibitions; returns completion rate, picks, sacks, points and why passes failed
    HP.run(6, { learned: true })  a player who has learned the green ring and the power bar's white band
    On each pass play he waits a human beat, looks the field over with a person's misjudgment (each man's room off by

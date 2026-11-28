@@ -1,5 +1,5 @@
 /* A rougher test player for PocketFootball, for the rare endings. Load after tools/harness.js:
-   await fetch('tools/chaos.js?'+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t))
+   await new Promise(ok => { const s = document.createElement('script'); s.src = 'tools/chaos.js?' + Date.now(); s.onload = ok; document.head.appendChild(s); })
    X.exh(n)            n exhibition games on random teams, time and weather
    X.career('QB', n)   a new career on a random team, n games
    Unlike H.bot it goes for it on fourth down, tries for two, kicks onside, challenges, calls time out, declines

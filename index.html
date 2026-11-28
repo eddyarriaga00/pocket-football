@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What this page may load and talk to (docs/SECURITY.md). No script written into the page runs: every script is a file of the game's own or a pinned library. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://apis.google.com https://*.firebaseio.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://cdnjs.cloudflare.com https://fonts.gstatic.com http://127.0.0.1:* ws://127.0.0.1:*; frame-src https://blockfootball-a13c9.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>PocketFootball</title>
 <meta name="description" content="11-on-11 football for phones and computers. Play a career as one player or run the whole team in exhibition.">
@@ -23,7 +25,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js" integrity="sha512-OviGQIoFPxWNbGybQNprasilCxjtXNGCjnaZQvDeCT0lSPwJXd5TC3usI/jsWepKW9lZLZ1ob1q/Vy4MnlTt7g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="js/data.js"></script>
 <script src="js/roster.js"></script>
 <script src="js/vo.js"></script>
@@ -39,10 +41,6 @@
 <script src="js/milestones.js"></script>
 <script src="js/online.js"></script>
 <script src="js/account.js"></script>
-<script>
-PG.boot();
-/* offline play: only on the real site, never on a local test server */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-</script>
+<script src="js/boot.js"></script>
 </body>
 </html>

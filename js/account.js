@@ -28,7 +28,7 @@
       /* storage full or off */
     }
   };
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = s => window.PG.esc(s == null ? '' : s);
   const KEY = 'pg.acct', DEV = 'pg.acct.dev';  // { uid, email, name, synced: the cloud copy's time this phone last agreed with }
   const dev = () => {
     let d = load(DEV, null);
@@ -691,10 +691,21 @@
     && (matchMedia('(pointer:coarse)').matches || matchMedia('(display-mode:standalone)').matches || navigator.standalone === true);
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   function leave() {
-    const state = rnd();
-    save(GO, { state, at: Date.now() });
+    const state = rnd(), nonce = rnd();
+    save(GO, { state, nonce, at: Date.now() });
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?client_id=' + GOOGLE + '&redirect_uri=' + encodeURIComponent(HOME())
-      + '&response_type=id_token&scope=' + encodeURIComponent('openid email profile') + '&nonce=' + rnd() + '&state=' + state + '&prompt=select_account');
+      + '&response_type=id_token&scope=' + encodeURIComponent('openid email profile') + '&nonce=' + nonce + '&state=' + state + '&prompt=select_account');
+  }
+  /* Is this sign-in token the answer to the question this phone asked? It must be Google's, made for this game, and
+     carry the one-time number sent with the request, so a token made for another site, or one lifted from an earlier
+     sign-in, is not accepted here. (Firebase checks its signature; this is read before it is ever sent there.) */
+  function mine(token, nonce) {
+    try {
+      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), c = JSON.parse(decodeURIComponent(escape(atob(part + '==='.slice((part.length + 3) % 4)))));
+      return !!nonce && c.nonce === nonce && c.aud === GOOGLE && /^(https:\/\/)?accounts\.google\.com$/.test(c.iss) && c.exp * 1000 > Date.now() - 60000;
+    } catch (e) {
+      return false;
+    }
   }
   /* back from Google: the answer is read and taken out of the address at once, then checked against what was sent */
   function arrived() {
@@ -708,13 +719,20 @@
     }
     save(GO, null);
     if (!go || go.state !== q.get('state') || Date.now() - go.at > 15 * 60000) return null;
-    return { token: q.get('id_token') || '', error: q.get('error') || '' };
+    const token = q.get('id_token') || '';
+    if (token && !mine(token, go.nonce)) return { token: '', error: 'mismatch', bad: true };
+    return { token, error: q.get('error') || '' };
   }
   const came = arrived();
   if (came) setTimeout(async() => {
     back = null;
     mode = 'up';
-    if (!came.token) return open();  // you turned back at Google: the form again, nothing said
+    if (!came.token) {
+      // you turned back at Google: the form again, nothing said; an answer that was not ours to accept is said
+      await open();
+      if (came.bad) note('That sign-in could not be checked. Try again.');
+      return;
+    }
     page(`<div class="ahero load"><span class="aic">${IC.cloud}</span><h2>Account</h2><p class="amute">Signing you in…</p></div><div class="acard askel"><i></i><i></i><i></i></div>`);
     try {
       await start();
@@ -1083,5 +1101,5 @@
     user = null;
     conflict = null;
     offer = null;
-  }, sync, state: () => ({ user, conflict: !!conflict, offer: !!offer, lastErr, acct: A() }), sameTab, leaveUrl: () => HOME() };
+  }, sync, state: () => ({ user, conflict: !!conflict, offer: !!offer, lastErr, acct: A() }), sameTab, leaveUrl: () => HOME(), mine, client: GOOGLE };
 })();

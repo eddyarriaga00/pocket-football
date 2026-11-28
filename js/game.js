@@ -1106,7 +1106,7 @@
       [3.1, sc => (sc.me.act = 'wave')],
     ],
   };
-  const esc = x => String(x).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const esc = window.PG.esc;
 
   function endIntro() {
     if (G.state !== 'intro') return;
@@ -7464,6 +7464,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.39', 'November 2026', ["Safer sign-in: the page now refuses any script that is not the game's own, and a Google sign-in is checked more strictly before it is accepted", 'A full round of bug tests: games, careers, drills, every menu, and controller, keyboard and mouse play']],
     ['1.38', 'November 2026', ['A new look for the players, the same size as before: a helmet shaped like a helmet, with a facemask that stands out in front of the face', 'Shoulder pads with a flat deck and a cap over each shoulder; fuller arms and thighs; real cleats with a sole', "A new football: four leather panels with seams, proper laces, and no white stripes (the league's ball has none)"]],
     ['1.37', 'November 2026', ['Defense moves like defense: five kinds of tackle (met head on, from the side, run down from behind, a diving tackle round the knees, and the hit stick)', 'The hit stick is a real hit now: he loads, drives up through the runner and knocks him back off his feet', 'A missed tackle is a miss you can see: arms closing on air, a hand down to the turf, then back up to chase', 'The strip is a punch at the ball; defenders break down before contact, rip off blocks, and get their hands up at a throw', 'Pass rushers have four moves (bull rush, swim, rip, club); defensive linemen and defensive backs have their own stances']],
     ['1.36', 'November 2026', ['Catches are no longer a roll of the dice: a ball on the money to a man with nobody on him is caught, at any distance', 'Only a defender at the ball, a throw he has to reach for, or a wet ball can stop a catch', "The computer's passers miss their man a little more often instead of having passes dropped"]],
