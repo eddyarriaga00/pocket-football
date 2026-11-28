@@ -260,9 +260,14 @@
         return;
       }
       /* an account copy with no careers in it (made by signing in on a phone that had none) is nothing to keep:
-         this phone's careers go up over it without asking */
-      if (hasLocal && rec.players === 0) {
-        await upload();
+         this phone's careers go up over it without asking, and a phone with none of its own has nothing to bring
+         down (bringing it down restarts the game, which looked like signing in had failed) */
+      if (rec.players === 0) {
+        if (hasLocal || why === 'now') await upload();
+        else {
+          setA({ synced: rec.at, up: rec.at });
+          refreshTop();
+        }
         return;
       }
       /* a phone that has never agreed with this account counts its careers as new: they are never overwritten without asking */

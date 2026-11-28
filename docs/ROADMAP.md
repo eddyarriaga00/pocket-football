@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `7a88fb9`, before before 1.32: an empty account copy restarted the game on sign-in (2026-11-27)
   - `3526745`, before before 1.31: Google sign-in on a phone used a second window (2026-11-27)
   - `cd1c44e`, before before 1.30: an empty account copy still asked which save to keep (2026-11-27)
   - `5997d2e`, before accounts (sign-in and the copy of the save) (2026-11-27)
@@ -3660,6 +3661,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 1.30 (2026-11-28): a real Google sign-in was watched on the live game in desktop Chrome and worked end to end (sign-in, first copy written to football/<uid>). The owner's failed sign-in was on another device and is not explained yet. That test left an empty copy in his account, so sync() now uploads over an account copy with players === 0 when this phone has careers, instead of asking. Checked against a stand-in backend: empty copy -> upload, copy with careers -> still asks, no copy -> upload.
 
 1.31 (2026-11-28): Google sign-in on a phone. The owner's phone came back from the Google window to a game starting over and never signed in; football's sign-in code is the same as basketball's, and his account's football copy was never written from the phone, so the page is being unloaded while the second tab is open. On a touch screen or in the home-screen app, sso('google') now sends this tab to Google (ID token flow, state checked, answer taken out of the address at once) and arrived() signs in with backend.token() on the way back; a computer keeps the pop-up. The football address was added to the web client's Authorized redirect URIs in the Google Cloud console (docs/ACCOUNTS.md). Local checks: pop-up path unchanged against a stand-in, wrong state ignored, turning back at Google shows the form.
+
+1.32 (2026-11-28): the same-tab Google sign-in of 1.31 was run for real on the live game (to Google, back with a token, signed in, state cleared). It then landed on the title screen: the account held an empty copy, the browser had no careers, and take() brought the empty copy down and restarted the page. That restart looks exactly like a failed sign-in and may be part of what the owner saw. sync() now does nothing but mark the two as agreed when the account copy has players === 0 and the phone has none. Checked against a stand-in: no restart, status ok.
 
 ## Morning hand-off
 
