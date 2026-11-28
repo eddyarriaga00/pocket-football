@@ -1891,8 +1891,20 @@
     return psi;
   }
 
-  /* the ball in the throwing hand: where it is, in the forearm's own space */
-  const TH_GRIP = [0, -0.36, -0.03];
+  /* The ball in the throwing hand (1.40: its middle was put on the middle of the hand, so the hand was inside the
+     ball and the ball sat on the end of his wrist). The palm is laid against the ball instead: from the hand the
+     ball's middle is out along the palm's side of the forearm, a little along the forearm and a little toward where
+     the ball points (`dir`, a unit vector), by as far as the ball's surface is in that direction, less a little so
+     the fingers sink into it. `bs` is the ball's scale. */
+  const gripN = new T.Vector3();
+  function gripBall(f, dir, out, bs) {
+    const m = f.elR.matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
+    gripN.set(-e[4] * 0.45 - e[0] * 0.8, -e[5] * 0.45 - e[1] * 0.8, -e[6] * 0.45 - e[2] * 0.8).multiplyScalar(1 / sc).addScaledVector(dir, 0.35).normalize();
+    const c = gripN.dot(dir), L = 0.205 * bs, R = 0.124 * bs;
+    return out.set(0, -0.335, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) - 0.033 * bs);
+  }
+  /* which way the ball points while he holds it and no pass is in the air: the way he faces, a little up */
+  const gripDir = new T.Vector3(), gripAhead = f => gripDir.set(-Math.sin(f.heading), 0.25, -Math.cos(f.heading)).normalize();
   let lastKicker = null, cel = null;
   const shot = { of: null, x: 0, y: 0, z: 0, t: 0 };  // the cutscene shot the camera is in: where it stands, how long it has been there
   const spike = [0, 0, 0];  // where a spiked ball left the scorer's hand
@@ -6099,7 +6111,7 @@
              next few tenths of a second (the engine has had it in the air since the button was let go) */
           const qi = P.findIndex(q => q.thrT > 0), fq = qi >= 0 ? figs[SIDELINE + qi] : null, age = fq ? TH_LEN - P[qi].thrT : 9;
           if (fq && fq.thRel > 0 && age < fq.thRel) {
-            v3.set(TH_GRIP[0], TH_GRIP[1], TH_GRIP[2]).applyMatrix4(fq.elR.matrixWorld);
+            gripBall(fq, dirV, v3, 1.45);
             fq.thB = fq.thB || [0, 0, 0];
             RX.bx = fq.thB[0] = v3.x;
             RX.by = fq.thB[1] = -v3.z;
@@ -6124,13 +6136,13 @@
           const pocket = c === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open && !c.down;
           if (pocket) {
             v3.set(0.06, 0.4, -0.27).applyMatrix4(f.chest.matrixWorld);
-            if (f.hand > 0) v3.lerp(v3b.set(TH_GRIP[0], TH_GRIP[1], TH_GRIP[2]).applyMatrix4(f.elR.matrixWorld), f.hand);  // winding up, or pumping: it goes back with his hand
+            if (f.hand > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), f.hand);  // winding up, or pumping: it goes back with his hand
           }
           else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) v3.set(0, 0.1, -0.33).applyMatrix4(f.chest.matrixWorld);  // riding in both hands at his belt until he gives it
           else v3.set(f.ballL ? -0.03 : 0.03, -0.24, -0.1).applyMatrix4((f.ballL ? f.elL : f.elR).matrixWorld);  // under the other arm when the right hand is the one fending a man off
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
-          if (cb === 1 || (cb === 5 && celebT < 0.62)) v3.set(TH_GRIP[0], TH_GRIP[1], TH_GRIP[2]).applyMatrix4(f.elR.matrixWorld);
+          if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
           else if (cb === 4) v3.set(0.04, 0.32, -0.3).applyMatrix4(f.chest.matrixWorld);
           else if (cb === 2 || cb === 3) {
             // on the turf, a step in front of him
@@ -6662,6 +6674,7 @@
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },
       get TH_OFF() { return TH_OFF; },
+      gripBall,
     }),
     /* test hook: the pose player i is drawn in now (the joint angles in the order of the pose layout), and a few of his figure's states */
     bench() {

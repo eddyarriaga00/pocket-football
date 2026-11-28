@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b4333f3`, before the ball held in the throwing hand (1.40) (2026-11-28)
   - `92a7d67`, before the staged test scenes moved out of the renderer (2026-11-28)
   - `6506eb3`, before the refactor of the long functions (2026-11-28; no change in behaviour intended, no version raised)
   - `ae53caf`, before the page security policy, the stricter token check and the shared escaping helper (1.39; index.html, js/boot.js, account.js, data.js) (2026-11-28)
@@ -3731,6 +3732,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
   version in the career and a few menu screens: the test page's state had drifted, so compare old and new in the same sitting.)
   Still open from the same list: a launch that starts from the saved copy after one small version check (the service worker asks the
   server about every file first), and a frame-time reading on a phone before touching running speed.
+
+- **2026-11-28, the ball in the throwing hand (1.40).** The owner: "when throwing the football, my character doesn't appear to hold it correctly and such". The cause: the ball's middle was put 0.05 from the middle of the hand (TH_GRIP), and the ball is 0.11 across at its widest in figure units, so the hand was inside the ball and it sat on the end of his wrist. `gripBall(f, dir, out, bs)` in js/render3d.js lays the palm against it: out from the hand along the palm side of the forearm (0.8), along the forearm (0.45) and toward where the ball points (0.35), by the distance to the ball's surface in that direction less a little for the fingers. Used for the wind-up, the throw (set and on the run) and the two celebrations that hold the ball up. `PG.r3d.throwStrip` (tools/stage.js) now draws the ball by the same rule. Proof: every pose, the engine, the career and the menus identical to before; only the camera-ball-markers number changed (new one stored). Filmed in a game from behind and from the side. Note for filming: the camera's near distance is 2, so a test camera closer than about 2.6 yards shows a figure black and inside out; that is the test camera, not the game. Not changed: the hand has no wrist or finger joints, so it does not close round the ball; the ball still turns to its flight line at the moment the throw starts.
 
 ## Morning hand-off
 

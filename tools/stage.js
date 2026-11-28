@@ -85,10 +85,23 @@
       st.f.root.rotation.y = ang - psi;
       rp.x = px - Math.sin(ang) * off;
       rp.z = pz - Math.cos(ang) * off;
+      if (!st.ball) {
+        st.ball = new T.Group();
+        st.ball.add(...K.footballParts());
+        st.ball.scale.setScalar(1.45 / PSCALE);
+        st.sc.add(st.ball);
+      }
+      st.ball.visible = true;
+      st.f.root.updateMatrixWorld(true);
+      const dir = new T.Vector3(-Math.sin(ang), 0.2, -Math.cos(ang)).normalize(), bp = new T.Vector3();
+      K.gripBall(st.f, dir, bp, 1.45 / PSCALE);  // the game's own rule for the ball in his hand
+      st.ball.position.copy(bp);
+      st.ball.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), dir);
       shoot(st, x, k * w, 0, w);
       rp.x = px;
       rp.z = pz;
     }
+    if (st.ball) st.ball.visible = false;
     st.f.root.rotation.y = keep;
     return cv.toDataURL('image/png');
   }
