@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `bcd9e8c`, before before 1.36: an open man could still drop an on-target ball (2026-11-27)
   - `c07ed4c`, before before 1.35: pages could be pulled past their ends (2026-11-27)
   - `e8a63f8`, before before 1.34: a throw could not travel more than about 45 yards (2026-11-27)
   - `448d759`, before before 1.33: Create account with an existing email only showed an error (2026-11-27)
@@ -3672,6 +3673,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 1.34 (2026-11-28): the long ball. A throw was cut off at armRange (32 + (pow-60)*0.55: 43 yards from the hand for an 80 arm), so a man running free at fifty yards got an underthrown ball. armMax() is now the limit for a throw: 44 + (pow-60)*0.55 (55 for an 80 arm, 65.5 for a 99), times 0.84 with a rusher on him. armRange stays as how far the computer's quarterback looks, so the simulated games are unchanged (fingerprint the same). Past 40 air yards the throw's quality, placement and miss chance fade (FARQ, FARE, FARO), tuned in the play lab's new bomb option: Four Verticals, held 3.5 s, right power, 138 throws, 58 air yards on average, 61 the longest, 50% caught. A played QB career game and two exhibitions clean.
 
 1.35 (2026-11-28): the owner's phone showed the field under the Controls page when it was pulled past its bottom (the menu's background scrolls with its text). Every scrolling area now has overscroll-behavior: none (one rule on *, and the chat list changed from contain). Computed value checked on the menu; audit of the menus empty at 390x844. Not seen on an iPhone: Safari honours this from iOS 16.
+
+1.36 (2026-11-28): catching. The owner: an on-the-money ball near the man should be caught unless a defender blocks or breaks it up. resolvePass() gave an open, on-target catch 94% less 0.8% a yard past twenty in the air, so an open man dropped a 58-yard ball more than one time in three. Now a ball within 1.2 yards of him with no defender inside 2.2 is caught (times the weather's factor only); a defender at the ball is the same fight as before, with hands counting double there. No play in 137 lab bombs ended 'Dropped'. With drops gone the computer's quarterbacks completed 79%, so they miss their man more often instead (CPUOFF 0.11 on the off-target chance, the computer's throws only): 24 simulated games give 68% completions, 13.0 a catch, 31.8 points a game (was 70%, 12.4, 31.4); interceptions 3.5% of throws in that sample, a little over the NFL's, to watch. Fingerprint re-pinned (old one kept as pg.fingerprint.before-catch). QB and WR career games and two exhibitions clean.
 
 ## Morning hand-off
 

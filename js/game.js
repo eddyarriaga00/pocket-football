@@ -1964,6 +1964,7 @@
      set: with a rusher on him he cannot step into it and loses a sixth of it. A go route keeps going, so given
      time in the pocket the ball can be let go for a man forty and fifty yards downfield. */
   let FARQ = 0.9, FARE = 3, FARO = 0.3;
+  let CPUOFF = 0.11;  // the computer's passers miss their man this much more often, now that an open man never drops one (resolvePass): completions stay near the NFL's
   const armMax = q => (44 + ((q.pow ?? q.rt) - 60) * 0.55) * (pressure(q) ? 0.84 : 1);
 
   /* type: 'bullet' (flat and fast), 'lob' (high and slow), or undefined for the default arc */
@@ -2107,7 +2108,7 @@
       /* Now and then a throw gets away from him: behind the man, at his feet, over his head. Likelier on a long
          ball, with the rush on him, and the weaker the arm; a perfect throw (tq) never does. NFL passers miss their
          man on something like one throw in eight. */
-      const offP = (0.05 + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
+      const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
       if (rnd() < offP) {
         const ang = rnd(6.283), by = rnd(2.6, 4);
         offT = { ix: tx, iy: ty };
@@ -2342,9 +2343,14 @@
        run properly the base chance came down, to keep completions near 58%. Since 2026-11-16 (evening) the receiver times
        his run to the ball and gets there (see offAI), so the base is 0.83 and a defender at the ball counts for more
        (0.6, was 0.42): an open man catches it, a covered one is a fight. */
-    const room = clamp((ndd - 0.4) / 2.8, 0, 1), hands = ((r.cat ?? r.rt) - 75) * 0.004;
+    /* Since 2026-11-28 a catch is not a roll of the dice: a ball on the money (within his reach, 1.2 yards) to a man
+       with nobody on him (2.2 yards or more to the nearest defender) is caught, at any distance. What stops a
+       catch is a defender at the ball (a fight his hands and the throw's quality decide, as before), a ball he
+       has to reach or dive for, or a wet one. How far it was thrown is the passer's problem (throwTo), not the
+       receiver's: the 0.8% a yard past twenty that came off here made open men drop bombs at random. */
+    const room = clamp((ndd - 0.4) / 1.8, 0, 1), hands = ((r.cat ?? r.rt) - 75) * 0.004;
     const tq = a.q || 0;  // a perfect ball (see idealPow) can be caught with a man on him: good hands count double there
-    let cp = dr > 2.2 ? 0 : lerp(lerp(0.33, 0.7, tq) + hands, 0.94 - Math.max(0, a.dist - 20) * 0.008, room) + hands - (dr > 1.2 ? 0.25 : 0);
+    let cp = dr > 2.2 ? 0 : Math.min(1, lerp(lerp(0.33, 0.7, tq) + hands * 2, 1, room)) - (dr > 1.2 ? 0.25 - hands : 0);
     const ud = nd && nd === G.sel && off === 1 && !AUTO && ndd < 1.8;
     if (ud) cp -= 0.2;
     cp *= G.wx.cat;  // a wet or frozen ball is harder to hold
@@ -2438,7 +2444,7 @@
       /* say why: a hand in at the catch, a ball he could not get to (long or short of him, or off to the side), or a
          catchable ball on his hands that he did not hold */
       const ux = a.x1 - a.x0, uy = a.y1 - a.y0, along = ((a.x1 - r.x) * ux + (a.y1 - r.y) * uy) / (hyp(ux, uy) || 1);
-      finish('inc', ndd < 2 ? 'Pass broken up' : dr > 1.2 ? (along > 0.8 ? 'Overthrown' : along < -0.8 ? 'Underthrown' : 'Off target') : 'Dropped');
+      finish('inc', ndd < 2.2 ? 'Pass broken up' : dr > 1.2 ? (along > 0.8 ? 'Overthrown' : along < -0.8 ? 'Underthrown' : 'Off target') : 'Dropped');
     }
   }
 
@@ -7458,6 +7464,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.36', 'November 2026', ['Catches are no longer a roll of the dice: a ball on the money to a man with nobody on him is caught, at any distance', 'Only a defender at the ball, a throw he has to reach for, or a wet ball can stop a catch', "The computer's passers miss their man a little more often instead of having passes dropped"]],
     ['1.35', 'November 2026', ['Pages no longer pull past their top or bottom']],
     ['1.34', 'November 2026', ['The deep ball: with time in the pocket you can now throw 55 to 65 yards in the air to a man running long, by the strength of the arm', 'A rusher on you takes a sixth off how far you can throw', 'Past 40 yards in the air even the right power is no sure thing']],
     ['1.33', 'November 2026', ['Create account now signs you in when the email already has an account', 'The Sign in button on the menu changes to your name as soon as you are signed in', 'A phone that has signed in before opens on Sign in']],
@@ -8654,6 +8661,9 @@
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power
       roomFor,  // how open a receiver would be if thrown to now (the green ring); tools/passcheck.js checks it against what happens
+      set cpuoff(v) {
+        CPUOFF = v;
+      },
       set far(v) {
         [FARQ, FARE, FARO] = v;
       },
