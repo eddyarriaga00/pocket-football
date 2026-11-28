@@ -44,8 +44,14 @@
     const angles = o.angles || [Math.PI, Math.PI + 0.75, Math.PI * 1.5, 0];
     if (o.role) setBuild(st.f, buildOf(o.role));
     st.f.root.scale.setScalar(1);
-    st.cam.position.set(0, o.y === undefined ? 1.05 : o.y + 0.07, o.dist || 5.4);  // o.dist, o.y: a closer look at one part of him
-    st.cam.lookAt(0, o.y === undefined ? 0.98 : o.y, 0);
+    st.cam.position.set(o.x || 0, o.y === undefined ? 1.05 : o.y + 0.07, o.dist || 5.4);  // o.dist, o.y, o.x: a closer look at one part of him
+    st.cam.lookAt(o.x || 0, o.y === undefined ? 0.98 : o.y, 0);
+    const was = st.f.cur.slice();
+    if (o.pose) {
+      // o.pose: joint values over the studio's stand, by name: { GR: 1, WRF: -0.5 }
+      for (const k in o.pose) st.f.cur[K[k]] = o.pose[k];
+      applyPose(st.f);
+    }
     cv.width = w * angles.length;
     cv.height = h;
     x.fillStyle = '#0d1524';
@@ -54,6 +60,8 @@
       st.f.root.rotation.y = a;
       shoot(st, x, i * w, 0, w);
     });
+    st.f.cur.set(was);
+    applyPose(st.f);
     st.rt.dispose();
     Object.assign(st, { rt: keep.rt, buf: keep.buf, pw: 0, ph: 0 });
     st.f.root.rotation.y = keep.r;
@@ -83,6 +91,15 @@
       c[HEADRY] = clamp(psi - c[CHRY], -1.3, 1.3);
       applyPose(st.f);
       st.f.root.rotation.y = ang - psi;
+      st.f.root.updateMatrixWorld(true);
+      /* the throwing hand as the game sets it (poseHands): closed round the ball with the wrist laid back until the
+         release, then snapped through and open; `hand` in window.STRIP_HAND overrides it for tuning */
+      const xx = x0 + (x1 - x0) * k / Math.max(1, n - 1), H = window.STRIP_HAND;
+      c[K.GR] = H ? H[0] : xx < 2 ? 0.6 : -0.55;
+      c[K.WRF] = H ? H[1] : xx < 2 ? -0.5 : 0.8;
+      c[K.WRY] = H && H[2] !== undefined ? H[2] : xx < 2 ? K.aimPalm(st.f, 1, -Math.sin(ang) * 0.8, 0.6, -Math.cos(ang) * 0.8) : 0;
+      applyPose(st.f);
+      st.ballGone = xx >= 2;
       rp.x = px - Math.sin(ang) * off;
       rp.z = pz - Math.cos(ang) * off;
       if (!st.ball) {
@@ -91,7 +108,7 @@
         st.ball.scale.setScalar(1.45 / PSCALE);
         st.sc.add(st.ball);
       }
-      st.ball.visible = true;
+      st.ball.visible = !st.ballGone;
       st.f.root.updateMatrixWorld(true);
       const dir = new T.Vector3(-Math.sin(ang), 0.2, -Math.cos(ang)).normalize(), bp = new T.Vector3();
       K.gripBall(st.f, dir, bp, 1.45 / PSCALE);  // the game's own rule for the ball in his hand

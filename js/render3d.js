@@ -41,7 +41,7 @@
   const camPos = new T.Vector3(FW / 2, 30, 20), camLook = new T.Vector3(FW / 2, 0, -50);
 
   /* ---------- pose layout ---------- */
-  const PELY = 0, PELRX = 1, PELRZ = 2, CHRX = 3, CHRY = 4, HEADRX = 5, SLX = 6, SLZ = 7, EL = 8, SRX = 9, SRZ = 10, ER = 11, HL = 12, KL = 13, HR = 14, KR = 15, AL = 16, AR = 17, HLZ = 18, HRZ = 19, ALZ = 20, ARZ = 21, ALY = 22, ARY = 23, HEADRY = 24, CHRZ = 25, NPOSE = 26;  // CHRZ (2026-11-21): the chest rolls against the hips as he walks and runs
+  const PELY = 0, PELRX = 1, PELRZ = 2, CHRX = 3, CHRY = 4, HEADRX = 5, SLX = 6, SLZ = 7, EL = 8, SRX = 9, SRZ = 10, ER = 11, HL = 12, KL = 13, HR = 14, KR = 15, AL = 16, AR = 17, HLZ = 18, HRZ = 19, ALZ = 20, ARZ = 21, ALY = 22, ARY = 23, HEADRY = 24, CHRZ = 25, WLF = 26, WLY = 27, WRF = 28, WRY = 29, GL = 30, GR = 31, NOLD = 26, NPOSE = 32;  // the hands (1.42): each wrist's bend toward the palm and its turn about the forearm, and how far each hand is closed (-1 flat open, 0 hanging loose, 1 a fist); NOLD: where they start //  // CHRZ (2026-11-21): the chest rolls against the hips as he walks and runs
   const TG = new Float32Array(NPOSE);
 
   /* The catch secured (CMU capture 34_01, 2.72 to 2.96 s): rows of SRX, SRZ, ER, SLX, SLZ, EL, CHRX from the ball in
@@ -314,8 +314,29 @@
     })]);
   }
 
-  /* the far model's hand: a mitt with a thumb (it was a ball) */
-  const mitt = () => merge([new T.SphereGeometry(1, 8, 6).scale(0.036, 0.072, 0.056).translate(0, -0.31, 0.002), new T.SphereGeometry(1, 6, 4).scale(0.017, 0.034, 0.02).rotateX(0.7).translate(0, -0.3, -0.055)]);
+  /* The hand (1.42: it was one piece, stuck to the end of the forearm). Four parts on four joints: the palm on the
+     wrist, the first bones of the four fingers on the knuckles, the rest of each finger on the second knuckles, and
+     the thumb. Each is drawn about its own joint. The palm is thin from side to side (it faces the thigh when the arm
+     hangs), the fingers lie in a row from front to back and the thumb sits in front, which is the same for a left
+     and a right hand, so they share the shapes. WRIST_Y: the wrist, down the forearm from the elbow. */
+  const WRIST_Y = -0.262, FING_Z = [-0.034, -0.0115, 0.011, 0.0325], FING_1 = [0.036, 0.036, 0.036, 0.033], FING_2 = [0.034, 0.039, 0.035, 0.026];
+  /* the far model's: a palm, two slabs for the fingers and a peg for the thumb */
+  const HAND_LO = {
+    hand: new T.SphereGeometry(1, 7, 5).scale(0.024, 0.047, 0.049).translate(0, -0.04, 0),
+    fing: new T.SphereGeometry(1, 6, 4).scale(0.0135, 0.027, 0.047).translate(0, -0.016, 0),
+    fing2: new T.SphereGeometry(1, 6, 4).scale(0.0125, 0.026, 0.044).translate(0, -0.016, 0),
+    thumb: new T.CapsuleGeometry(0.0145, 0.03, 1, 5).rotateX(0.7).translate(0, -0.02, -0.014),
+  };
+  /* the near model's: a palm with a heel and four knuckles, every finger its own two pieces, a thumb with its bend */
+  const HAND_HI = {
+    hand: merge([new T.SphereGeometry(1, 14, 10).scale(0.0215, 0.046, 0.047).translate(0, -0.04, 0), new T.SphereGeometry(1, 8, 6).scale(0.02, 0.022, 0.04).translate(0, -0.006, 0),
+      ...FING_Z.map(z => new T.SphereGeometry(0.0135, 8, 6).translate(0, -0.08, z)), new T.SphereGeometry(1, 8, 6).scale(0.019, 0.026, 0.02).translate(0, -0.024, -0.036)]),
+    fing: merge(FING_Z.map((z, i) => new T.CapsuleGeometry(0.0118, FING_1[i] - 0.004, 3, 8).translate(0, -FING_1[i] / 2, z))),
+    fing2: merge(FING_Z.map((z, i) => merge([new T.SphereGeometry(0.0122, 8, 6).translate(0, FING_1[i] - 0.036, z),
+      new T.CapsuleGeometry(0.0108, FING_2[i] * 0.5, 3, 8).translate(0, FING_1[i] - 0.036 - FING_2[i] * 0.3, z),
+      new T.CapsuleGeometry(0.0098, FING_2[i] * 0.42, 3, 8).rotateZ(0).translate(0, FING_1[i] - 0.036 - FING_2[i] * 0.8, z)]))),
+    thumb: merge([new T.CapsuleGeometry(0.0142, 0.03, 3, 8).rotateX(0.7).translate(0, -0.018, -0.012), new T.CapsuleGeometry(0.0125, 0.022, 3, 8).rotateX(0.35).translate(0, -0.05, -0.032)]),
+  };
 
   /* the far model: what you see from the gameplay camera, kept light because 45 figures are drawn every frame */
   const GEO = {
@@ -341,7 +362,7 @@
     sleeve: new T.TorusGeometry(0.086, 0.013, 4, 12).rotateX(Math.PI / 2).translate(0, -0.13, 0),
     foreArm: mkForeArm(10),
     wrist: new T.CylinderGeometry(0.053, 0.049, 0.055, 10).translate(0, -0.215, 0),
-    hand: mitt(),
+    ...HAND_LO,
     chin: chinStrap(8),
     collar: collar(4, 12),
     tape: ankleTape(12),
@@ -360,14 +381,6 @@
      thigh and calf muscle, a knee pad, hands with fingers and a thumb, cleats with a heel, caps on the shoulder pads and
      a collar. render() swaps these in when the camera is close (replays, celebrations, the close view), and the
      portraits always use them. A part missing here uses the far model's. */
-  /* A hand seen with the arm hanging: the palm faces the thigh, so it is thin from side to side, the fingers hang in a
-     row from front to back and the thumb sits in front. That is the same for a left and a right hand, which share this. */
-  function hand() {
-    return merge([new T.SphereGeometry(1, 10, 6).scale(0.03, 0.058, 0.05).translate(0, -0.3, 0.002),
-      ...[-0.032, -0.011, 0.01, 0.031].map((z, i) => new T.CapsuleGeometry(0.013, 0.04 - Math.abs(i - 1.5) * 0.005, 2, 6).rotateX(0.22).translate(0, -0.366, z)),
-      new T.CapsuleGeometry(0.015, 0.03, 2, 6).rotateX(0.75).translate(0, -0.322, -0.056)]);
-  }
-
   const GEO_HI = {
     torso: mkTorso(24),
     pads: shoulderPads(28, 16, 16, 10),
@@ -386,7 +399,7 @@
     sleeve: new T.TorusGeometry(0.086, 0.012, 6, 18).rotateX(Math.PI / 2).translate(0, -0.136, 0),
     foreArm: mkForeArm(14),
     wrist: new T.CylinderGeometry(0.053, 0.049, 0.055, 14).translate(0, -0.215, 0),
-    hand: hand(),
+    ...HAND_HI,
     pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.0035, y]), 5, a - 0.17, 0.34))),
     thigh: mkThigh(18, true),
     shin: mkShin(18),
@@ -458,7 +471,7 @@
     return rimmed ? SH.rim(m, k) : m;
   }
 
-  const OUTLINED = new Set(['torso', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'hips', 'thigh', 'shin', 'foot', 'sleeveCap']);
+  const OUTLINED = new Set(['torso', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'sleeveCap']);
   let outlineM = null;
   function outlineMat() {
     if (outlineM) return outlineM;
@@ -476,7 +489,7 @@
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body', 1], ['towel', ['pelvis'], 'towel', 'body', 0, 1],
     ['helmet', ['head'], 'helmet', '', 1], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 0, 1], ['hair', ['head'], 'helmet', '', 0, 1], ['brim', ['head'], 'helmet', '', 0, 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb', 1], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
-    ['foreArm', ['elL', 'elR'], 'arm', 'limb', 1], ['wrist', ['elL', 'elR'], 'trim', 'limb'], ['hand', ['elL', 'elR'], 'glove'],
+    ['foreArm', ['elL', 'elR'], 'arm', 'limb', 1], ['wrist', ['elL', 'elR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['elL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
     ['thigh', ['hipL', 'hipR'], 'pants', 'limb', 1], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
     ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1],  // the shoe widens with the leg, or a thick ankle pokes through it
@@ -633,6 +646,17 @@
       el.position.y = -0.3;
       sh.add(el);
       f.chest.add(sh);
+      /* the hand: a wrist that bends and turns, a row of four fingers with two knuckles, and a thumb. The palm faces
+         the body when the arm hangs, so it is on the inner side: fingers and wrist close toward it. */
+      const s = side < 0 ? 'L' : 'R', wr = f['wr' + s] = g(), kn = f['kn' + s] = g(), kn2 = f['kn2' + s] = g(), th = f['th' + s] = g();
+      wr.position.y = WRIST_Y;
+      wr.rotation.order = 'YZX';  // turned about the forearm first, then bent
+      kn.position.y = -0.082;
+      kn2.position.y = -0.036;
+      th.position.set(-side * 0.008, -0.016, -0.04);
+      el.add(wr);
+      wr.add(kn, th);
+      kn.add(kn2);
     }
     for (const [hip, knee, ank, side] of [[f.hipL, f.kneeL, f.ankL, -1], [f.hipR, f.kneeR, f.ankR, 1]]) {
       hip.position.set(side * 0.11, 0, 0);
@@ -715,6 +739,15 @@
     f.ankR.rotation.z = c[ARZ];
     f.ankL.rotation.y = c[ALY];
     f.ankR.rotation.y = c[ARY];
+    for (let k = 0; k < 2; k++) {
+      const sd = k ? -1 : 1, g = clamp(c[k ? GR : GL], -1, 1), wr = k ? f.wrR : f.wrL;  // sd: which way "toward the palm" turns on this side
+      const k1 = g >= 0 ? 0.3 + g * 1.15 : 0.3 * (1 + g), k2 = g >= 0 ? 0.4 + g * 1.2 : 0.4 * (1 + g);
+      wr.rotation.y = clamp(c[k ? WRY : WLY], -1.6, 1.6);
+      wr.rotation.z = sd * clamp(c[k ? WRF : WLF], -1.2, 1.2);
+      (k ? f.knR : f.knL).rotation.z = sd * k1;
+      (k ? f.kn2R : f.kn2L).rotation.z = sd * k2;
+      (k ? f.thR : f.thL).rotation.y = -sd * (g >= 0 ? 0.25 + g * 0.85 : 0.25 * (1 + g) + g * 0.35);  // across the palm as the hand closes, out to the side as it opens flat
+    }
   }
 
   const ZERO4 = new T.Matrix4().makeScale(0, 0, 0), fit4 = new T.Matrix4();
@@ -1898,10 +1931,85 @@
      the fingers sink into it. `bs` is the ball's scale. */
   const gripN = new T.Vector3();
   function gripBall(f, dir, out, bs) {
-    const m = f.elR.matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-    gripN.set(-e[4] * 0.45 - e[0] * 0.8, -e[5] * 0.45 - e[1] * 0.8, -e[6] * 0.45 - e[2] * 0.8).multiplyScalar(1 / sc).addScaledVector(dir, 0.35).normalize();
+    const m = f.wrR.matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
+    gripN.set(-e[0] - e[4] * 0.22, -e[1] - e[5] * 0.22, -e[2] - e[6] * 0.22).normalize();  // out of the palm, and a little toward the fingers, which wrap it
     const c = gripN.dot(dir), L = 0.205 * bs, R = 0.124 * bs;
-    return out.set(0, -0.335, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) - 0.033 * bs);
+    return out.set(0, -0.045, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) + (GRIP_GAP) * sc);
+  }
+  const GRIP_GAP = 0.004;  // the palm is 0.02 thick: this leaves it and the fingers a little way into the leather
+  /* How far to turn a wrist (k: 1 the right) so the palm faces along (x, y, z), a direction in the world. Worked out
+     from where his forearm was drawn last. */
+  function aimPalm(f, k, x, y, z) {
+    const e = (k ? f.elR : f.elL).matrixWorld.elements, dX = x * e[0] + y * e[1] + z * e[2], dZ = x * e[8] + y * e[9] + z * e[10];
+    return clamp(k ? Math.atan2(dZ, -dX) : Math.atan2(-dZ, dX), -1.6, 1.6);
+  }
+  /* The hands, last of all, from what he is doing: closed round a ball he carries or is about to throw, flat and bent
+     back to block or fend a man off, open for a pass coming to him, loose fists on the run, hanging loose otherwise. */
+  const HANDP = new T.Vector3();
+  function poseHands(f, p, s, tg, carrier, inPocket, sp) {
+    const ps = s.ps, air = ps.air && !ps.air.kick ? ps.air : null;
+    let g0 = 0, g1 = 0, b0 = 0, b1 = 0, y0 = 0, y1 = 0;
+    const palmAt = (k, wx, wy, wz) => {
+      // turn hand k to face a spot in the world
+      const e = (k ? f.wrR : f.wrL).matrixWorld.elements, a = aimPalm(f, k, wx - e[12], wy - e[13], wz - e[14]);
+      if (k) y1 = a;
+      else y0 = a;
+    };
+    const fx = -Math.sin(f.heading), fz = -Math.cos(f.heading);
+    if (s.G.state === 'scene') g0 = g1 = 0;
+    else if (p.down || p.fell || p.flat > 0) g0 = g1 = -0.25;
+    else if (s.celeb && s.G.state === 'dead') g0 = g1 = s.celeb.who === p ? 0.55 : 0.1;
+    else if (p.eng || p.block) {
+      g0 = g1 = -0.85;
+      b0 = b1 = -0.8;
+      y0 = aimPalm(f, 0, fx, 0.1, fz);
+      y1 = aimPalm(f, 1, fx, 0.1, fz);
+    } else {
+      if (sp > 2.5) g0 = g1 = 0.45;
+      if (p.stiff > 0) {
+        const k = f.ballL ? 1 : 0;  // the arm that is not carrying
+        if (k) g1 = -0.9, b1 = -0.95;
+        else g0 = -0.9, b0 = -0.95;
+      }
+      if (air && air.target === p && !carrier) {
+        g0 = g1 = -0.9;
+        b0 = b1 = -0.35;
+        const bz = passZ(air);
+        palmAt(0, air.x, bz, -air.y);
+        palmAt(1, air.x, bz, -air.y);
+      }
+      if (carrier && !inPocket && !(PX.inHand > 0) && !(p.thrT > 0)) {
+        // tucked: the hand over the front point of the ball, the palm turned in to his ribs
+        const k = f.ballL ? 0 : 1;
+        HANDP.set(0, 0.3, -0.05).applyMatrix4(f.chest.matrixWorld);
+        palmAt(k, HANDP.x, HANDP.y, HANDP.z);
+        if (k) g1 = 0.7, b1 = 0.45;
+        else g0 = 0.7, b0 = 0.45;
+      } else if (inPocket && !(PX.inHand > 0)) {
+        // both hands on the ball at his chest
+        HANDP.set(0.06, 0.4, -0.27).applyMatrix4(f.chest.matrixWorld);
+        palmAt(0, HANDP.x, HANDP.y, HANDP.z);
+        palmAt(1, HANDP.x, HANDP.y, HANDP.z);
+        g0 = g1 = 0.4;
+      }
+      if (PX.inHand > 0) {
+        // the ball in the throwing hand: closed round it, the wrist laid back, the palm under and behind it
+        const far = Math.hypot(f.thx || 0, f.thy || 0), u = PX.inHand;
+        g1 = lerp(g1, 0.6, u);
+        b1 = lerp(b1, -0.5, u);
+        y1 = lerp(y1, far > 0.01 && p.thrT > 0 ? aimPalm(f, 1, f.thx / far * 0.8, 0.6, -f.thy / far * 0.8) : aimPalm(f, 1, fx * 0.6, 0.8, fz * 0.6), u);
+      } else if (p.thrT > 0) {
+        // let go: the wrist snaps through and the fingers follow the ball out
+        g1 = -0.55;
+        b1 = 0.8;
+      }
+    }
+    tg[GL] = g0;
+    tg[GR] = g1;
+    tg[WLF] = b0;
+    tg[WRF] = b1;
+    tg[WLY] = y0;
+    tg[WRY] = y1;
   }
   /* which way the ball points while he holds it and no pass is in the air: the way he faces, a little up */
   const gripDir = new T.Vector3(), gripAhead = f => gripDir.set(-Math.sin(f.heading), 0.25, -Math.cos(f.heading)).normalize();
@@ -2045,8 +2153,13 @@
   function easePose(f, tg, k, striding, dt, kArm) {
     f.gaitT = striding ? f.gaitT + dt : 0;
     const kLeg = lerp(k, Math.max(k, 1 - Math.exp(-dt * 150)), clamp(f.gaitT / 0.2, 0, 1));
+    const kHand = k >= 1 ? 1 : 1 - Math.exp(-dt * 16);  // a hand opens and closes in about a fifth of a second, whatever the rest is doing
     for (let i = 0; i < NPOSE; i++) {
       let d = tg[i] - f.cur[i];
+      if (i >= NOLD) {
+        f.cur[i] += d * kHand;
+        continue;
+      }
       if (i === SLX || i === SRX) {
         /* a shoulder goes round the short way: an arm asked to go from straight up and a little behind (3.0) to
            straight up and a little in front (-3.0, the same place to the eye) used to swing down through his hips */
@@ -4735,6 +4848,7 @@
       PX.wantY = s.kickAt[1] - p.y;
     }
     if (!PX.setNow) f.stT = 0;
+    poseHands(f, p, s, tg, carrier, inPocket, sp);
     easePose(f, tg, f.snap ? 1 : PX.poseRate ? 1 - Math.exp(-dt * PX.poseRate) : PX.snap ? 1 - Math.exp(-dt * 60) : 1 - Math.exp(-dt * 28), PX.striding, dt, PX.armRate && !f.snap ? 1 - Math.exp(-dt * PX.armRate) : undefined);
     f.snap = false;
     if (POPS) popCheck(f, p, s, dt, jumped);
@@ -6674,7 +6788,7 @@
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },
       get TH_OFF() { return TH_OFF; },
-      gripBall,
+      gripBall, aimPalm, GL, GR, WLF, WRF, WLY, WRY, SRZ, SLZ, SRX2: SRX, SLX2: SLX, ER2: ER, EL2: EL,
     }),
     /* test hook: the pose player i is drawn in now (the joint angles in the order of the pose layout), and a few of his figure's states */
     bench() {
@@ -6712,10 +6826,10 @@
     },
     /* test hooks for tools/regress.js: every figure's pose and place as one number, and a way to start every figure
        from the same state on any page load (their seeds are random when they are made) */
-    poseHash() {
+    poseHash(n) {
       let h = 7;
       for (const f of figs) {
-        for (let i = 0; i < NPOSE; i++) h = (h * 31 + Math.round(f.cur[i] * 1e4)) | 0;
+        for (let i = 0; i < (n || NPOSE); i++) h = (h * 31 + Math.round(f.cur[i] * 1e4)) | 0;
         h = (h * 31 + Math.round(f.root.position.x * 1e3) + Math.round(f.root.position.y * 1e3) * 3 + Math.round(f.root.position.z * 1e3) * 7 + Math.round(f.heading * 1e3) * 11) | 0;
       }
       return h;

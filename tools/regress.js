@@ -55,7 +55,7 @@ window.RG = (() => {
         H.bot();
         d().step(1 / 60);
         d().render();
-        h = (h * 31 + PG.r3d.poseHash()) | 0;
+        h = (h * 31 + PG.r3d.poseHash(window.RG_N)) | 0;
         sc = (sc * 31 + PG.r3d.sceneHash()) | 0;
         if (n % 500 === 0) marks.push(h);
       }

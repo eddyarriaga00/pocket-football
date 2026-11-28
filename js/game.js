@@ -7534,6 +7534,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.42', 'November 2026', ['Players have real hands now: a wrist that bends and turns, four fingers with two knuckles each, and a thumb', 'Hands close round the ball to carry and throw it, open flat to block and to fend a tackler off, spread for a pass coming in, and make loose fists on the run']],
     ['1.41', 'November 2026', ['On the reaction page after a career game, Continue now sits in its own bar at the bottom of the screen with the posts scrolling above it. It used to float over the posts']],
     ['1.40', 'November 2026', ['The quarterback now holds the ball in his hand when he throws: his palm is against it from the wind-up to the release. Before, his hand was buried inside the ball']],
     ['1.39', 'November 2026', ["Safer sign-in: the page now refuses any script that is not the game's own, and a Google sign-in is checked more strictly before it is accepted", 'A full round of bug tests: games, careers, drills, every menu, and controller, keyboard and mouse play']],
