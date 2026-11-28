@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6506eb3`, before the refactor of the long functions (2026-11-28; no change in behaviour intended, no version raised)
   - `ae53caf`, before the page security policy, the stricter token check and the shared escaping helper (1.39; index.html, js/boot.js, account.js, data.js) (2026-11-28)
   - `2a9f02e`, before the player model and the football were reshaped (1.38; render3d.js only) (2026-11-28)
   - `9390321`, before the defense's motions were rebuilt (1.37; render3d.js only) (2026-11-28)
@@ -3684,6 +3685,39 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - **2026-11-28, the player model and the football (1.38).** The owner: "we need to improve the character models / football design more while keeping the same size character as well". Geometry only, in js/render3d.js: the skeleton, the joint positions, PSCALE and the body types are untouched, and so is the ball's size (1.45). Helmet: longer behind the ears, narrower over the crown, a swell at the back and a brow lip (helmetShell). Facemask: a cage of four bars and four posts as tubes that reaches further forward lower down (faceMask), in place of three hoops against the face. Shoulder pads: a flat sloping deck, squarer ends, a tilted cap over each shoulder (shoulderPads); the middle of the front is where it was because the number lies on it (jerseyZ). Torso hem narrowed so it no longer pokes through the front of the pants when the chest turns. Fuller biceps, deltoid, forearm and thigh; a flatter knee pad; the pants cut higher between the legs. Cleats: toe box, heel cup, tongue, a sole plate shaded pale (a vertex shade above 1), studs on the near model only. Football (footballParts): a 256 by 128 leather picture with a seeded grain and four seams, 24 by 22 rings, laces as six lengths along the curve and eight rounded stitches; no white stripes, as on the league's ball. The gameplay model was kept light: its pads and mask have fewer triangles than before, its cleat a few more. Test hooks: `PG.r3d.modelStrip({ angles, dist, y, role, far })` now zooms on a part and takes a body type; `PG.r3d.ballStrip()` shows the ball from four sides. Checked: both models filmed close up for a quarterback, a lineman and a receiver, a live game filmed, two exhibitions and a game of each career with no errors, the menu audit empty, the fingerprint unchanged. Not seen on a phone; frame rate not measured on a phone.
 
 - **2026-11-28, security and a test pass (1.39).** The owner: "bug test and things more, quick checks, add security since we have added logging in, and refactor things that may benefit from so, no regressions". Security (all of it in docs/SECURITY.md): a content security policy in index.html (no inline script, scripts only from the game, cdnjs, Google's sign-in loader and the Firebase database; connections only to Firebase, Google, cdnjs, fonts); the page's start-up lines moved to js/boot.js so the policy needs no exception; an integrity hash on three.js; the same-tab Google sign-in now stores its nonce and refuses a token that is not Google's, not for this client id, not carrying that nonce, or expired (mine() in account.js; it sent a nonce before and never checked it). Refactor: six copies of the escaping function are one, PG.esc in data.js. Test tools load as script files now, because the policy refuses eval. Bug tests, all clean, no policy violations: fingerprint unchanged; H.sim 8 games (4.2 a carry, 71 percent, 22 points); six exhibitions; quarterback and receiver careers; the three camp drills; the audit over 72 menu screens and scripted exhibition, season, career and camp games; I.reachAll over 59 screens; whole games by controller, keyboard and mouse. Hostile text through stand-in chat and account services became no element. No bugs were found by these tests. Not possible to check before the push: the policy against the real Firebase and Google sign-in (checked on the live site straight after).
+
+- **2026-11-28, a refactor, checked by fingerprints (no version raised: nothing a player sees changed).** The owner:
+  "now refactor most of the game to make the code better etc, no regressions though". What was done:
+  - The longest functions were cut into named parts, by a tool and not by hand (`tools/split.js`: it moves the picked
+    statements or branches of a function into functions of their own, resolving names by scope; variables the parts
+    assign become properties of a context object, constants they read are handed over as arguments or read out of
+    it). poseFor in render3d.js, 1,518 lines, is now a 269-line dispatcher and 24 parts (poseOnTurf, poseHitStick,
+    poseDive, poseMissedTackle, poseBlocking, poseStance, poseMoving and its moveX parts, the turfX parts) sharing
+    PX. render() in render3d.js, 531 lines, is 223 and four stages sharing RX. In game.js, finish0 (320 lines) hands
+    off to finishTouchdown, finishFumble, finishTackleOrOut and finishFieldGoal (sharing FIN); tick (284) to
+    tickPlayers, tickUserBlock, tickBlocks and tickTackles; kickTick to puntComesDown and kickoffComesDown. The
+    longest function in the game is now buildScene, 463 lines.
+  - Repeated blocks in render3d.js became helpers: setArm, mixArm, setLeg, throwAim.
+  - Dead code out: an unused 600-pixel portrait drawn every time the menu opened (showMenu's `hero`), roundRobin
+    in league.js, `cap` in render3d.js.
+  - New tools: `tools/regress.js` (RG.all: the pose of every figure every frame of a seeded watched game, the
+    camera, ball and markers, the engine fingerprint, a seeded career, the markup of the menu screens; RG.compare),
+    `PG.r3d.stageHash()` (30 staged scenes), `tools/unused.js`, `tools/undef.js` (names used and never declared: it
+    would have caught the one mistake of this pass, a function removed that another file used, found on the next
+    page load and put back), `tools/dupes.js`, `tools/sizes.js`. All need `node --expose-internals` for the parser.
+  - How it was checked: baselines taken from the code before the pass (twice, to find what is not repeatable: 18
+    of 72 screens and two fields of a career vary by themselves and are left out). After every step and at the end
+    the numbers were identical: poses over 6,000 frames, the camera and ball, 30 staged scenes, the engine
+    fingerprint, the seeded career, 54 screens. Then five rough exhibitions, a receiver career, the three drills,
+    the audit over scripted exhibition, season, career and camp games, every screen by controller, and whole games
+    by controller, keyboard and mouse, with no error and no policy violation. (One WebGL error from inside
+    three.js at the end of the longest run did not come back on two fresh runs: the test pane's graphics context,
+    not the game.)
+  - Not done, on purpose: the game's files were not split into more files (game.js is one closure: every function
+    would have to be rewritten to reach its neighbours); resolvePass was left whole (its parts return values);
+    the menu and account screens were not restructured (no fingerprint covers how they look); the test hooks at
+    the end of render3d.js, about a thousand lines, still ship with the game; unused styles in game.css were not
+    hunted.
 
 ## Morning hand-off
 
