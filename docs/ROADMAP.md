@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d31e1e1`, before before the Wait and Ready tags on Snap and Kick (2026-11-29 evening) (2026-11-28)
   - `e26dda5`, before before the throw ring fill went to 1.3 seconds (2026-11-29 evening) (2026-11-28)
   - `2814c1a`, before before the throw ring took two seconds to fill (2026-11-29 evening) (2026-11-28)
   - `8d97b6e`, before before the count came off scrimmage plays (2026-11-29 evening) (2026-11-28)
@@ -3922,6 +3923,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 18:03 1.92. Owner asked for the ring to take 2 seconds while held. CHARGE 1 to 2 (same curve; a hold past 3 s throws anyway). Fingerprint unchanged (the harness holds for a power, not a time). Learned human test player 91% over 35 throws in 5 games (96% at 1 s): longer holds mean more time for the rush. X.exh, H.exh, H.career clean. Not checked on a real phone.
 
 18:12 1.93. Owner asked for 1.3 seconds after trying 2. CHARGE 2 to 1.3 (a hold past 2.3 s throws anyway). Fingerprint unchanged; learned human test player 96% over 46 throws in 5 games, no picks; H.exh and X.exh clean. Not checked on a real phone.
+
+18:18 1.94. Owner asked for Wait under the button while it is red and Ready once it can be pressed, for new players. data-st on the big button (snap and kick pads, pre and kickm states): a red WAIT tag or a green READY tag on its bottom edge, like the old OPEN tag; the keyboard hint moves to the top; the aria-label says wait or ready. Ready tag checked on screen at 390; Wait checked by computed style (red, WAIT). Fingerprint unchanged; H.exh, X.exh clean. Not checked on a real phone.
 
 ## Morning hand-off
 

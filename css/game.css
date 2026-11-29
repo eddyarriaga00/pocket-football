@@ -127,6 +127,10 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .pb.big.lock::before{content:attr(data-lk);position:absolute;inset:0;display:grid;place-items:center;color:#ffc2c9;font-size:28px;font-weight:800;letter-spacing:0;pointer-events:none}
 .pb.big.lock.wait{color:#ffc2c9}   /* a play: no count, the word stays, red until your men are set */
 .pb.big.lock.wait::before{content:none}
+.pb.big[data-st]::after{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:3px 7px;border-radius:8px;font-size:9px;font-weight:800;letter-spacing:.1em;line-height:1;color:#fff;pointer-events:none;box-shadow:0 0 0 2px rgba(6,10,19,.85)}   /* the word under Snap and Kick: Wait while red, Ready when it can be pressed */
+.pb.big[data-st=wait]::after{content:"WAIT";background:#e04555}
+.pb.big[data-st=ready]::after{content:"READY";background:#3ddc84;color:#06101f}
+.pb.big[data-st] .hk{top:-6px;bottom:auto}
 .pb.big.nope{animation:nope .28s}
 @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .rm .pb.big.nope{animation:none}

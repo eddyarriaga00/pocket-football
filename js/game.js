@@ -5761,7 +5761,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Snap is red until your players are set: tap it then and it is a false start. Tap Snap when it turns to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -7739,6 +7739,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.94', 'November 2026', ['Snap and Kick carry a small tag: Wait in red while pressing would be a penalty, Ready in green when you can go']],
     ['1.93', 'November 2026', ['The throw ring fills in 1.3 seconds: slower than before 1.92, quicker than two']],
     ['1.92', 'November 2026', ['The throw ring now takes two seconds to fill, so the green is easier to hit']],
     ['1.91', 'November 2026', ['No count on ordinary plays: Snap is red only until your own players are set, then you can go', 'Kickoffs, field goals and punts keep the three-second count']],
@@ -8855,6 +8856,13 @@
         bb.classList.toggle('wait', lk === 'set');
         if (lk) bb.setAttribute('aria-disabled', 'true');
         else bb.removeAttribute('aria-disabled');
+      }
+      // and a word under it for new players: Wait while it is red, Ready when it can be pressed (1.94)
+      const st = bb && (G.pad === 'snap' || G.pad === 'kick') && (G.state === 'pre' || G.state === 'kickm') ? (ll > 0 ? 'wait' : 'ready') : '';
+      if (bb && (bb.dataset.st || '') !== st) {
+        if (st) bb.dataset.st = st;
+        else delete bb.dataset.st;
+        bb.setAttribute('aria-label', (G.pad === 'kick' ? 'Kick' : 'Snap') + (st === 'wait' ? ', wait: pressing now is a penalty' : st === 'ready' ? ', ready' : ''));
       }
     }
     let any = false;
