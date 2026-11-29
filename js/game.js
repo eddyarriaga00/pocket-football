@@ -7697,6 +7697,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.60', 'November 2026', ['Milestones opens with everything you have earned in one row: titles, jerseys, colors and your Legacy level']],
     ['1.59', 'November 2026', ['XP counts up when you earn it and down when you spend it', 'Tap your title on the start menu to change it']],
     ['1.58', 'November 2026', ['Commentary captions: turn them on in Settings, Comfort, to read what the announcers, the referee and the stadium are saying']],
     ['1.57', 'November 2026', ['Titles to earn and wear: fifteen of them, from Rookie to Hall of Famer, picked on the Milestones screen', 'Your title shows on the start menu']],
@@ -8968,7 +8969,7 @@
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
     startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, mkRoster, kitsHtml, watchPotd, keepScroll,
-    vk, teamGrid, confSeg, parts, partsHtml, showTeams, inkOn,
+    vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn,
     get saves() {
       return PG_SAVES;
     },

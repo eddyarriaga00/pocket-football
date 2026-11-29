@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c7e8885`, before 1.60 loop round 11: awards row on Milestones (.awt), PG.locker.counts(), PG.showSettings exported (2026-11-28)
   - `d62a253`, before 1.59 loop round 10: countUps() (data-cu numbers), the title pill as a button (2026-11-28)
   - `ef7a6d4`, before 1.58 loop round 9: commentary captions (js/captions.js, tools/captions.py, capSay in js/audio.js, caption() and #cap in js/game.js) (2026-11-28)
   - `4a41e31`, before 1.57 loop round 8: titles (js/milestones.js TITLES, S.title, PG.milestones.title()), the pill on the start menu (2026-11-28)
@@ -3821,6 +3822,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 02:28 loop, round 10 (1.59), small details: countUps() in js/game.js rolls any [data-cu] number from the value last shown under its name to the new one (a MutationObserver on the screen starts it; still under Less motion or the device's setting); used for XP on the career hub and the result sheet. The title pill is a button to Milestones > Titles. Seen counting in the test page (5,710 to 6,210 through 5,848); start menu clean at 320, 390 and 440 but for the pill's 42px touch height, since raised; A.play career 68 layouts clean; fingerprint unchanged; exhibition clean.
 
+2026-11-29 02:29 loop, round 11 (1.60), awards: a row of four tiles at the top of Milestones (titles n/15, jerseys n/192, colors n/10, Legacy level) in place of the line of text, each opening its screen. All four tiles open the right screen at 320, 390 and 440 with no audit findings; A.menus 63 screens clean; fingerprint unchanged; exhibition and 2-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4279,5 +4282,9 @@ Rotate between interface polish, small details, accessibility, and customization
 - [ ] Stock-take after 1.55 to 1.59: the four kinds have each had a round. Weakest now: no captions with the sound
   off; the game buttons cannot be made larger; the user has titles and colors but no single place that shows all
   he has earned (a trophy room); followers and hype do not count the way XP now does.
+- [x] 1.60: what you have earned in one row at the top of Milestones: titles, jerseys, colors and Legacy level,
+  each tile opening its own screen (PG.locker.counts(), PG.showSettings exported).
+- [ ] Next in the rotation: accessibility (larger game buttons, or captions with the sound off), then interface
+  polish (the reaction feed, Social), then small details (followers and hype counting, a pulse on a new high).
 - [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
   empty states (Hall of fame, Daily when all done), the legend text on the press screen.

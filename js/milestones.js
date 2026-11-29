@@ -121,16 +121,26 @@
       PG.toMenu();
       /* two parts: what is left to earn (shown first while anything is left) and what is earned */
       const left = LIST.length - count(), show = tab === 'on' || tab === 'no' || tab === 'ti' ? tab : left ? 'no' : 'on', list = show === 'ti' ? [] : LIST.filter(m => !!S.got[m[0]] === (show === 'on'));
-      const mine = TITLES.filter(hasTitle).length;
+      const mine = TITLES.filter(hasTitle).length, earn = Object.values(PG.ACC_EARN || {}), nEarn = earn.length, cols = 6 + earn.filter(([, n]) => count() >= n).length;
+      /* everything you have earned at a glance: each tile opens its own screen */
+      const jer = PG.locker && PG.locker.counts ? PG.locker.counts() : [0, 0];
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Milestones</h1>
-  <p class="tag">${count()} of ${LIST.length} earned. They count in every mode and are kept on this device.</p>
+  <div class="awt">${[['ti', mine, TITLES.length, 'Titles'], ['je', jer[0], jer[1], 'Jerseys'], ['co', cols, 6 + nEarn, 'Colors'], ['lv', legacy(), 0, 'Legacy level']].map(([k, n, of, l]) => `<button data-aw="${k}"><b>${n}${of ? `<i>/${of}</i>` : ''}</b><small>${l}</small></button>`).join('')}</div>
   <div class="trp" style="margin-top:12px"><i style="width:${count() / LIST.length * 100}%"></i></div>
   <div class="mrw" aria-label="Accent colors to earn">${Object.entries(PG.ACC_EARN || {}).map(([k, [c, n]]) => `<span class="${count() >= n ? 'on' : ''}" style="--c:${c};left:${n / LIST.length * 100}%"><i></i><small>${n}</small></span>`).join('')}</div>
   <p class="note" style="margin:0 0 10px">Every fifth milestone opens a new accent color in Settings.</p>
   <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button><button data-t="ti" class="${show === 'ti' ? 'on' : ''}">Titles · ${mine}</button></div>
   ${show === 'ti' ? `<div class="ttg">${TITLES.map(t => hasTitle(t) ? `<button data-ti="${t[1]}" class="${worn() === t[1] ? 'on' : ''}"><b>${t[1]}</b><small>${worn() === t[1] ? 'Wearing' : 'Tap to wear'}</small></button>` : `<button class="no" disabled><b>${t[1]}</b><small>${titleHow(t)}</small></button>`).join('')}</div><p class="note">Your title shows under the name of the game on the start menu.</p>` : ''}
   ${list.length || show === 'ti' ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
-  <p class="note">${S.games} game${S.games===1?'':'s'} finished.</p></div>`;
+  <p class="note">${S.games} game${S.games===1?'':'s'} finished. Milestones count in every mode and are kept on this device.</p></div>`;
+      scr.querySelectorAll('[data-aw]').forEach(b => b.onclick = () => {
+        PG.snd('tick');
+        const k = b.dataset.aw;
+        if (k === 'ti') PG.milestones.open('ti');
+        else if (k === 'je' && PG.locker) PG.locker.open();
+        else if (k === 'co') PG.showSettings();
+        else if (PG.daily) PG.daily.open();
+      });
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
         PG.snd('tick');

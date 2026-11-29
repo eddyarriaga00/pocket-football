@@ -87,6 +87,7 @@
       return d;
     },
     summary: () => `Jerseys ${count()}${S.fresh ? ' · new' : ''}`,
+    counts: () => [count(), total()],
     /* the locker: what you have, a team at a time, the one you wear marked; tap to put one on or take it off */
     open(pickT) {
       PG.toMenu();

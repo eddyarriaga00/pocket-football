@@ -281,6 +281,12 @@ input[type=color]{width:100%;height:44px;padding:3px;border-radius:8px;border:1p
 .sw button.on{box-shadow:0 0 0 2px var(--ink)}
 .sw{flex-wrap:wrap;row-gap:22px}
 .sw button.lock{background:transparent;border:2px dashed var(--c);box-shadow:none;opacity:.75}
+.awt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 4px}
+.awt button{display:grid;gap:1px;justify-items:start;text-align:left;min-height:50px;padding:7px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.awt b{font:800 16px var(--display);font-variant-numeric:tabular-nums}
+.awt i{font-style:normal;font-size:10px;font-weight:700;color:var(--mute)}
+.awt small{font:700 10px var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);line-height:1.2}
+.awt button:active{background:var(--panel2)}
 .ttg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ttg button{display:grid;gap:2px;justify-items:start;text-align:left;min-height:52px;padding:8px 11px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
 .ttg b{font:800 12px var(--display);letter-spacing:.06em;text-transform:uppercase}
