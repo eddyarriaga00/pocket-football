@@ -124,7 +124,7 @@
   function capWords() {
     if (window.PG.CAPS || capTag) return;
     capTag = document.createElement('script');
-    capTag.src = 'js/captions.js';
+    capTag.src = 'js/captions.js' + (window.PG.VO && window.PG.VO.v ? '?' + window.PG.VO.v : '');  // the words go with the recording they were written from
     capTag.onerror = () => capTag = null;
     document.head.appendChild(capTag);
   }
@@ -455,7 +455,10 @@
     $('#hud').hidden = true;
     scr.innerHTML = `<button class="scene" id="scn"><div class="cap">${sc.cap || ''}</div><small>Tap to skip</small></button>`;
     for (const id of ['#banner', '#toast']) $(id).classList.remove('on');  // nothing from the game is left lying over the picture
-    $('#scn').onclick = () => endScene();
+    $('#scn').onclick = () => {
+      voSkip();
+      endScene();
+    };
   }
 
   /* a cutscene away from a game (the draft, the hall of fame): a quiet stadium in the home side's colors, then back to
@@ -4820,6 +4823,7 @@
     G.review = null;  // too late to challenge
     G.chg = G.pwShow = null;
     setBrief('');
+    if (PG.audio && PG.audio.catchUp && !AUTO && !QUIET) PG.audio.catchUp(false);  // a new play: lines still waiting about the last one are dropped
     snd('crash', { x: ps.bx });  // the two lines meet
     if (PG.audio) {
       PG.audio.crowd.stopClaps();
@@ -5304,6 +5308,7 @@
 
   function skipDrive() {
     if (!watching()) return;
+    voSkip();
     if (ps && ps.mode === 'ko') {
       // a kickoff: your offense starts from the touchback spot, where the ball was already put
       G.watch = G.rp = false;
@@ -5644,6 +5649,7 @@
     }
     if (k === 'main') {
       if (G.state === 'scene') {
+        voSkip();
         endScene();
         return;
       }
@@ -5653,6 +5659,7 @@
       }
       if ((G.state === 'pre' || G.state === 'kickm') && early()) return;  // before the count is done: a flag
       if (G.state === 'replay') {
+        voSkip();
         endReplay();
         return;
       }
@@ -6020,6 +6027,7 @@
   cv.addEventListener('pointerdown', e => {
     const [x, y] = xy(e);
     if (G.state === 'replay') {
+      voSkip();
       endReplay();
       return;
     }
@@ -6379,6 +6387,12 @@
 
   /* Ask the booth for a line. o.every: not the same call again within that many seconds; the rest of o is the booth's
      own (see booth.say in js/audio.js). Returns whether it will be said. */
+  /* the viewer skipped a cutscene, a replay or a drive: the booth drops what it had lined up about it (audio.js
+     booth.catchUp), so the next call is about what is on screen */
+  function voSkip() {
+    if (PG.audio && PG.audio.catchUp) PG.audio.catchUp(true);
+  }
+
   function vo(call, o) {
     if (AUTO || QUIET || G.drill || !PG.audio || !PG.audio.call) return false;
     if (o && o.every) {
@@ -7739,6 +7753,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.96', 'November 2026', ['25 new commentary lines recorded, the first of 200 on their way: 25 more arrive every hour', '200 new social media comments after career games', 'Auto XP spender in a career: spend it all in one tap on the Upgrade tab, or switch on Spend for me after games', "Captions now show a line's words even while the voices are still downloading", 'Skip a cutscene, a replay or a drive and the announcers catch up to what is on screen']],
     ['1.95', 'November 2026', ['Daily challenges are claimed now: finish one, then tap Claim on the Daily page for its XP', 'The Daily strip on the menu glows green when there is XP waiting', 'Anything left unclaimed when the day ends is added for you, so nothing is lost']],
     ['1.94', 'November 2026', ['Snap and Kick carry a small tag: Wait in red while pressing would be a penalty, Ready in green when you can go']],
     ['1.93', 'November 2026', ['The throw ring fills in 1.3 seconds: slower than before 1.92, quicker than two']],

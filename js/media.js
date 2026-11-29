@@ -253,6 +253,62 @@
     });
     more(SHAPE, { closeW: ['Held on. Barely. {SC}.'], routL: ['{SC}. Next week can’t come fast enough.'] });
   }
+  /* Two hundred more again (1.96: the owner asked for 200 more comments), dealt from the same decks. */
+  {
+    const more = (pool, extra) => {
+      for (const k in extra) pool[k].push(...extra[k]);
+    };
+    more(FAN, {
+      great: ['{L} woke up and chose violence. Respectfully.', 'I need the {L} game on a loop in my living room.', '{S}. Read it again. Slowly.', 'The {O} flew all that way to watch {L} do that.', 'We are witnessing something with {L}. Enjoy it.', '{LU}. That’s it. That’s the post.', 'Cancel my plans, I’m rewatching every {L} snap.', 'He made a good {unit} look like a practice squad.', '{C} is never paying for a meal again, {L}.', 'I don’t even want next week. I want to stay in this one.', 'Pay {L} whatever he asks. Twice.', 'My kid wants a {L} jersey now. So do I.', 'Best {pos} in the league and it isn’t close after that.', 'Every week I think {L} can’t top it. Every week.'],
+      good: ['{L} handled his business. Simple as that.', 'No drama, just production from {L}.', '{S}. That travels anywhere.', 'You can win a lot of games with that {L}.', 'Grown-up football from {L} today.', '{L} made the plays that were there. That’s the job.', 'Liked how calm {L} looked in the big moments.', 'Give {L} a quiet nod. He earned it.', 'Not flashy. Just right. That’s {L}.', '{L} keeps answering the bell.', 'Good, clean day at the office for {L}.', 'I trust {L} more every week.'],
+      meh: ['{L} was a passenger today. It happens.', 'Wake me up when {L} gets going.', '{S}. I have no strong feelings.', 'A very beige afternoon from {L}.', '{L} played. That is all I can report.', 'Could have been worse. Could have been a lot better.', 'I expected more from {L} and less from my snacks.', 'File this {L} game under “fine”.', 'We need {L} to be a difference maker, not a participant.', 'Somewhere between okay and forgettable.'],
+      bad: ['That was not the {L} we know.', '{L}, buddy. What was that?', '{S}. I’m going for a walk.', 'I turned it off at halftime and still feel tired.', 'One to burn. Move on, {L}.', 'Tough love: {L} cost us today.', 'Everything that could go wrong for {L} did.', 'I still believe in {L}. Ask me again tomorrow.', 'That film is going to be hard to sit through.', 'Bad game. Good player. Both true.'],
+      goodLoss: ['Don’t pin this on {L}. He did his part.', '{L} kept us in it longer than we deserved.', '{S} and we still lost. Football is cruel.', 'Proud of {L}. Mad at everything else.', '{L} played winning football. The team didn’t.', 'Nothing more {L} could do there.', 'A loss, but I feel better about {L} than I did yesterday.', 'Get {L} some help and that’s a win.'],
+      badWin: ['Ugly, but it counts. {L} owes the defense a steak.', 'We survived a bad {L} day. Good teams do that.', 'I’ll take the win and pretend I didn’t see the rest.', '{L} was off and we still got it done.', 'Win first. Fix {L}’s day on Monday.', 'Nobody asks how. {SC}.', 'A bad day for {L} in a good day for us.', 'The standings don’t show {L}’s stat line. Thankfully.'],
+      wasted: ['{L} did everything but drive the bus home.', 'Give {L} the game ball and an apology.', '{S}. And we lost. Explain it to me.', 'We don’t deserve {L}.', 'That is the best losing effort I’ve ever seen.', 'How many more of these do we waste for {L}?', '{L} left it all out there. Nobody else did.', 'A masterpiece from {L} hung in an empty room.'],
+    });
+    more(OPP.beaten, {
+      great: ['{L} ruined my whole weekend.', 'We knew {L} was coming and still couldn’t stop it.', 'I’m not even mad. That was special from {L}.', '{S}. Against us. Of course.', 'Our {unit} is going to be on every {L} highlight.', 'Somebody cover {L}. Anybody. Please.'],
+      good: ['{L} was better than our whole plan.', 'Death by a thousand {L} plays.', 'Not a huge day for {L}. Enough to beat us.', 'We let {L} get comfortable. Big mistake.', 'Credit {L}. Blame us.', '{L} made the plays. We made the mistakes.'],
+      meh: ['{L} did nothing and we lost anyway. Cool.', 'We beat ourselves. {L} just watched.', 'Losing to a quiet {L} is a new low.', 'That game was there for us. We didn’t want it.', 'Can’t blame {L} for this one. It was all us.', '{SC}. I need a new hobby.'],
+      bad: ['We made {L} look terrible and still lost. Think about that.', 'Best we’ve defended {L} all year. Wasted.', 'How do you lose a game where {L} does that?', 'The defense showed up. Nobody else got the memo.', 'An all-time waste of a great defensive day.', 'We had {L} beat. Then we beat ourselves.'],
+    });
+    more(OPP.won, {
+      great: ['{L} is great. We’re just better.', 'Hats off to {L}. Scoreboard, though.', 'Fun watching {L}. More fun winning.', '{S} and a long ride home.', 'Nice game, {L}. See you in the playoffs. Maybe.', 'He got his numbers. We got {SC}.'],
+      good: ['{L} was okay. We were good.', 'Kept {L} in front of us and closed it out.', 'Not enough from {L} to worry us.', 'Solid player. Didn’t matter today.', 'We let {L} have the small stuff. Took the game.', '{SC}. Travel safe, {C}.'],
+      meh: ['We came for {L} and found nothing.', '{L} was a rumor today.', 'Honestly forgot {L} was playing.', 'All week I heard about {L}. For that?', 'Our {unit} barely broke a sweat.', 'Easy day. Thanks, {L}.'],
+      bad: ['{L} is going to need a hug.', 'Our defense owns a piece of {L} now.', 'Long flight home for {L}. Good.', 'Welcome to {OC}, {L}. Nobody leaves happy.', 'That was a clinic on how to shut down {L}.', 'Put {L} on our highlight reel. As the victim.'],
+    });
+    more(NEUTRAL_LINES, {
+      great: ['{L} just had the game of the week. Easily.', 'Clear your schedule and watch the {L} tape.', '{S}. That’s a cheat code.', 'The rest of the league is on notice after that {L} game.', 'I gasped at least three times watching {L}.', 'If {L} is on your fantasy team, you’re welcome.', 'That was appointment viewing from {L}.'],
+      good: ['{L} did what good players do.', 'A tidy, useful game from {L}.', '{S}. No complaints from anyone.', 'The {T} can build on that from {L}.', 'Efficient. That’s the {L} report.', 'Good enough to win most weeks, {L}.', '{L} is a floor you can count on.'],
+      meh: ['{L} had a game. That’s the review.', 'Neither hot nor cold on {L} today.', 'Perfectly average from {L}.', '{S}. The definition of a shrug.', 'I’ll remember nothing about that {L} game by Tuesday.', 'Replacement-level afternoon for {L}.', 'Some weeks are like that for {L}.'],
+      bad: ['{L} is going to want a do-over.', 'Bench {L} in fantasy next week? Asking seriously.', 'The {O} made {L} look ordinary.', 'A forgettable one for {L}. Lucky him.', '{S}. Ouch.', 'That was hard to watch, {L}.', 'Bad days happen. That was one for {L}.'],
+    });
+    more(THREAD, {
+      great: ['Instant classic.', 'Remember where you were.', 'Elite.', 'Run it back.'],
+      good: ['Works for me.', 'Clean.', 'I’ll allow it.', 'Onward.'],
+      meh: ['Mid.', 'It happened.', 'Fine.', 'Noted, I guess.'],
+      bad: ['Yikes.', 'Hide the tape.', 'Not great.', 'Pain.'],
+    });
+    more(ANALYST, {
+      great: ['{L} won before the snap today. The reads were already made.', 'What impressed me about {L}: he was just as sharp late as he was early.', '{S}, and none of it was cheap. Every yard was earned.'],
+      good: ['{L} stayed on schedule all day. Coaches will love the film.', 'A professional outing from {L}. He never put his team in a bad spot.', '{L} let the game come to him. That’s harder than it looks.'],
+      meh: ['{L} was in and out of rhythm. The good stretches show what’s possible.', 'Nothing broken with {L}, nothing special either. A neutral day.', '{L} needs to turn two of those near-misses into plays.'],
+      bad: ['The {O} took away {L}’s first look all day and he never adjusted.', '{L} pressed, and it showed. Sometimes less is more.', 'That’s a film session {L} can learn a lot from, if he’s honest with himself.'],
+      goodLoss: ['{L} gave the {T} a chance. That’s the job, and he did it.', 'The loss hides a good day from {L}. The tape won’t.', 'If {L} plays like that every week, the wins will come.'],
+      wasted: ['{S}. You do not get many of those, and the {T} just wasted one.', '{L} was the best player on the field and went home with a loss.', 'When your {pos} plays like that, the rest of the roster has to answer for the result.'],
+    });
+    more(MATE, {
+      great: ['{L} was in his bag today. All of it.', 'Felt like we couldn’t lose with {L} playing like that.', 'That’s what {L} does every day in practice. Now y’all see it.'],
+      good: ['{L} did his thing. We did ours. Good win.', 'Steady as always from {L}.', '{L} made it easy on the rest of us.'],
+      meh: ['We’ll take it, and we’ll be better.', 'Lot to clean up. Good problem after a win.'],
+      bad: ['{L} will be the first one in the building tomorrow. Bet.', 'We ride with {L}. Always.'],
+      goodLoss: ['{L} did enough to win. We didn’t. That’s on us.', '{L} kept swinging. Respect.'],
+      wasted: ['We let {L} down today. No other way to say it.', '{L} played his heart out. We have to match that.'],
+    });
+    more(SHAPE, { closeL: ['One play away. {SC}. That stings.'], routW: ['{SC}. Start the bus early.'], otW: ['Extra football and a win. {SC}.'], otL: ['Lost it in overtime. {SC}. Brutal.'], closeW: ['Too close for my heart. {SC}.'], tie: ['{SC}. Everyone goes home confused.'] });
+  }
   /* a big day by the numbers, for his own fans */
   const bigDay = c => {
     const m = c.m, out = [];

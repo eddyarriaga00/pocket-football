@@ -1961,13 +1961,41 @@
     return a + ' ' + b;
   }
 
+  /* The auto XP spender (1.96). It buys rating points one at a time, each time the one that lifts the overall the
+     most for its price (the position's weight for that rating over what the next point costs), until nothing more
+     can be afforded. Returns what it bought as { rating key: points }, or null. */
+  function autoSpend() {
+    const P = POS[C.pos], got = {};
+    let n = 0;
+    for (let guard = 0; guard < 400; guard++) {
+      let best = null, bv = 0;
+      P.attrs.forEach(([k], i) => {
+        const v = C.attrs[k], c = cost(v);
+        if (v >= 99 || C.xp < c) return;
+        const val = P.w[i] / c;
+        if (val > bv) {
+          bv = val;
+          best = k;
+        }
+      });
+      if (!best) break;
+      C.xp -= cost(C.attrs[best]);
+      C.attrs[best]++;
+      got[best] = (got[best] || 0) + 1;
+      n++;
+    }
+    return n ? got : null;
+  }
+  const autoTxt = got => Object.keys(got).map(k => `${attrName(k)} +${got[k]}`).join(' · ');
+
   function tabUp() {
-    const P = POS[C.pos];
-    return `<div class="sdn xpl"><span><b data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b>XP to spend</span></div>` + P.attrs.map(([k, l]) => {
+    const P = POS[C.pos], can = P.attrs.some(([k]) => C.attrs[k] < 99 && C.xp >= cost(C.attrs[k]));
+    return `<div class="sdn xpl"><span><b data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b>XP to spend</span></div>
+  <div class="axp"><button class="btn2" id="axGo" ${can ? '' : 'disabled'}>Auto spend</button><div class="opt"><span>Spend for me after games</span><button class="tog${C.autoXp ? ' on' : ''}" id="axT" role="switch" aria-checked="${!!C.autoXp}" aria-label="Spend XP automatically after games"><i></i></button></div></div>` + P.attrs.map(([k, l]) => {
       const v = C.attrs[k], c = cost(v), max = v >= 99;
       return `<div class="at"><b>${l}</b><u data-cu="at-${k}" data-v="${v}">${v}</u><div class="bar"><i data-cb="at-${k}" data-v="${Math.max(4,(v-50)/49*100).toFixed(1)}" style="width:${Math.max(4,(v-50)/49*100)}%"></i></div><button data-k="${k}" ${max||C.xp<c?'disabled':''}>${max?'Maxed':`+1 · ${fmt(c)} XP`}</button></div>`;
     }).join('')
-      + `<p class="note">Play games to earn XP. Each point costs more as the rating climbs.</p>` + tabPerks();
+      + `<p class="note">Play games to earn XP. Each point costs more as the rating climbs. Auto spend buys the points that raise your overall the most for their price.</p>` + tabPerks();
   }
 
   function tabPerks() {
@@ -2514,6 +2542,15 @@
       PG.banner(note.match(/: (.*?) (is|are) yours/)[1], `Season ${note.match(/season (\d+)/)[1]} · re-counted`, 3600);
       PG.snd('fanfare');
     }
+    if (C.autoXp) {
+      // the auto XP spender is on: whatever was earned since the last visit is spent, and said once
+      const s0 = slots(), got = autoSpend();
+      if (got) {
+        checkTrophies();
+        persist();
+        PG.banner(slots() > s0 ? 'New ability slot' : 'XP spent for you', slots() > s0 ? 'Pick one on the Upgrade tab' : autoTxt(got), 3000);
+      }
+    }
     if (!tab || tab === 'up') tab = 'home';  // the hub opens on Home: what is next, and what needs an answer
     const t = team(C.team);
     let sure = false;  // the trade button has been tapped once
@@ -2552,6 +2589,24 @@
         const pg = scr.querySelector('.menu'), bar = scr.querySelector('.tabs.stick');
         if (pg && bar) pg.scrollTop = Math.min(pg.scrollTop, bar.offsetTop);
       });
+      const auto = () => {
+        const s0 = slots(), got = autoSpend();
+        if (!got) return false;
+        const tr = checkTrophies();
+        persist();
+        PG.snd('buy');
+        PG.banner(slots() > s0 ? 'New ability slot' : tr.length ? 'Trophy' : 'XP spent', slots() > s0 ? 'Pick one on the Upgrade tab' : tr.length ? tr[0] : autoTxt(got), 2600);
+        return true;
+      };
+      if ($('#axGo')) $('#axGo').onclick = () => {
+        if (auto()) keepScroll(draw);
+      };
+      if ($('#axT')) $('#axT').onclick = () => {
+        C.autoXp = !C.autoXp;
+        persist();
+        if (C.autoXp) auto();
+        keepScroll(draw);
+      };
       scr.querySelectorAll('.at button').forEach(b => b.onclick = () => {
         const k = b.dataset.k, c = cost(C.attrs[k]), s0 = slots();
         if (C.xp < c || C.attrs[k] >= 99) return;

@@ -1459,14 +1459,15 @@
       if (this.log.length > 600) this.log.shift();
       if (!S.ann || !S.snd || !ctx || ctx.state !== 'running' || wantMusic) return S.cap && VO ? this.silent(call, pri, o, now) : false;
       if (this.state === 'idle') this.load();
-      if (this.state === 'none' || this.state === 'failed') return false;  // no clips, no commentary: the device's speech voice sounded like a robot
-      if (this.state !== 'ready') return false;
+      /* no clips, or not here yet (the pack is a few megabytes): nothing is said, since the device's speech voice
+         sounded like a robot, but with captions on the words are still shown (1.96) */
+      if (this.state !== 'ready') return S.cap && VO ? this.silent(call, pri, o, now) : false;
       if (this.cur && pri > this.cur.pri) {
         this.q = this.q.filter(x => x.pri >= pri);  // he cuts in, and what was waiting behind the smaller line goes with it
         this.cut();
       } else if (!pri && !o.keep && (this.q.length || this.left() > 0.8)) return false;
       const first = VO.clips[call] && VO.clips[call][0];
-      if (first && !this.has(first)) return false;  // a team's line before its pack has come down
+      if (first && !this.has(first)) return S.cap ? this.silent(call, pri, o, now) : false;  // a team's line before its pack has come down: its words, if captions are on
       const clip = this.take(call);
       if (!clip) return false;
       this.q.push({ call, clip, pri, who: call.startsWith('a.') ? 'a' : 'p', until: now + (o.ttl || (pri ? 3.5 : 2)) });
@@ -1547,6 +1548,25 @@
       this.q.length = 0;
       if (ctx) this.cut();
       this.duck(false);
+      this.mT.forEach(clearTimeout);
+      this.mT = [];
+      this.mEnd = 0;
+    },
+    /* The viewer skipped ahead (a cutscene, a replay, the intro, a drive), or the next play has started: what was
+       waiting to be said about the moment before is dropped, so the booth is talking about what is on screen. A big
+       call (a touchdown, a turnover) is always finished, and so is the line being said, unless it is only colour
+       with a while still to run and the viewer skipped (hard). */
+    catchUp(hard) {
+      this.q = this.q.filter(x => x.pri >= 2);
+      if (hard && this.cur && !this.cur.pri && ctx && this.left() > 1.2) {
+        this.cut();
+        this.next();
+      }
+      if (hard) {
+        this.mT.forEach(clearTimeout);
+        this.mT = [];
+        this.mEnd = 0;
+      }
     },
   };
 
@@ -1892,6 +1912,10 @@
     /* the booth: ask the commentators for a line (the options are described at booth.say) */
     call(key, o) {
       return booth.say(key, o);
+    },
+    /* the game moved on (hard: because the viewer skipped): see booth.catchUp */
+    catchUp(hard) {
+      booth.catchUp(hard);
     },
     /* the two teams of a game that is starting (their keys in the recorded calls): fetch their lines */
     voTeams(keys) {

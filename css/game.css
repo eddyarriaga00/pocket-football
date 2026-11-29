@@ -452,6 +452,10 @@ tr.me td{color:var(--acc);font-weight:700}
 .gm span+span{border-top:1px solid var(--line)}
 .gm span.w{color:var(--ink);font-weight:700}
 .gm span.me{box-shadow:inset 3px 0 0 var(--acc)}
+.axp{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 2px}   /* the auto XP spender: spend now, or after every game (career.js autoSpend) */
+.axp .opt{margin:0;padding:0;border:0;gap:10px}
+.axp .btn2{width:auto;flex:none;padding:0 16px}
+.axp .btn2:disabled{opacity:.45}
 .at{display:grid;grid-template-columns:1fr auto auto;gap:5px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .at b{font-size:13px;font-weight:600}
 .at u{text-decoration:none;font-family:var(--display);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;min-width:24px;text-align:right}

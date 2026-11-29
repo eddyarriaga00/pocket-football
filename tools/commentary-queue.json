@@ -1,0 +1,705 @@
+{
+"about": "Commentary lines waiting to be recorded, 25 at a time (tools/voice_batch.py moves the next 25 into tools/commentary.json and records them). Each is [call, words].",
+"queue": [
+[
+"down.1",
+"First down. A new set."
+],
+[
+"down.1g",
+"First and goal to go."
+],
+[
+"down.4",
+"Fourth down coming."
+],
+[
+"down.4go",
+"The offense is staying on the field!"
+],
+[
+"redzone",
+"They're knocking on the door."
+],
+[
+"conv3",
+"Third down, and they've got it!"
+],
+[
+"conv4",
+"Fourth down, and they made it!"
+],
+[
+"downs",
+"Short! They turn it over on downs!"
+],
+[
+"fg.good",
+"Right down the middle. It's good!"
+],
+[
+"fg.miss",
+"Wide! No good!"
+],
+[
+"xp.good",
+"The point after is good."
+],
+[
+"xp.miss",
+"He missed the extra point!"
+],
+[
+"two.good",
+"They get the two!"
+],
+[
+"two.miss",
+"The try for two comes up short."
+],
+[
+"punt",
+"High, hanging punt."
+],
+[
+"punt.fair",
+"He calls for the fair catch."
+],
+[
+"touchback",
+"Into the end zone. Touchback."
+],
+[
+"flag",
+"Laundry on the field."
+],
+[
+"timeout",
+"They'll stop the clock."
+],
+[
+"score.lead",
+"They're in front now."
+],
+[
+"score.tie",
+"We're all even."
+],
+[
+"score.extend",
+"The lead grows."
+],
+[
+"score.cut",
+"They're back within reach."
+],
+[
+"drive.stop",
+"Nothing to show for that drive."
+],
+[
+"drive.long",
+"They took their time, and they took the whole field."
+],
+[
+"drive.quick",
+"In a hurry. That was a quick strike."
+],
+[
+"twomin",
+"Two minutes left."
+],
+[
+"ot",
+"Sixty minutes weren't enough! Overtime!"
+],
+[
+"final.win",
+"It's over! They've done it!"
+],
+[
+"final.loss",
+"That's the final. A tough one to take."
+],
+[
+"final.tie",
+"Nobody wins, nobody loses. A tie."
+],
+[
+"half.back",
+"The second half begins."
+],
+[
+"half.lead",
+"They head in at the half with the lead."
+],
+[
+"half.trail",
+"Halftime, and they have work to do."
+],
+[
+"half.tie",
+"Halftime, and nothing between them."
+],
+[
+"q.end1",
+"One quarter in the books."
+],
+[
+"q.end3",
+"Three quarters gone. Fifteen minutes left."
+],
+[
+"fumble.def",
+"The defense has it! Turnover!"
+],
+[
+"fumble.off",
+"They fall on it and keep the ball."
+],
+[
+"kick.big",
+"He's got blockers, and he's got room!"
+],
+[
+"punt.big",
+"He fields it and bursts through the first wave!"
+],
+[
+"td.long",
+"All the way! Touchdown!"
+],
+[
+"td.return",
+"Coast to coast! Touchdown on the return!"
+],
+[
+"safety",
+"Down in the end zone! A safety!"
+],
+[
+"onside",
+"They're trying the onside kick!"
+],
+[
+"intro.road",
+"Not a friendly building for a visitor."
+],
+[
+"inj.down",
+"A player is down, and play has stopped."
+],
+[
+"inj.back",
+"He's jogging back on. That's a relief."
+],
+[
+"challenge",
+"The coach wants another look at this one."
+],
+[
+"a.td",
+"They wanted it more at the goal line."
+],
+[
+"a.sack",
+"The protection broke down right away."
+],
+[
+"a.bigrun",
+"Watch the blocks downfield. That's a team run."
+],
+[
+"a.bigpass",
+"He threw him open. What a ball."
+],
+[
+"a.perfect",
+"Put it where only his man could get it."
+],
+[
+"a.run",
+"Four yards at a time adds up."
+],
+[
+"a.first",
+"They've found a rhythm."
+],
+[
+"a.stop",
+"Everybody to the football. That's good defense."
+],
+[
+"a.cover",
+"Blanketed. Nowhere to throw it."
+],
+[
+"a.miss",
+"The read was right. The throw wasn't."
+],
+[
+"a.downs",
+"The defense wanted that one badly."
+],
+[
+"a.fggood",
+"Never a doubt on that one."
+],
+[
+"a.fgmiss",
+"Those misses stay with a kicker."
+],
+[
+"a.flag",
+"Discipline. You can't give away free yards."
+],
+[
+"a.third",
+"The whole drive comes down to this snap."
+],
+[
+"a.fourth",
+"If you believe in your guys, you go."
+],
+[
+"a.redzone",
+"Everything tightens up down here."
+],
+[
+"a.close",
+"One play could decide this."
+],
+[
+"a.half",
+"Both teams will make changes at the break."
+],
+[
+"a.final",
+"That one was earned."
+],
+[
+"a.drive",
+"They imposed their will on that drive."
+],
+[
+"a.quick",
+"The defense never caught its breath."
+],
+[
+"a.qbrun",
+"When the passer can run, the defense has no good answer."
+],
+[
+"a.twomin",
+"Clock management is everything now."
+],
+[
+"a.hurry",
+"Tempo wears out a pass rush."
+],
+[
+"a.lead",
+"Momentum is a real thing, and it just moved."
+],
+[
+"a.intro",
+"I think turnovers decide this one."
+],
+[
+"a.return",
+"Field position is a hidden score."
+],
+[
+"a.loud",
+"This noise is a twelfth defender."
+],
+[
+"a.delay",
+"That's a wasted five yards."
+],
+[
+"pass.good",
+"Right on the hands. A good pickup."
+],
+[
+"pass.short",
+"Underneath, and he's dragged down."
+],
+[
+"run.short",
+"Not much there, but he gets what he can."
+],
+[
+"run.good",
+"Nice patience, and a good gain."
+],
+[
+"first",
+"Enough for the first down."
+],
+[
+"run.none",
+"Met at the line and stood up."
+],
+[
+"run.loss",
+"He's swallowed up in the backfield."
+],
+[
+"pass.inc",
+"No one home. Incomplete."
+],
+[
+"kickoff",
+"The kick is high and deep."
+],
+[
+"kick.return",
+"A modest return, and he's down."
+],
+[
+"sack",
+"They get home! Sack!"
+],
+[
+"td",
+"Across the line! Touchdown!"
+],
+[
+"int",
+"It's taken away! Interception!"
+],
+[
+"fumble",
+"It's on the ground! Fumble!"
+],
+[
+"deep",
+"Launched deep down the field!"
+],
+[
+"pass.big",
+"A big one! Caught deep!"
+],
+[
+"run.big",
+"One cut, and he's gone!"
+],
+[
+"pass.rb",
+"The running back has it in the flat."
+],
+[
+"pass.te",
+"The tight end, up the seam."
+],
+[
+"pass.over",
+"That one sailed on him."
+],
+[
+"pass.under",
+"It dies before it gets there."
+],
+[
+"pass.drop",
+"He had it, and he let it go!"
+],
+[
+"pass.away",
+"Out of bounds, and he lives for another down."
+],
+[
+"pass.broken",
+"A hand gets in there!"
+],
+[
+"run.qb",
+"He pulls it down and runs!"
+],
+[
+"down.3l",
+"A long third down coming up."
+],
+[
+"down.3m",
+"Third and a handful."
+],
+[
+"down.3s",
+"Third down, and barely a yard to go."
+],
+[
+"down.2l",
+"Second and a long one."
+],
+[
+"down.2m",
+"Second down, about half of it to go."
+],
+[
+"down.2s",
+"Second and a yard."
+],
+[
+"down.1",
+"First and ten, here."
+],
+[
+"down.1g",
+"Goal to go. First down."
+],
+[
+"down.4",
+"It comes down to fourth down."
+],
+[
+"down.4go",
+"No kick here! They're going for it!"
+],
+[
+"redzone",
+"Inside the twenty, and threatening."
+],
+[
+"conv3",
+"They keep the drive alive on third down!"
+],
+[
+"conv4",
+"They rolled the dice, and it paid off!"
+],
+[
+"downs",
+"Denied on fourth down! The ball goes the other way!"
+],
+[
+"fg.good",
+"Plenty of leg, and it's through!"
+],
+[
+"fg.miss",
+"He pushed it. No good!"
+],
+[
+"xp.miss",
+"The point after is wide!"
+],
+[
+"two.good",
+"Two more on the board!"
+],
+[
+"two.miss",
+"Stopped on the two-point try."
+],
+[
+"punt",
+"He gets it away, and it's a good one."
+],
+[
+"punt.fair",
+"Fair catch made."
+],
+[
+"touchback",
+"No return. They'll start with a touchback."
+],
+[
+"flag",
+"A flag comes in late."
+],
+[
+"timeout",
+"Time out taken."
+],
+[
+"score.lead",
+"And for the first time, they lead."
+],
+[
+"score.tie",
+"And this game is tied up."
+],
+[
+"score.extend",
+"They stretch it out a little more."
+],
+[
+"score.cut",
+"That makes it a game again."
+],
+[
+"drive.stop",
+"The defense holds, and the drive is over."
+],
+[
+"drive.long",
+"A drive that ate up the clock."
+],
+[
+"drive.quick",
+"Just like that, they're on the board."
+],
+[
+"late",
+"Seconds are precious now."
+],
+[
+"hurry",
+"They're up to the line in a hurry."
+],
+[
+"ot",
+"We need extra time to settle this one!"
+],
+[
+"final.win",
+"That's the final! A big, big win!"
+],
+[
+"final.loss",
+"It's over, and it got away from them."
+],
+[
+"half.back",
+"Thirty minutes to go, and here we go."
+],
+[
+"q.end1",
+"That'll end the first."
+],
+[
+"q.end3",
+"On to the fourth quarter."
+],
+[
+"fumble.def",
+"And it's going the other way!"
+],
+[
+"fumble.off",
+"A scare, but the offense keeps it."
+],
+[
+"kick.big",
+"Up the sideline on the return!"
+],
+[
+"punt.big",
+"The punt returner has a lane!"
+],
+[
+"td.long",
+"Nobody is catching him! Touchdown!"
+],
+[
+"td.return",
+"He goes the distance! Touchdown!"
+],
+[
+"onside",
+"A short kick! It's onside!"
+],
+[
+"intro.road",
+"The home crowd is already on its feet."
+],
+[
+"a.td",
+"That's execution, start to finish."
+],
+[
+"a.int",
+"You can't throw that ball late over the middle."
+],
+[
+"a.sack",
+"He held the ball a beat too long."
+],
+[
+"a.fumble",
+"The defender went for the ball, not the man."
+],
+[
+"a.bigrun",
+"He set that up with his eyes, then made one cut."
+],
+[
+"a.bigpass",
+"That's trust between a passer and his receiver."
+],
+[
+"a.perfect",
+"A window that small, and he still fit it in."
+],
+[
+"a.run",
+"Those carries pay off in the fourth quarter."
+],
+[
+"a.first",
+"The defense is on its heels now."
+],
+[
+"a.stop",
+"Nobody got out of his gap there."
+],
+[
+"a.cover",
+"That's tight coverage all the way down the field."
+],
+[
+"a.miss",
+"That's a play he'll want back in the film room."
+],
+[
+"a.downs",
+"A huge stop. That swings the momentum."
+],
+[
+"a.fggood",
+"Points on the board. You take them."
+],
+[
+"a.fgmiss",
+"That's points left on the field."
+],
+[
+"a.flag",
+"That's a mistake you make with your head, not your feet."
+],
+[
+"a.third",
+"Get off the field here, and it changes everything."
+],
+[
+"a.fourth",
+"All or nothing here."
+],
+[
+"a.redzone",
+"You have to come away with seven."
+],
+[
+"a.close",
+"Nerves matter now as much as talent."
+],
+[
+"a.half",
+"It's a long way from over."
+],
+[
+"a.final",
+"You saw two proud teams out there today."
+],
+[
+"a.drive",
+"Long drives like that break a defense."
+],
+[
+"a.quick",
+"A blink, and they scored."
+]
+]
+}
