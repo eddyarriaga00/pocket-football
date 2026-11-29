@@ -1468,3 +1468,35 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .dc small:empty{display:none}
 .dc.on{border-color:var(--acc)}
 .dc.on b{color:var(--acc)}
+
+/* ---------- hubs: the tabs stay at the top of the page while it scrolls; long pages are cut into parts ---------- */
+.tabs.stick{position:sticky;top:-14px;z-index:5;margin:10px -4px 10px;padding:17px 4px 3px;border-radius:0 0 11px 11px;background:var(--bg);box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
+.tabs.stick::before{content:"";position:absolute;inset:14px 1px 0;border-radius:9px;background:var(--panel2);z-index:-1}
+.tabs.stick button{position:relative}
+.tabs.six button span{font-size:10px;letter-spacing:0}
+.tabs .dotn{position:absolute;top:6px;right:calc(50% - 15px);width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.seg.sub{margin-top:0}
+.seg.sub button{font-size:10px;letter-spacing:.04em}
+.seg.sub.five button{font-size:10px;letter-spacing:0}
+.seg.lcf{margin:0 0 8px}
+.xpl{margin-bottom:10px}
+.xpl b{color:var(--acc)}
+/* the league's honors: a row a winner, his team's badge at the left */
+.hnp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0 0 4px;text-align:center}
+.hnp b{font:800 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
+.hnp button{height:34px;border-radius:9px;background:var(--panel2);font:800 18px var(--display);color:var(--ink)}
+.hnp button{position:relative}
+.hnp button::after{content:"";position:absolute;inset:-5px 0}
+.hnp button:disabled{visibility:hidden}
+.hnv button:disabled{opacity:.4}
+.hn{display:grid;gap:6px}
+.hr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.hr.me{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.hr .hb{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--c);font:800 11.5px var(--display);font-style:normal;letter-spacing:.02em}
+.hr>div{min-width:0}
+.hr small{display:block;font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hr b{display:block;font-size:13px;line-height:1.25}
+.hr em{font-style:normal;font-weight:700;font-size:10.5px;color:var(--mute)}
+.hr span{display:block;font-size:11.5px;color:var(--mute);line-height:1.35}
+.hnc{margin-bottom:10px}
+@media (min-width:560px){.hn{grid-template-columns:1fr 1fr}}

@@ -688,16 +688,19 @@
   const AROUND = [['Rushing yards', 'RB', m => m.ryd], ['Sacks', 'DE', m => m.sack, v => (v % 1 ? v.toFixed(1) : String(v))], ['Interceptions', 'CB', m => m.int], ['Tackles', 'LB', m => m.tkl]];
 
   /* one board: every team's man, best first; you are in it when it is your position */
-  function board(label) {
+  function board(label, conf) {
     const mine = (CATS[C.pos] || []).find(c => c[0] === label), other = AROUND.find(c => c[0] === label), g = C.stats.g;
     const [, val, show, qual, as] = mine || [label, other[2], other[3]], pos = mine ? as || C.pos : other[1];  // 'as': a category from another job (each team's kick returner)
     const rows = TEAMS.map((t, i) => {
       const me = !!mine && i === C.team, m = me ? C.stats : starter(i, pos);
-      return { name: me ? C.name : m.name, ab: t.ab, v: val(m), me, riv: !!mine && !me && !!C.rival && C.rival.team === i, ok: !qual || qual(m, g) };
+      return { name: me ? C.name : m.name, ab: t.ab, v: val(m), me, riv: !!mine && !me && !!C.rival && C.rival.team === i, ok: (!qual || qual(m, g)) && (conf == null || t.conf === conf) };
     });
     const ranked = rows.filter(r => r.ok).sort((a, b) => b.v - a.v);
-    return { label, show: show || (v => String(Math.round(v))), rows: ranked, me: rows.find(r => r.me), around: !mine };
+    return { label, show: show || (v => String(Math.round(v))), rows: ranked, me: conf == null || TEAMS[C.team].conf === conf ? rows.find(r => r.me) : null, around: !mine };
   }
+
+  /* the honors page's view of this career: the names the leader boards use, and the position that is yours */
+  const honOpt = () => ({ mePos: C.pos, short: true, nameOf: (t, pos) => (['QB', 'RB', 'WR', 'DE', 'CB', 'LB', 'KR'].includes(pos) ? starter(t, pos).name : null) });
 
   /* the race the career cares about (awards, the rival, trophies): your position's first category */
   function leaders() {
@@ -985,7 +988,7 @@
       'The {A} coach is fined for comments about the officials.', 'The {A} coach on the {B}: “As well coached as anyone we play.”', 'The {A} hold a players-only meeting.', 'The {A} coach cancels the day off: “We have work to do.”', 'The {A} give their coach a two-year extension.',
       'The {A} bench their starting {pos}.', 'The {A} coach: “I have never been prouder of a group.”'],
     wire: ['The {A} announce another sellout for Sunday.', 'The {A} unveil an alternate uniform for their next home game.', 'The {A} will retire the number of a former {pos} at halftime.', 'Rain is in the forecast for the {A} on Sunday.', 'The league moves the {A} game into the night slot.',
-      'The league fines {P} of the {A} for a late hit.', '{P} of the {A} is the conference player of the week.', 'The {A} rookie {P} wins rookie of the month.', 'The {A} {pos} {P} will play his 100th game on Sunday.', 'The {A} name {P} a captain for the rest of the season.',
+      'The league fines {P} of the {A} for a late hit.', 'The {A} {pos} {P} will play his 100th game on Sunday.', 'The {A} name {P} a captain for the rest of the season.',
       'The {A} open a new training facility.', 'The {A} announce plans to renovate their stadium.', 'The {A} lay new turf after complaints from players.', 'The {A} travel a day early for their trip to play the {B}.', 'The {A} and the {B} hold a joint practice.',
       'The {A} host a youth camp with {P} and teammates.', '{P} of the {A} donates his game check to a local school.', 'The {A} honor their championship team from twenty years ago.', 'The {A} mascot wins the league’s mascot race. It was not close.', 'The {A} {pos} {P} says the {B} “talk too much”.',
       '{P} of the {A} guarantees a win over the {B}.', 'The {B} put a quote from the {A}’ {P} on their locker room wall.', 'The {A} wear throwback helmets this week.', 'The {A} add a former {pos} to their ring of honor.', 'The {A} crowd is the loudest in the league, a study says.',
@@ -1055,6 +1058,13 @@
           const i = other(), j = (i + 7 + k * 5) % TEAMS.length;
           if (j !== C.team) add('trade', i, `Deadline deal: the ${nm(i)} send a ${anyOf(['third', 'fourth', 'fifth'])}-round pick to the ${nm(j)} for a veteran ${anyOf(['receiver', 'edge rusher', 'cornerback', 'running back', 'guard'])}.`);
         }
+      }
+      /* the week's honors: each conference's Offensive Player of the Week, and the Players of the Month when one ends */
+      if (PG.honors) {
+        const HN = PG.honors, hw = C.week - 1 - (C.bye ? 1 : 0), o = honOpt(), said = r => add('award', r.team, r.me ? `You are the ${PG.data.CONF[r.conf]} ${HN.KIND[r.kind]} Player of the ${r.mo ? 'Month' : 'Week'}.` : `${r.name} (${TEAMS[r.team].ab}) is the ${PG.data.CONF[r.conf]} ${HN.KIND[r.kind]} Player of the ${r.mo ? 'Month' : 'Week'}: ${r.line}.`);
+        for (const r of HN.weekRows(C, hw, o)) if (r && r.kind === 0 && !r.me) said(r);
+        const mo = HN.monthEnd(C, hw);
+        if (mo >= 0) for (const r of HN.monthRows(C, mo, o)) if (r && r.conf >= 0 && r.kind < 2 && !r.me) said({ ...r, mo: 1 });
       }
       // one stat leader a week, the category turning over
       const cats = [CATS[C.pos][0][0], ...AROUND.map(a => a[0])], label = cats[C.log.length % cats.length], b = board(label), top = b.rows[0];
@@ -1384,6 +1394,7 @@
 
   /* small pictures for the hub's four tabs (drawn in the text color) */
   const TAB_ICON = {
+    home: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 5.2h-1.7V14H9.6v-4H6.400v4H3.700V7.200H2z"/></svg>',
     up: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l4.5 5h-3v6h-3v-6h-3z"/></svg>',
     season: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v3.2a4 4 0 01-3.2 3.9V11H11v2H5v-2h2.2V9.6A4 4 0 014 5.7zM2 3.5h1.5v2.7A2.2 2.2 0 012 4.3zm12 0v.8a2.2 2.2 0 01-1.5 1.9V3.5z"/></svg>',
     stats: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5v-5h2.6v5zm4.2 0v-11h2.6v11zm4.2 0v-7.5h2.6v7.5z"/></svg>',
@@ -1719,7 +1730,7 @@
 
   function tabUp() {
     const P = POS[C.pos];
-    return P.attrs.map(([k, l]) => {
+    return `<div class="sdn xpl"><span><b>${fmt(C.xp)}</b>XP to spend</span></div>` + P.attrs.map(([k, l]) => {
       const v = C.attrs[k], c = cost(v), max = v >= 99;
       return `<div class="at"><b>${l}</b><u>${v}</u><div class="bar"><i style="width:${Math.max(4,(v-50)/49*100)}%"></i></div><button data-k="${k}" ${max||C.xp<c?'disabled':''}>${max?'Maxed':`+1 · ${fmt(c)} XP`}</button></div>`;
     }).join('')
@@ -1748,8 +1759,10 @@
   }
 
   function tabSeason() {
-    return contractHtml() + LG.standingsHtml(C)
-      + schedHtml() + rosterHtml();
+    const chip = (k, l) => `<button data-sy="${k}" class="${seaTab === k ? 'on' : ''}">${l}</button>`, [table, scores] = LG.standingsHtml(C).split('<h2>Around the league</h2>');
+    return `<div class="seg stab sub">${chip('table', 'Standings')}${chip('scores', 'Scores')}${chip('mine', 'My season')}${chip('roster', 'Roster')}</div>`
+      + (seaTab === 'scores' ? (scores ? '<h2>Last week around the league</h2>' + scores : '<p class="note">The other scores show here after each week.</p>')
+        : seaTab === 'mine' ? contractHtml() + (schedHtml() || '<p class="note">Your games show here as you play them.</p>') : seaTab === 'roster' ? rosterHtml() : table);
   }
 
   /* the team's 53 (roster.js), with you in as the starter at your position and your feed's teammates in their spots */
@@ -1829,9 +1842,13 @@
     const cols = COLS[C.pos], row = (l, m) => `<tr><td>${l}</td>${cols.map(([,k])=>`<td>${m[k]}</td>`).join('')}</tr>`;
     /* laid out as a page, not a list: this season's numbers as tiles (the career figure under each), the games as a
        chart of grades with a row a game under it, the league leaders with a bar a man, then the trophies and the seasons */
-    return `<h2>This season</h2><div class="stl">${cols.map(([h,k])=>`<div><small>${STAT_NAME[h]||h}</small><b>${C.stats[k]}</b><span>${C.career[k]} career</span></div>`).join('')}</div>
+    const HN = PG.honors, chip = (k, l) => `<button data-sx="${k}" class="${statTab === k ? 'on' : ''}">${l}</button>`;
+    const mineHtml = () => `<div class="sdn hnc"><span><b>${C.potw || 0}</b>Player of the Week</span><span><b>${C.potm || 0}</b>Player of the Month</span>${C.rotm ? `<span><b>${C.rotm}</b>Rookie of the Month</span>` : ''}</div>`;
+    return `<div class="seg stab sub five">${chip('season', 'Season')}${chip('lead', 'Leaders')}${chip('hon', 'Honors')}${chip('rec', 'Records')}${chip('tro', 'Trophies')}</div>`
+      + (statTab === 'lead' ? leadersHtml() : statTab === 'hon' ? (HN ? mineHtml() + HN.html(C, honOpt(), honSt) : '') : statTab === 'rec' ? recordsHtml() : statTab === 'tro' ? trophiesHtml()
+        : `<h2>This season</h2><div class="stl">${cols.map(([h,k])=>`<div><small>${STAT_NAME[h]||h}</small><b>${C.stats[k]}</b><span>${C.career[k]} career</span></div>`).join('')}</div>
   ${C.pos==='WR'&&(C.career.kr||C.career.pr)?`<p class="note">Returns · this season ${retTot(C.stats)} · career ${retTot(C.career)}</p>`:''}
-  ${gamesHtml()}${leadersHtml()}${recordsHtml()}${trophiesHtml()}${historyHtml()}`;
+  ${gamesHtml()}${historyHtml()}`);
   }
 
   const STAT_NAME = { G: 'Games', Comp: 'Completed', Att: 'Attempts', Yds: 'Yards', TD: 'TDs', INT: 'INTs', Rec: 'Catches', Tgt: 'Targets', Car: 'Carries', Tkl: 'Tackles', Sack: 'Sacks', PBU: 'Break-ups' };
@@ -1853,7 +1870,9 @@
     return `<h2>Season by season</h2><table class="lg">${h.map(x=>`<tr><td>Season ${x.season} · ${team(x.team).name} ${x.rec} · ${x.finish||'Missed the playoffs'}<small>${x.line}${x.grade?' · average grade '+x.grade:''} · ${x.ovr} overall${x.awards&&x.awards.length?' · '+x.awards.join(', '):''}</small></td></tr>`).join('')}</table>`;
   }
 
-  let ldCat = null;  // the leader board on show (kept while the hub is open)
+  let ldCat = null, ldConf = null;  // the leader board on show, and the conference it is cut to (kept while the hub is open)
+  let statTab = 'season', seaTab = 'table';  // the part of the Stats and of the Season page on show
+  const honSt = { view: 'wk', i: null };  // the honors on show: a week or a month
   /* a bar under each name on the leader board: his figure as a share of the leader's */
   const ldBar = (v, B) => {
     const top = B.rows.length ? Math.abs(+B.rows[0].v) : 0, w = top > 0 && isFinite(+v) ? clamp(Math.abs(+v) / top * 100, 3, 100) : 0;
@@ -1861,15 +1880,15 @@
   };
 
   function leadersHtml() {
-    if (!C.stats.g) return '';
+    if (!C.stats.g) return '<p class="note">The leaders fill in after your first game.</p>';
     const mine = CATS[C.pos].map(c => c[0]), all = mine.concat(AROUND.map(c => c[0]));
     if (!all.includes(ldCat)) ldCat = mine[0];
-    const B = board(ldCat), at = B.rows.findIndex(r => r.me), you = B.me;
+    const B = board(ldCat, ldConf), at = B.rows.findIndex(r => r.me), you = B.me;
     const chip = l => `<button data-ld="${esc(l)}" class="${l === ldCat ? 'on' : ''}">${esc(l)}</button>`;
-    return `<h2>League leaders</h2><div class="ldk"><small>${esc(POS[C.pos].label)}s</small><div class="seg wrap ld">${mine.map(chip).join('')}</div>
+    return `${PG.honors ? PG.honors.confSeg(ldConf) : ''}<div class="ldk"><small>${esc(POS[C.pos].label)}s</small><div class="seg wrap ld">${mine.map(chip).join('')}</div>
   <small>Around the league</small><div class="seg wrap ld">${AROUND.map(c => chip(c[0])).join('')}</div></div>
-  <table class="lg ldt"><tr><th>${esc(B.label)}</th><th></th></tr>${B.rows.slice(0, 5).map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td><i class="rk">${i + 1}</i>${esc(r.name)} <span style="color:var(--mute)">${r.ab}${r.riv ? ' \u00b7 your rival' : ''}</span>${ldBar(r.v, B)}</td><td>${B.show(r.v)}</td></tr>`).join('')}
-  ${!B.around && at > 4 ? `<tr class="me"><td><i class="rk">${at + 1}</i>${esc(C.name)}${ldBar(you.v, B)}</td><td>${B.show(you.v)}</td></tr>` : ''}
+  <table class="lg ldt"><tr><th>${esc(B.label)}</th><th></th></tr>${B.rows.slice(0, 8).map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td><i class="rk">${i + 1}</i>${esc(r.name)} <span style="color:var(--mute)">${r.ab}${r.riv ? ' \u00b7 your rival' : ''}</span>${ldBar(r.v, B)}</td><td>${B.show(r.v)}</td></tr>`).join('')}
+  ${!B.around && at > 7 ? `<tr class="me"><td><i class="rk">${at + 1}</i>${esc(C.name)}${ldBar(you.v, B)}</td><td>${B.show(you.v)}</td></tr>` : ''}
   ${!B.around && at < 0 && you ? `<tr class="me"><td><i class="rk">\u2013</i>${esc(C.name)} <span style="color:var(--mute)">not enough ${C.pos === 'QB' ? 'attempts' : 'catches'} yet</span></td><td>${B.show(you.v)}</td></tr>` : ''}</table>`;
   }
 
@@ -2262,7 +2281,7 @@
       PG.banner(note.match(/: (.*?) (is|are) yours/)[1], `Season ${note.match(/season (\d+)/)[1]} · re-counted`, 3600);
       PG.snd('fanfare');
     }
-    tab = tab || 'up';
+    if (!tab || tab === 'up') tab = 'home';  // the hub opens on Home: what is next, and what needs an answer
     const t = team(C.team);
     let sure = false;  // the trade button has been tapped once
     let setOpen = false;  // the game settings are folded away until asked for
@@ -2270,14 +2289,13 @@
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button>
   <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr">${ovr()}<small>OVR</small></div></div>
-  ${tilesHtml()}
+  <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
+  ${tab==='home'?`${tilesHtml()}
   ${inboxHtml()}
   ${C.ageNote && C.week === 0 && C.phase === 'reg' ? `<p class="note">${esc(C.ageNote)}</p>` : ''}
-  ${nextCard()}
-  <div class="tabs itabs five" style="margin-top:16px">${[['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span></button>`).join('')}</div>
-  ${tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
-  <div class="hset${setOpen?' open':''}"><button class="hsum" id="hset" aria-expanded="${setOpen}"><b>Game settings</b><span>${PG.LEVELS[PG.lvlOf(C)]} · ${C.ql/60}-min quarters${C.pos==='WR'?` · ${C.kr===false?'offense only':'returns kicks'}`:''}</span></button>
+  ${nextCard()}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
+  ${tab==='home'?`  <div class="hset${setOpen?' open':''}"><button class="hsum" id="hset" aria-expanded="${setOpen}"><b>Game settings</b><span>${PG.LEVELS[PG.lvlOf(C)]} · ${C.ql/60}-min quarters${C.pos==='WR'?` · ${C.kr===false?'offense only':'returns kicks'}`:''}</span></button>
   ${setOpen?`  <h2>Difficulty</h2>${PG.diffSlider('hd', PG.lvlOf(C))}
   <p class="note">All-Pro pays 20% more XP, Legend 30%.</p>
   ${C.pos==='WR'?`<h2>Special teams</h2><div class="seg" id="hk">${[[1,'Return kicks'],[0,'Offense only']].map(([v,l])=>`<button data-k="${v}" class="${v===(C.kr===false?0:1)?'on':''}">${l}</button>`).join('')}</div>
@@ -2287,9 +2305,9 @@
   <div class="hset${lookOpen?' open':''}"><button class="hsum" id="hlook" aria-expanded="${lookOpen}"><b>Your look</b><span>${lookSum()}</span></button>
   ${lookOpen?lookHtml():''}</div>
   <h2>Career</h2><div class="row3${canTrade()?' four':''}"><button class="btn2" id="saves">Careers</button><button class="btn2" id="edt">Edit teams</button>${canTrade()?`<button class="btn2${sure?' on':''}" id="trade">${sure?'Confirm trade':'Ask for a trade'}</button>`:''}<button class="btn2 warn" id="ret">Retire</button></div>
-  ${canTrade()?`<p class="note">${sure?`Tap Confirm trade to join the ${full(tradeTo())} as their starter.`:'A trade sends you to the weakest other team as its starter, once a season.'}</p>`:''}</div>`;
+  ${canTrade()?`<p class="note">${sure?`Tap Confirm trade to join the ${full(tradeTo())} as their starter.`:'A trade sends you to the weakest other team as its starter, once a season.'}</p>`:''}`:''}</div>`;
       $('#bk').onclick = PG.showMenu;
-      $('#hset').onclick = () => {
+      if ($('#hset')) $('#hset').onclick = () => {
         setOpen = !setOpen;  // stays as you left it while the hub is open
         keepScroll(draw);
       };
@@ -2297,6 +2315,9 @@
         tab = b.dataset.t;
         sure = false;
         keepScroll(draw);
+        // a new page starts at its top: the tabs stay put, the header above them scrolls away as before
+        const pg = scr.querySelector('.menu'), bar = scr.querySelector('.tabs.stick');
+        if (pg && bar) pg.scrollTop = Math.min(pg.scrollTop, bar.offsetTop);
       });
       scr.querySelectorAll('.at button').forEach(b => b.onclick = () => {
         const k = b.dataset.k, c = cost(C.attrs[k]), s0 = slots();
@@ -2357,6 +2378,19 @@
         ldCat = b.dataset.ld;
         keepScroll(draw);
       });
+      scr.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => {
+        ldConf = b.dataset.lf === '' ? null : +b.dataset.lf;
+        keepScroll(draw);
+      });
+      scr.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => {
+        statTab = b.dataset.sx;
+        keepScroll(draw);
+      });
+      scr.querySelectorAll('[data-sy]').forEach(b => b.onclick = () => {
+        seaTab = b.dataset.sy;
+        keepScroll(draw);
+      });
+      if (PG.honors) PG.honors.bind(scr, honSt, () => keepScroll(draw));
       scr.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
         socialPost(b.dataset.sp);
         keepScroll(draw);
@@ -2425,9 +2459,9 @@
         showHub('up');
         PG.banner('Traded', `${esc(C.name)} goes to the ${full(to)}`, 2600);
       };
-      $('#ret').onclick = showRetire;
-      $('#saves').onclick = showSaves;
-      $('#edt').onclick = () => PG.showTeams(C.team, () => showHub(tab));
+      if ($('#ret')) $('#ret').onclick = showRetire;
+      if ($('#saves')) $('#saves').onclick = showSaves;
+      if ($('#edt')) $('#edt').onclick = () => PG.showTeams(C.team, () => showHub(tab));
     };
     draw();
   }
@@ -2516,6 +2550,24 @@
       items.push([`${confName} ${C.pos === 'QB' || C.pos === 'WR' ? 'Offensive' : 'Defensive'} Player of the Week`, 400]);
       C.potw = (C.potw || 0) + 1;
     }
+    /* Player of the Month: named Player of the Week twice in it. In your first season, Rookie of the Month (the whole
+       league's, as the NFL names it) for an A average over the month. Both are decided when your last game of the
+       month is over; no dice. */
+    const HN = PG.honors, hk = C.pos === 'QB' || C.pos === 'WR' ? 0 : 1, w0 = C.week, mo = HN && !playoff0 ? HN.monthEnd(C, w0) : -1;
+    const potm = mo >= 0 && HN.mineIn(C, mo, hk) + (potw ? 1 : 0) >= 2;
+    let rotm = null;
+    if (mo >= 0 && C.season === 1) {
+      const [a, b] = HN.months(C)[mo], gs = C.log.filter(g => (g.season === undefined || g.season === C.season) && g.w >= a && g.w < b).map(g => g.pts).concat(pts), avg = gs.reduce((t, v) => t + v, 0) / gs.length;
+      if (gs.length >= 2 && avg >= 7) rotm = `${gs.length} games, an ${GRADES[Math.min(10, Math.round(avg))]} average`;
+    }
+    if (potm) {
+      items.push([`${confName} ${HN.KIND[hk]} Player of the Month`, 600]);
+      C.potm = (C.potm || 0) + 1;
+    }
+    if (rotm) {
+      items.push([`${HN.KIND[hk]} Rookie of the Month`, 300]);
+      C.rotm = (C.rotm || 0) + 1;
+    }
     /* career highs: a single game's best, stat by stat */
     const hi = C.highs || (C.highs = {}), HL = { pyd: 'passing yards', ptd: 'touchdown passes', comp: 'completions', recyd: 'receiving yards', rec: 'catches', rectd: 'touchdown catches', ryd: 'rushing yards', kry: 'kick return yards' }, newHighs = [];
     for (const k in HL) if ((m[k] || 0) > (hi[k] || 0)) {
@@ -2557,11 +2609,20 @@
     const role1 = roleOf()[1], dTrust = C.trust - t0;
     const moved = role1 === role0 ? '' : ROLES.findIndex(r => r[1] === role1) < ROLES.findIndex(r => r[1] === role0) ? ` The coach moves you up: ${role1.toLowerCase()}.` : ` The coach moves you down: ${role1.toLowerCase()}.`;
     const wk = LG.short(C), playoff = C.phase !== 'reg';
-    C.log.push({ wk, opp, us, them, res, line: line(m), grade, pts, met, away });
+    C.log.push({ wk, opp, us, them, res, line: line(m), grade, pts, met, away, w: playoff ? undefined : w0 });
     C.news = headline(m, won, us, them, opp);
     if (potw) C.news += `. Named the ${confName} Player of the Week`;
+    if (potm) C.news += `. ${confName} Player of the Month for ${HN.months(C)[mo][2]}`;
+    else if (rotm) C.news += `. Rookie of the Month for ${HN.months(C)[mo][2]}`;
     if (C.rival && C.rival.team === opp && us !== them) C.news += won ? `. ${C.rival.name} left without talking to reporters.` : `. ${C.rival.name}, afterward: \u201cTold you.\u201d`;
     const fin = LG.advance(C, opp, us, them);
+    if (HN && !playoff) {
+      // your own honors go in the league's book with the real numbers
+      const row = l => ({ name: C.name, pos: C.pos, line: l });
+      if (potw) HN.mine(C, w0, hk, row(line(m)));
+      if (potm) HN.mineMonth(C, mo, hk, row(`${HN.mineIn(C, mo, hk)} times Player of the Week`));
+      if (rotm) HN.mineRookie(C, mo, hk, row(rotm));
+    }
     let byeNote = '';
     if (C.bye) {
       // your bye week went by without you: a week of rest heals what this game left

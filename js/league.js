@@ -259,6 +259,7 @@
     if (L.phase === 'reg') {
       record(L, L.team, opp, us, them);
       L.around = [];
+      const all = [[L.team, us, opp, them]];  // the whole week, for the Players of the Week
       const pre = L.pend && L.pend.week === L.week && L.pend.lg === L.lg ? L.pend.games : null;
       L.pend = null;
       for (const [a, b] of L.sched[L.week]) {
@@ -266,7 +267,9 @@
         const g = pre && pre.find(x => x[0] === a && x[2] === b), [sa, sb] = g ? [g[1], g[3]] : simScore(L, a, b);  // the scores the broadcast already showed
         record(L, a, b, sa, sb);
         L.around.push([a, sa, b, sb]);
+        all.push([a, sa, b, sb]);
       }
+      if (PG.honors) PG.honors.week(L, L.week, all);
       L.week++;
       L.bye = null;
       /* your bye: that week is played without you, and you go on to the one after (L.bye says so, for the hubs) */
@@ -277,6 +280,7 @@
           return [a, sa, b, sb];
         });
         L.bye = { week: L.week, games };
+        if (PG.honors) PG.honors.week(L, L.week, games);
         L.week++;
       }
       if (L.week < L.sched.length) return null;

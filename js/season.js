@@ -178,11 +178,35 @@
       ${s.g ? '' : '<p class="note">Team numbers show up after your first game.</p>'}`;
   }
 
+  /* League: the leaders (every other team's starters are season lines drawn from their team's strength; your own men
+     are their real numbers) and the weekly and monthly honors */
+  const ROLES_AT = { QB: ['QB'], RB: ['RB', 'FB'], WR: ['X', 'Z', 'S', 'S2', 'TE'], DE: ['DE1', 'DE2', 'DT1', 'DT2', 'OLB1', 'OLB2', 'MLB'], CB: ['CB1', 'CB2', 'FS', 'SS', 'MLB', 'OLB1', 'OLB2'], LB: ['MLB', 'OLB1', 'OLB2', 'FS', 'SS', 'CB1', 'CB2'] };
+  const fullName = role => (S.roster[role].first ? S.roster[role].first + ' ' : '') + S.roster[role].name;
+  const lgOpt = () => ({
+    /* your best man in a category, from the season's stat lines */
+    mine(pos, f) {
+      ensureRoster();
+      let best = null;
+      for (const role of ROLES_AT[pos] || []) {
+        const v = (S.ps[role] && S.ps[role][f]) || 0;
+        if (S.roster[role] && v > 0 && (!best || v > best.v)) best = { name: fullName(role), v };
+      }
+      return best;
+    },
+  });
+  let lgTab = 'lead';
+  const ldSt = { cat: null, conf: null }, honSt = { view: 'wk', i: null };
+  function tabLeague() {
+    const HN = PG.honors, chip = (k, l) => `<button data-lg="${k}" class="${lgTab === k ? 'on' : ''}">${l}</button>`;
+    return `<div class="seg stab sub">${chip('lead', 'Leaders')}${chip('hon', 'Honors')}</div>` + (lgTab === 'hon' ? HN.html(S, lgOpt(), honSt) : HN.leadersHtml(S, lgOpt(), ldSt));
+  }
+
   /* a small picture for each of the hub's tabs */
   const TAB_ICON = {
     table: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.500v-5h2.600v5zm4.200 0v-11h2.600v11zm4.200 0v-7.500h2.600v7.500z"/></svg>',
     sched: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.500h1.500V3h5V1.500H12V3h2v11H2V3h2zM3.500 6.500v6h9v-6z"/></svg>',
     team: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500l5.500 2v4.200c0 3.300-2.300 5.600-5.500 6.800-3.200-1.200-5.500-3.500-5.500-6.800V3.500z"/></svg>',
+    league: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h8v3.200a4 4 0 01-3.200 3.900V11H11v2H5v-2h2.200V9.600A4 4 0 014 5.700zM2 3.500h1.500v2.700A2.200 2.200 0 012 4.300zm12 0v.800a2.200 2.200 0 01-1.500 1.900V3.500z"/></svg>',
     roster: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.500" cy="5" r="2.500"/><circle cx="11.500" cy="5.500" r="2"/><path d="M1 13.500c0-2.800 2-4.500 4.500-4.500s4.500 1.700 4.500 4.500zm9.800 0c0-1.600-.5-2.900-1.400-3.800.6-.3 1.300-.4 2-.4 2.100 0 3.600 1.500 3.600 4.200z"/></svg>',
   };
 
@@ -196,16 +220,26 @@
         <div class="pc" style="--c:${t.c1}"><div><h3>${t.name}</h3><p>${t.city} · Season ${S.year} · ${LG.recTxt(S, S.team)}<br>${PG.LEVELS[PG.lvlOf(S)]} · ${S.ql / 60} min quarters${S.titles ? ` · ${S.titles} title${S.titles > 1 ? 's' : ''}` : ''}</p></div>
           <div class="ovr">${S.ovrs[S.team]}<small>OVR</small></div></div>
         ${nextCard()}
-        <div class="tabs itabs" style="margin-top:16px">${[['table', 'Standings'], ['sched', 'Schedule'], ['team', 'Team'], ['roster', 'Roster']].map(([k, l]) =>
+        <div class="tabs itabs five stick">${[['table', 'Standings'], ['sched', 'Schedule'], ['league', 'League'], ['team', 'Team'], ['roster', 'Roster']].filter(([k]) => k !== 'league' || PG.honors).map(([k, l]) =>
           `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${TAB_ICON[k]}<span>${l}</span></button>`).join('')}</div>
-        ${tab === 'table' ? LG.standingsHtml(S) : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tabTeam()}
+        ${tab === 'table' ? LG.standingsHtml(S) : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tab === 'league' ? tabLeague() : tabTeam()}
         <div class="stack"><button class="btn2 warn" id="ret">${sure ? 'Tap again to erase this season' : 'Start over'}</button></div></div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
         tab = b.dataset.t;
         sure = false;
         PG.keepScroll(draw);
+        const pg = scr.querySelector('.menu'), bar = scr.querySelector('.tabs.stick');  // a new page starts at its top
+        if (pg && bar) pg.scrollTop = Math.min(pg.scrollTop, bar.offsetTop);
       });
+      scr.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => {
+        lgTab = b.dataset.lg;
+        PG.keepScroll(draw);
+      });
+      if (PG.honors) {
+        PG.honors.bind(scr, honSt, () => PG.keepScroll(draw));
+        PG.honors.bindLeaders(scr, ldSt, () => PG.keepScroll(draw));
+      }
       const pl = $('#play');
       if (pl) pl.onclick = play;
       const ns = $('#nxs');
@@ -245,6 +279,56 @@
       onEnd: r => gameEnd(r, opp), onQuit: () => hub('table') });
   }
 
+  /* Your own men are named only for what they did: the week's honors after a win in which one of them had a big
+     enough game (the bar moves with the quarter length), and the month's to a man named twice in it. */
+  function honorsMine(r, w, won) {
+    const HN = PG.honors, k = S.ql / 180, n = (b, f) => b[f] || 0, best = [null, null];
+    const val = [b => n(b, 'pyd') / 25 + n(b, 'ptd') * 4 - n(b, 'pint') * 2 + (n(b, 'ryd') + n(b, 'recyd')) / 10 + n(b, 'td') * 6, b => n(b, 'tkl') + n(b, 'sack') * 4 + n(b, 'int') * 6 + (n(b, 'ff') + n(b, 'fr')) * 3];
+    const DEF = PG.DEFR || [];
+    for (const key in (r.box || {})) {
+      const b = r.box[key];
+      if (b.team !== 0 || !S.roster[b.role]) continue;
+      const d = DEF.includes(b.role) ? 1 : 0, v = val[d](b);
+      if (!best[d] || v > best[d].v) best[d] = { v, b };
+    }
+    const line = b => {
+      const out = [];
+      if (b.att) out.push(`${b.comp || 0}/${b.att}, ${b.pyd || 0} yds, ${b.ptd || 0} TD`);
+      if (b.car) out.push(`${b.car} car, ${b.ryd || 0} yds`);
+      if (b.rec) out.push(`${b.rec} rec, ${b.recyd || 0} yds`);
+      if (b.td) out.push(`${b.td} TD`);
+      if (b.tkl) out.push(`${b.tkl} tackles`);
+      if (b.sack) out.push(`${b.sack} sack${b.sack === 1 ? '' : 's'}`);
+      if (b.int) out.push(`${b.int} INT`);
+      if (b.ff) out.push(`${b.ff} forced fumble${b.ff === 1 ? '' : 's'}`);
+      return out.join(', ');
+    };
+    const bar = [9 + 12 * k, 8 + 9 * k], mo = HN.monthEnd(S, w);
+    if (S.honLg !== S.lg || !S.honN) {
+      // who of yours was named in which week, this season
+      S.honLg = S.lg;
+      S.honN = {};
+    }
+    for (let d = 0; d < 2; d++) {
+      const x = best[d];
+      if (won && x && x.v >= bar[d]) {
+        const role = x.b.role;
+        HN.mine(S, w, d, { name: fullName(role), pos: POSN[role], line: line(x.b) });
+        S.honN[w + ':' + d] = role;
+      }
+      if (mo >= 0) {
+        // the month: a man of yours named twice in it
+        const [a, b] = HN.months(S)[mo], count = {};
+        for (let i = a; i < b; i++) {
+          const role = S.honN[i + ':' + d];
+          if (role) count[role] = (count[role] || 0) + 1;
+        }
+        const top = Object.keys(count).sort((p, q) => count[q] - count[p])[0];
+        if (top && count[top] >= 2 && S.roster[top]) HN.mineMonth(S, mo, d, { name: fullName(top), pos: POSN[top], line: `${count[top]} times Player of the Week` });
+      }
+    }
+  }
+
   function gameEnd(r, opp) {
     let us = r.score[0], them = r.score[1];
     if (S.phase !== 'reg' && us === them) {
@@ -269,7 +353,8 @@
     s.rush += r.stats[0].rush;
     s.to += r.stats[0].to;
     s.take += r.stats[1].to;
-    const fin = LG.advance(S, opp, us, them);
+    const reg0 = S.phase === 'reg', w0 = S.week, fin = LG.advance(S, opp, us, them);
+    if (reg0 && PG.honors) honorsMine(r, w0, won);
     if (fin === 'Champion') {
       S.titles++;
       if (PG.milestones) PG.milestones.earn('title');
