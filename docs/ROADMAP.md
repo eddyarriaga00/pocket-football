@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `bfb7960`, before before the second batch of 25 new commentary lines (2026-11-29 evening) (2026-11-28)
   - `608fa59`, before before captions were on by default (2026-11-29 evening) (2026-11-28)
   - `5f7a285`, before before the first 25 of 200 new commentary lines, 200 more social comments, the auto XP spender and the commentary catch-up (2026-11-29 evening) (2026-11-28)
   - `07fb7cf`, before before daily challenge XP had to be claimed (2026-11-29 evening) (2026-11-28)
@@ -3934,6 +3935,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 18:41 1.96. Owner asked for 200 more social comments, captions that work throughout, commentary that holds up when everything is skipped, 200 more commentary lines recorded 25 an hour, and an auto XP spender. Commentary: 200 new takes of existing booth calls written into tools/commentary-queue.json (no new calls, so nothing new to hook up); tools/voice_batch.py moves the next 25 into tools/commentary.json; the first 25 recorded with the local model (vo.pack 6.39 to 6.60 MB, 1177 clips), captions rebuilt; an hourly job in the session records the rest. Captions: all 1177 clips checked to have their words; a line asked for while the pack is still loading, or before a team's pack is down, now shows its words when captions are on; js/captions.js is fetched with the recording's version. Skips: booth.catchUp drops lines still waiting when a cutscene, replay or drive is skipped (and colour with over a second left is cut), and at every snap; big calls always finish. js/media.js: 200 more lines in the same decks. js/career.js: autoSpend buys the point with the best overall weight per XP until nothing is affordable; Auto spend button and a Spend for me after games switch (C.autoXp, applied on opening the hub). Checked: fingerprint unchanged, IM skip game clean, A.menus clean at 320, auto spend by script and on screen at 390. Not checked: the catch-up by ear (the test pane cannot play sound), a real phone.
 
 18:46 1.97. Owner: have captions on by default. cap: true in the settings defaults (js/game.js), so anyone who has not chosen gets captions and the words file is fetched at start; a saved Off is kept. Checked with the setting removed from a save: on, words loaded, fingerprint unchanged, H.exh clean. Not on a real phone.
+
+18:53 1.98. Commentary batch 2 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1202 clips, vo.pack about 6.8 MB), captions rebuilt. 50 of 200 in, 150 left. All 1202 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 ## Morning hand-off
 
