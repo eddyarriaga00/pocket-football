@@ -1906,9 +1906,18 @@
 
   function showFeed(posts, dFol, ctx, done) {
     const fire = ctx.buzz >= 7;
+    /* the feed in parts, picked by chips: the top five, then by who is talking, then all of it */
+    const MEDIA = { press: 1, stat: 1, analyst: 1, legend: 1, trend: 1, best: 1 }, TEAM = { mate: 1, rival: 1, team: 1, coach: 1 };
+    const grp = { top: posts.slice(0, 5), media: posts.filter(p => MEDIA[p.kind]), fans: posts.filter(p => !MEDIA[p.kind] && !TEAM[p.kind]), team: posts.filter(p => TEAM[p.kind]), all: posts };
+    const chips = posts.length > 6 ? `<div class="seg stab sub five" id="fdc">${[['top', 'Top'], ['media', 'Media'], ['fans', 'Fans'], ['team', 'Players'], ['all', 'All']].filter(([k]) => grp[k].length).map(([k, l], i) => `<button data-ff="${k}" class="${i ? '' : 'on'}">${l}${k === 'top' ? '' : ' \u00b7 ' + grp[k].length}</button>`).join('')}</div>` : '';
     scr.innerHTML = `<div class="menu solid feed"><div class="fsc"><div class="prh"><small>The reaction \u00b7 ${esc(ctx.wk)}</small><h3>${fire ? 'Your mentions are on fire' : ctx.buzz >= 4 || ctx.star || ctx.callRes ? 'People are talking' : 'A quiet week online'}</h3></div>
-  ${socHead(dFol)}${social().offer && social().offer.age === 0 ? offerHtml() : ''}${feedHtml(posts)}</div><div class="fbar"><button class="go" id="fdgo">Continue</button></div></div>`;
+  ${socHead(dFol)}${social().offer && social().offer.age === 0 ? offerHtml() : ''}${chips}<div id="fdl">${feedHtml(chips ? grp.top : posts)}</div></div><div class="fbar"><button class="go" id="fdgo">Continue</button></div></div>`;
     $('#fdgo').onclick = done;
+    scr.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => {
+      scr.querySelectorAll('[data-ff]').forEach(x => x.classList.toggle('on', x === b));
+      $('#fdl').innerHTML = feedHtml(grp[b.dataset.ff]);
+      PG.snd('tick');
+    });
     scr.querySelectorAll('[data-of]').forEach(b => b.onclick = () => answerOffer(b.dataset.of === 'y', () => {
       const f = scr.querySelector('.offer');
       if (f) f.outerHTML = `<p class="callout ok"><small>${b.dataset.of === 'y' ? 'Deal signed' : 'Offer passed'}</small>${b.dataset.of === 'y' ? 'It is in your Social tab, and it pays every game.' : 'There will be others if the hype holds.'}</p>`;

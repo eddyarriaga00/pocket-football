@@ -7699,6 +7699,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.62', 'November 2026', ['The reaction after a game opens on the top five posts, with chips for media, fans, players and everything']],
     ['1.61', 'November 2026', ['Larger game buttons: Settings, Comfort, Game button size']],
     ['1.60', 'November 2026', ['Milestones opens with everything you have earned in one row: titles, jerseys, colors and your Legacy level']],
     ['1.59', 'November 2026', ['XP counts up when you earn it and down when you spend it', 'Tap your title on the start menu to change it']],

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `368db81`, before 1.62 loop round 13: reaction feed in chip parts (showFeed) (2026-11-28)
   - `6afc198`, before 1.61 loop round 12: #app.bigb larger game buttons (SET.bigb) (2026-11-28)
   - `c7e8885`, before 1.60 loop round 11: awards row on Milestones (.awt), PG.locker.counts(), PG.showSettings exported (2026-11-28)
   - `d62a253`, before 1.59 loop round 10: countUps() (data-cu numbers), the title pill as a button (2026-11-28)
@@ -3827,6 +3828,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 02:58 loop, round 12 (1.61), accessibility: Game button size Normal or Large in Settings > Comfort, drawn by .bigb rules at the end of css/game.css. With Large on, A.play exh and career at 320 and 390 show no overlaps (the watch buttons' touch areas adjusted); with it off, A.play career 52 layouts clean; fingerprint unchanged; exhibition clean. Not run at 440 with Large on.
 
+2026-11-29 03:27 loop, round 13 (1.62), interface polish: showFeed() groups the posts (top five; media: press, stat, analyst, legend, trend, best; players: mate, rival, team, coach; fans: the rest; all) and a chip row swaps the list. Top is 1.9, 1.2 and 1.0 screens at 320, 390 and 440 with no audit findings on any part; A.play career 71 layouts clean; fingerprint unchanged; exhibition and 3-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4290,7 +4293,12 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] 1.61: Settings > Comfort > Game button size: Large (64px buttons, Snap 82, receivers 60, about a fifth
   bigger; #app.bigb). Three still fit a row; at 320 wide the top button reaches the right-most receiver's label.
   Like buttons with a one-digit count now 46 wide to touch.
-- [ ] Next in the rotation: interface polish (the reaction feed, Social), small details (followers and hype
+- [x] 1.62: the reaction feed after a career game opens on Top (five posts, 1.2 screens; it was 4.6 to 5.8) with
+  chips for Media, Fans, Players and All (showFeed in js/career.js; every post is in All and in one group).
+- [ ] Next in the rotation: small details (followers and hype counting, a pulse on a new high), customization
+  (helmet decals or a card for the user), accessibility (captions with the sound off; a color-blind check of
+  route and W/L colors), interface polish (Social's own feed, 2.2 screens; the press legend).
+- [x] (done above) interface polish (the reaction feed, Social), small details (followers and hype
   counting, a pulse on a new high), customization (helmet decals or a card for the user), accessibility (captions
   with the sound off; a color-blind check of route and W/L colors).
 - [x] (done above) accessibility (larger game buttons, or captions with the sound off), then interface
