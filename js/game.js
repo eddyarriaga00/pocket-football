@@ -7207,7 +7207,7 @@
     const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
-    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<small class="utl">${esc(PG.milestones.title())}</small>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
+    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
@@ -7229,6 +7229,7 @@
     $('#mS').onclick = showSettings;
     $('#mH').onclick = showHow;
     if (PG.milestones) $('#mM').onclick = PG.milestones.open;
+    if ($('#mU')) $('#mU').onclick = () => PG.milestones.open('ti');
     if ($('#mJ')) $('#mJ').onclick = PG.locker.open;
     if ($('#mD')) $('#mD').onclick = PG.daily.open;
     if ($('#mF')) $('#mF').onclick = go(() => PG.career.hall());
@@ -7696,6 +7697,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.59', 'November 2026', ['XP counts up when you earn it and down when you spend it', 'Tap your title on the start menu to change it']],
     ['1.58', 'November 2026', ['Commentary captions: turn them on in Settings, Comfort, to read what the announcers, the referee and the stadium are saying']],
     ['1.57', 'November 2026', ['Titles to earn and wear: fifteen of them, from Rookie to Hall of Famer, picked on the Milestones screen', 'Your title shows on the start menu']],
     ['1.56', 'November 2026', ['Settings has a Comfort part: larger text, stronger contrast and less motion', 'Four new accent colors to earn: every fifth milestone opens one', 'Milestones shows which color comes next']],
@@ -7756,6 +7758,29 @@
     ['1.1', 'November 2026', ['The league’s current kickoff line-up', 'A free kick from the 20 after a safety', 'Play clock of 40 and 25 seconds', 'Booth review late in each half, and a third challenge for winning one', 'Full stat sheet: first downs, third downs, sacks, penalties, possession, passer rating, defense and punting', 'Standings with division and conference records and streaks']],
     ['1.0', 'November 2026', ['Each team’s own kicker and punter', 'Injury substitutes from the 53', 'Save backup, restore and erase', 'Rosters for all 32 teams', 'Rag doll falls and gang tackles', 'Walks, jogs and runs drawn from motion capture', '17-game schedule with a week off and seven-team playoffs']]
   ];
+
+  /* Numbers that count: an element with data-cu="name" data-v="123" rolls from the value last shown under that
+     name to the new one (or from data-from the first time), so XP is seen arriving and being spent. data-pre is put
+     in front ("+"). Still when Less motion is on, or the device asks for it. */
+  const cuSeen = {};
+  function countUps(root) {
+    const calm = SET.rm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    for (const el of root.querySelectorAll ? root.querySelectorAll('[data-cu]') : []) {
+      const k = el.dataset.cu, v = +el.dataset.v, was = k in cuSeen ? cuSeen[k] : el.dataset.from !== undefined ? +el.dataset.from : v, pre = el.dataset.pre || '';
+      cuSeen[k] = v;
+      if (was === v || calm || !isFinite(v) || el.cuOn) continue;
+      el.cuOn = true;
+      const t0 = performance.now(), ms = Math.min(900, 350 + Math.abs(v - was) * 0.4);
+      const step = now => {
+        const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3);
+        el.textContent = pre + Math.round(was + (v - was) * e).toLocaleString('en-US');
+        if (u < 1 && el.isConnected) requestAnimationFrame(step);
+        else el.classList.add('cud');
+      };
+      requestAnimationFrame(step);
+    }
+  }
+  new MutationObserver(() => countUps(scr)).observe(scr, { childList: true });
 
   /* A long reading page cut into parts: the row of chips (.hwj) picks the one part that shows, and the page
      remembers which part you were on. */

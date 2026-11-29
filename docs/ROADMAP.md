@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d62a253`, before 1.59 loop round 10: countUps() (data-cu numbers), the title pill as a button (2026-11-28)
   - `ef7a6d4`, before 1.58 loop round 9: commentary captions (js/captions.js, tools/captions.py, capSay in js/audio.js, caption() and #cap in js/game.js) (2026-11-28)
   - `4a41e31`, before 1.57 loop round 8: titles (js/milestones.js TITLES, S.title, PG.milestones.title()), the pill on the start menu (2026-11-28)
   - `701041f`, before 1.56 loop round 7: Comfort settings (html.big / .hc / .rm), accent colors earned by milestone count (ACC_EARN), reward track on Milestones (2026-11-28)
@@ -3818,6 +3819,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:56 loop, round 9 (1.58): commentary captions. tools/captions.py writes js/captions.js from the script; game.js fetches it when SET.cap is on and draws #cap under the scoreboard for the length of each line; audio.js calls PG.caption from booth.next and paClips. Checked with real booth calls (a touchdown call and the analyst's follow-up showed their words) and a live kickoff; the strip clear of the play sheet at 320 and 390 with no audit findings; A.menus 61 screens and A.play exh 49 layouts clean with captions off; fingerprint unchanged; 2-game career clean.
 
+2026-11-29 02:28 loop, round 10 (1.59), small details: countUps() in js/game.js rolls any [data-cu] number from the value last shown under its name to the new one (a MutationObserver on the screen starts it; still under Less motion or the device's setting); used for XP on the career hub and the result sheet. The title pill is a button to Milestones > Titles. Seen counting in the test page (5,710 to 6,210 through 5,848); start menu clean at 320, 390 and 440 but for the pill's 42px touch height, since raised; A.play career 68 layouts clean; fingerprint unchanged; exhibition clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4270,5 +4273,11 @@ Rotate between interface polish, small details, accessibility, and customization
 - [ ] Customization and awards next: a player card for the user (name, favorite team, a title earned from
   milestones or Legacy level, a badge) shown on the start menu and in chat; titles to earn; more jersey styles
   or helmet decals from awards; a trophy room that gathers career trophies, milestones and jerseys in one place.
+- [x] 1.59: numbers that count. XP rolls from what it was to what it is on the career hub (Home and Upgrade)
+  after a game or a purchase, and the XP earned counts up from zero on the result sheet (countUps() in js/game.js:
+  any element with data-cu, data-v; still under Less motion). The title pill on the start menu opens Titles.
+- [ ] Stock-take after 1.55 to 1.59: the four kinds have each had a round. Weakest now: no captions with the sound
+  off; the game buttons cannot be made larger; the user has titles and colors but no single place that shows all
+  he has earned (a trophy room); followers and hype do not count the way XP now does.
 - [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
   empty states (Hall of fame, Daily when all done), the legend text on the press screen.

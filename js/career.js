@@ -1244,7 +1244,7 @@
   /* the numbers that matter, as four tiles: XP to spend, the contract, the coach's trust (and the role it buys), chemistry */
   function tilesHtml() {
     const [, role, sh] = roleOf(), d = deal(), p = partner();
-    return `<div class="tiles"><div><small>XP</small><b class="xpv">${fmt(C.xp)}</b><span>to spend</span></div>
+    return `<div class="tiles"><div><small>XP</small><b class="xpv" data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b><span>to spend</span></div>
   <div><small>Contract</small><b>${d.left > 0 ? money(d.pay) : 'Ending'}</b><span>${d.left > 0 ? `${d.left} yr${d.left > 1 ? 's' : ''} left` : 'expiring'}</span></div>
   <div><small>Trust</small><b>${C.trust}</b><span title="${Math.round(sh * 10)} of 10 snaps">${role}</span><div class="bar"><i style="width:${C.trust}%"></i></div></div>
   ${p ? `<div><small>Chemistry</small><b>${Math.round(p.chem)}</b><span title="${chemTier(p.chem)}">with ${esc(p.last)}</span><div class="bar"><i style="width:${Math.round(p.chem)}%"></i></div></div>` : `<div><small>Earned</small><b>${money(C.cash || 0)}</b><span>career</span></div>`}</div>`;
@@ -1952,7 +1952,7 @@
 
   function tabUp() {
     const P = POS[C.pos];
-    return `<div class="sdn xpl"><span><b>${fmt(C.xp)}</b>XP to spend</span></div>` + P.attrs.map(([k, l]) => {
+    return `<div class="sdn xpl"><span><b data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b>XP to spend</span></div>` + P.attrs.map(([k, l]) => {
       const v = C.attrs[k], c = cost(v), max = v >= 99;
       return `<div class="at"><b>${l}</b><u>${v}</u><div class="bar"><i style="width:${Math.max(4,(v-50)/49*100)}%"></i></div><button data-k="${k}" ${max||C.xp<c?'disabled':''}>${max?'Maxed':`+1 · ${fmt(c)} XP`}</button></div>`;
     }).join('')
@@ -2929,7 +2929,7 @@
   ${titleGame&&fmvp?`<div class="fmv${fmvp.me?' me':''}"><small>Championship Game MVP</small><b>${fmvp.me?esc(C.name):`#${fmvp.num} ${esc(fmvp.name)}`} <em>${esc(fmvp.ab)}</em></b><span>${esc(fmvp.line||'')}</span>${fmvp.me?'<i>+1,000 XP</i>':''}</div>`:''}
   <div class="rs"><i class="${won?'w':res==='T'?'t':'l'}"><small>Grade</small>${grade}</i><div><b>${us}–${them} <em>${won?'Win':res==='T'?'Tie':'Loss'}</em></b><span>${line(m)}</span></div></div>
   <div class="seg pts" style="margin-top:8px"><button data-j="r0">Your game</button><button data-j="r1">XP · +${fmt(xp)}</button><button data-j="r2">The game</button></div>
-  <div data-pt="r0"><div class="trk" style="margin-top:0"><span><b>+${fmt(xp)}</b> XP earned</span><span><b>${C.trust}</b> coach trust (${dTrust>=0?'+':''}${dTrust})</span></div>
+  <div data-pt="r0"><div class="trk" style="margin-top:0"><span><b data-cu="res${C.log.length}" data-v="${Math.round(xp)}" data-from="0" data-pre="+">+${fmt(xp)}</b> XP earned</span><span><b>${C.trust}</b> coach trust (${dTrust>=0?'+':''}${dTrust})</span></div>
   ${snapG||pt?`<div class="trk" style="margin-top:6px">${snapG?`<span><b>${snapAvg(snapG)}</b> snap grade · ${snapG.n} snaps</span>`:''}${pt?`<span><b>${Math.round(pt.chem)}</b> chemistry with ${esc(pt.last)} (${dChem>=0?'+':''}${dChem})</span>`:''}</div>`:''}
   ${snapG&&snapG.best?`<div class="bw"><div><i class="${gcl(snapG.best[0])}">${snapG.best[0]}</i><span><small>Best snap</small>${esc(snapG.best[1])}</span></div>${snapG.worst&&snapG.worst!==snapG.best?`<div><i class="${gcl(snapG.worst[0])}">${snapG.worst[0]}</i><span><small>Worst snap</small>${esc(snapG.worst[1])}</span></div>`:''}</div>`:''}
   <p class="rsn">${esc(C.news)}</p>
