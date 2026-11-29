@@ -484,6 +484,8 @@
       }
     }
     extras(c, x, D, t, lost).forEach(p => pool.push(p));
+    const rc = receipts(c, t, lost);
+    if (rc) out.push(rc);  // up front: a week's feed keeps only its loudest posts, and the receipts are the story
     pool.sort(() => Math.random() - 0.5);
     // the most liked fan post goes viral on a big day
     if (b >= 7 && pool.length) {
@@ -522,6 +524,21 @@
       const ok = pool.filter(Boolean), fresh = ok.filter(t => !seen.includes(t.id) && !asked.includes(t.id)), t = any(fresh.length ? fresh : ok);
       asked.push(t.id);
       ask(any(t.q), any(t.a), t.about, t.topic);
+    };
+    /* a past answer coming back (see recall) */
+    const rc = recall(c), askRecall = () => {
+      const e = rc.e;
+      x.Q = e.q;
+      x.W0 = e.wk;
+      x.O0 = (TEAMS[e.opp] || TEAMS[c.opp]).name;
+      x.SRC = SRC[e.src] || SRC.press;
+      x.SW = c.streakW;
+      ask(any(rc.q), any(rc.a), rc.about, rc.topic);
+      for (const g of rc.all) {
+        g.u = c.week;
+        if (rc.all.length > 1) g.grp = 1;  // asked about as a pattern (all the talk, the no comments)
+      }
+      rc.done = true;
     };
     const m = c.m, WR = c.pos === 'WR', margin = c.us - c.them, close = Math.abs(margin) <= 3 && margin !== 0, rout = Math.abs(margin) >= 17;
     const pct = m.att ? m.comp / m.att : 0, ret = (m.kry || 0) + (m.pry || 0);
@@ -595,6 +612,32 @@
         A('If it’s there I’ll take it. Then I’m getting down.', 'humble', 2, 1),
         A('He winces. Then he sees the first down marker.', 'confident', 0, 4),
         A('They can’t cover everybody and me too.', 'trash', -1, 6)]] },
+      { id: 'play', about: c.opp, topic: 'on his biggest play', q: ['Walk us through your biggest play today.', 'Which play are you watching first on the film tonight?', 'Was there one moment today where you felt it turn your way?'], a: [[
+        A('Honestly, one that won’t make the highlights. A check at the line. That’s the job.', 'team', 2, 1),
+        A('The big one. I saw it before the snap and knew it was over.', 'confident', 0, 5),
+        A('I’ll watch the bad ones first. That’s where you get better.', 'own', 2, 0),
+        A('You saw it. I don’t need to explain it.', 'deflect', 0, 1)]] },
+      { id: 'scheme', about: c.opp, topic: 'on how the {O} played him', q: ['How did the {O} try to take you away today?', 'Did they show you anything you hadn’t seen on tape?', 'What was their plan for you, and did it work?'], a: [[
+        A('Lots of disguise. Credit to their coordinator, he had a plan.', 'respect', 2, 0),
+        A('Nothing new. We had an answer for all of it.', 'confident', 0, 4),
+        A('Whatever they did for me opened it up for everybody else.', 'team', 2, 1),
+        A('I’m not giving away our secrets up here.', 'deflect', 0, 0)]] },
+      { id: 'body', about: c.team, topic: 'on how he feels', q: ['How’s the body after that one?', 'You took some shots today. Anything we should know about?'], a: [[
+        A('Sore. Good sore. Ice bath and film.', 'humble', 1, 1),
+        A('I feel great. I could play again tomorrow.', 'confident', 0, 3),
+        A('Ask the trainers. I’m not a doctor.', 'deflect', 0, 0)]] },
+      { id: 'prep', about: c.opp, topic: 'on his week of work', q: ['What did you see on film this week that showed up today?', 'How much of today came from the practice week?'], a: [[
+        A('All of it. Wednesday and Thursday won us that game.', 'team', 2, 1),
+        A('I saw a weakness on Tuesday and I went after it all day.', 'confident', 0, 4),
+        A('Less than I’d like. I have to prepare better.', 'own', 2, 0)]] },
+      WR && m.tgt <= 4 && { id: 'quiet', about: c.team, topic: 'on not getting the ball', q: [`Only ${m.tgt} targets today. Do you need the ball more?`, 'You were quiet today. Is that frustrating?'], a: [[
+        A('We do what the defense gives us. If I’m blocking, I’m blocking.', 'team', 3, 0),
+        A('Get me the ball and we score. Simple as that.', 'blame', -2, 5),
+        A('I have to get open more. That’s on me.', 'own', 2, 0)]] },
+      !WR && m.att >= 8 && { id: 'reads', about: c.opp, topic: 'on his reads', q: ['Where was your first read going most of today?', 'How fast were you getting through your progressions out there?'], a: [[
+        A('The protection gave me time to get to my second and third reads. Credit up front.', 'team', 2, 1),
+        A('I knew where it was going before the snap most of the day.', 'confident', 0, 4),
+        A('Too slow at times. I held it when I should have let it go.', 'own', 2, 0)]] },
       !WR && m.att >= 8 && pct >= 0.8 && { id: 'sharp', about: c.opp, topic: 'on his accuracy', q: [`${m.comp} of ${m.att}. Did the ball ever hit the ground when you didn’t want it to?`, 'You barely missed all day. What was the difference this week?'], a: [[
         A('Guys were open. That makes my job simple.', 'team', 2, 1),
         A('I trusted my feet. When my feet are right, it goes where I want.', 'humble', 1, 2),
@@ -621,7 +664,38 @@
       A('Coach makes the calls. I’ll earn it back.', 'own', 3, 0),
       A('I disagree, and I’ll show him why on the field.', 'confident', -2, 3),
       A('No comment on that.', 'deflect', -1, -1)], c.team, 'on being moved to {role}');
+    else if (rc && Math.random() < 0.7) askRecall();
     else draw([
+      { id: 'turn', about: c.team, topic: 'on the turning point', q: ['What was the turning point today?', 'Where did this game swing?'], a: c.won ? [[
+        A('The defense got a stop when we needed one. That changed everything.', 'team', 2, 1),
+        A('When I got going. You could see their sideline drop.', 'confident', 0, 5),
+        A('Hard to pick one. It was a lot of small things.', 'humble', 1, 0)]] : [[
+        A('A couple of plays I want back. They were mine.', 'own', 2, 0),
+        A('The penalties. We can’t keep doing that.', 'blame', -2, 1),
+        A('I’ll tell you after I see the film.', 'deflect', 0, 0)]] },
+      { id: 'half', about: c.team, topic: 'on halftime', q: ['What was said at halftime?', 'What did you change at the break?'], a: [[
+        A('Coach kept it simple. Do our jobs. We did.', 'team', 2, 1),
+        A('I said a few things. The guys heard me.', 'confident', 0, 3),
+        A('That stays in the locker room.', 'deflect', 1, 0)]] },
+      { id: 'defense', about: c.team, topic: 'on the defense', q: c.them <= 14 ? ['The defense held the {O} to {them}. How much credit do they get?'] : ['The {O} put up {them} today. Is the defense a concern?'], a: c.them <= 14 ? [[
+        A('All of it. They made my job easy.', 'team', 2, 1),
+        A('They’re the best unit in the league. I’ll say it.', 'confident', 1, 4),
+        A('They’ve carried us more than people know.', 'humble', 2, 1)]] : [[
+        A('No. We all have to be better, offense too.', 'team', 2, 0),
+        A('We have to score more. I’ll take that.', 'own', 2, 0),
+        A('Ask the defense.', 'blame', -3, 2)]] },
+      c.wx && c.wx !== 'clear' && { id: 'wx', about: c.team, topic: 'on the weather', q: ['How much did the weather change things today?', 'Hard day to play football out there. How did you handle it?'], a: [[
+        A('Same for both teams. We handled it better.', 'team', 1, 1),
+        A('I grew up in this. I love it.', 'confident', 0, 4),
+        A('Wet ball, cold hands. It was ugly. We got through it.', 'humble', 1, 1)]] },
+      c.ot && { id: 'ot', about: c.team, topic: 'on overtime', q: ['Overtime. What goes through your head when the coin goes up?', 'How do you stay calm in overtime?'], a: [[
+        A('Nothing. Next play. That’s all overtime is.', 'humble', 1, 1),
+        A('I want the ball. Every time.', 'confident', 0, 5),
+        A('You trust the guys next to you.', 'team', 2, 1)]] },
+      !c.away && { id: 'home', about: c.team, topic: 'on the home crowd', q: ['The building was loud today. How much does that help?', 'What does playing in front of this crowd mean to you?'], a: [[
+        A('It’s a whole extra player. Thank you, {C}.', 'team', 2, 2),
+        A('They came to see a show. We gave them one.', 'confident', 0, 4),
+        A('I don’t hear much out there, honestly. I’m locked in.', 'humble', 1, 0)]] },
       lost && { id: 'loss', about: c.team, topic: 'on the locker room', q: ['A loss to the {O}. Is there any concern in that locker room?', 'What was said in there after this one?', 'Where did this game get away from you?'], a: [[
         A('None. This group sticks together. We’ll be fine.', 'team', 1, 1),
         A('We have to stop making excuses, starting with me.', 'own', 2, 1),
@@ -705,8 +779,46 @@
         A(rivalNext ? '{RL} knows what’s coming. So does everybody else.' : 'I’ve seen their tape. I like what I see for us.', 'trash', -1, 6, 'trash'),
         A('Put it on the board: we win by two scores.', 'guarantee', -2, 9, 'guarantee'),
         A('I haven’t watched a snap of them yet. Ask me Wednesday.', 'deflect', 0, -1)]] };
-      if (rivalNext || Math.random() < 0.6) draw([next]);
+      if (rivalNext || (!rc || rc.done) && Math.random() < 0.45) draw([next]);
+      else if (rc && !rc.done && Math.random() < 0.6) askRecall();
       else draw([
+        c.hype >= 40 && { id: 'online', about: c.team, topic: 'on social media', q: ['You’ve been all over social media this week. Do you read it?', 'People online have a lot to say about you. Does any of it get to you?'], a: [[
+          A('I stay off it during the week. Mute everything.', 'humble', 2, 0),
+          A('I read all of it. Good and bad. It fuels me.', 'confident', 0, 4),
+          A('Some of them should try catching a ball in the rain.', 'trash', -1, 6),
+          A('My mom reads it. She tells me what I need to know.', 'humble', 1, 2)]] },
+        c.potw && { id: 'awards', about: c.team, topic: 'on awards', q: ['You’ve already been Player of the Week. Is an award what you’re chasing?', 'There’s talk about you and end-of-season awards. Do you hear it?'], a: [[
+          A('The only award I want is the one the whole team gets.', 'team', 2, 1),
+          A('I want all of them. I’m not going to pretend.', 'confident', 0, 6),
+          A('That’s for the voters. I just play.', 'deflect', 1, 0)]] },
+        { id: 'family', about: c.team, topic: 'on his family', q: ['Who was in the stands for you today?', 'Who do you call first after a game like this?'], a: [[
+          A('My mom. Every week. She’s the first call.', 'humble', 1, 2),
+          A('The guys from back home. They kept me going.', 'team', 1, 1),
+          A('Nobody. I go straight to the film.', 'own', 1, 1)]] },
+        { id: 'mentor', about: c.team, topic: 'on who taught him', q: ['Who taught you the most about this game?', 'Who was the coach that made you who you are?'], a: [[
+          A('My high school coach. He’s watching. Thank you, coach.', 'humble', 2, 2),
+          A('The veterans in this room. They teach me every day.', 'team', 2, 1),
+          A('I taught myself, honestly. Hours on the field alone.', 'confident', 0, 4)]] },
+        { id: 'routine', about: c.team, topic: 'on his week', q: ['What does your week look like between games?', 'What’s the one thing you never skip during the week?'], a: [[
+          A('Film. Every night. I know their tendencies better than they do.', 'confident', 1, 3),
+          A('Recovery and sleep. Boring answer. True answer.', 'humble', 1, 1),
+          A('Extra reps with {help}. That’s where it’s built.', 'team', 2, 1)]] },
+        { id: 'legacy', about: c.team, topic: 'on his legacy', q: ['Where do you want to be in five years?', 'What do you want people to say about you when you’re done?'], a: [[
+          A('Still here, still winning.', 'team', 2, 1),
+          A('In the hall of fame conversation. I’m not shy about it.', 'confident', 0, 6),
+          A('That I made the guys around me better.', 'humble', 2, 1)]] },
+        { id: 'pressure', about: c.team, topic: 'on pressure', q: ['Do you feel pressure this season?', 'Expectations on you are high now. Does that weigh on you?'], a: [[
+          A('Pressure is a privilege.', 'confident', 0, 3),
+          A('I put more on myself than anybody else can.', 'own', 1, 1),
+          A('No. I just play.', 'deflect', 0, 0)]] },
+        c.rival && !rivalNext && { id: 'rivwatch', about: c.rival.team, topic: 'on {R}', q: ['Do you keep an eye on what {R} is doing?', '{R} had a big week too. Do you check his numbers?'], a: [[
+          A('I watch everybody at my position. He’s one of them.', 'respect', 1, 1),
+          A('He watches me. Trust me.', 'trash', -1, 6),
+          A('Not even a little.', 'deflect', 0, 2)]] },
+        c.week >= 7 && c.week <= 10 && { id: 'deadline', about: c.team, topic: 'on the trade deadline', q: ['The trade deadline is close. Should the front office make a move?'], a: [[
+          A('I trust the guys in that room. We have enough.', 'team', 2, 1),
+          A('Another weapon never hurts. That’s above my pay grade though.', 'humble', 0, 2),
+          A('Yes. We need help. I’ll leave it there.', 'blame', -3, 3)]] },
         { id: 'fans', about: c.team, topic: 'on the fans', q: ['The fans here have taken to you fast. Do you hear it?', 'Your jersey is everywhere in this city now. What’s that like?'], a: [[
           A('I hear it. I’m trying to deserve it.', 'humble', 1, 3),
           A('They’re the best in the league. We owe them a winner.', 'team', 2, 2),
@@ -735,7 +847,81 @@
       ]);
     }
     c.asked = asked;  // for the career to remember
+    for (const q of qs) for (const a of q.answers) if (a.mem === undefined) a.mem = tagMem(a.t, a.tone);
     return qs;
+  }
+
+  /* ---------- what you said, remembered ----------
+     An answer worth remembering gets a kind: 'best' (this team is the best), 'me' (nobody can stop me), 'fix' (a
+     promise to fix something), 'promise' (to the fans, for next year), and from its tone 'trash', 'blame' and
+     'deflect'. The career keeps them (C.mem); the podium brings them back when the next games prove you right or wrong,
+     and the internet keeps the receipts. */
+  const MEMTAG = [
+    ['best', /best team in this league|should scare people|Nobody’s stopping this|standings should be looking at us|Write it down|Buy your playoff tickets/],
+    ['me', /This is who I am|couldn’t guard me|nobody in this league who can stop it|standard for me now|I expect this|not a lot to fix|Did I look hurt|can’t cover everybody and me|Nobody has stopped me|I’d be the best at it|Get me the ball|hall of fame conversation/],
+    ['fix', /fix it in practice|never play like that again|on the machine tomorrow|It stops with me|can’t give them the ball like that|starting with me|I’ll earn it back|fix the timing|I have to get open more/],
+    ['promise', /We’ll be back here|back on this stage|just the beginning|I promise this city|We’ll be back better/],
+  ];
+  function tagMem(t, tone) {
+    for (const [k, re] of MEMTAG) if (re.test(t)) return k;
+    return tone === 'trash' ? 'trash' : tone === 'blame' ? 'blame' : tone === 'deflect' ? 'deflect' : null;
+  }
+  const SRC = { press: 'At the podium', live: 'On your stream', reply: 'Online', md: 'At media day' };
+
+  /* the follow-up a past answer has earned today, or null: { e, q: [wordings], a: [answer sets], topic, about, all } */
+  function recall(c) {
+    const call = c.callRes && c.callRes.quote, all = c.mem || [], mem = all.filter(e => !e.u && e.w < c.week && e.s === c.season && e.q !== call), t = tier(c), lost = !c.won && c.us !== c.them, bad = t === 'bad' || t === 'meh', opts = [];
+    const add = (pri, e, q, a, topic, about, grp) => opts.push({ pri, e, q, a, topic, about: about == null ? c.team : about, all: grp || [e] });
+    const lastOf = f => mem.filter(f).pop();
+    let e;
+    if ((e = lastOf(x => x.k === 'fix' && c.week - x.w <= 2))) add(3, e, bad ? ['Last week you said ‘{Q}’ It happened again today. What’s going on?', 'After the {O0} game you told us ‘{Q}’ Today looked the same. Why?']
+      : ['Last week you said ‘{Q}’ Looks like you did. What changed?', 'You promised after the {O0} game to clean it up. Did you?'], bad ? [[
+      A('I meant it. I didn’t do it. That’s worse, and I know it.', 'own', 2, 0), A('It’s not fixed overnight. It’s getting fixed.', 'humble', 1, 0),
+      A('Different problems this week. Watch the tape.', 'blame', -2, 0), A('I’m not going backwards to answer that.', 'deflect', -1, -1)]] : [[
+      A('Extra work all week. The guys stayed with me.', 'team', 2, 2), A('I told you. I do what I say.', 'confident', 1, 5), A('A little better. Not done yet.', 'humble', 2, 1)]], 'on keeping his word');
+    if ((e = lastOf(x => x.k === 'trash' && x.about === c.opp))) add(4, e, c.won ? ['{SRC} in {W0} you said ‘{Q}’ about the {O}. You backed it up today. Anything to add?', 'The {O} had your words from {W0} on their wall. Did they bring it up on the field?']
+      : ['{SRC} in {W0} you said ‘{Q}’ about the {O}. They beat you today. Do you take it back?', 'The {O} printed your words from {W0}. They got the last laugh. Your response?'], c.won ? [[
+      A('I said what I said. The scoreboard agrees.', 'confident', 0, 6), A('That was then. Respect to them, they played hard.', 'respect', 2, 0), A('They heard about it all game. I just kept smiling.', 'trash', -1, 7)]] : [[
+      A('Fair. I wrote a check today I didn’t cash.', 'own', 2, -1), A('I take nothing back. See you next time.', 'confident', -1, 4), A('I’m not talking about that.', 'deflect', -1, -2)]], 'on his words about the {O}', c.opp);
+    if ((e = lastOf(x => x.k === 'best')) && (lost || c.streakW >= 3)) add(3, e, lost ? ['After the {O0} game you said ‘{Q}’ Today you lost to the {O}. Still believe it?', 'You told us in {W0}: ‘{Q}’ What does today say about that?']
+      : ['In {W0} you said ‘{Q}’ That’s {SW} straight now. Were you right?'], lost ? [[
+      A('I believe it. Today we didn’t play like it, and that’s on all of us.', 'own', 2, 1), A('One game doesn’t change what I know.', 'confident', 0, 4), A('Maybe I said it too early. We have to earn it.', 'humble', 2, 0)]] : [[
+      A('We’re not done. Talk to me in January.', 'humble', 2, 1), A('I don’t say things I don’t believe.', 'confident', 0, 6), A('The guys made me right. Not me.', 'team', 2, 1)]], 'on calling this the best team');
+    if ((e = lastOf(x => x.k === 'me')) && (bad || t === 'great')) add(2, e, bad ? ['{SRC} in {W0} you said ‘{Q}’ Today: {S}. What happened?', 'In {W0} it was ‘{Q}’ Today was a lot quieter. Fair to ask why?']
+      : ['{SRC} in {W0} you said ‘{Q}’ Hard to argue with you today.', 'You told us ‘{Q}’ back in {W0}. Was today the proof?'], bad ? [[
+      A('Fair question. I didn’t play to my own standard.', 'own', 2, 0), A('Still true. One day doesn’t change it.', 'confident', -1, 3), A('They had a good plan. Credit them.', 'respect', 1, 0)]] : [[
+      A('I just try to back it up.', 'humble', 1, 2), A('Told you. Keep the receipts.', 'confident', 0, 7), A('The guys made it easy to be right.', 'team', 2, 1)]], 'on his own words');
+    if ((e = lastOf(x => x.k === 'blame' && c.week - x.w <= 3))) add(2, e, ['After the {O0} game you pointed at your teammates. Have you cleared the air?', 'In {W0} you said ‘{Q}’ How has the locker room been since?'], [[
+      A('I apologized to them face to face. That was wrong of me.', 'own', 4, 0), A('We’re fine. Grown men can take honest words.', 'confident', -1, 2), A('What happens in there stays in there.', 'deflect', 0, -1)]], 'on the locker room');
+    const dfl = mem.filter(x => x.k === 'deflect' && c.week - x.w <= 3);
+    const lately = k => all.some(x => x.u && c.week - x.u < 5 && (k === 'big' ? ['me', 'best', 'trash'].includes(x.k) && x.grp : x.k === k && x.grp));
+    if (dfl.length >= 3 && !lately('deflect')) add(2, dfl[dfl.length - 1], ['You haven’t given us much the last few weeks. Anything you want to say today?', 'That’s a lot of no comment lately. Are you mad at us?'], [[
+      A('Fair. Ask me anything. I’ll give you a real answer.', 'humble', 1, 3), A('Nothing personal. I let my play talk.', 'confident', 0, 2), A('No.', 'deflect', -1, -1)]], 'on dodging questions', c.team, dfl);
+    const big = mem.filter(x => ['me', 'best', 'trash'].includes(x.k) && c.week - x.w <= 4);
+    if (big.length >= 4 && !lately('big')) add(1, big[big.length - 1], ['You’ve said a lot this season. ‘{Q}’ was the latest. Is all that talk earned?', 'Some around the league say you talk too much. Your answer?'], [[
+      A('If I couldn’t back it up you’d have caught me by now.', 'confident', 0, 6), A('Maybe I could say less. The work is what matters.', 'humble', 2, 0), A('Let them talk. That’s their job.', 'deflect', 0, 1)]], 'on all the talk', c.team, big);
+    if (c.week <= 3 && (e = all.filter(x => x.k === 'promise' && !x.u && x.s === c.season - 1).pop())) add(3, e, ['Last season you said ‘{Q}’ Is this the year?', 'You ended last season with ‘{Q}’ Has anything changed?'], [[
+      A('That’s the plan. We worked all offseason for it.', 'team', 2, 2), A('I meant it then and I mean it now.', 'confident', 0, 5), A('Ask me in January.', 'deflect', 0, 0)]], 'on last season’s promise');
+    if (!opts.length) return null;
+    const top = Math.max(...opts.map(o => o.pri));
+    return any(opts.filter(o => o.pri >= top - 1));
+  }
+
+  /* the internet keeps receipts: a big claim from the last few weeks, held up against today */
+  function receipts(c, t, lost) {
+    const call = c.callRes && c.callRes.quote, mem = (c.mem || []).filter(e => !e.r && e.s === c.season && e.w < c.week && c.week - e.w <= 6 && e.q !== call);  // a callout has its own receipts
+    const e = mem.filter(x => x.k === 'trash' && x.about === c.opp).pop() || mem.filter(x => x.k === 'best' || x.k === 'me').pop();
+    if (!e) return null;
+    const flop = e.k === 'me' ? t === 'bad' : lost, right = e.k === 'me' ? t === 'great' : c.won;
+    if (flop) {
+      e.r = 1;
+      return post(fan(e.k === 'trash' ? c.opp : any([c.opp, c.team])), `${e.wk}: “${e.q}” Today: ${c.us}–${c.them}. 🧾`, c, 2.4);
+    }
+    if (right) {
+      e.r = 1;
+      return post(fan(c.team), `He said “${e.q}” back in ${e.wk}. Told y’all. 🧾`, c, 2);
+    }
+    return null;
   }
 
   /* media day, the week of a rival game: one question about him, the same answers as the podium's last question */
@@ -926,5 +1112,5 @@
     return stamp(out);
   }
 
-  const media = PG.media = { dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST };
+  const media = PG.media = { tagMem, dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST };
 })();

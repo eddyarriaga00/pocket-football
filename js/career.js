@@ -1482,6 +1482,13 @@
     PG.toast(`Posted · +${short(up)} followers`);
   }
 
+  /* what you said, kept so the podium and the internet can bring it back (media.js recall and receipts) */
+  function remember(t, tone, src, about, kind) {
+    const k = kind || PG.media.tagMem(t, tone);
+    if (!k) return;
+    C.mem = (C.mem || []).concat({ k, q: t, tone, wk: LG.short(C), s: C.season, w: C.log.length, opp: C.log.length ? C.log[C.log.length - 1].opp : about, about, src }).slice(-40);
+  }
+
   /* ---------- talking back ----------
      Replies: three a week to anyone in this week's mentions. Thanks always goes down well; a joke usually lands; a
      clap back is the big swing (a rival eats it up, a critic can turn it on you and the coach notices). Messages can
@@ -1529,6 +1536,7 @@
         : pickBy(['Watch the film. Then we can talk.', 'Bookmark this one.', 'Noted. See you Sunday.', 'Respectfully: no.'], p.id);
     }
     applyEff(e);
+    if (k === 'fire' && riv && C.rival) remember(text, 'trash', 'reply', C.rival.team, 'trash');
     so.re.n++;
     p.answered = k;
     p.canRe = false;
@@ -1618,6 +1626,7 @@
       const f = ok ? Math.round(so.fol * (big ? 0.006 : 0.003)) + 15 : 0, h = ok ? (big ? 3 : 1) : big ? -2 : 0;
       L.fol += f;
       L.hype += h;
+      remember(fill(a), tone, 'live', /\{RV\}/.test(L.qs[L.i][0]) && C.rival ? C.rival.team : /\{NX\}/.test(L.qs[L.i][0]) && next ? nextOpp() : C.team, /\{RV\}/.test(L.qs[L.i][0]) && tone === 'bold' ? 'trash' : /Write it down/.test(a) && next ? 'trash' : null);
       L.said.push({ ok, who: pickBy(PG.media.FIRST, 'lcw', L.i, tone).toLowerCase() + (10 + Math.floor(r * 89)), re: ok ? pickBy(big ? ['😂😂😂', 'HIM', 'this is why he is my favorite', 'clip it', 'LMAOOO'] : ['respect', 'class act 🙏', 'love this guy', 'real one'], 'lr', L.i, tone) : pickBy(['…ok', 'cringe', 'L', 'ratio', 'bro what'], 'lr', L.i, tone) });
       L.i++;
       if (L.i >= L.qs.length) {
@@ -1799,6 +1808,7 @@
       if (a.hype > 0) so.fol += Math.round(so.fol * 0.004 * a.hype);
       if (a.call) so.callout = { team: o, quote: a.t, kind: a.call, wk };
       so.quotes.unshift({ wk: wk + ' media day', q: a.t, tone: a.tone });
+      remember(a.t, a.tone, 'md', o);
       so.quotes = so.quotes.slice(0, 20);
       so.mday = pracKey();
       const said = PG.media.stamp(PG.media.quoteReaction(ctx, a, q.about, q.topic));
@@ -1817,6 +1827,7 @@
      reaction online. Each answer takes effect as you give it. */
   function showPress(ctx, posts, dFol0, done) {
     const so = social(), qs = PG.media.press(ctx), picks = [], fol0 = so.fol, trust0 = C.trust, hype0 = so.hype;
+    if (ctx.callRes) for (const e of C.mem || []) if (e.q === ctx.callRes.quote) e.u = e.r = ctx.week;  // asked about already, as the callout
     if (ctx.asked) C.pressSeen = (C.pressSeen || []).concat(ctx.asked).slice(-7);  // the topics of the last two or three weeks are not asked again while others fit
     let i = 0, said = [];
     const give = (a, q) => {
@@ -1827,6 +1838,7 @@
       if (a.call && ctx.next != null) so.callout = { team: ctx.next, quote: a.t, kind: a.call, wk: ctx.wk };
       so.quotes.unshift({ wk: ctx.wk, q: a.t, tone: a.tone });
       so.quotes = so.quotes.slice(0, 20);
+      if (a.mem) C.mem = (C.mem || []).concat({ k: a.mem, q: a.t, tone: a.tone, wk: ctx.wk, s: C.season, w: ctx.week, opp: ctx.opp, about: q.about, src: 'press' }).slice(-40);
       picks.push(a);
       said = said.concat(PG.media.quoteReaction(ctx, a, q.about, q.topic));
       persist();
@@ -2849,7 +2861,7 @@
     if (C.pos === 'QB') weak = m.pint > 1 ? `${m.pint} interceptions` : m.pint === 1 ? 'an interception' : m.att >= 6 && m.comp / m.att < 0.5 ? `${m.comp} of ${m.att} passing` : '';
     if (C.pos === 'WR') weak = m.tgt >= 3 && m.rec / m.tgt < 0.5 ? `${m.rec} catches on ${m.tgt} targets` : m.tgt === 0 ? 'not one target all day' : m.tgt === 1 ? 'one target all day' : '';
     // coachLine: his first sentence, or the first two when the first is only a word or two ("Solid.")
-    const ctx = { name: C.name, num: C.num, pos: C.pos, team: C.team, opp, won, us, them, ot: !!r.ot, title: titleGame, champ: titleGame && won, fmvp, rings: C.rings, m, pts, star, rival: C.rival, rivalGame: !!C.rival && C.rival.team === opp, playoff, callRes, coachName: so.coachName, away, prime, inj: inj0, season: C.season, left: deal().left, seen: C.pressSeen || [],
+    const ctx = { name: C.name, num: C.num, pos: C.pos, team: C.team, opp, won, us, them, ot: !!r.ot, title: titleGame, champ: titleGame && won, fmvp, rings: C.rings, m, pts, star, rival: C.rival, rivalGame: !!C.rival && C.rival.team === opp, playoff, callRes, coachName: so.coachName, away, prime, inj: inj0, season: C.season, left: deal().left, seen: C.pressSeen || [], mem: C.mem || (C.mem = []), hype: so.hype, potw: C.potw || 0,
       streakW: won ? streak('W') : 0, streakL: !won && us !== them ? streak('L') : 0,
       coachLine: (C.coach.match(/^[^.!?]{12,}[.!?]|^[^.!?]+[.!?][^.!?]+[.!?]/) || [C.coach])[0].trim(), next: C.phase === 'done' ? null : nextOpp(), week: C.log.length, wk, head: `${wk} \u00b7 ${res} ${us}\u2013${them} vs ${TEAMS[opp].name}`, weak, role0, role1, mates: so.mates,
       roleUp: ROLES.findIndex(r => r[1] === role1) < ROLES.findIndex(r => r[1] === role0),
