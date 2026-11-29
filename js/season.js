@@ -92,17 +92,23 @@
 
   function showNew() {
     const st = { team: PG.SET.me || 0, dl: PG.lvlOf(PG.SET), ql: 180 };
+    st.conf = PG.TEAMS[st.team].conf;
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button><h1 class="sm">New <em>season</em></h1>
         <p class="tag">The NFL calendar: 17 games in 18 weeks with a bye. Seven teams of each conference make the playoffs. You call and play every snap.</p>
         ${PG.kitsHtml([[st.team, true, 'Home'], [st.team, false, 'Away']]).replace('<em>vs</em>', '')}
-        <h2>Your team</h2><div class="teams" id="st">${PG.teamGrid(st.team)}</div>
+        <h2>Your team</h2>${PG.confSeg('scf', st.conf)}<div class="teams" id="st">${PG.teamGrid(st.team, st.conf)}</div>
         <h2>Difficulty</h2>${PG.diffSlider('sd', st.dl)}
         <h2>Quarter length</h2><div class="seg" id="sq">${[60, 120, 180, 300].map(q => `<button data-q="${q}" class="${q === st.ql ? 'on' : ''}">${q / 60} min</button>`).join('')}</div>
         <button class="go" id="sgo">Start season</button></div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('#st button').forEach(b => b.onclick = () => {
         st.team = +b.dataset.i;
+        PG.keepScroll(draw);
+      });
+      scr.querySelectorAll('#scf button').forEach(b => b.onclick = () => {
+        st.conf = +b.dataset.c;
+        PG.snd('tick');
         PG.keepScroll(draw);
       });
       PG.bindDiff($('#sd'), v => st.dl = v);

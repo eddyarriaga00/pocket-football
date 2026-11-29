@@ -212,7 +212,8 @@ window.H = (() => {
       q('#cj').value = '9';
       q('#cj').dispatchEvent(new Event('input'));
       [...document.querySelectorAll('#cp button')].find(b => b.dataset.p === pos).click();
-      [...document.querySelectorAll('#ct button')].find(b => b.dataset.i === team).click();
+      if (+team >= 0) q(`#ccf [data-c="${PG.TEAMS[+team].conf}"]`).click();  // the team list shows one conference at a time
+      [...document.querySelectorAll('#ct button, #ct2 button')].find(b => b.dataset.i === team).click();
       q('#cgo').click();
     },
     playCareerGame() {

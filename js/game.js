@@ -7093,7 +7093,10 @@
   }
 
   /* every team, grouped by conference and division, for the team pickers */
-  const teamGrid = sel => PG.data.CONF.map((c, ci) => `<h3 class="tgh">${c} Conference</h3>` + PG.data.DIV.map((d, di) => `<small class="tgd">${c} ${d}</small>`
+  /* every team by conference and division; with `conf` only that conference's sixteen (the screen draws the two
+     conferences as chips) */
+  const confSeg = (id, conf) => `<div class="seg" id="${id}">${PG.data.CONF.map((c, ci) => `<button data-c="${ci}" class="${ci === conf ? 'on' : ''}">${c}</button>`).join('')}</div>`;
+  const teamGrid = (sel, conf) => PG.data.CONF.map((c, ci) => conf != null && ci !== conf ? '' : (conf != null ? '' : `<h3 class="tgh">${c} Conference</h3>`) + PG.data.DIV.map((d, di) => `<small class="tgd">${c} ${d}</small>`
     + TEAMS.map((t, i) => [t, i]).filter(([t]) => t.conf === ci && t.div === di).map(([t, i]) => tmBtn(t, i, i === sel)).join('')).join('')).join('');
 
   const tmBtn = (t, i, on) => `<button class="tm ${on?'on':''}" data-i="${i}" style="--c:${t.c1}"><i></i><b>${t.city}</b><span>${t.name}</span><u>${t.ovr}</u></button>`;
@@ -7204,7 +7207,7 @@
   }
   applyTeams();
 
-  function showTeams(sel, back) {
+  function showTeams(sel, back, conf = TEAMS[sel].conf) {
     back = back || showSettings;
     const o = load('pg.teams', {}) || {}, t = TEAMS[sel], clean = (v, n) => String(v || '').replace(/[<>&"]/g, '').trim().slice(0, n);
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${back === showSettings ? 'Settings' : 'Back'}</button><h1 class="sm">Edit <em>teams</em></h1>
@@ -7215,10 +7218,14 @@
   <div class="cols" style="margin-top:8px"><div><label class="lbl" for="ta">Short name</label><input id="ta" maxlength="3" autocomplete="off" value="${esc(t.ab)}"></div>
   <div class="cols"><div><label class="lbl" for="t1">Jersey</label><input id="t1" type="color" value="${t.c1}"></div><div><label class="lbl" for="t2">Trim</label><input id="t2" type="color" value="${t.c2}"></div></div></div>
   <div class="row2"><button class="go sm" id="tsv">Save</button><button class="btn2" id="trs"${o[sel] ? '' : ' disabled'}>Back to ${esc(TEAM0[sel].name)}</button></div>
-  <h2>Teams</h2><div class="teams" id="tlist">${teamGrid(sel)}</div>
+  <h2>Teams</h2>${confSeg('tcf', conf)}<div class="teams" id="tlist">${teamGrid(sel, conf)}</div>
   ${Object.keys(o).length ? '<button class="btn2 warn" id="tra" style="margin-top:12px">Put every team back</button>' : ''}</div>`;
     $('#bk').onclick = () => back();
     scr.querySelectorAll('#tlist .tm').forEach(b => b.onclick = () => showTeams(+b.dataset.i, back));
+    scr.querySelectorAll('#tcf button').forEach(b => b.onclick = () => {
+      snd('tick');
+      keepScroll(() => showTeams(sel, back, +b.dataset.c));
+    });
     $('#tsv').onclick = () => {
       const v = { city: clean($('#tc').value, 16) || TEAM0[sel].city, name: clean($('#tn').value, 14) || TEAM0[sel].name, ab: clean($('#ta').value, 3).toUpperCase() || TEAM0[sel].ab, c1: $('#t1').value, c2: $('#t2').value };
       const same = Object.keys(v).every(k => v[k] === TEAM0[sel][k]);
@@ -7250,14 +7257,15 @@
       : `<div class="opt"><span>${label}</span><button class="chip" id="${id}">${val}</button></div>`;
     const draw = () => {
       scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Settings</h1>
-  <h2>Look</h2><div class="grp">
+  <div class="seg pts"><button data-j="s0">Look</button><button data-j="s1">Sound, rules and saves</button></div>
+  <div data-pt="s0"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}" style="--c:${c}" aria-label="${k} accent"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
-  </div><h2>Sound</h2><div class="grp">
+  </div></div><div data-pt="s1"><h2>Sound</h2><div class="grp">
   ${chip('svl','Volume',['Low','Medium','High'][SET.vol??2])}
   ${chip('ssn','Effects and crowd',SET.snd?'On':'Off')}
   ${chip('smu','Music',SET.mus?'On':'Off')}
@@ -7274,7 +7282,8 @@
   <div class="opt"><span>What’s new</span><button class="chip" id="snew">v${VERSION}</button></div>
   <div class="opt"><span>About</span><button class="chip" id="sabt">Credits</button></div>
   ${chip('stp','Control tips',SET.tips&&Object.keys(SET.tips).length?'Show again':'On')}
-  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div>`;
+  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div></div>`;
+      parts('set');
       const on = (id, f) => {
         const el = $('#' + id);
         if (el) el.onclick = () => {
@@ -7631,6 +7640,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.51', 'November 2026', ['Exhibition: pick either team from one list, with You and Opponent chips and a chip for each conference', 'Settings in two parts, rosters by offense and defense, with column labels', 'New season, New career and Edit teams list one conference at a time']],
     ['1.50', 'November 2026', ['How to play, the Rule book and What\u2019s new open one part at a time: tap a chip to change part', 'Milestones split into To earn and Earned', 'Menu tiles no longer cut their text short']],
     ['1.49', 'November 2026', ['Many more questions at the press conference after a career game: your biggest play, how they tried to stop you, halftime, the turning point, the defense, the weather, overtime, the home crowd, your family, who taught you, social media, awards, the trade deadline, pressure, your legacy and more. They are drawn at random from what fits the game, and topics from the last few weeks are passed over', 'Reporters remember what you say. Promise to fix something and next week they ask whether you did. Call your team the best in the league and they bring it up after a loss. Talk trash about a team and it comes back when you play them again. Point fingers and they ask about the locker room. Dodge too many questions and they call you on it', 'It counts beyond the podium too: what you say at media day, on your live stream and in a clap back at your rival is remembered the same way', 'Fans keep receipts: when a big claim from the last few weeks comes true or falls flat, a post holds your old words up against the score']],
     ['1.48', 'November 2026', ['Reply to your mentions: tap Reply under a post this week and thank them, make a joke or clap back. Three replies a week. Thanks always goes down well, a joke usually lands, and a clap back is the big swing: a rival is fair game, but a critic can turn it on you and the coach reads the internet. A good one can go viral', "Answer your messages: your mom, your agent, a teammate and your rival each give you a choice. Stay late with a teammate for chemistry, ask your agent for a deal for hype, or post the rival's message for everyone to see", 'Go live once a week: three fan questions on a stream, three ways to answer each. The crowd grows when an answer lands and thins when it does not, and how it went decides the followers and hype', 'Run a poll as your weekly post, and see how the fans voted', 'The top of the Social tab shows Go live, the replies you have left and the messages waiting on you']],
@@ -7688,7 +7698,7 @@
      remembers which part you were on. */
   const partAt = {};
   function parts(key) {
-    const btns = [...scr.querySelectorAll('.hwj button')], secs = [...scr.querySelectorAll('[data-pt]')];
+    const btns = [...scr.querySelectorAll('.hwj button, .seg.pts button')], secs = [...scr.querySelectorAll('[data-pt]')];
     const pick = id => {
       partAt[key] = id;
       btns.forEach(b => b.classList.toggle('on', b.dataset.j === id));
@@ -7850,33 +7860,45 @@
   function showExh() {
     let me = SET.me, opp = SET.opp, ql = SET.ql, diff = lvlOf(SET), tod = SET.tod || 'night', wx = SET.wx || 'clear';
     if (opp === me) opp = (me + 1) % TEAMS.length;
+    /* one grid picks for either side: the two chips say whose pick it is, and the conference chips halve the list */
+    let side = 0, conf = TEAMS[me].conf;
     const draw = () => {
       G.tm = [me, opp];
       G.env = { time: tod, weather: wx };  // the stadium behind the menu shows the choice
       scr.innerHTML = `<div class="menu"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Exhibition</h1>
   ${kitsHtml([[me, true, 'Home'], [opp, false, 'Away']])}
-  <h2>Your team</h2><div class="teams" id="tms">${teamGrid(me)}</div>
-  <h2>Opponent</h2><div class="row"><button class="nav" id="opl" aria-label="Previous opponent">‹</button>${tmBtn(TEAMS[opp],opp,false)}<button class="nav" id="opr" aria-label="Next opponent">›</button></div>
+  <div class="seg sds" id="sds">${[[me, 'You'], [opp, 'Opponent']].map(([t, l], i) => `<button data-s="${i}" class="${i === side ? 'on' : ''}"><i style="background:${TEAMS[t].c1}"></i>${l} · ${TEAMS[t].ab}</button>`).join('')}</div>
+  ${confSeg('cfs', conf)}<div class="teams" id="tms">${teamGrid(side ? opp : me, conf)}</div>
   <button class="btn2 sm" id="xro" style="margin-top:10px">Rosters</button>
   <h2>Difficulty</h2>${diffSlider('dif', diff)}
   <h2>Quarter length</h2><div class="seg" id="qls">${[60,120,180,300].map(q=>`<button data-q="${q}" class="${q===ql?'on':''}">${q/60} min</button>`).join('')}</div>
   <h2>Kickoff time</h2><div class="seg pic" id="tod">${[['day','Day'],['dusk','Dusk'],['night','Night']].map(([k,l])=>`<button data-v="${k}" class="${k===tod?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
   <h2>Weather</h2><div class="seg pic" id="wx">${[['clear','Clear'],['rain','Rain'],['snow','Snow']].map(([k,l])=>`<button data-v="${k}" class="${k===wx?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
   <button class="go" id="go">Kick off</button></div>`;
-      const stepO = d => {
-        do {
-          opp = (opp + d + TEAMS.length) % TEAMS.length;
-        } while (opp === me);
+      const pickSide = n => {
+        side = n;
+        conf = TEAMS[side ? opp : me].conf;
+        snd('tick');
         keepScroll(draw);
       };
       scr.querySelectorAll('#tms .tm').forEach(b => b.onclick = () => {
-        me = +b.dataset.i;
-        if (opp === me) opp = (me + 1) % TEAMS.length;
+        const i = +b.dataset.i;
+        if (i === (side ? me : opp)) [me, opp] = [opp, me];  // the other side's team: the two swap
+        else if (side) opp = i;
+        else me = i;
         keepScroll(draw);
       });
-      $('#opl').onclick = () => stepO(-1);
-      $('#xro').onclick = () => showRosters(me, draw);
-      $('#opr').onclick = () => stepO(1);
+      scr.querySelectorAll('#sds button').forEach(b => b.onclick = () => pickSide(+b.dataset.s));
+      scr.querySelectorAll('.kits figure').forEach((f, i) => {
+        f.classList.toggle('on', i === side);
+        f.onclick = () => pickSide(i);
+      });
+      scr.querySelectorAll('#cfs button').forEach(b => b.onclick = () => {
+        conf = +b.dataset.c;
+        snd('tick');
+        keepScroll(draw);
+      });
+      $('#xro').onclick = () => showRosters(side ? opp : me, draw);
       $('#bk').onclick = showMenu;
       scr.querySelectorAll('#qls button').forEach(b => b.onclick = () => {
         ql = +b.dataset.q;
@@ -8849,7 +8871,7 @@
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
     startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, mkRoster, kitsHtml, watchPotd, keepScroll,
-    vk, teamGrid, showTeams, inkOn,
+    vk, teamGrid, confSeg, showTeams, inkOn,
     get saves() {
       return PG_SAVES;
     },

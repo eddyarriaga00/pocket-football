@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `1de75f6`, before 1.51 UI loop round 2: team pickers with conference chips (teamGrid(sel, conf), confSeg), Exhibition side chips, Settings parts, roster parts (js/roster.js document click listener) (2026-11-28)
   - `d982d30`, before 1.50 UI loop round 1: reading pages in chip parts, milestone chips, menu fixes (js/game.js parts(), js/milestones.js, css) (2026-11-28)
   - `81ee3f4`, before more press questions and reporters who remember (1.49) (2026-11-28)
   - `1b778d4`, before replies, message answers, Go live and polls on social (1.48) (2026-11-28)
@@ -3794,6 +3795,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:26 UI loop, round 1 (1.50): reading pages cut into chip parts with parts(key) in js/game.js (the part is remembered per page); What's new grouped five versions to a chip; Milestones in two parts; menu: shorter Season and Camp tile text, Sign in pill kept on one line, Legacy label and the disabled Go live label up to contrast, bottom bar touch areas at 320 wide. Fingerprint unchanged; exhibition and a 3-game career clean; audit clean at 320, 390 and 440.
 
+2026-11-29 02:20 UI loop, round 2 (1.51): Exhibition picks either side from one grid (side chips, tap a uniform, picking the other side's team swaps them), conference chips on all four team lists, Settings in two chip parts through parts('set'), rosters cut by side of the ball in PG.roster.html with a header row. Fingerprint unchanged; exhibition and a 3-game career clean; A.menus 62 screens with one old finding left (career hub Season, a chip row 59px off the column at the bottom); audit clean at 320, 390 and 440 on the changed screens.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4192,8 +4195,10 @@ Interface and polish only, no new features. Page lengths are in phone screens at
 - [x] 1.50: How to play (5.2), the Rule book (5.4) and What's new (10.9) cut into chip parts (each about 1 to 1.5,
   the newest five versions 2.2); Milestones (2.7) into To earn and Earned; menu tile text that was cut off, the
   Sign in pill wrapping, two low-contrast labels.
-- [ ] Exhibition set-up (2.25): the 32-team list twice over; conference chips or a tighter grid.
-- [ ] Settings (1.8) and Rosters (2.3): parts by chips.
+- [x] 1.51: Exhibition (2.25 to 1.57): one grid picks either side (You / Opponent chips, or tap a uniform), with
+  conference chips; the same chips on New season, New career and Edit teams. Settings in two parts (1.8 to 1 and
+  1.15). Rosters by side of the ball (2.3 to 1.2 and 1.4) with a column header; this also shortens the roster in
+  the career and season hubs. tools/harness.js clicks the conference chip before a team.
 - [ ] Career hub: Season > Roster (2.5), Social (2.1); the audit once saw a chip row run 59px off the column at the
   bottom of the Season tab (not reproduced yet).
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet

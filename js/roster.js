@@ -177,11 +177,23 @@
     }
     const rtOf = p => p.rt ?? (p.slot && o.rt && o.rt[p.slot]) ?? rating(ti, p, ovr);
     const isStarter = p => !!p.slot || p.pos === 'K' || p.pos === 'P' || p.pos === 'LS';
-    return `<p class="note" style="margin-top:0">${list.length} players · starters in bold</p>` + GROUPS.map(([g, ps]) => `<h3 class="rsh">${g}</h3><div class="rst">${list.filter(p => ps.includes(p.pos)).sort((a, b) => ps.indexOf(a.pos) - ps.indexOf(b.pos) || (isStarter(b) - isStarter(a)) || a.depth - b.depth).map(p => {
+    /* one side of the ball at a time: the chips pick the offense, or the defense with the specialists under it (the
+       pick is kept between visits) */
+    const size = ps => list.filter(p => ps.includes(p.pos)).length;
+    return `<div class="rsw"><div class="seg rsg">${[['Offense', 0], ['Defense and specialists', 1]].map(([l, i]) => `<button data-rg="${i}" class="${i === grp ? 'on' : ''}">${l} · ${i ? size(GROUPS[1][1]) + size(GROUPS[2][1]) : size(GROUPS[0][1])}</button>`).join('')}</div>` + GROUPS.map(([g, ps], gi) => `${gi === 2 ? `<h3 class="rsh" data-rgp="1"${grp === 1 ? '' : ' hidden'}>${g}</h3>` : ''}<div class="rst" data-rgp="${Math.min(gi, 1)}"${Math.min(gi, 1) === grp ? '' : ' hidden'}><div class="rsk"><i>No</i><b>${gi === 2 ? 'Player' : 'Starters in bold'}</b><span>Pos</span><em>Age</em><u>Ovr</u></div>${list.filter(p => ps.includes(p.pos)).sort((a, b) => ps.indexOf(a.pos) - ps.indexOf(b.pos) || (isStarter(b) - isStarter(a)) || a.depth - b.depth).map(p => {
       const st = p.slot && o.stat ? o.stat(p.slot) : '';
       return `<div class="${isStarter(p) ? 'st' : ''}${p.me ? ' me' : ''}"><i>${p.num}</i><b>${esc(p.full)}${st || p.rk ? `<small>${esc(st || 'Rookie')}</small>` : ''}</b><span>${p.pos}</span><em>${p.age}</em><u>${rtOf(p)}</u></div>`;
-    }).join('')}</div>`).join('');
+    }).join('')}</div>`).join('') + '</div>';
   }
+  let grp = 0;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.rsg button'), root = b && b.closest('.rsw');
+    if (!root) return;
+    grp = +b.dataset.rg;
+    root.querySelectorAll('.rsg button').forEach(x => x.classList.toggle('on', x === b));
+    root.querySelectorAll('[data-rgp]').forEach(x => x.hidden = +x.dataset.rgp !== grp);
+    if (window.PG.snd) window.PG.snd('tick');
+  });
 
   PG.roster = { team, starter, backup, spec, reserves, rating, html, COMP, POS_NAME, FIRST, LAST };
 })();

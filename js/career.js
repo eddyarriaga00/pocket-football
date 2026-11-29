@@ -764,7 +764,7 @@
 
   /* ---------- create a player ---------- */
   function showCreate() {
-    const st = { name: '', num: '', pos: 'QB', arch: 0, team: -1 };
+    const st = { name: '', num: '', pos: 'QB', arch: 0, team: -1, conf: 0 };
     const draw = () => {
       const P = POS[st.pos];
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button><h1 class="sm">New <em>career</em></h1>
@@ -775,8 +775,8 @@
    <h2>Position</h2><div class="seg" id="cp">${PLAYABLE.map(k=>`<button data-p="${k}" class="${k===st.pos?'on':''}">${POS[k].label}</button>`).join('')}</div>
    <h2>${P.label} build</h2><div class="arch" id="ca">${P.arch.map(([n,a],i)=>`<button data-a="${i}" class="${i===st.arch?'on':''}"><b>${n}<em>${ovrOf(st.pos,a)} OVR</em></b><span class="abs">${P.attrs.map(([k,l])=>`<i><u>${l}</u><b>${a[k]}</b><s><q style="width:${Math.max(0,Math.min(100,(a[k]-50)*2))}%"></q></s></i>`).join('')}</span></button>`).join('')}</div>
    <h2>Into the league</h2><button class="btn2" id="cedt" style="margin:0 0 8px">Edit team names and colors</button><div class="teams" id="ct"><button class="tm ${st.team<0?'on':''}" data-i="-1" style="--c:var(--acc);grid-column:1/3"><i></i><b>Enter the draft</b><span>Work out at the combine first</span><u>›</u></button>
-   <p class="note" style="grid-column:1/3;margin:2px 0">Or walk on with a team: no draft, no signing bonus, and you start in the rotation.</p>
-   ${PG.teamGrid(st.team)}</div>
+   <p class="note" style="grid-column:1/3;margin:2px 0">Or walk on with a team: no draft, no signing bonus, and you start in the rotation.</p></div>
+   ${PG.confSeg('ccf', st.conf)}<div class="teams" id="ct2">${PG.teamGrid(st.team, st.conf)}</div>
    <button class="go" id="cgo">Start career</button></div>`;
       const keep = () => {
         st.name = $('#cn').value;
@@ -797,9 +797,15 @@
         st.arch = +b.dataset.a;
         keepScroll(draw);
       });
-      scr.querySelectorAll('#ct button').forEach(b => b.onclick = () => {
+      scr.querySelectorAll('#ct button, #ct2 button').forEach(b => b.onclick = () => {
         keep();
         st.team = +b.dataset.i;
+        keepScroll(draw);
+      });
+      scr.querySelectorAll('#ccf button').forEach(b => b.onclick = () => {
+        keep();
+        st.conf = +b.dataset.c;
+        PG.snd('tick');
         keepScroll(draw);
       });
       $('#cedt').onclick = () => {
