@@ -132,6 +132,7 @@
   function caption(call, id, dur) {
     const el = $('#cap'), C = window.PG.CAPS;
     if (!el || !SET.cap || !C || !call) return;
+    if (G.state === 'menu') return el.classList.remove('on');  // a line still on its way when the game ended: not over the menus
     let base = call, suf = '';
     if (!C.lines[base]) {
       const i = call.lastIndexOf('.');
@@ -6823,6 +6824,7 @@
 
   function toMenu() {
     bcHide();
+    if ($('#cap')) $('#cap').classList.remove('on');
     if (PG.audio) PG.audio.scene('menu');
     clearTimeout(tipT);
     $('#tip').hidden = true;
@@ -7723,6 +7725,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.70', 'November 2026', ['Social: the followers trend takes one line, so your feed starts higher', 'Captions no longer linger over the menus after a game']],
     ['1.69', 'November 2026', ['Captions now work with the sound off, or with the commentary switched off']],
     ['1.68', 'November 2026', ['Ten new milestones to earn, from Forty burger to Centurion: 35 in all', 'Three new titles: Cannon, Red Hot and Centurion']],
     ['1.67', 'November 2026', ['Upgrades feel like upgrades: the point counts up, its bar slides, and your overall rating glows when it rises']],

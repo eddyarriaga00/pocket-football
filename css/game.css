@@ -1653,3 +1653,9 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .ovr .cud{animation:ovrup .7s ease-out}
 @keyframes ovrup{30%{transform:scale(1.25);text-shadow:0 0 18px var(--acc)}}
 .tro.ms .msi{grid-row:1/4;margin-bottom:0}
+/* the followers trend on one line: weeks, where it started, the line, where it is */
+.ftr{grid-template-columns:auto auto minmax(50px,1fr) auto;align-items:center;gap:9px;margin:6px 0 8px;padding:5px 11px}
+.ftr small,.ftr svg{grid-column:auto}
+.ftr svg{order:3;height:26px}
+.ftr span{order:2}
+.ftr span:last-child{order:4}

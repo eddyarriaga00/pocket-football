@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `276b313`, before 1.70 loop round 21: one-line followers trend (.ftr), captions cleared on the menus (2026-11-28)
   - `5c430e5`, before 1.69 loop round 20: captions with no sound (booth.silent, paSilent in js/audio.js) (2026-11-28)
   - `4bdabbd`, before 1.68 loop round 19: ten milestones, three titles, side-by-side milestone cards (2026-11-28)
   - `e1cc876`, before 1.67 loop round 18: counting attribute rows and OVR on the career hub (2026-11-28)
@@ -3851,6 +3852,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 06:58 loop, round 20 (1.69), accessibility: captions no longer need the commentary to be playing. With the sound off in the test page: a touchdown call showed its words, the analyst's kept line followed it after the call's length, a second colour line was dropped, and a referee call showed as Referee. Fingerprint unchanged; exhibition clean with captions off and on; 2-game career clean. Not watched through a whole live game with captions on.
 
+2026-11-29 07:27 loop, round 21 (1.70), interface polish: .ftr is a single row; caption() does nothing while the menus are up and toMenu() clears the strip. Social clean in the audit at 320, 390 and 440 after a 5-game career; a caption asked for on the menu and after two career games did not show; fingerprint unchanged; exhibition clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4346,7 +4349,12 @@ Rotate between interface polish, small details, accessibility, and customization
 - [ ] Stock-take after 1.65 to 1.69: color-blind colors, tone effects on answers, counting upgrades, ten
   milestones, silent captions. Open: Social's header (chart into a tile), Milestones To earn at 1.8 screens,
   helmet decals or a card for the user, larger text on the start menu, a real-phone pass by the owner.
-- [ ] Next in the rotation: interface polish (Social's header), small details, customization, accessibility.
+- [x] 1.70: Social's followers trend is one line (weeks, start, the line, now: about 60px shorter). A caption
+  whose line was still on its way when a game ended no longer shows over the menus (found in this round's
+  screenshot: a referee line sat on the career hub).
+- [ ] Next in the rotation: small details, customization (helmet decals or a card for the user), accessibility
+  (larger text on the start menu; focus rings for keyboard and controller), interface polish.
+- [x] (done above) interface polish (Social's header), small details, customization, accessibility.
 - [x] (done above) accessibility (captions with the sound off), interface polish (Social's header: chart
   into a tile; Milestones To earn at 1.8), small details, customization (helmet decals or a card for the user).
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (captions with

@@ -1419,7 +1419,7 @@
     const h = (so.hist || []).concat(so.fol);
     if (h.length < 3) return '';
     const lo = Math.min(...h), hi = Math.max(...h), W = 300, H = 40, pt = (v, i) => `${(i / (h.length - 1) * W).toFixed(1)},${(H - 4 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (H - 8)).toFixed(1)}`;
-    return `<div class="ftr"><small>Followers · last ${h.length - 1} weeks</small><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Followers from ${short(h[0])} to ${short(h[h.length - 1])}"><polyline points="${h.map(pt).join(' ')}"/></svg><span>${short(h[0])}</span><span>${short(h[h.length - 1])}</span></div>`;
+    return `<div class="ftr"><small>${h.length - 1} weeks</small><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Followers from ${short(h[0])} to ${short(h[h.length - 1])}"><polyline points="${h.map(pt).join(' ')}"/></svg><span>${short(h[0])}</span><span>${short(h[h.length - 1])}</span></div>`;
   }
 
   /* small pictures for the hub's four tabs (drawn in the text color) */
