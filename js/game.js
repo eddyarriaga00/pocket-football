@@ -4585,7 +4585,8 @@
 
   function celebFor(team, who) {
     const mine = who && who === G.me && G.heroCeleb >= 0;
-    return { team, who, style: mine ? G.heroCeleb : Math.floor(Math.random() * CELEBS.length), group: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * 4) : 0 };  // the whole side together: 1 jumps, 2 shuffles, 3 poses for a picture, 4 does the wave
+    const ours = !mine && team === 0 && SET.celeb >= 0 && SET.celeb < CELEBS.length;  // your side's own, picked in Settings
+    return { team, who, style: mine ? G.heroCeleb : ours ? SET.celeb : Math.floor(Math.random() * CELEBS.length), group: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * 4) : 0 };  // the whole side together: 1 jumps, 2 shuffles, 3 poses for a picture, 4 does the wave
   }
 
   /* ---------- the coach's challenge ----------
@@ -7329,7 +7330,8 @@
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
-  </div></div><div data-pt="s1"><h2>Sound</h2><div class="grp">
+  </div></div><div data-pt="s1"><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h2>Sound</h2><div class="grp">
   ${chip('svl','Volume',['Low','Medium','High'][SET.vol??2])}
   ${chip('ssn','Effects and crowd',SET.snd?'On':'Off')}
   ${chip('smu','Music',SET.mus?'On':'Off')}
@@ -7377,6 +7379,12 @@
       for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['scb', 'cb'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];
         applyTheme();
+      });
+      scr.querySelectorAll('#stc button').forEach(b => b.onclick = () => {
+        SET.celeb = +b.dataset.c;
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
       });
       scr.querySelectorAll('#acc button').forEach(b => b.onclick = () => {
         if (!accOpen(b.dataset.a)) return toast(`Opens at ${ACC_EARN[b.dataset.a][1]} milestones · you have ${PG.milestones ? PG.milestones.n() : 0}`);
@@ -7725,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.72', 'November 2026', ['Pick your team\u2019s touchdown celebration for Exhibition and Season, in Settings under Sound and more']],
     ['1.71', 'November 2026', ['A milestone you just earned is marked New: on the start menu, and first in the list when you open Milestones']],
     ['1.70', 'November 2026', ['Social: the followers trend takes one line, so your feed starts higher', 'Captions no longer linger over the menus after a game']],
     ['1.69', 'November 2026', ['Captions now work with the sound off, or with the commentary switched off']],

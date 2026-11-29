@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f278aec`, before 1.72 loop round 23: team touchdown celebration setting (SET.celeb, celebFor) (2026-11-28)
   - `acdd089`, before 1.71 loop round 22: new-milestone marker (S.fresh, .tro.ms div.new) (2026-11-28)
   - `276b313`, before 1.70 loop round 21: one-line followers trend (.ftr), captions cleared on the menus (2026-11-28)
   - `5c430e5`, before 1.69 loop round 20: captions with no sound (booth.silent, paSilent in js/audio.js) (2026-11-28)
@@ -3857,6 +3858,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 07:57 loop, round 22 (1.71), small details: newly earned milestones are kept in S.fresh until the Earned part is shown; the menu label adds "new", the screen opens on Earned with them first and outlined. Earned by hand in the test page: label, order and marker right at 320, 390 and 440 with no audit findings once the entrance has played, and the label clears after a look; fingerprint unchanged; exhibition and 2-game career clean.
 
+2026-11-29 08:27 loop, round 23 (1.72), customization: a grid of Mix it up and the eighteen celebrations in Settings; celebFor() uses the pick for team 0's scorers unless a career player has his own. The grid picks and shows the choice at 320, 390 and 440 with no audit findings; fingerprint unchanged with a celebration picked; exhibition and 2-game career clean. The picked celebration was not watched after a touchdown: it goes down the same path as the career's own choice.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4358,7 +4361,12 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] 1.71: a milestone earned and not yet looked at: the start menu's Milestones label says "new", the screen
   opens on Earned with the new ones first, outlined and marked New (S.fresh in js/milestones.js, cleared once
   the Earned part has been shown).
-- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (larger text on
+- [x] 1.72: Settings > Sound and more > Your team's touchdown celebration: Mix it up or one of the eighteen, for
+  Exhibition and Season, where you run the whole side (SET.celeb, read in celebFor(); a career player's own
+  choice on the hub still wins for him). That part of Settings is now 1.6 screens at 390.
+- [ ] Next in the rotation: accessibility (larger text on the start menu; focus rings), interface polish, small
+  details, customization.
+- [x] (done above) customization (helmet decals or a card for the user), accessibility (larger text on
   the start menu; focus rings for keyboard and controller), interface polish, small details.
 - [x] (done above) small details, customization (helmet decals or a card for the user), accessibility
   (larger text on the start menu; focus rings for keyboard and controller), interface polish.
