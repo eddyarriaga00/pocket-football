@@ -164,17 +164,27 @@
   function tabSchedule() {
     /* a row a game: a W or L badge and the score for the ones played, the week's number and the opponent's rating for
        the ones to come */
-    const rows = S.log.map(g => `<div><i class="gb ${g.us > g.them ? 'w' : g.us < g.them ? 'l' : 't'}">${g.us > g.them ? 'W' : g.us < g.them ? 'L' : 'T'}</i><div><b>${g.wk} · ${g.us}–${g.them} vs ${full(g.opp)}</b></div></div>`);
+    /* two across, so the eighteen weeks fit a screen: the nickname, or on a narrow phone the short name */
+    const nm = i => `<span class="nml">${PG.esc(TEAMS[i].name)}</span><span class="nms">${PG.esc(TEAMS[i].ab)}</span>`;
+    const rows = S.log.map(g => `<div><i class="gb ${g.us > g.them ? 'w' : g.us < g.them ? 'l' : 't'}">${g.us > g.them ? 'W' : g.us < g.them ? 'L' : 'T'}</i><div><b>${g.us}–${g.them} ${nm(g.opp)}</b><small>${g.wk}</small></div></div>`);
     if (S.phase === 'reg') for (let w = S.week; w < S.sched.length; w++) {
       const m = S.sched[w].find(p => p.includes(S.team));
       if (!m) {
-        rows.push(`<div class="tc"><i class="gb">${w + 1}</i><div><b>Bye week</b><small>No game: the rest of the league plays</small></div></div>`);
+        rows.push(`<div class="tc"><i class="gb">${w + 1}</i><div><b>Bye week</b><small>No game</small></div></div>`);
         continue;
       }
       const o = m[0] === S.team ? m[1] : m[0];
-      rows.push(`<div class="tc"><i class="gb">${w + 1}</i><div><b>${m[0] === S.team ? 'vs' : 'at'} ${full(o)}</b><small>${S.ovrs[o]} OVR · ${LG.recTxt(S, o)}</small></div></div>`);
+      rows.push(`<div class="tc${w === S.week ? ' nx1' : ''}"><i class="gb" style="--c:${TEAMS[o].c1}">${w + 1}</i><div><b>${m[0] === S.team ? 'vs' : 'at'} ${nm(o)}</b><small>${S.ovrs[o]} OVR · ${LG.recTxt(S, o)}</small></div></div>`);
     }
-    return `<div class="glog">${rows.join('')}</div>`;
+    return `<div class="glog two">${rows.join('')}</div>`;
+  }
+
+  /* Standings: the tables, and last week's scores around the league as a second part */
+  let tbTab = 'table';
+  function tabTable() {
+    const [table, scores] = LG.standingsHtml(S).split('<h2>Around the league</h2>'), chip = (k, l) => `<button data-tb="${k}" class="${tbTab === k ? 'on' : ''}">${l}</button>`;
+    return `<div class="seg stab sub">${chip('table', 'Standings')}${chip('scores', 'Scores')}</div>`
+      + (tbTab === 'scores' ? (scores ? '<h2>Last week around the league</h2>' + scores : '<p class="note">The other scores show here after each week.</p>') : table);
   }
 
   function tabTeam() {
@@ -228,8 +238,8 @@
         ${nextCard()}
         <div class="tabs itabs five stick">${[['table', 'Standings'], ['sched', 'Schedule'], ['league', 'League'], ['team', 'Team'], ['roster', 'Roster']].filter(([k]) => k !== 'league' || PG.honors).map(([k, l]) =>
           `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${TAB_ICON[k]}<span>${l}</span></button>`).join('')}</div>
-        ${tab === 'table' ? LG.standingsHtml(S) : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tab === 'league' ? tabLeague() : tabTeam()}
-        <div class="stack"><button class="btn2 warn" id="ret">${sure ? 'Tap again to erase this season' : 'Start over'}</button></div></div>`;
+        ${tab === 'table' ? tabTable() : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tab === 'league' ? tabLeague() : tabTeam()}
+        ${tab === 'team' ? `<div class="stack"><button class="btn2 warn" id="ret">${sure ? 'Tap again to erase this season' : 'Start over'}</button></div>` : ''}</div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
         tab = b.dataset.t;
@@ -237,6 +247,11 @@
         PG.keepScroll(draw);
         const pg = scr.querySelector('.menu'), bar = scr.querySelector('.tabs.stick');  // a new page starts at its top
         if (pg && bar) pg.scrollTop = Math.min(pg.scrollTop, bar.offsetTop);
+      });
+      scr.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => {
+        tbTab = b.dataset.tb;
+        PG.snd('tick');
+        PG.keepScroll(draw);
       });
       scr.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => {
         lgTab = b.dataset.lg;
@@ -258,7 +273,7 @@
         persist();
         hub('table');
       };
-      $('#ret').onclick = () => {
+      if ($('#ret')) $('#ret').onclick = () => {
         if (!sure) {
           sure = true;
           PG.keepScroll(draw);

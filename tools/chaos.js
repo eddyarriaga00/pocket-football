@@ -96,7 +96,8 @@ window.X = (() => {
       const out = [], T = PG.TEAMS;
       try {
         PG.season.open();
-        if (q('#ret') && !q('#sgo')) {
+        if (q('.tabs [data-t=team]') && !q('#sgo')) {
+          q('.tabs [data-t=team]').click();  // Start over lives on the Team tab
           q('#ret').click();
           q('#ret').click();
         }

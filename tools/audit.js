@@ -430,13 +430,14 @@ window.A = (() => {
     });
     await step('season', () => {
       PG.season.open();
-      if (q('#ret') && !q('#sgo')) {
+      if (q('.tabs [data-t=team]') && !q('#sgo')) {
+        click('.tabs [data-t=team]');  // Start over lives on the Team tab
         click('#ret');
         click('#ret');
       }
       scan('season new');
       click('#sgo');
-      for (const t of ['table', 'sched', 'team', 'roster']) {
+      for (const t of ['table', 'sched', 'league', 'roster', 'team']) {
         click(`.tabs [data-t=${t}]`);
         scan('season hub ' + t);
       }
