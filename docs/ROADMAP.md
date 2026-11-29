@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `59c42ce`, before before the thicker throw ring and the brighter open buttons (2026-11-29 afternoon) (2026-11-28)
   - `dcffc14`, before before the throw ring, the openness band and the removal of timed catching (2026-11-29 afternoon) (2026-11-28)
   - `ab6cdb2`, before 1.85: timed catching off by default (SET.tcatch in catchAir, js/game.js), no cost for a tap off the mark, the daily 'catch on time' challenge only when it is on (js/daily.js) (2026-11-28)
   - `2cf3033`, before 1.84: the intro camera starts under the roof in a domed stadium (render3d.js, the 'intro' camera) (2026-11-28)
@@ -3901,6 +3902,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 2026-11-29 16:48 catching (1.85). The owner: "i kinda don't wanna tap everytime i throw the ball on the receiver anymore, make it better but i liked how it was before honestly". Timed catching (1.46) put a ring and a Catch button on every pass. It is now a setting, off unless turned on, so a pass is caught as it was before 1.46; with it on, a tap off the mark no longer takes a tenth off the catch. Today's challenges swap out "Catch three passes on time" when it is off and not started. Checked: off, no Catch button over 322 frames of my passes in the air; on, the button shows; Settings clean in the audit; fingerprint unchanged; two exhibitions, QB and WR careers clean. The swap of a daily challenge was read, not seen (today's three did not include it).
 
 17:12 1.86. Timed catching removed completely (code, Catch button, Space, setting, daily challenge; a saved day that had it becomes Throw three perfect passes). The power bar is replaced by a throw ring drawn round the held receiver (above the finger when the letter itself is held): track, green band at idealPow, white line that turns green inside the band, Lob/Touch/Bullet under it, and after the throw Perfect / Slightly early / Late for a second with a buzz and an opening ring on a perfect one. The band's half-width is bandOf(r): 0.085 covered to 0.17 open (it was 0.12 for all), narrower on the harder settings, eased while held. PG.dbg.band = true pins it at 0.12: H.fingerprint() unchanged either way. Human test player: learned 97% (94 pinned), casual 80 to 92% (86 pinned). H.exh, IM mash, X.exh, H.career clean; A.menus and A.play clean at 320 and 440 on a fresh load. Not checked on a real phone.
+
+17:31 1.87. Owner could not see the green window or the line. Ring radius 25 to 33 on a near-black disc with a white edge; track and band 16 wide (band solid green, brighter while the line is in it, white end marks); the line is white with a dark edge and a bigger head; his letter is always drawn in the middle; the word under it is larger. Open ring on the field thicker. Pad buttons of open men: thick pulsing green ring and glow, 8% larger, an OPEN tag, and the rest dim while anyone is open (no pulse with Less motion). Fingerprint unchanged; A.play clean at 320; IM mash clean. Not checked on a real phone.
 
 ## Morning hand-off
 

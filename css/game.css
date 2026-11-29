@@ -124,7 +124,12 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .pb:active{transform:scale(.94);background:var(--panel3)}
 .pb.big{width:70px;height:70px;font-size:13px;font-weight:800;background:var(--acc);color:var(--acc-ink);border-color:rgba(255,255,255,.85)}
 .pb.rc{width:50px;height:50px;font-size:19px;font-weight:800;letter-spacing:0;color:#06101f;border-color:rgba(255,255,255,.9)}
-.pb.rc.open{box-shadow:0 0 0 2.5px #06101f,0 0 0 5px #3ddc84}   /* open now: throw it (game.js roomFor, the same ring as on the field) */
+.pb.rc{transition:filter .12s,transform .12s}
+.pb.rc.open{box-shadow:0 0 0 3px #06101f,0 0 0 8px #3ddc84,0 0 18px 10px rgba(61,220,132,.55);transform:scale(1.08);animation:rcopen .7s ease-in-out infinite alternate}
+.pb.rc.open::after{content:"OPEN";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:2px 6px;border-radius:7px;background:#3ddc84;color:#06101f;font-size:8.5px;font-weight:800;letter-spacing:.08em;line-height:1;pointer-events:none}
+#pad.anyopen .pb.rc:not(.open){filter:saturate(.45) brightness(.72)}
+@keyframes rcopen{from{box-shadow:0 0 0 3px #06101f,0 0 0 7px #3ddc84,0 0 10px 6px rgba(61,220,132,.35)}to{box-shadow:0 0 0 3px #06101f,0 0 0 9px #3ddc84,0 0 22px 12px rgba(61,220,132,.7)}}
+.rm .pb.rc.open{animation:none}   /* open now: throw it (game.js roomFor, the same ring as on the field) */
 .pb.aw{width:46px;height:46px;margin:2px 4px 2px 14px;font-size:10px;letter-spacing:0;border-style:dashed;border-color:rgba(255,255,255,.4);color:#c9d3e6}   /* throw it away: smaller, set apart from the receivers so it is not hit by mistake */
 .hset{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px}
 .hsum{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;font-family:var(--display);color:var(--ink);text-align:left}

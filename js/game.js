@@ -7687,6 +7687,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.87', 'November 2026', ['The throw ring is bigger and much thicker, on a dark disc, so the green window and the line stand out from the grass', 'Open receivers light up on the buttons: a glowing green ring, the word OPEN, and the others dim']],
     ['1.86', 'November 2026', ['Throwing has a ring now: hold a receiver and a line runs round him, let go in the green for a perfect throw', 'The green is wider the more open he is, so a wide green means throw it', 'After the throw the ring tells you: Perfect, Slightly early, Late', 'Timed catching is gone for good: catches are automatic, with no setting for it', 'New daily challenge: throw three perfect passes']],
     ['1.85', 'November 2026', ['Catching is automatic again: no ring and nothing to tap when your pass is in the air', 'Timed catching is now a choice (Settings, Sound and more, Rules), and a mistimed tap no longer costs you']],
     ['1.84', 'November 2026', ['Indoor games open on the field, not on the top of the roof']],
@@ -8447,14 +8448,14 @@
           const br = SET.rm ? 0 : Math.sin(performance.now() / 170);  // it breathes, so an open man catches the eye
           ctx.strokeStyle = '#3ddc84';
           ctx.globalAlpha = p.opn * 0.24;
-          ctx.lineWidth = 7 + br * 1.5;
+          ctx.lineWidth = 10 + br * 2;
           ctx.beginPath();
-          ctx.arc(x, by, 15.5, 0, 7);
+          ctx.arc(x, by, 17, 0, 7);
           ctx.stroke();
           ctx.globalAlpha = p.opn;
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 4;
           ctx.beginPath();
-          ctx.arc(x, by, 14.5 + br * 0.6, 0, 7);
+          ctx.arc(x, by, 15.5 + br * 0.6, 0, 7);
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
@@ -8467,7 +8468,7 @@
      zip on a short one), and letting go with the line in the green is a perfect throw. The band is as wide as he is
      open (bandOf). A finger on the field would cover it, so there it stands above the finger with his letter inside.
      After the throw it stays a second with the word for the let-go, as the owner's basketball game does. */
-  const RING = 25;
+  const RING = 33;  // 1.87: bigger and much thicker, on a dark disc, since green on turf could not be seen
   function ringArc(cx, cy, a0, a1, w, col) {
     const A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);
     ctx.strokeStyle = col;
@@ -8485,7 +8486,7 @@
       // where it stands: on his letter, or above the finger that is holding it
       const lift = c.pid !== null;
       c.cx = clamp(r.hx, RING + 8, W - RING - 8);
-      c.cy = clamp(r.hy - (lift ? 62 : 0), RING + (lift ? 118 : 86), H - RING - 30);  // clear of the scoreboard, its word too
+      c.cy = clamp(r.hy - (lift ? 78 : 0), RING + (lift ? 122 : 92), H - RING - 34);  // clear of the scoreboard, its word too
     } else if (sh && sh.cx === undefined) return;
     const o = c || sh, cx = o.cx, cy = o.cy;
     if (cx === undefined) return;
@@ -8494,20 +8495,26 @@
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.lineCap = 'butt';
-    if (lift && c && r.hy - cy > RING + 20) {
+    if (lift && c && r.hy - cy > RING + 24) {
       // the stem down to his letter (the letter is drawn again inside the ring)
       ctx.strokeStyle = 'rgba(6,10,19,.7)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(cx, cy + RING + 5);
+      ctx.moveTo(cx, cy + RING + 11);
       ctx.lineTo(r.hx, r.hy - 13);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(6,10,19,.5)';
+    ctx.fillStyle = 'rgba(6,10,19,.86)';  // a dark disc under it all: the colors have to stand off the grass
     ctx.beginPath();
-    ctx.arc(cx, cy, RING + 6, 0, 7);
+    ctx.arc(cx, cy, RING + 12, 0, 7);
     ctx.fill();
-    if (lift) {
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, RING + 12, 0, 7);
+    ctx.stroke();
+    {
+      // his letter in the middle (the disc covers the one on the field)
       ctx.fillStyle = r.col;
       ctx.strokeStyle = '#0b0f18';
       ctx.lineWidth = 2;
@@ -8521,36 +8528,37 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(r.let, cx, cy + 0.5);
     }
-    ringArc(cx, cy, 0, 1, 7, 'rgba(255,255,255,.16)');  // the track
-    ringArc(cx, cy, id - half, id + half, 11, inG ? 'rgba(61,220,132,.85)' : 'rgba(61,220,132,.6)');  // the green: let go in here
-    ctx.strokeStyle = '#3ddc84';  // and its two ends, so a sliver still reads
-    ctx.lineWidth = 2;
+    ringArc(cx, cy, 0, 1, 16, 'rgba(255,255,255,.2)');  // the track
+    ringArc(cx, cy, id - half, id + half, 16, inG ? '#7dffb4' : '#2fd67c');  // the green: let go in here (brighter while the line is in it)
+    ctx.strokeStyle = '#fff';  // and its two ends in white, so a sliver still reads
+    ctx.lineWidth = 2.5;
     for (const f of [id - half, Math.min(1, id + half)]) {
       const a = A(f);
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (RING - 6.5), cy + Math.sin(a) * (RING - 6.5));
-      ctx.lineTo(cx + Math.cos(a) * (RING + 6.5), cy + Math.sin(a) * (RING + 6.5));
+      ctx.moveTo(cx + Math.cos(a) * (RING - 10), cy + Math.sin(a) * (RING - 10));
+      ctx.lineTo(cx + Math.cos(a) * (RING + 10), cy + Math.sin(a) * (RING + 10));
       ctx.stroke();
     }
-    ringArc(cx, cy, 0, Math.max(0.012, v), 4, inG ? '#3ddc84' : '#fff');  // the power so far
+    ringArc(cx, cy, 0, Math.max(0.012, v), 9, '#0b0f18');  // the power so far: a white line with a dark edge, so it shows on the track and on the green alike
+    ringArc(cx, cy, 0, Math.max(0.012, v), 5.5, '#fff');
     const ha = A(v);  // and its head
-    ctx.fillStyle = inG ? '#3ddc84' : '#fff';
+    ctx.fillStyle = '#fff';
     ctx.strokeStyle = '#0b0f18';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(ha) * RING, cy + Math.sin(ha) * RING, 5, 0, 7);
+    ctx.arc(cx + Math.cos(ha) * RING, cy + Math.sin(ha) * RING, inG ? 10 : 8.5, 0, 7);
     ctx.fill();
     ctx.stroke();
     // under it: the kind of ball while it is held, the let-go once it is thrown
     const word = sh ? (sh.rel[0] === 0 ? 'Perfect' : (sh.rel[0] === 1 ? 'Slightly ' : '') + sh.rel[1]) : v < 1 / 3 ? 'Lob' : v < 2 / 3 ? 'Touch' : 'Bullet';
-    ctx.font = `800 ${sh ? 12 : 10}px Archivo,Arial,sans-serif`;
+    ctx.font = `800 ${sh ? 14 : 12}px Archivo,Arial,sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(word.toUpperCase()).width + 14, tyy = cy + RING + (lift ? -RING * 2 - 22 : 19);
-    ctx.fillStyle = 'rgba(6,10,19,.82)';
+    const tw = ctx.measureText(word.toUpperCase()).width + 18, tyy = cy + RING + (lift ? -RING * 2 - 27 : 27);
+    ctx.fillStyle = 'rgba(6,10,19,.92)';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx - tw / 2, tyy - 9, tw, 18, 9);
-    else ctx.rect(cx - tw / 2, tyy - 9, tw, 18);
+    if (ctx.roundRect) ctx.roundRect(cx - tw / 2, tyy - 11, tw, 22, 11);
+    else ctx.rect(cx - tw / 2, tyy - 11, tw, 22);
     ctx.fill();
     ctx.fillStyle = sh && !sh.rel[0] ? '#3ddc84' : inG && c ? '#3ddc84' : '#fff';
     ctx.fillText(word.toUpperCase(), cx, tyy + 0.5);
@@ -8559,9 +8567,9 @@
       const k = 1 - sh.t / sh.T;
       ctx.globalAlpha = fade * clamp(1 - k * 1.6, 0, 1);
       ctx.strokeStyle = '#3ddc84';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(cx, cy, RING + 4 + k * 34, 0, 7);
+      ctx.arc(cx, cy, RING + 12 + k * 36, 0, 7);
       ctx.stroke();
     }
     ctx.restore();
@@ -8779,10 +8787,13 @@
     }
     playTag();
     // the open ring on the field's letters (p.opn), on the pad's throw buttons too
+    let any = false;
     if (G.pad === 'pass') for (const b of pad.querySelectorAll('.pb.rc')) {
       const r = ps.recs && ps.recs[+b.dataset.i], on = !!r && (r.opn || 0) > 0.5;
       if (b.classList.contains('open') !== on) b.classList.toggle('open', on);
+      any = any || on;
     }
+    if (pad.classList.contains('anyopen') !== any) pad.classList.toggle('anyopen', any);  // the men who are not open step back
     const ko = koMine(), m = $('#meter'), km = G.state === 'kickm' || ko;
     if (m.hidden === km) m.hidden = !km;
     if (ko) kickHint('Kickoff');  // the same bar as a field goal
