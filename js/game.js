@@ -18,7 +18,6 @@
 <div id="banner" role="status" aria-live="polite"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="deck">
   <div id="meter" hidden><p id="mtxt"></p><div class="bar"><i id="ndl"></i></div></div>
-  <div id="pw" hidden><span>Power</span><div class="trk"><u id="pwz" hidden></u><i id="pwf"></i></div><b id="pwl"></b></div>
   <div id="bl"><div id="tip" hidden></div><div id="brief" hidden></div></div>
   <div id="pad"></div>
   <div id="ptype" hidden><b></b><span></span></div>
@@ -2047,7 +2046,7 @@
   const armMax = q => (44 + ((q.pow ?? q.rt) - 60) * 0.55) * (pressure(q) ? 0.84 : 1);
 
   /* type: 'bullet' (flat and fast), 'lob' (high and slow), or undefined for the default arc */
-  /* Your throw: holding a receiver's letter (on the field, on the pad, or its number key) fills the power bar, and
+  /* Your throw: holding a receiver's letter (on the field, on the pad, or its number key) fills the throw ring, and
      letting go throws with that much on the ball. A quick tap floats it; a full bar fires it. */
   const CHARGE = 0.55;  // seconds from an empty bar to a full one
   /* the power for a hold of t seconds: the bar fills fast at first and slower near the top, so a quick tap is a
@@ -2101,9 +2100,9 @@
 
   function startCharge(i, pid) {
     if (!canPass() || !ps.recs[i] || ps.recs[i].down || ps.qb.pump > 0) return;
-    G.chg = { i, t: 0, pid: pid === undefined ? null : pid };
+    G.chg = { i, t: 0, pid: pid === undefined ? null : pid, half: bandOf(ps.recs[i]) };
     G.pwShow = null;
-    $('#tip').hidden = true;  // the tip said "hold a letter": it makes way for the power bar
+    $('#tip').hidden = true;  // the tip said "hold a letter": it makes way for the throw ring
   }
 
   function endCharge(i) {
@@ -2111,10 +2110,16 @@
     if (!c || (i !== undefined && i !== c.i)) return;
     G.chg = null;
     if (!canPass() || !ps.recs[c.i]) return;
-    const pw = pwOf(c.t);
-    G.pwShow = { pw, t: 1.1 };  // the bar stays up for a moment, showing what was thrown
-    throwTo(ps.recs[c.i], null, pw);
-    if (ps.air && ps.air.target) Object.assign(G.pwShow, { q: ps.air.q0 ?? ps.air.q, ideal: ps.air.ideal });  // and how close it was to the right ball
+    const pw = pwOf(c.t), r = ps.recs[c.i], half = c.half ?? BAND;
+    throwTo(r, null, pw, half);
+    if (!ps.air || ps.air.target !== r) return;
+    /* the ring stays up for a moment, showing what was thrown and how close it was to the right ball */
+    const ideal = ps.air.ideal, rel = relOf(pw - ideal, half);
+    G.pwShow = { pw, t: 1, T: 1, r, half, ideal, rel, lift: c.pid !== null, cx: c.cx, cy: c.cy };
+    if (!rel[0]) {
+      buzz([12, 40, 12]);
+      G.perfN = (G.perfN || 0) + 1;
+    }
   }
 
   /* where a throw to r would meet him, and how long it would be in the air (sf: the power's speed factor) */
@@ -2129,7 +2134,7 @@
     return [tx, ty, T];
   }
 
-  /* The right ball for a throw, 0 to 1 on the power bar: zip on a short one, touch on a long one (a bullet at six
+  /* The right ball for a throw, 0 to 1 round the throw ring: zip on a short one, touch on a long one (a bullet at six
      yards, about two-thirds at twenty-five, a third at forty-five). Let go within a tenth of it and the throw is
      perfect (quality 1), fading to 0 a quarter of the bar away. A perfect ball is placed where only he can get it:
      tighter, almost never picked, and catchable even with a man on him (resolvePass). */
@@ -2137,7 +2142,8 @@
     const [tx, ty] = aimAt(q, r, 1);
     return clamp(0.95 - (hyp(tx - q.x, ty - q.y) - 6) * 0.017, 0.3, 0.9);
   }
-  const throwQ = dev => clamp(1 - (Math.abs(dev) - 0.12) / 0.23, 0, 1);
+  const BAND = 0.12;  // half the perfect band, when nothing says otherwise (the computer's throws, the test player's)
+  const throwQ = (dev, half) => clamp(1 - (Math.abs(dev) - (half ?? BAND)) / 0.23, 0, 1);
 
   /* How open he would be if you threw to him now, at an ordinary pace: the room the nearest defender would leave him
      when the ball got there, after reacting and running at it (as defAI does). The green ring on his letter. */
@@ -2152,19 +2158,30 @@
     return room;
   }
 
-  function throwTo(r, pt, type) {
+  /* The green on the throw ring (1.86): half its width, in power. The more open he is, the more green there is to let
+     go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little. */
+  function bandOf(r) {
+    if (dbgBand) return BAND;
+    const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
+    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard());
+  }
+  let dbgBand = false;  // tests: the band as it was before 1.86, the same for every throw
+  /* what the let-go was, for the word under the ring: 0 perfect, 1 slightly off, 2 off; and which way */
+  const relOf = (dev, half) => [Math.abs(dev) <= half ? 0 : Math.abs(dev) <= half + 0.09 ? 1 : 2, dev < 0 ? 'early' : 'late'];
+
+  function throwTo(r, pt, type, band) {
     const q = ps.carrier;
     if (!q || ps.thrown) return;
     const option = ps.rpo && ps.mode === 'run';
     if (option) ps.mode = 'pass';  // the option is taken: from here it is a pass play
     let tx, ty, T = 0.6, d, offT = null;
     /* power, 0 to 1: a floated lob at 0 (slow, high), an ordinary pass at a half, a bullet at 1 (fast, flat).
-       Yours throws what the power bar says, and how near it is to the right ball (idealPow) is the throw's quality.
+       Yours throws what the throw ring says, and how near it is to the right ball (idealPow) is the throw's quality.
        The computer's quarterbacks throw at a half, and their quality is a roll that is better the more accurate they
        are. */
     const ideal = r ? idealPow(q, r) : 0.5, mine = typeof type === 'number';
     const pw = mine ? clamp(type, 0, 1) : type === 'bullet' ? 1 : type === 'lob' ? 0 : 0.5;
-    const tq0 = !r ? 0 : mine ? throwQ(pw - ideal) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
+    const tq0 = !r ? 0 : mine ? throwQ(pw - ideal, band) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
     let tq = tq0;
     const sf = pw < 0.5 ? lerp(0.9, 1, pw * 2) : lerp(1, 1.22, pw * 2 - 1), hf = pw < 0.5 ? lerp(1.35, 1, pw * 2) : lerp(1, 0.55, pw * 2 - 1);
     if (r) {
@@ -2368,57 +2385,6 @@
     return !ps.past;
   };
 
-  /* ---------- timed catching (1.46) ----------
-     A pass in the air to one of yours can be caught on time: a ring closes on the receiver, and a tap (the field, the
-     Catch button, Space, A on a controller) as it meets the mark is a clean catch through contact. The mark is 0.17
-     seconds before the ball arrives, wide for an open man and narrow for a covered one, narrower on the harder
-     settings. A tap off the mark costs nothing (1.85); no tap at all leaves the catch to his hands, as it always was.
-     It is a setting, off to begin with (Settings, Sound and more, Rules: SET.tcatch). It
-     only ever touches a pass you are watching: nothing in a simulation asks for it, so no dice are rolled for it. */
-  function catchAir() {
-    const a = ps && ps.air;
-    if (!SET.tcatch) return null;  // off unless asked for (1.85): a pass is caught the way it was before 1.46, with nothing to tap
-    if (!a || a.kick || !a.target || AUTO || QUIET || ps.offTeam !== 0 || G.state !== 'live' || a.T < 0.45 || G.drill) return null;
-    if (G.lock && G.me && ps.passer !== G.me && a.target !== G.me) return null;  // in a career: your throw or your catch
-    return a;
-  }
-
-  function catchWindow(a) {
-    let nd = 99;
-    for (const o of P) if (o.team !== 0 && !o.down) nd = Math.min(nd, hyp(o.x - a.x1, o.y - a.y1));
-    const half = lerp(0.055, 0.105, clamp((nd - 0.6) / 2.4, 0, 1)) * (1 - 0.15 * hard());
-    return [0.17 - half, 0.17 + half];
-  }
-
-  function tryCatch() {
-    const a = catchAir();
-    if (!a || a.tc !== undefined) return;
-    const left = a.T - a.t, w = catchWindow(a);
-    a.tc = left >= w[0] && left <= w[1] ? 1 : -1;
-    a.tcAt = a.t;
-    snd('tick');
-  }
-
-  function drawCatch() {
-    const a = catchAir();
-    if (!a) return;
-    const r = a.target, q = pj(r.x, r.y, 1.4);
-    if (!q) return;
-    const left = a.T - a.t, w = catchWindow(a), mid = (w[0] + w[1]) / 2, inW = left >= w[0] && left <= w[1], R0 = 15;
-    const col = a.tc === 1 ? '#3ddc84' : a.tc === -1 ? '#ff5a6b' : inW ? '#3ddc84' : '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(11,15,24,.55)';
-    ctx.beginPath();
-    ctx.arc(q.x, q.y, R0, 0, 7);  // the mark
-    ctx.stroke();
-    ctx.strokeStyle = col;
-    ctx.globalAlpha = a.tc === undefined ? 0.95 : Math.max(0, 1 - (a.t - a.tcAt) / 0.35);
-    ctx.beginPath();
-    ctx.arc(q.x, q.y, a.tc === undefined ? R0 * (1 + Math.max(0, left - mid) * 3.4) : R0, 0, 7);  // the ring closing on it
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
   function resolvePass() {
     const a = ps.air, r = a.target, off = ps.offTeam, my = G.my, me = QUIET ? null : G.me, pm = !!me && ps.passer === me;
     ps.air = null;
@@ -2492,11 +2458,6 @@
     if (ud) ip += 0.2;
     ip *= 1 - 0.75 * tq * tq;  // put where only he can get it, it is rarely picked
     if (off === 0) ip *= 1 + 0.2 * hard();  // your throw: the computer's hands are surer the harder the setting
-    if (a.tc === 1 && dr <= 2.2) {
-      // caught on time: most of what the defender would have taken away is given back, and he rarely gets it himself
-      cp += (1 - cp) * 0.6;
-      ip *= 0.4;
-    }  // a tap off the mark costs nothing since 1.85 (it took a tenth off the catch): timing it is only ever a help
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */
@@ -2536,8 +2497,6 @@
       }
       snd('catch', { x: r.x });
       if (ps.toe && !QUIET) toast('Toe tap · both feet in');
-      else if (a.tc === 1 && !QUIET && cp < 0.999) toast('Caught on time');
-      if (a.tc === 1) G.tcN = (G.tcN || 0) + 1;  // counted for the day's challenges
       if (pm) {
         my.att++;
         my.comp++;
@@ -4393,7 +4352,7 @@
       else analyst('a.final', 0.8, { big: true, ttl: 10 });
     }
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.locker) PG.locker.game({ team: G.tm[0], won: G.score[0] > G.score[1], title: !!G.title });
-    if (!AUTO && !G.drill && G.mode !== 'camp' && PG.daily) PG.daily.game({ us: G.score[0], them: G.score[1], stats: G.stats, mode: G.mode, tc: G.tcN || 0 });
+    if (!AUTO && !G.drill && G.mode !== 'camp' && PG.daily) PG.daily.game({ us: G.score[0], them: G.score[1], stats: G.stats, mode: G.mode, perf: G.perfN || 0 });
     if (!AUTO && !G.drill && PG.milestones) PG.milestones.game({ us: G.score[0], them: G.score[1], stats: G.stats, ot: G.ot, diff: G.diff, weather: G.env && G.env.weather, scores: G.scores || [] });
     /* the handshake at midfield first (a cutscene: skipped in simulations, practice, and when they are switched off) */
     const done = () => {
@@ -5624,7 +5583,6 @@
     if (AUTO || G.paused) return;
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
-    if (k === 'catch' || (k === 'main' && catchAir())) return tryCatch();
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
       // wave for a fair catch: the ball is yours where it lands, and nobody may hit you
       if (G.state === 'kicka' && ps && ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb) {
@@ -5744,7 +5702,6 @@
     if (G.state === 'kicka') return ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb ? 'fair' : 'none';  // your returner is under a punt
     if (G.state === 'live') {
       const c = ps.carrier;
-      if (catchAir()) return ps.air.tc === undefined ? 'catch' : 'none';  // a pass of yours in the air: one tap to time the catch
       if (ps.fum && !ps.fum.scoop) return userOnD() ? 'loose' : 'none';
       if (c && userP(c)) return canPass() ? 'pass' : c === ps.qb && (c.y - ps.los) * G.dir > 0 ? 'carryq' : 'carry';
       if (userOnD()) return lk ? 'deflock' : 'def';
@@ -5753,7 +5710,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Tap Snap to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'A green ring round a letter: he is open, throw now. Hold a letter to build power, let go to throw. Let go with the bar in the white band and the throw is perfect: catchable even with a man on him. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Tap Snap to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'A green ring round a letter: he is open, throw now. Hold a letter: a ring fills round him. Let go in the green for a perfect throw; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -5851,7 +5808,6 @@
       B('Audible', '', () => act('audible'), null, 'audible');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
-    else if (kind === 'catch') B('Catch', 'hot', () => act('catch'), null, 'catch');
     else if (/^watch/.test(kind)) {
       const f = /F$/.test(kind);
       B(/K/.test(kind) ? 'Skip' : 'Skip drive', 'wt', () => act('skipd'), null, 'skipd').id = 'wSkip';
@@ -6015,10 +5971,6 @@
       endReplay();
       return;
     }
-    if (catchAir()) {
-      tryCatch();  // a tap anywhere times the catch
-      return;
-    }
     if (canPass()) {
       // the nearest letter, not the first one close enough: in a bunch they sit close together
       let best = null, bd = 30;
@@ -6118,7 +6070,7 @@
   }, { capture: true, passive: true });
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
   const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', call: 'C', hard: 'G',
-    motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space', catch: 'Space' };
+    motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
   function hintOf(kind, k) {
     if (IN.mode === 'kb') return KEYOF[k] || '';
     if (IN.mode !== 'pad') return '';
@@ -6128,7 +6080,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(b);
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, catch: { A: 'catch' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -7340,7 +7292,6 @@
   ${chip('san','Commentary',SET.ann!==false?'On':'Off')}
   </div><h2>Rules</h2><div class="grp">
   ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
-  ${chip('stm','Timed catching',SET.tcatch?'On':'Off')}
   <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
   </div><h2>League</h2><div class="grp">
   <div class="opt"><span>Team names and colors</span><button class="chip" id="steams">Edit teams</button></div>
@@ -7412,10 +7363,6 @@
       });
       on('szo', () => zoomBy(-1));
       on('szi', () => zoomBy(1));
-      on('stm', () => {
-        SET.tcatch = !SET.tcatch;
-        toast(SET.tcatch ? 'On: tap as the ring closes for a surer catch' : 'Off: passes are caught without a tap');
-      });
       on('smv', () => {
         const n = wxOpen() ? MENV.length : 3, i = (menvAt() + 1) % n;
         SET.menv = MENV[i][0];
@@ -7740,6 +7687,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.86', 'November 2026', ['Throwing has a ring now: hold a receiver and a line runs round him, let go in the green for a perfect throw', 'The green is wider the more open he is, so a wide green means throw it', 'After the throw the ring tells you: Perfect, Slightly early, Late', 'Timed catching is gone for good: catches are automatic, with no setting for it', 'New daily challenge: throw three perfect passes']],
     ['1.85', 'November 2026', ['Catching is automatic again: no ring and nothing to tap when your pass is in the air', 'Timed catching is now a choice (Settings, Sound and more, Rules), and a mistimed tap no longer costs you']],
     ['1.84', 'November 2026', ['Indoor games open on the field, not on the top of the roof']],
     ['1.83', 'November 2026', ['A newly earned milestone pops in without fading, so its text is readable straight away']],
@@ -7967,7 +7915,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a green bar fills with power. Let go to throw. A green ring round a letter means he is open now. Let go with the bar in the white band (zip on short throws, touch on long ones) for a perfect throw, catchable even in tight coverage.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw, catchable even in tight coverage. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. A green ring round a letter before you hold means he is open now. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
@@ -7991,7 +7939,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint, time a catch'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -8496,30 +8444,127 @@
         // one ring, bright for any open man (a faint one for check-downs was tried and taken out: the owner liked one better)
         p.opn = lerp(p.opn || 0, roomFor(p) >= 2.4 ? 1 : 0, Math.min(1, FDT * 10));
         if (p.opn > 0.05) {
-          ctx.globalAlpha = p.opn;
+          const br = SET.rm ? 0 : Math.sin(performance.now() / 170);  // it breathes, so an open man catches the eye
           ctx.strokeStyle = '#3ddc84';
+          ctx.globalAlpha = p.opn * 0.24;
+          ctx.lineWidth = 7 + br * 1.5;
+          ctx.beginPath();
+          ctx.arc(x, by, 15.5, 0, 7);
+          ctx.stroke();
+          ctx.globalAlpha = p.opn;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(x, by, 14.5, 0, 7);
+          ctx.arc(x, by, 14.5 + br * 0.6, 0, 7);
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
       } else p.opn = 0;
-      if (G.chg && ps.recs[G.chg.i] === p) {
-        const id = idealPow(ps.qb, p), A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);
-        ctx.strokeStyle = 'rgba(255,255,255,.75)';  // the perfect band: let go while the green is in it
-        ctx.lineWidth = 5.5;
-        ctx.beginPath();
-        ctx.arc(x, by, 15, A(id - 0.12), A(id + 0.12));
-        ctx.stroke();
-        // the power you are building, as a green ring closing round his letter
-        ctx.strokeStyle = '#3ddc84';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(x, by, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, pwOf(G.chg.t)));
-        ctx.stroke();
-      }
     }
+  }
+
+  /* The throw ring (1.86): while a receiver is held, a ring round his letter. A white line runs round it as the power
+     builds, a green band marks the right ball for this throw (short of the top for touch on a long one, near it for
+     zip on a short one), and letting go with the line in the green is a perfect throw. The band is as wide as he is
+     open (bandOf). A finger on the field would cover it, so there it stands above the finger with his letter inside.
+     After the throw it stays a second with the word for the let-go, as the owner's basketball game does. */
+  const RING = 25;
+  function ringArc(cx, cy, a0, a1, w, col) {
+    const A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.arc(cx, cy, RING, A(a0), A(a1));
+    ctx.stroke();
+  }
+  function drawThrowRing() {
+    const c = G.state === 'live' ? G.chg : null, sh = G.state === 'live' && !c ? G.pwShow : null;
+    if (!c && !sh) return;
+    const r = c ? ps.recs[c.i] : sh.r;
+    if (!r) return;
+    if (c && r.hx !== undefined) {
+      // where it stands: on his letter, or above the finger that is holding it
+      const lift = c.pid !== null;
+      c.cx = clamp(r.hx, RING + 8, W - RING - 8);
+      c.cy = clamp(r.hy - (lift ? 62 : 0), RING + (lift ? 118 : 86), H - RING - 30);  // clear of the scoreboard, its word too
+    } else if (sh && sh.cx === undefined) return;
+    const o = c || sh, cx = o.cx, cy = o.cy;
+    if (cx === undefined) return;
+    const id = c ? idealPow(ps.qb, r) : sh.ideal, half = o.half, v = c ? pwOf(c.t) : sh.pw, lift = c ? c.pid !== null : sh.lift;
+    const inG = Math.abs(v - id) <= half, fade = sh ? clamp(sh.t / 0.25, 0, 1) : clamp(c.t / 0.06, 0.4, 1), A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.lineCap = 'butt';
+    if (lift && c && r.hy - cy > RING + 20) {
+      // the stem down to his letter (the letter is drawn again inside the ring)
+      ctx.strokeStyle = 'rgba(6,10,19,.7)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + RING + 5);
+      ctx.lineTo(r.hx, r.hy - 13);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(6,10,19,.5)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, RING + 6, 0, 7);
+    ctx.fill();
+    if (lift) {
+      ctx.fillStyle = r.col;
+      ctx.strokeStyle = '#0b0f18';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0b0f18';
+      ctx.font = '800 12.5px Archivo,Arial,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(r.let, cx, cy + 0.5);
+    }
+    ringArc(cx, cy, 0, 1, 7, 'rgba(255,255,255,.16)');  // the track
+    ringArc(cx, cy, id - half, id + half, 11, inG ? 'rgba(61,220,132,.85)' : 'rgba(61,220,132,.6)');  // the green: let go in here
+    ctx.strokeStyle = '#3ddc84';  // and its two ends, so a sliver still reads
+    ctx.lineWidth = 2;
+    for (const f of [id - half, Math.min(1, id + half)]) {
+      const a = A(f);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (RING - 6.5), cy + Math.sin(a) * (RING - 6.5));
+      ctx.lineTo(cx + Math.cos(a) * (RING + 6.5), cy + Math.sin(a) * (RING + 6.5));
+      ctx.stroke();
+    }
+    ringArc(cx, cy, 0, Math.max(0.012, v), 4, inG ? '#3ddc84' : '#fff');  // the power so far
+    const ha = A(v);  // and its head
+    ctx.fillStyle = inG ? '#3ddc84' : '#fff';
+    ctx.strokeStyle = '#0b0f18';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(ha) * RING, cy + Math.sin(ha) * RING, 5, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    // under it: the kind of ball while it is held, the let-go once it is thrown
+    const word = sh ? (sh.rel[0] === 0 ? 'Perfect' : (sh.rel[0] === 1 ? 'Slightly ' : '') + sh.rel[1]) : v < 1 / 3 ? 'Lob' : v < 2 / 3 ? 'Touch' : 'Bullet';
+    ctx.font = `800 ${sh ? 12 : 10}px Archivo,Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(word.toUpperCase()).width + 14, tyy = cy + RING + (lift ? -RING * 2 - 22 : 19);
+    ctx.fillStyle = 'rgba(6,10,19,.82)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - tw / 2, tyy - 9, tw, 18, 9);
+    else ctx.rect(cx - tw / 2, tyy - 9, tw, 18);
+    ctx.fill();
+    ctx.fillStyle = sh && !sh.rel[0] ? '#3ddc84' : inG && c ? '#3ddc84' : '#fff';
+    ctx.fillText(word.toUpperCase(), cx, tyy + 0.5);
+    if (sh && !sh.rel[0] && !SET.rm) {
+      // a perfect one: the ring goes all green and a second ring opens out from it
+      const k = 1 - sh.t / sh.T;
+      ctx.globalAlpha = fade * clamp(1 - k * 1.6, 0, 1);
+      ctx.strokeStyle = '#3ddc84';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, RING + 4 + k * 34, 0, 7);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /* play art painted on the turf: the user's routes on offense, their assignment on defense */
@@ -8621,7 +8666,6 @@
       ctx.clearRect(0, 0, W, H);
       R3.render({ G, P, ps, cam, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
-      drawCatch();
     } else {
       if (shake > 0) {
         shake -= FDT;
@@ -8680,6 +8724,7 @@
         }
       }
     }
+    if (ps && !AUTO) drawThrowRing();
     for (let i = FX.length - 1; i >= 0; i--) {
       const f = FX[i];
       f.t += FDT;
@@ -8737,26 +8782,6 @@
     if (G.pad === 'pass') for (const b of pad.querySelectorAll('.pb.rc')) {
       const r = ps.recs && ps.recs[+b.dataset.i], on = !!r && (r.opn || 0) > 0.5;
       if (b.classList.contains('open') !== on) b.classList.toggle('open', on);
-    }
-    const pwEl = $('#pw'), pwOn = G.state === 'live' && (G.chg || G.pwShow);
-    if (pwEl.hidden === !!pwOn) pwEl.hidden = !pwOn;
-    if (pwOn) {
-      const v = G.chg ? pwOf(G.chg.t) : G.pwShow.pw, key = Math.round(v * 100);
-      const r = G.chg && ps.recs[G.chg.i], ideal = r && ps.qb ? idealPow(ps.qb, r) : G.pwShow && G.pwShow.ideal, sq = !G.chg && G.pwShow && G.pwShow.q;
-      // the band where the throw is perfect, and after the throw what it was
-      const verdict = sq === undefined || sq === false || G.chg ? '' : sq >= 0.99 ? 'Perfect' : sq >= 0.4 ? 'Good' : '', zk = ideal ? Math.round(ideal * 100) : -1;
-      if (pwEl.dataset.v !== key + verdict + zk) {
-        pwEl.dataset.v = key + verdict + zk;
-        $('#pwf').style.width = key + '%';
-        const z = $('#pwz');
-        z.hidden = zk < 0;
-        if (zk >= 0) {
-          z.style.left = Math.max(0, zk - 12) + '%';
-          z.style.right = Math.max(0, 88 - zk) + '%';
-        }
-        $('#pwl').textContent = verdict || (v < 1 / 3 ? 'Lob ' : v < 2 / 3 ? 'Touch ' : 'Bullet ') + (verdict ? '' : key);
-        pwEl.classList.toggle('perf', verdict === 'Perfect');
-      }
     }
     const ko = koMine(), m = $('#meter'), km = G.state === 'kickm' || ko;
     if (m.hidden === km) m.hidden = !km;
@@ -8858,6 +8883,7 @@
         if (!canPass() || !r || r.down) G.chg = null;
         else {
           G.chg.t += dt;
+          G.chg.half = lerp(G.chg.half, bandOf(r), Math.min(1, dt * 7));  // the green breathes as he comes open or is closed on
           if (G.chg.t > CHARGE + 1) endCharge();
         }
       }
@@ -9062,6 +9088,7 @@
     },
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
+      bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power
       roomFor,  // how open a receiver would be if thrown to now (the green ring); tools/passcheck.js checks it against what happens

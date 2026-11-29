@@ -8,7 +8,7 @@
      streak: full days in a row up to `full`, the last full day */
   const S = Object.assign({ xp: 0, day: '', picks: [], prog: {}, done: {}, bonus: false, streak: 0, full: '' }, load(KEY, {}));
 
-  /* [id, what to do, how much of it, XP, what a finished game adds (g: us, them, won, stats, mode, tc)] */
+  /* [id, what to do, how much of it, XP, what a finished game adds (g: us, them, won, stats, mode, perf)] */
   const POOL = [
     ['win', 'Win a game', 1, 100, g => +g.won],
     ['win2', 'Win two games', 2, 200, g => +g.won],
@@ -23,7 +23,7 @@
     ['clean', 'Finish a game without a turnover', 1, 150, g => +(g.stats[0].to === 0)],
     ['career', 'Play a career game', 1, 100, g => +(g.mode === 'career')],
     ['season', 'Play a season game', 1, 100, g => +(g.mode === 'season')],
-    ['timed', 'Catch three passes on time', 3, 150, g => g.tc || 0],
+    ['perfect', 'Throw three perfect passes', 3, 150, g => g.perf || 0],
   ];
   const BONUS = 150, STREAK = 50, STREAK_MAX = 250;
   const of = id => POOL.find(c => c[0] === id);
@@ -47,25 +47,21 @@
   /* today's three: drawn by the date, so the day decides and not the dice, and no two of a kind (one of the two wins,
      one of the two modes) */
   function today() {
-    const day = dayOf(), timedOn = !!(PG.SET && PG.SET.tcatch);
-    if (S.day === day && S.picks.length === 3 && S.picks.every(of)) {
-      /* timed catching is a setting, off to begin with: with it off, a "catch on time" challenge not yet started is
-         swapped for the first other one that fits */
-      const at = S.picks.indexOf('timed');
-      if (at >= 0 && !timedOn && !S.prog.timed && !S.done.timed) {
-        const groups = [['win', 'win2', 'margin'], ['career', 'season']];
-        const sub = POOL.map(c => c[0]).find(id => id !== 'timed' && !S.picks.includes(id) && !groups.some(g => g.includes(id) && S.picks.some(p => g.includes(p))));
-        if (sub) {
-          S.picks[at] = sub;
-          save(KEY, S);
-        }
-      }
-      return;
+    const day = dayOf();
+    /* "Catch three passes on time" went with timed catching (1.86): a day that had it keeps its place and its
+       progress as "Throw three perfect passes" */
+    const old = S.picks.indexOf('timed');
+    if (old >= 0) {
+      S.picks[old] = S.picks.includes('perfect') ? 'clean' : 'perfect';
+      delete S.prog.timed;
+      delete S.done.timed;
+      save(KEY, S);
     }
+    if (S.day === day && S.picks.length === 3 && S.picks.every(of)) return;
     let h = 2166136261;
     for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     const next = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const left = POOL.map(c => c[0]).filter(id => id !== 'timed' || timedOn), picks = [], clash = [['win', 'win2', 'margin'], ['career', 'season']];
+    const left = POOL.map(c => c[0]), picks = [], clash = [['win', 'win2', 'margin'], ['career', 'season']];
     while (picks.length < 3) {
       const id = left.splice(Math.floor(next() * left.length), 1)[0];
       if (clash.some(g => g.includes(id) && picks.some(p => g.includes(p)))) continue;

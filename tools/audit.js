@@ -195,7 +195,7 @@ window.A = (() => {
   }
 
   const SKIP_CONTRAST = /#banner > b/;  // big chalk lettering over the field: it carries its own dark edge
-  const HUD = ['.bug', '.sub', '#mine', '#rp', '#toast', '#banner b', '#banner span', '#tip', '#brief', '#ptype', '#meter', '#pw', '#pad .pb', '.sheet', '.intro', '.dlg'];
+  const HUD = ['.bug', '.sub', '#mine', '#rp', '#toast', '#banner b', '#banner span', '#tip', '#brief', '#ptype', '#meter', '#pad .pb', '.sheet', '.intro', '.dlg'];
 
   function check(where) {
     if (window.A && window.A.tap) window.A.tap(where);  // tools/regress.js listens here

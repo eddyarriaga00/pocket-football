@@ -1,10 +1,10 @@
 /* A test quarterback that throws like a person, for judging how passing feels. Needs tools/harness.js loaded first.
    await new Promise(ok => { const s = document.createElement('script'); s.src = 'tools/human.js?' + Date.now(); s.onload = ok; document.head.appendChild(s); })
    HP.run(6)               six exhibitions; returns completion rate, picks, sacks, points and why passes failed
-   HP.run(6, { learned: true })  a player who has learned the green ring and the power bar's white band
+   HP.run(6, { learned: true })  a player who has learned the green ring and the throw ring's green band
    On each pass play he waits a human beat, looks the field over with a person's misjudgment (each man's room off by
    a yard or so either way), leans toward the deeper man, throws early when the rush is on him, and holds the power
-   for as long as people do: a quick tap, a half press or a full one (or, learned, for the white band, with a
+   for as long as people do: a quick tap, a half press or a full one (or, learned, for the green band, with a
    person's timing error). Everything else (the toss, the play call, the snap, defense) is the harness's test player.
    It works on older versions of the game too (without the ring or the band it plays as unlearned). */
 window.HP = (() => {
