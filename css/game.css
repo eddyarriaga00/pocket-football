@@ -125,6 +125,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .pb.big{width:70px;height:70px;font-size:13px;font-weight:800;background:var(--acc);color:var(--acc-ink);border-color:rgba(255,255,255,.85)}
 .pb.big.lock{background:#4a2630;color:transparent;border-color:#ff5a6b;box-shadow:inset 0 0 0 3px rgba(255,90,107,.55)}   /* the set count: red, greyed, the seconds left; a tap now is a flag (game.js lockLeft) */
 .pb.big.lock::before{content:attr(data-lk);position:absolute;inset:0;display:grid;place-items:center;color:#ffc2c9;font-size:28px;font-weight:800;letter-spacing:0;pointer-events:none}
+.pb.big.lock.wait{color:#ffc2c9}   /* a play: no count, the word stays, red until your men are set */
+.pb.big.lock.wait::before{content:none}
 .pb.big.nope{animation:nope .28s}
 @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .rm .pb.big.nope{animation:none}

@@ -5508,7 +5508,8 @@
   }
 
   /* The set count (1.90). When a play, a field goal, a punt or your kickoff lines up, the Snap or Kick button is red
-     and counts three seconds down while the men get to their spots (longer if somebody is still on his way).
+     and counts three seconds down while the men get to their spots (longer if somebody is still on his way);
+     on a scrimmage play there is no count, and Snap is red only until your own men are set.
      Going early is a penalty, as it is on a field: a false start on a scrimmage play or a kick from scrimmage
      (five yards, the down again), offside on your kickoff (kicked again from five yards back). The first four
      tenths forgive a tap that was meant for the play card. With penalties off, and on an extra point, an early
@@ -5516,8 +5517,9 @@
   const SETT = 3;
   function lockLeft() {
     if (!ps || !tween() || G.paused) return 0;
-    const mine = G.state === 'kickm' || koMine() || (G.state === 'pre' && (ps.mode === 'pass' || ps.mode === 'run') && (G.lock ? G.me === ps.qb : G.poss === 0));
-    if (!mine) return 0;
+    /* a scrimmage play has no count (1.91): Snap is red only until every man on your side is set */
+    if (G.state === 'pre' && (ps.mode === 'pass' || ps.mode === 'run') && (G.lock ? G.me === ps.qb : G.poss === 0)) return P.some(p => p.jog && p.team === 0) ? 0.01 : 0;
+    if (G.state !== 'kickm' && !koMine()) return 0;
     return Math.max(SETT - G.preT, P.some(p => p.jog) ? 0.01 : 0);
   }
   function early() {
@@ -5759,7 +5761,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Snap is red while the count runs: tap it then and it is a false start. Tap Snap when it turns to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Snap is red until your players are set: tap it then and it is a false start. Tap Snap when it turns to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -7737,6 +7739,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.91', 'November 2026', ['No count on ordinary plays: Snap is red only until your own players are set, then you can go', 'Kickoffs, field goals and punts keep the three-second count']],
     ['1.90', 'November 2026', ['Snap and Kick start red with a three-second count while the players get set', 'Go early and it is a flag: a false start on a play, a field goal or a punt, offside on your kickoff (kicked again from five yards back)']],
     ['1.89', 'November 2026', ["The open-man markers are off for now: no green ring round a receiver's letter and no OPEN on the buttons, so you read the coverage yourself"]],
     ['1.88', 'November 2026', ['The throw ring fills in about a second now, close to half the speed, so the green is much easier to let go in', 'A throw let go in the green is caught every time, unless a defender right on him gets a hand to the ball']],
@@ -8843,10 +8846,11 @@
     // the open ring on the field's letters (p.opn), on the pad's throw buttons too
     {
       // the set count on the big button: red, with the seconds left
-      const bb = pad.querySelector('.pb.big'), ll = bb ? lockLeft() : 0, lk = ll > 0 ? String(Math.ceil(Math.min(SETT, ll))) : '';
+      const bb = pad.querySelector('.pb.big'), ll = bb ? lockLeft() : 0, lk = ll <= 0 ? '' : G.pad === 'snap' ? 'set' : String(Math.ceil(Math.min(SETT, ll)));  // a kick counts down; a play only waits for your men
       if (bb && (bb.dataset.lk || '') !== lk) {
         bb.dataset.lk = lk;
         bb.classList.toggle('lock', !!lk);
+        bb.classList.toggle('wait', lk === 'set');
         if (lk) bb.setAttribute('aria-disabled', 'true');
         else bb.removeAttribute('aria-disabled');
       }
