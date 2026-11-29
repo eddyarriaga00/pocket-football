@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3db2cdd`, before 1.79: kicks (render3d.js: the kicker's wantX set before it is used, kickAt offsets, holder bendToReach, punt ball between the hands then dropped to the foot, punt leg at contact, no lift for kneeling men) (2026-11-28)
   - `2daeb37`, before 1.78: feet lifted to the turf (end of poseFor), bendToReach for stance hands and the center's ball hand, PG.r3d.limbsOf test hook (js/render3d.js) (2026-11-28)
   - `4bc34af`, before 1.77: handoff reach (moveHandoff), betweenHands() for two-hand holds, PG.r3d.holdOf test hook (js/render3d.js) (2026-11-28)
   - `2c52c77`, before 1.76: a held ball is placed from the wrists as drawn (render3d.js, the ball block in render: pocket mid-point of the two hands, carry against the carrying hand; gripBall takes a hand) (2026-11-28)
@@ -3878,6 +3879,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:32 feet and stances, measured (1.78). The owner chose both kicks and feet/stances; this is the second, with the center's hand found on the way. Three faults found by PG.r3d.limbsOf over a watched game and fixed: shoes under the turf for slow-moving linemen and defenders (60% and 56% of frames to 0%), set linemen's hands hanging over the turf (36 to 40 cm to 15), the center's hand half a yard from the ball (50 cm to 5). The set line filmed from in front. Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not checked: whether lifting a man by his sunk foot shows as a bob in motion (the numbers are per frame; no jump count was run), and the phone's frame rate with the extra matrix update per player.
 
+2026-11-29 09:40 kicks, measured (1.79), the second half of the owner's "yes both". Found a bug behind the kickoff: the kicker's draw-up offset never applied (set after use, reset next frame). Kickoff and field goal toe-to-ball at the frame the ball leaves, the holder's hand in the hold and the punter's hands before the drop all measured before and after (numbers in the loop notes). Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not verified: the punt's contact after its last change (no punt came up in that run); none of the kicks was filmed close up, only measured.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4422,8 +4425,21 @@ Rotate between interface polish, small details, accessibility, and customization
   a set lineman's lower hand: 36 to 40 cm over the turf on average -> 15 cm (the pad is mid-finger: the tips are
   down) (bendToReach: he bends at the waist until the straight arm reaches);
   the center's hand to the ball before the snap: 50 cm on every kind of play -> 5 cm.
-- [ ] Kicks, the other half of "both": not done yet. To measure: the kicker's foot and the ball at the kick, the
-  ball on the tee, the holder's hands and the ball, the long snap arriving.
+- [x] 1.79, kicks, the other half of "both". Measured with PG.r3d.limbsOf (now with toe positions), before -> after:
+  kickoff: the kicker's body 1.6 yards from the tee and his toe never nearer than 0.45 when the ball left -> his
+  toe 0.06 past and under the ball at the frame it leaves. The cause was a bug: the kicker's "drawn up to the ball"
+  offset was set after the code that uses it and wiped at the start of the next frame, so it never applied.
+  field goal: the kicking toe 0.12 wide of the ball -> under its middle at the frame it leaves (kickAt 0.18 to
+  the side); the holder's hand 0.57 yards above the ball through the hold -> 0.3 from its middle, on its top (he
+  leans until it reaches: bendToReach).
+  punt: the ball hung in the air half a yard from the punter's hands -> between his hands (0.09) from the snap
+  until he drops it; it drops onto his kicking foot (0.16 to that side) and he meets it with the leg rising.
+  Kneeling men are not lifted by the feet-on-turf rule (a knee under 0.3 yards).
+- [ ] The punt's last number is not measured: the toe was 0.19 behind and 0.21 under the ball one frame before it
+  leaves with the drop ending at 0.24 high; the drop was then raised to 0.4 and the leg to 0.8 at contact, and no
+  punt came up in the next measuring run. Check it: toe against ball at the frame it leaves, and film it.
+- [ ] Not measured yet: a tackler's hands on the runner, a defender's hands at an interception, the chain crew and
+  pylons, the long snap's arrival at the holder.
 - [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and
   the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a
   defender's hands at an interception, hands on the turf in a stance, feet on the turf (sinking or floating),

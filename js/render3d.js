@@ -3979,6 +3979,13 @@
     PX.hx = ps.bx - p.x - Math.sign(p.x - ps.bx || 1) * 0.6;
     PX.hy = d * 0.9;
     const near = Math.hypot(ball.position.x - p.x, -ball.position.z - p.y) < 2.4 && ball.visible;
+    /* drawn within reach of the spot (1.79): the engine has him further from it than his arm is long (measured: his
+       hand 0.57 yards from the ball all through the hold), so he kneels 0.55 from it, on his own side */
+    const spotX = s.kickSpot ? s.kickSpot[0] : p.x + (ps.bx - p.x) * 0.85, spotY = s.kickSpot ? s.kickSpot[1] : p.y, gx = spotX - p.x, gy = spotY - p.y, gl = Math.hypot(gx, gy);
+    if (gl > 0.55) {
+      PX.wantX = gx * (1 - 0.55 / gl);
+      PX.wantY = gy * (1 - 0.55 / gl);
+    }
     inv4.copy(f.chest.matrixWorld).invert();
     if (near) HAND.copy(ball.position);
     else HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.75, -(p.y + d * 0.5));
@@ -3990,6 +3997,13 @@
       armIK(HAND.x + (near ? 0 : k ? 0.1 : -0.1) - sh.position.x, HAND.y - (near && k ? 0.12 : 0) - sh.position.y, HAND.z - sh.position.z);
       setArm(tg, k);
     }
+    /* and he leans over until his hand is on the ball (1.79: kneeling upright, his hand hung 0.57 yards above it) */
+    if (near && !(ps.air && ps.air.t > s.kickHit)) {
+      DOWNAT.copy(ball.position);
+      DOWNAT.y += 0.16;
+      bendToReach(f, tg, 0, DOWNAT);
+    } else if (!near) f.bend = 0;
+    else tg[CHRX] -= f.bend || 0;
     PX.armRate = 30;
     PX.poseRate = 9;
   }
@@ -4001,7 +4015,7 @@
        with a hop off the standing foot, then the leg comes down; a punter's finish is higher. */
     const v = kickV, hit = smooth(clamp(v / 0.1, 0, 1)), up = smooth(clamp((v - 0.1) / 0.16, 0, 1)), dn = smooth(clamp((v - 0.32) / 0.22, 0, 1)), top = s.kickPunt ? 2.15 : 1.6;
     PX.eyes = false;  // head down through the kick
-    tg[HR] = lerp(lerp(lerp(-0.95, 0.35, hit), top, up), 0.25, dn);
+    tg[HR] = lerp(lerp(lerp(-0.95, s.kickPunt ? 0.8 : 0.35, hit), top, up), 0.25, dn);  // a punt is met out in front with the leg already rising; a place kick at the bottom of the swing
     tg[KR] = lerp(v < 0.065 ? -1.45 : lerp(-1.45, -0.08, clamp((v - 0.065) / 0.035, 0, 1)), -0.5, dn);
     tg[AR] = -0.35 * (1 - dn);  // the toe pointed
     tg[HL] = lerp(-0.05, -0.3, up) * (1 - dn);
@@ -4983,6 +4997,15 @@
       tg[HL] -= lean;
       tg[HR] -= lean;
     }
+    if (s.kicker === p && s.kickPunt && ps.air && ps.air.kick && ps.air.t > s.kickSnap - 0.15 && ps.air.t < s.kickHit - 0.1 && !p.down) {
+      /* the punter and the ball (1.79): both hands out in front of him at chest height for the snap, and he carries
+         it there as he steps; the ball is drawn between them, and is dropped from them onto his foot */
+      for (const k of [0, 1]) {
+        HANDP.set(p.x + f.ox + s.kickAt[2] * 0.5 + (k ? 1 : -1) * s.kickAt[3] * 0.11, 1.22, -(p.y + f.oy + s.kickAt[3] * 0.5 - (k ? 1 : -1) * s.kickAt[2] * 0.11));
+        handTo(f, tg, k, HANDP, 1);
+      }
+      PX.armRate = 30;
+    }
     if (p.role === 'C' && p.team === ps.offTeam && !p.down && ps.mode !== 'ko') {
       /* the center and the ball (1.20): his hand is on it before the snap, and at the snap the arm fires it back
          between his legs, then comes up into the block. On a kick the same, when the kick is called for. */
@@ -5038,8 +5061,15 @@
     if (PX.thHead !== null) tg[HEADRY] = clamp(PX.thHead, -1.3, 1.3);
     tg[HEADRX] += f.tip;
     tg[CHRY] += f.twist;
+    if (kickRun && s.kickAt) {
+      /* drawn up to the ball: his standing foot beside it, wherever the engine has him. (1.79: this was set after
+         the lines below had used it and was wiped at the start of the next frame, so it never took effect: on a
+         kickoff the ball left the tee with his body 1.6 yards away and his foot never nearer than 0.45.) */
+      PX.wantX = s.kickAt[0] - p.x;
+      PX.wantY = s.kickAt[1] - p.y;
+    }
     /* standing room (at a block, beside a pile) comes and goes over a few tenths of a second, so nobody jumps */
-    const ease = f.snap ? 1 : 1 - Math.exp(-dt * 6);
+    const ease = f.snap ? 1 : kickRun && s.kickAt ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 6);
     const mx = (PX.wantX - f.sx) * ease;
     const my = (PX.wantY - f.sy) * ease;
     f.sx += mx;
@@ -5058,11 +5088,6 @@
     if (!(p.thrT > 0) && !winding) f.wind = 0;
     if (!(p.thrT > 0)) f.thB = null;
     const jumped = f.snap;
-    if (kickRun && s.kickAt) {
-      // drawn up to the ball: his standing foot beside it, wherever the engine has him (he steps there: see below)
-      PX.wantX = s.kickAt[0] - p.x;
-      PX.wantY = s.kickAt[1] - p.y;
-    }
     if (!PX.setNow) f.stT = 0;
     poseHands(f, p, s, tg, carrier, inPocket, sp);
     easePose(f, tg, f.snap ? 1 : PX.poseRate ? 1 - Math.exp(-dt * PX.poseRate) : PX.snap ? 1 - Math.exp(-dt * 60) : 1 - Math.exp(-dt * 28), PX.striding, dt, PX.armRate && !f.snap ? 1 - Math.exp(-dt * PX.armRate) : undefined);
@@ -5084,7 +5109,8 @@
       f.root.updateMatrixWorld(true);
       const lo = Math.min(SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankL.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankL.matrixWorld).y,
         SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankR.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankR.matrixWorld).y) - (p.lift || 0);
-      if (lo < -0.002) f.root.position.y -= lo;
+      // not a man with a knee down (the holder, a kneel-down, a celebration): his shin and shoe lie on the turf by design
+      if (lo < -0.002 && Math.min(SINK.setFromMatrixPosition(f.kneeL.matrixWorld).y, SINK.setFromMatrixPosition(f.kneeR.matrixWorld).y) > 0.3) f.root.position.y -= lo;
     }
   }
   const SINK = new T.Vector3();
@@ -6315,6 +6341,7 @@
      the camera. They share the frame's working values through RX, the way a figure's pose shares PX. */
   const RX = {};
 
+  const puntFrom = [0, 0, 1.25];
   function frameKickTiming(s, dt) {
     const { ps, G, P } = RX;
     if (ps && ps.air && ps.air.kick && ps.air.t < 1.6) {
@@ -6334,7 +6361,7 @@
           RX.kickSnap = 0.3;
           RX.kickHit = 0.6;
           RX.kickSpot = RX.holder ? [RX.holder.x + (ps.bx - RX.holder.x) * 0.85, ps.los - (G.dir || 1) * 7] : [ps.bx, ps.los - (G.dir || 1) * 7];
-          RX.kickAt = [RX.kickSpot[0] - ux * 0.35 - uy * 0.3, RX.kickSpot[1] - uy * 0.35 + ux * 0.3, ux, uy];
+          RX.kickAt = [RX.kickSpot[0] - ux * 0.35 - uy * 0.18, RX.kickSpot[1] - uy * 0.35 + ux * 0.18, ux, uy];  // 0.18 to the side (it was 0.3: measured, the kicking toe passed 0.12 wide of the ball)
         }
       } else {
         let best = 6;
@@ -6348,7 +6375,7 @@
         if (a.t >= 0.05 && lastKicker && P.indexOf(lastKicker) >= 0) RX.kicker = lastKicker;
         if (RX.kicker) {
           RX.kickHit = 0.45;
-          RX.kickAt = [a.x0 - ux * 0.35 - uy * 0.3, a.y0 - uy * 0.35 + ux * 0.3, ux, uy];
+          RX.kickAt = [a.x0 - ux * 0.6 - uy * 0.18, a.y0 - uy * 0.6 + ux * 0.18, ux, uy];  // further back than a place kick: the ball is up on a tee and the foot meets it later in the swing (measured: at 0.35 the toe was 0.3 past it as it left)
         }
       }
       lastKicker = RX.kicker;
@@ -6416,16 +6443,28 @@
             if (a.t < RX.kickHit) {
               if (a.t < RX.kickSnap) {
                 // the snap: back from the line to the punter's hands, or the holder's
-                const u = a.t / RX.kickSnap, tx = RX.kickSpot ? RX.kickSpot[0] : a.x0, ty = RX.kickSpot ? RX.kickSpot[1] : a.y0;
+                const u = a.t / RX.kickSnap, toHands = !RX.kickSpot && RX.kickPunt && fk ? betweenHands(fk, v3) : null;  // a punt's snap flies to where his hands are
+                const tx = toHands ? v3.x : RX.kickSpot ? RX.kickSpot[0] : a.x0, ty = toHands ? -v3.z : RX.kickSpot ? RX.kickSpot[1] : a.y0;
                 RX.bx = lerp(ps.bx, tx, u);
                 RX.by = lerp(ps.los, ty, u);
-                RX.bz = lerp(0.18, RX.kickSpot ? 0.55 : 1.25, u) + Math.sin(u * Math.PI) * 0.3;
+                RX.bz = lerp(0.18, toHands ? v3.y : RX.kickSpot ? 0.55 : 1.25, u) + Math.sin(u * Math.PI) * 0.3;
               } else if (RX.kickPunt && fk) {
                 // a punt: held out in front of him as he steps, then dropped onto the foot
-                const u = clamp((a.t - (RX.kickHit - 0.12)) / 0.12, 0, 1);
-                RX.bx = fk.root.position.x + RX.kickAt[2] * 0.55;
-                RX.by = -fk.root.position.z + RX.kickAt[3] * 0.55;
-                RX.bz = lerp(1.25, 0.55, u * u);
+                const u = clamp((a.t - (RX.kickHit - 0.12)) / 0.1, 0, 1);  // down a frame before the foot gets there
+                if (u <= 0) {
+                  betweenHands(fk, v3);  // in his two hands until he lets it go (1.79: it hung in the air half a yard from them)
+                  RX.bx = v3.x;
+                  RX.by = -v3.z;
+                  RX.bz = v3.y;
+                  puntFrom[0] = RX.bx - fk.root.position.x;
+                  puntFrom[1] = RX.by + fk.root.position.z;
+                  puntFrom[2] = RX.bz;
+                } else {
+                  // dropped from where his hands had it onto the foot: where the swing puts his toe as the ball leaves
+                  RX.bx = fk.root.position.x + lerp(puntFrom[0], RX.kickAt[2] * 0.38 + RX.kickAt[3] * 0.16, u);  // 0.16 to the side: onto his kicking foot, not his middle
+                  RX.by = -fk.root.position.z + lerp(puntFrom[1], RX.kickAt[3] * 0.38 - RX.kickAt[2] * 0.16, u);
+                  RX.bz = lerp(puntFrom[2], 0.4, u * u);  // about knee height: his leg is on the way up when it gets there
+                }
               } else if (RX.kickSpot) {
                 // put down on the spot, the holder's finger on top of it
                 RX.bx = RX.kickSpot[0];
@@ -7053,7 +7092,11 @@
         v.set(0, -0.092, 0).applyMatrix4(w.matrixWorld);
         return [v.x, -v.z, v.y];
       };
-      return { feet: [low(f.ankL), low(f.ankR)], pads: [pad(f.wrL), pad(f.wrR)], ball: [ball.position.x, -ball.position.z, ball.position.y] };
+      const toe = j => {
+        j.localToWorld(v.set(0, -SOLE * 0.5, -TOE));
+        return [v.x, -v.z, v.y];
+      };
+      return { feet: [low(f.ankL), low(f.ankR)], toes: [toe(f.ankL), toe(f.ankR)], pads: [pad(f.wrL), pad(f.wrR)], ball: [ball.position.x, -ball.position.z, ball.position.y] };
     },
     holdOf(i) {
       // test hook: how far the ball, as drawn, is from player i's two finger pads (left, right), in yards
