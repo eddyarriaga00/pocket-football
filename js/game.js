@@ -167,7 +167,8 @@
     else if ($('#cap')) $('#cap').classList.remove('on');
     ACC = ACCENTS[SET.acc];
     document.documentElement.style.setProperty('--acc', ACC);
-    app.classList.toggle('lefty', !!SET.left);  // buttons on the left for left-handed play
+    app.classList.toggle('lefty', !!SET.left);
+    app.classList.toggle('bigb', !!SET.bigb);  // larger buttons beside the field  // buttons on the left for left-handed play
   }
 
   applyTheme();
@@ -7333,6 +7334,7 @@
   ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
   ${chip('srm','Less motion',SET.rm?'On':'Off')}
   ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
+  ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
   ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
   </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying; they follow the commentary, so leave Commentary on (the volume can be low).</p></div></div>`;
       parts('set');
@@ -7352,7 +7354,7 @@
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
-      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['slh2', 'left']]) on(id, () => {
+      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];
         applyTheme();
       });
@@ -7697,6 +7699,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.61', 'November 2026', ['Larger game buttons: Settings, Comfort, Game button size']],
     ['1.60', 'November 2026', ['Milestones opens with everything you have earned in one row: titles, jerseys, colors and your Legacy level']],
     ['1.59', 'November 2026', ['XP counts up when you earn it and down when you spend it', 'Tap your title on the start menu to change it']],
     ['1.58', 'November 2026', ['Commentary captions: turn them on in Settings, Comfort, to read what the announcers, the referee and the stadium are saying']],

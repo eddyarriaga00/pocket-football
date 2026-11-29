@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6afc198`, before 1.61 loop round 12: #app.bigb larger game buttons (SET.bigb) (2026-11-28)
   - `c7e8885`, before 1.60 loop round 11: awards row on Milestones (.awt), PG.locker.counts(), PG.showSettings exported (2026-11-28)
   - `d62a253`, before 1.59 loop round 10: countUps() (data-cu numbers), the title pill as a button (2026-11-28)
   - `ef7a6d4`, before 1.58 loop round 9: commentary captions (js/captions.js, tools/captions.py, capSay in js/audio.js, caption() and #cap in js/game.js) (2026-11-28)
@@ -3824,6 +3825,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 02:29 loop, round 11 (1.60), awards: a row of four tiles at the top of Milestones (titles n/15, jerseys n/192, colors n/10, Legacy level) in place of the line of text, each opening its screen. All four tiles open the right screen at 320, 390 and 440 with no audit findings; A.menus 63 screens clean; fingerprint unchanged; exhibition and 2-game career clean.
 
+2026-11-29 02:58 loop, round 12 (1.61), accessibility: Game button size Normal or Large in Settings > Comfort, drawn by .bigb rules at the end of css/game.css. With Large on, A.play exh and career at 320 and 390 show no overlaps (the watch buttons' touch areas adjusted); with it off, A.play career 52 layouts clean; fingerprint unchanged; exhibition clean. Not run at 440 with Large on.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4284,7 +4287,13 @@ Rotate between interface polish, small details, accessibility, and customization
   he has earned (a trophy room); followers and hype do not count the way XP now does.
 - [x] 1.60: what you have earned in one row at the top of Milestones: titles, jerseys, colors and Legacy level,
   each tile opening its own screen (PG.locker.counts(), PG.showSettings exported).
-- [ ] Next in the rotation: accessibility (larger game buttons, or captions with the sound off), then interface
+- [x] 1.61: Settings > Comfort > Game button size: Large (64px buttons, Snap 82, receivers 60, about a fifth
+  bigger; #app.bigb). Three still fit a row; at 320 wide the top button reaches the right-most receiver's label.
+  Like buttons with a one-digit count now 46 wide to touch.
+- [ ] Next in the rotation: interface polish (the reaction feed, Social), small details (followers and hype
+  counting, a pulse on a new high), customization (helmet decals or a card for the user), accessibility (captions
+  with the sound off; a color-blind check of route and W/L colors).
+- [x] (done above) accessibility (larger game buttons, or captions with the sound off), then interface
   polish (the reaction feed, Social), then small details (followers and hype counting, a pulse on a new high).
 - [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
   empty states (Hall of fame, Daily when all done), the legend text on the press screen.

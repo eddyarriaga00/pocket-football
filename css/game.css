@@ -1630,3 +1630,14 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .lvq small{display:block;font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .lvq p{margin:4px 0 0;font-size:15px;font-weight:600;line-height:1.35}
 .lva{text-align:left;padding:10px 12px;height:auto;min-height:44px;text-transform:none;letter-spacing:0;font-family:inherit;font-size:13px;font-weight:600}
+
+/* Settings > Comfort > Game button size: Large. About a fifth bigger, three still fit a row. */
+.bigb #pad{max-width:216px;gap:9px}
+.bigb .pb{width:64px;height:64px;font-size:11.5px}
+.bigb .pb.big{width:82px;height:82px;font-size:15px}
+.bigb .pb.rc{width:60px;height:60px;font-size:22px}
+.bigb .pb.aw{width:54px;height:54px}
+.bigb .pb.wt{width:auto;height:44px;padding:0 15px;border-radius:22px;font-size:12px}
+@media (min-aspect-ratio:1/1){.bigb #pad{max-width:350px}}
+.bigb .pb.wt::after{inset:0}
+.post .pmeta .lk{min-width:28px}
