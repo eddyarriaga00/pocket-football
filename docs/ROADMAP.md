@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2c52c77`, before 1.76: a held ball is placed from the wrists as drawn (render3d.js, the ball block in render: pocket mid-point of the two hands, carry against the carrying hand; gripBall takes a hand) (2026-11-28)
   - `6474908`, before 1.75: the carrying wrist back at the ball's front point (CARRY in js/render3d.js) (2026-11-28)
   - `d30b253`, before 1.74: the ball in the fingers (POCKET and the wrist offsets, gripBall's contact point, CARRY in js/render3d.js; pocket finger curl in poseHands) (2026-11-28)
   - `fe569ef`, before 1.73: hands on the ball (POCKET, CARRY, CARRYB and handTo in js/render3d.js moveBallCarriage; the carried ball placed from the chest, not the elbow) (2026-11-28)
@@ -3869,6 +3870,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:00 the carry re-checked (1.75), in the loop's slot because it was owed from 1.74: a close-up of a returner showed the carrying hand up by the shoulder, off the ball; CARRY went back to the 1.73 value. Measured with PG.r3d.handOf over 48 frames of a settled run and filmed from four sides: hand on the ball's point, ball at the hip under the forearm. Fingerprint unchanged; exhibition and 2-game WR career clean.
 
+2026-11-29 09:10 the ball attached to the hands (1.76). The owner: "it has to be in the hands, there has to be a better way to do this". Until now the pocket and the carry put the ball at a fixed spot from the chest and solved the arms toward it, so any lag or unreachable spot left the ball beside the hands. Now the ball's place is worked out from the wrists each frame. Filmed close: the pocket from four sides (the ball between the two hands, fingers on both flanks); a settled run from four sides (the hand on the ball, the ball at his hip). Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not filmed: the snap into the hands, a scramble, a stiff arm with the ball in the left, the fall, the handoff; the throw is the same code as before.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4390,6 +4393,13 @@ Rotate between interface polish, small details, accessibility, and customization
   the arm to fold to: put back at the ball's front point (as in 1.73). Settled, the hand is on the point with the
   ball at his hip under the forearm (the hand 0.42 below the chest mark, steady over 48 frames). For a quarter of
   a second after a catch the arms are still in the catch and the securing motion: that is not the carry.
+- [x] 1.76 (the owner: "it has to be in the hands, there has to be a better way to do this"): the better way. A held
+  ball is no longer put at a spot on his chest with the arms sent after it; it is put where the hands ARE, from
+  the wrists as drawn that frame. In the pocket: half way between the finger pads of his two hands. Carried:
+  against the finger pads of the carrying hand, on the side toward his ribs. Winding up and thrown: gripBall, as
+  before. So the ball cannot be out of the hands whatever the pose or however the arms are easing between poses.
+  gripBall takes a hand (k) now; the palm-normal version put the pocket ball outside the throwing hand, so the
+  pocket uses the mid-point instead.
 - [ ] Next in the rotation: accessibility (larger text on the start menu; focus rings), interface polish, small
   details, customization.
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (larger text on

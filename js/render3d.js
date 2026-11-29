@@ -2050,9 +2050,13 @@
      the ball points (`dir`, a unit vector), by as far as the ball's surface is in that direction, less a little so
      the fingers sink into it. `bs` is the ball's scale. */
   const gripN = new T.Vector3();
-  function gripBall(f, dir, out, bs) {
-    const m = f.wrR.matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-    gripN.set(-e[0] - e[4] * 0.34, -e[1] - e[5] * 0.34, -e[2] - e[6] * 0.34).normalize();  // out of the palm, and a little toward the fingers, which wrap it
+  /* k: which hand holds it (1 the right, the default). Since 1.76 this is the one rule for a ball that is held: in
+     the pocket, on the run, winding up and thrown. The ball is put where the hand IS, as it was drawn, so it cannot
+     drift out of it; before, the pocket and the carry put the ball at a spot on his chest and sent the arms there,
+     and the two never quite met. */
+  function gripBall(f, dir, out, bs, k) {
+    const right = k !== 0, sd = right ? -1 : 1, m = (right ? f.wrR : f.wrL).matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
+    gripN.set(sd * e[0] - e[4] * 0.34, sd * e[1] - e[5] * 0.34, sd * e[2] - e[6] * 0.34).normalize();  // out of the palm, and a little toward the fingers, which wrap it
     const c = gripN.dot(dir), L = 0.205 * bs, R = 0.124 * bs;
     return out.set(0, -0.092, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) + (GRIP_GAP) * sc);
   }
@@ -2073,7 +2077,7 @@
   const POCKET = [0.06, 0.28, -0.34, 0.08];
   /* the carry: where the hand goes (over the ball's front point) and where the ball's middle is, both from his chest:
      out to the carrying side, up, in front */
-  const CARRY = [0.19, 0.25, -0.23], CARRYB = [0.19, 0.19, -0.1];  // the wrist at the ball's front point (1.74 tried it beside the ball, nearer the shoulder: the arm could not fold that tight and the hand came off the ball)
+  const CARRY = [0.19, 0.25, -0.23];  // the carrying wrist, from his chest: out to its side, up, in front. The ball is then put against that hand (1.76).
   function poseHands(f, p, s, tg, carrier, inPocket, sp) {
     const ps = s.ps, air = ps.air && !ps.air.kick ? ps.air : null;
     let g0 = 0, g1 = 0, b0 = 0, b1 = 0, y0 = 0, y1 = 0;
@@ -6425,11 +6429,19 @@
         if (f) {
           const pocket = c === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open && !c.down;
           if (pocket) {
-            v3.set(POCKET[0], POCKET[1], POCKET[2]).applyMatrix4(f.chest.matrixWorld);
-            if (f.hand > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), f.hand);  // winding up, or pumping: it goes back with his hand
+            /* in both hands: exactly half way between the finger pads of the two (the hands are sent to the two sides
+               of where it should be, POCKET; the ball is then put between where they actually are) */
+            v3.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).add(v3b.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)).multiplyScalar(0.5);
+            if (f.hand > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), f.hand);  // winding up, or pumping: it goes back with his throwing hand
           }
           else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) v3.set(0, 0.1, -0.33).applyMatrix4(f.chest.matrixWorld);  // riding in both hands at his belt until he gives it
-          else v3.set((Math.sign((f.ballL ? f.shL : f.shR).position.x) || (f.ballL ? -1 : 1)) * CARRYB[0], CARRYB[1], CARRYB[2]).applyMatrix4(f.chest.matrixWorld);  // tucked at his ribs under the carrying arm (the other arm when the right hand is fending a man off); it was hung from the elbow, which left it wherever the forearm pointed
+          else {
+            /* carried in one hand: against the finger pads of that hand, on the side of it toward his ribs */
+            const lf = !!f.ballL, sgn = Math.sign((lf ? f.shL : f.shR).position.x) || (lf ? -1 : 1), we = (lf ? f.wrL : f.wrR).matrixWorld.elements, sc = Math.hypot(we[4], we[5], we[6]) || 1;
+            v3.set(0, -0.092, 0).applyMatrix4(lf ? f.wrL.matrixWorld : f.wrR.matrixWorld);
+            v3b.set(sgn * 0.05, CARRY[1] - 0.07, -0.06).applyMatrix4(f.chest.matrixWorld).sub(v3);
+            v3.addScaledVector(v3b.normalize(), 0.085 * sc);
+          }  // tucked at his ribs under the carrying arm (the other arm when the right hand is fending a man off); it was hung from the elbow, which left it wherever the forearm pointed
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
           if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
