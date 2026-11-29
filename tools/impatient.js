@@ -60,7 +60,7 @@ window.IM = (() => {
         return;
       }
     }
-    if (how === 'mash' && r < 0.25 && !q('#screen .card') && !q('#screen .sheet')) key('Space', ' ');
+    if (how === 'mash' && r < 0.25 && !q('#screen .card') && !q('#screen .sheet') && !(D.lockLeft && D.lockLeft() > 0 && r > 0.0002)) key('Space', ' ');  // during the set count he mostly waits: now and then he goes early and is flagged
     H.bot();
   }
 

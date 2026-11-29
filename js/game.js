@@ -5133,7 +5133,9 @@
        side's 40, at least seven of the receiving side on their 35 with the rest just behind, two men back deep. Nobody
        but the kicker and the men back deep moves until the ball is fielded or lands (see kickTick). A free kick after
        a safety is the old kind, from the 20 with a running start. */
-    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * (free ? 80 : 65), dyn = !free && !window.PG_KOOLD;
+    const back = G.koBack || 0;  // kicked again after offside on the kicking team: five yards further back
+    G.koBack = 0;
+    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * ((free ? 80 : 65) + back), dyn = !free && !window.PG_KOOLD;
     G.dir = dir;
     G.op = { n: 'Kickoff', cat: 'special' };
     G.dp = DEF[0];
@@ -5155,7 +5157,7 @@
     if (mine) G.me = G.sel = ret;
     const ly = own + dir * (free ? rnd(12, 26) : rnd(-2, 10)), lx = clamp(FW / 2 + rnd(-12, 12), 6, FW - 6);
     ps = { t: 0, mode: 'ko', offTeam: recv, qb: null, carrier: null, thrown: false, air: null, caught: false, handoff: true, open: true, turnover: true, think: 0, scr: false, runner: null, recs: [], pa: false,
-      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir < 0, dyn, free: !!free } };
+      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir < 0, dyn, free: !!free, back } };
     if (stood) walkOn(stood);
     G.state = 'pre';
     G.preT = 0;
@@ -5505,6 +5507,45 @@
     toast(PROT_TXT[ps.prot]);
   }
 
+  /* The set count (1.90). When a play, a field goal, a punt or your kickoff lines up, the Snap or Kick button is red
+     and counts three seconds down while the men get to their spots (longer if somebody is still on his way).
+     Going early is a penalty, as it is on a field: a false start on a scrimmage play or a kick from scrimmage
+     (five yards, the down again), offside on your kickoff (kicked again from five yards back). The first four
+     tenths forgive a tap that was meant for the play card. With penalties off, and on an extra point, an early
+     tap just does nothing. */
+  const SETT = 3;
+  function lockLeft() {
+    if (!ps || !tween() || G.paused) return 0;
+    const mine = G.state === 'kickm' || koMine() || (G.state === 'pre' && (ps.mode === 'pass' || ps.mode === 'run') && (G.lock ? G.me === ps.qb : G.poss === 0));
+    if (!mine) return 0;
+    return Math.max(SETT - G.preT, P.some(p => p.jog) ? 0.01 : 0);
+  }
+  function early() {
+    if (lockLeft() <= 0) return false;
+    if (G.preT < 0.4) return true;
+    if (!flagsOn() || G.patKick != null) {
+      const b = pad.querySelector('.pb.big');
+      if (b) {
+        b.classList.remove('nope');
+        void b.offsetWidth;
+        b.classList.add('nope');
+      }
+      return true;
+    }
+    buzz([30, 50, 30]);
+    if (koMine()) {
+      const recv = ps.offTeam, free = ps.ko.free;
+      ts(1 - recv).pen++;
+      ts(1 - recv).peny += 5;
+      G.koBack = 5;
+      banner('Flag', `Offside, ${tname(1 - recv)} · 5 yards`, 1700);
+      snd('whistle');
+      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, [REF.Offside, 'ref.yd.5']);
+      beginKickoff(recv, free);
+    } else flag('False start', ps.offTeam);
+    return true;
+  }
+
   function hardCount() {
     if (G.state !== 'pre' || !ps || ps.hard || (ps.mode !== 'pass' && ps.mode !== 'run') || P.some(p => p.jog)) return;
     if (!(G.lock ? G.me && G.me === ps.qb : G.poss === 0)) return;
@@ -5608,6 +5649,7 @@
         endIntro();
         return;
       }
+      if ((G.state === 'pre' || G.state === 'kickm') && early()) return;  // before the count is done: a flag
       if (G.state === 'replay') {
         endReplay();
         return;
@@ -5717,7 +5759,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Tap Snap to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Snap is red while the count runs: tap it then and it is a false start. Tap Snap when it turns to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -5913,6 +5955,7 @@
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill;  // your team is kicking off (in a career too)
 
   function kickBySwipe(dx, dy, ms) {
+    if (early()) return;  // swiped before the count was done: a flag
     if (tween() && P.some(p => p.jog) && (G.state === 'kickm' || G.preT < 6)) return;  // the kick waits for the men to be set
     const H = cv.clientHeight || 600, len = Math.hypot(dx, dy), pw = clamp(0.55 * len / (0.42 * H) + 0.45 * (len / Math.max(60, ms)) / 2.2, 0, 1.15), aim = Math.atan2(dx, -dy);
     if (G.state === 'kickm') {
@@ -5941,7 +5984,7 @@
      machine, so it comes down a couple of yards either side */
   function kickoffTo(deep, aim) {
     const k = ps.ko, own = 100, dir = -1;
-    deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0);  // a free kick starts fifteen yards further back
+    deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0);  // a free kick starts fifteen yards further back, a kick after offside five
     k.y = clamp(own + dir * deep, 55, 109);
     k.x = clamp(FW / 2 + aim * 40, 6, FW - 6);
     k.tb = (k.y - own) * dir < 0;
@@ -7694,6 +7737,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.90', 'November 2026', ['Snap and Kick start red with a three-second count while the players get set', 'Go early and it is a flag: a false start on a play, a field goal or a punt, offside on your kickoff (kicked again from five yards back)']],
     ['1.89', 'November 2026', ["The open-man markers are off for now: no green ring round a receiver's letter and no OPEN on the buttons, so you read the coverage yourself"]],
     ['1.88', 'November 2026', ['The throw ring fills in about a second now, close to half the speed, so the green is much easier to let go in', 'A throw let go in the green is caught every time, unless a defender right on him gets a hand to the ball']],
     ['1.87', 'November 2026', ['The throw ring is bigger and much thicker, on a dark disc, so the green window and the line stand out from the grass', 'Open receivers light up on the buttons: a glowing green ring, the word OPEN, and the others dim']],
@@ -8797,6 +8841,16 @@
     }
     playTag();
     // the open ring on the field's letters (p.opn), on the pad's throw buttons too
+    {
+      // the set count on the big button: red, with the seconds left
+      const bb = pad.querySelector('.pb.big'), ll = bb ? lockLeft() : 0, lk = ll > 0 ? String(Math.ceil(Math.min(SETT, ll))) : '';
+      if (bb && (bb.dataset.lk || '') !== lk) {
+        bb.dataset.lk = lk;
+        bb.classList.toggle('lock', !!lk);
+        if (lk) bb.setAttribute('aria-disabled', 'true');
+        else bb.removeAttribute('aria-disabled');
+      }
+    }
     let any = false;
     if (G.pad === 'pass') for (const b of pad.querySelectorAll('.pb.rc')) {
       const r = ps.recs && ps.recs[+b.dataset.i], on = !!r && (r.opn || 0) > 0.5;
@@ -8866,7 +8920,10 @@
       if (G.introT > 3.8 && !(b && b.now && /^intro\.(?!away|home)/.test(b.now))) endIntro();
     } else if (st === 'call' || st === 'kickm') {
       jogIn(dt);  // the walk to the huddle, and the kicking unit running on
-      if (st === 'kickm') G.meter += dt;  // the kick's aiming line keeps swinging
+      if (st === 'kickm') {
+        G.meter += dt;  // the kick's aiming line keeps swinging
+        G.preT += dt;  // and the set count runs (lockLeft)
+      }
     }
     else if (st === 'pre') {
       G.preT += dt;
@@ -9109,6 +9166,7 @@
     },
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
+      lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power

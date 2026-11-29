@@ -123,6 +123,11 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .pb{width:54px;height:54px;border-radius:50%;background:rgba(13,21,36,.78);border:1.5px solid rgba(255,255,255,.45);font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);line-height:1}
 .pb:active{transform:scale(.94);background:var(--panel3)}
 .pb.big{width:70px;height:70px;font-size:13px;font-weight:800;background:var(--acc);color:var(--acc-ink);border-color:rgba(255,255,255,.85)}
+.pb.big.lock{background:#4a2630;color:transparent;border-color:#ff5a6b;box-shadow:inset 0 0 0 3px rgba(255,90,107,.55)}   /* the set count: red, greyed, the seconds left; a tap now is a flag (game.js lockLeft) */
+.pb.big.lock::before{content:attr(data-lk);position:absolute;inset:0;display:grid;place-items:center;color:#ffc2c9;font-size:28px;font-weight:800;letter-spacing:0;pointer-events:none}
+.pb.big.nope{animation:nope .28s}
+@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.rm .pb.big.nope{animation:none}
 .pb.rc{width:50px;height:50px;font-size:19px;font-weight:800;letter-spacing:0;color:#06101f;border-color:rgba(255,255,255,.9)}
 .pb.rc{transition:filter .12s,transform .12s}
 .pb.rc.open{box-shadow:0 0 0 3px #06101f,0 0 0 8px #3ddc84,0 0 18px 10px rgba(61,220,132,.55);transform:scale(1.08);animation:rcopen .7s ease-in-out infinite alternate}
