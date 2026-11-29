@@ -149,6 +149,7 @@
   }
   window.PG.caption = caption;
 
+  const LCOL_0 = window.PG.data.LCOL.slice(), LCOL_CB = ['#ffffff', '#ff7a3d', '#56c8ff', '#3f7fe8', '#ff8fd0'];
   /* four more to earn: each opens at a count of milestones (js/milestones.js draws the same track) */
   const ACC_EARN = { rose: ['#ff7eb6', 5], lime: ['#8be36b', 10], ice: ['#7fd4ff', 15], magenta: ['#e36bff', 20] };
   for (const k in ACC_EARN) ACCENTS[k] = ACC_EARN[k][0];
@@ -163,6 +164,10 @@
     root.toggle('big', !!SET.big);
     root.toggle('hc', !!SET.hc);
     root.toggle('rm', !!SET.rm);
+    /* the five receivers' colors: the usual set, or one that stays apart for red-green and blue-yellow color
+       blindness (measured in simulated Lab distance: the usual set's closest pair is 1.7 for protanopia, this
+       one's 13; 12.6 against 26 for deuteranopia) */
+    (SET.cb ? LCOL_CB : LCOL_0).forEach((c, i) => window.PG.data.LCOL[i] = c);
     if (SET.cap) capWords();
     else if ($('#cap')) $('#cap').classList.remove('on');
     ACC = ACCENTS[SET.acc];
@@ -7345,6 +7350,8 @@
   ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
   ${chip('srm','Less motion',SET.rm?'On':'Off')}
   ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
+  <div class="opt"><span>Color-blind friendly receivers</span><button class="tog${SET.cb ? ' on' : ''}" id="scb" role="switch" aria-checked="${!!SET.cb}" aria-label="Color-blind friendly receiver colors"><b>${SET.cb ? 'On' : 'Off'}</b><i></i></button></div>
+  <div class="opt lcs"><span>Receivers 1 to 5</span><div>${LCOL.map((c, i) => `<i style="background:${c}">${i + 1}</i>`).join('')}</div></div>
   ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
   ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
   </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying; they follow the commentary, so leave Commentary on (the volume can be low).</p></div></div>`;
@@ -7365,7 +7372,7 @@
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
-      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
+      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['scb', 'cb'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];
         applyTheme();
       });
@@ -7716,6 +7723,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.65', 'November 2026', ['Color-blind friendly receiver colors: Settings, Comfort']],
     ['1.64', 'November 2026', ['Pick the stadium behind the menus in Settings, Look: night, afternoon or dusk, and rain or snow once you have the Mudder milestone']],
     ['1.63', 'November 2026', ['Followers, hype, coach trust and chemistry count to their new figures, and their bars slide', 'New records, career highs and trophies pop in on the result sheet']],
     ['1.62', 'November 2026', ['The reaction after a game opens on the top five posts, with chips for media, fans, players and everything']],

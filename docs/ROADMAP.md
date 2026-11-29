@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `52a7b23`, before 1.65 loop round 16: color-blind friendly receiver colors (SET.cb, LCOL_CB) (2026-11-28)
   - `d1203d1`, before 1.64 loop round 15: menu stadium choice (SET.menv, MENV, menuEnv) (2026-11-28)
   - `3e6de3c`, before 1.63 loop round 14: countUps() short format and bars (data-cb), note pop on the result sheet (2026-11-28)
   - `368db81`, before 1.62 loop round 13: reaction feed in chip parts (showFeed) (2026-11-28)
@@ -3836,6 +3837,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 04:27 loop, round 15 (1.64), customization: the stadium behind the menus is a setting (clear night, afternoon, dusk; rain and snow with the Mudder milestone, with a toast saying so when the cycle wraps without it). showMenu() sets G.env after toMenu(), which had been wiping it. Afternoon and snow looked at on the start menu with no audit findings at 390; A.menus 61 screens clean with Afternoon on; fingerprint unchanged; exhibition and 2-game career clean. Not run at 320 and 440: one more row on Settings > Look, which is 1.0 screen at 390.
 
+2026-11-29 04:58 loop, round 16 (1.65), accessibility: the receiver colors measured under simulated color blindness and a second set added behind a switch in Settings > Comfort (applyTheme() writes it into PG.data.LCOL); five numbered dots show the set in use. Comfort clean at 320, 390 and 440; a pre-snap screen with the new set and A.play exh 47 layouts clean; fingerprint unchanged with the switch on and off; 2-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4309,7 +4312,14 @@ Rotate between interface polish, small details, accessibility, and customization
 - [ ] Stock-take after 1.60 to 1.64: awards row, larger buttons, feed in parts, counting numbers, menu stadium.
   Still open: captions with the sound off; a color-blind check; Social's own feed (2.2 screens); the press legend;
   helmet decals or a card for the user; the OVR number could pulse when it rises.
-- [ ] Next in the rotation: accessibility (color-blind check of route and W/L colors, captions with sound off),
+- [x] 1.65: the color-blind check. Measured (simulated protanopia, deuteranopia, tritanopia; Lab distance of the
+  closest pair): the five receiver colors score 1.7 / 12.6 / 20.2, receivers 4 and 5 (blue, violet) being nearly
+  one color for protanopia. Settings > Comfort > Color-blind friendly receivers swaps in white, orange, sky, blue,
+  pink (13.2 / 26.2 / 25.4), shown as five numbered dots under the switch. W/L and goals already carry a letter
+  or a tick as well as a color, so they were left.
+- [ ] Next in the rotation: interface polish (Social's feed, press legend), small details (OVR pulse), customization
+  (helmet decals or a card for the user), accessibility (captions with the sound off).
+- [x] (done above) accessibility (color-blind check of route and W/L colors, captions with sound off),
   interface polish (Social's feed, press legend), small details, customization.
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (captions with
   the sound off; a color-blind check of route and W/L colors), interface polish (Social's own feed, 2.2 screens;
