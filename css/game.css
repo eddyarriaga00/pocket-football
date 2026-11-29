@@ -1664,3 +1664,9 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 @keyframes msnew{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.03)}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.tro.ms div.new{animation:none}}
 .tro.ms div.new b{padding-right:36px}
+/* Larger text reaches the start menu too (1.82): its type grows in place, the layout stays fitted to the screen */
+html.big .mtile b{font-size:15px}html.big .mtile span{font-size:13px}
+html.big .mbar button{font-size:11px}
+html.big .hcard .hs{font-size:14.5px}html.big .hcard .hk{font-size:12px}
+html.big .dly b,html.big .dly .dl{font-size:12.5px}
+html.big .mtop .utl{font-size:11px}

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e5b810a`, before 1.82 loop round: live regions on #banner, #toast and #dn, canvas labels, larger type on the start menu under html.big (2026-11-28)
   - `19b9dec`, before 1.81: the feet-on-turf lift eased (f.liftY at the end of poseFor, render3d.js) (2026-11-28)
   - `6fc049d`, before 1.80: punt drop aimed at the toe's place at the frame the ball leaves (render3d.js) (2026-11-28)
   - `3db2cdd`, before 1.79: kicks (render3d.js: the kicker's wantX set before it is used, kickAt offsets, holder bendToReach, punt ball between the hands then dropped to the foot, punt leg at contact, no lift for kneeling men) (2026-11-28)
@@ -3887,6 +3888,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:46 loop slot used for a regression of my own (1.81): the lift added in 1.78 moved a man by up to 14 cm between frames, 24 times in every 1000 player-frames. Eased with f.liftY (fast up, slow down). After: 0.7 per 1000 and 5.6 cm at worst; shoes under the turf 0.6% of all frames, 2.8% for slow-moving men in live play. Fingerprint unchanged; two exhibitions, a 2-game WR career and a mashed exhibition clean. Measured, not filmed.
 
+2026-11-29 10:27 loop, accessibility (1.82): aria-live on the banner, toast and down-and-distance line; the 2D canvas named, the 3D one hidden from assistive tech; html.big enlarges the start menu's type. Start menu with Larger text: no audit findings at 440, the Online tile's text cut at 390 (shortened to "Chat with everyone"), two narrow bar buttons at 320; without it, clean. A.play exh 44 layouts clean; fingerprint unchanged; exhibition and 2-game QB career clean. Not tried with a real screen reader.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4460,7 +4463,13 @@ Rotate between interface polish, small details, accessibility, and customization
   the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a
   defender's hands at an interception, hands on the turf in a stance, feet on the turf (sinking or floating),
   the chain crew and the pylons, a tackler's hands on the runner.
-- [ ] Next in the rotation: accessibility (larger text on the start menu; focus rings), interface polish, small
+- [x] 1.82: screen readers hear the game: the banner (Touchdown, First down), the toast and the down-and-distance
+  line are live regions, the field canvas has a name and the 3D one is hidden from them. Larger text now reaches
+  the start menu (type sizes only; the layout stays fitted). Focus rings were already there (css line 30).
+  With Larger text at 320x568 the start menu scrolls by 73px and two bottom-bar buttons are 38 and 41 wide.
+- [ ] Next in the rotation: interface polish, small details, customization, accessibility (pinch zoom is off in
+  the viewport tag: needed for play, but it blocks zooming the menus).
+- [x] (done above) accessibility (larger text on the start menu; focus rings), interface polish, small
   details, customization.
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (larger text on
   the start menu; focus rings for keyboard and controller), interface polish, small details.

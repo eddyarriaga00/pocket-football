@@ -4,18 +4,18 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const app = document.getElementById('app');
-  app.innerHTML = `<canvas id="gl" hidden></canvas><canvas id="c"></canvas><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
+  app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
 <div id="hud" hidden>
   <div class="bug">
     <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>
     <div class="mid"><span id="qt">1st</span><b id="clk">3:00</b></div>
     <div class="side r" id="sd1"><i></i><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
-  <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><div id="dn"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+  <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
   <div id="mine" hidden></div><div id="pgr" hidden></div>
   <div id="rp" hidden><i></i>Replay · tap to skip</div>
 </div>
-<div id="banner"></div><div id="toast"></div>
+<div id="banner" role="status" aria-live="polite"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="deck">
   <div id="meter" hidden><p id="mtxt"></p><div class="bar"><i id="ndl"></i></div></div>
   <div id="pw" hidden><span>Power</span><div class="trk"><u id="pwz" hidden></u><i id="pwf"></i></div><b id="pwl"></b></div>
@@ -7219,7 +7219,7 @@
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
-  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
+  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat with everyone') : ''}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
     const go = f => () => {
@@ -7733,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.82', 'November 2026', ['Screen readers announce play results, toasts and the down and distance', 'Larger text now covers the start menu too']],
     ['1.81', 'November 2026', ['Players no longer bob up and down as they shuffle: the fix that keeps feet on the turf is smoothed']],
     ['1.80', 'November 2026', ['Punts: the ball drops onto the punter\u2019s foot as his leg comes through']],
     ['1.79', 'November 2026', ['Kicks line up: the kicker runs up to the ball and his foot meets it, on kickoffs and field goals', 'The holder leans over with a finger on the ball, and the punter holds the ball until he drops it onto his foot']],
