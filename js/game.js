@@ -7723,6 +7723,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.68', 'November 2026', ['Ten new milestones to earn, from Forty burger to Centurion: 35 in all', 'Three new titles: Cannon, Red Hot and Centurion']],
     ['1.67', 'November 2026', ['Upgrades feel like upgrades: the point counts up, its bar slides, and your overall rating glows when it rises']],
     ['1.66', 'November 2026', ['At the podium each answer shows what its tone does: trust up, hype up, or a callout that follows you']],
     ['1.65', 'November 2026', ['Color-blind friendly receiver colors: Settings, Comfort']],

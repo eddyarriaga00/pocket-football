@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `4bdabbd`, before 1.68 loop round 19: ten milestones, three titles, side-by-side milestone cards (2026-11-28)
   - `e1cc876`, before 1.67 loop round 18: counting attribute rows and OVR on the career hub (2026-11-28)
   - `f255a82`, before 1.66 loop round 17: TONE_FX hints on press answers, the legend cut to one line (2026-11-28)
   - `52a7b23`, before 1.65 loop round 16: color-blind friendly receiver colors (SET.cb, LCOL_CB) (2026-11-28)
@@ -3845,6 +3846,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 05:57 loop, round 18 (1.67), small details: the Upgrade rows' numbers and bars and the hub header's overall rating use countUps(); the rating glows as it lands. Six points bought in the test page: 76 to 82 on the row, the bar at its new width, 70 to 73 overall; Upgrade clean in the audit at 390; A.menus 61 screens clean; fingerprint unchanged; exhibition and 2-game career clean. No layout changed, so 320 and 440 were not re-run.
 
+2026-11-29 06:27 loop, round 19 (1.68), awards: ten milestones added to LIST with their pictures, a win streak kept in S.ws for Hot streak, three titles tied to the new ones; .tro.ms cards are a two-column grid (picture, text). Milestones' three parts have no audit findings at 320, 390 and 440 and every card has its picture; fingerprint unchanged; exhibition and 2-game career clean. The new conditions were read, not earned in play (test games do not count toward milestones).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4329,7 +4332,13 @@ Rotate between interface polish, small details, accessibility, and customization
   nothing to do there; what is left of its length is the header.
 - [x] 1.67: on Upgrade a bought point counts up on its row, the row's bar slides, and the overall rating in the
   header counts and glows when it rises (data-cu / data-cb on the attribute rows and the hub's OVR).
-- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (captions with
+- [x] 1.68: ten more milestones (35 in all: 40 points, 400 passing, 150 rushing, a balanced game, a win without
+  a turnover, four takeaways, a win in rain, a win in snow, five wins in a row kept in S.ws, 100 games) and three
+  more titles (Cannon, Red Hot, Centurion: 18 in all). Milestone cards put the picture beside the text, so 20 to
+  earn is 1.8 screens at 390 (10 used to be 1.2).
+- [ ] Next in the rotation: accessibility (captions with the sound off), interface polish (Social's header: chart
+  into a tile; Milestones To earn at 1.8), small details, customization (helmet decals or a card for the user).
+- [x] (done above) customization (helmet decals or a card for the user), accessibility (captions with
   the sound off), interface polish (Social's header: chart into a tile), small details.
 - [x] (done above) small details (OVR pulse, hub tab dot), customization (helmet decals or a card for
   the user), accessibility (captions with the sound off), interface polish (Social's header: chart into a tile).

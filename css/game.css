@@ -1156,7 +1156,7 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .campm .mhero{margin-top:0}
 /* milestones: a picture on every tile, and when it was earned */
 .tro.ms{gap:8px}
-.tro.ms div{padding:12px 12px 11px;display:flex;flex-direction:column;gap:2px}
+.tro.ms div{padding:10px 10px 9px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 9px;align-content:start}
 .tro.ms div::before{display:none}
 .tro.ms .msi{display:grid;place-items:center;width:34px;height:34px;margin-bottom:6px;border-radius:10px;background:var(--panel3);color:var(--mute)}
 .tro.ms div.on .msi{background:var(--acc);color:var(--acc-ink)}
@@ -1652,3 +1652,4 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .ovr [data-cu]{display:inline-block}
 .ovr .cud{animation:ovrup .7s ease-out}
 @keyframes ovrup{30%{transform:scale(1.25);text-shadow:0 0 18px var(--acc)}}
+.tro.ms .msi{grid-row:1/4;margin-bottom:0}

@@ -32,13 +32,24 @@
     ['reg', 'Full slate', 'Finish a regular season in Season or Career'],
     ['perf', 'Perfect season', 'Go unbeaten through a regular season'],
     ['mvp', 'Most valuable', 'Win League MVP in Career'],
-    ['hof', 'Hall of Famer', 'Be voted into the hall of fame']
+    ['hof', 'Hall of Famer', 'Be voted into the hall of fame'],
+    // added 2026-11-29
+    ['forty', 'Forty burger', 'Score 40 or more in a game', g => g.us >= 40],
+    ['bomb', 'Bombs away', 'Throw for 400 yards in a game', g => g.stats[0].pass >= 400],
+    ['doze', 'Bulldozer', 'Run for 150 yards in a game', g => g.stats[0].rush >= 150],
+    ['bal', 'Balanced attack', 'Throw for 150 and run for 100 in one game', g => g.stats[0].pass >= 150 && g.stats[0].rush >= 100],
+    ['clean', 'Clean hands', 'Win without a turnover', g => g.won && g.stats[0].to === 0],
+    ['four', 'Thieves', 'Take the ball away four times in a game', g => g.stats[1].to >= 4],
+    ['rain', 'Rain maker', 'Win a game in the rain', g => g.won && g.weather === 'rain'],
+    ['snow', 'Snow day', 'Win a game in the snow', g => g.won && g.weather === 'snow'],
+    ['hot', 'Hot streak', 'Win five games in a row', () => (S.ws || 0) >= 5],
+    ['cent', 'Centurion', 'Finish 100 games', () => S.games >= 100]
   ];
 
   /* Titles: a name to wear under the wordmark on the start menu. Each comes with a milestone (its id) or a Legacy
      level (a number); Rookie is everyone's. The one worn is kept in S.title. */
   const TITLES = [['', 'Rookie'], ['win', 'Winner'], ['gun', 'Gunslinger'], ['wall', 'Brick Wall'], ['back', 'Comeback Kid'], ['clutch', 'Closer'], ['pro', 'Giant Killer'],
-    [5, 'Veteran'], ['fifty_g', 'Lifer'], ['leg', 'Legend'], ['title', 'Champion'], ['perf', 'Perfect'], [10, 'Icon'], ['mvp', 'MVP'], ['hof', 'Hall of Famer']];
+    [5, 'Veteran'], ['fifty_g', 'Lifer'], ['leg', 'Legend'], ['title', 'Champion'], ['perf', 'Perfect'], [10, 'Icon'], ['mvp', 'MVP'], ['hof', 'Hall of Famer'], ['bomb', 'Cannon'], ['hot', 'Red Hot'], ['cent', 'Centurion']];
   const legacy = () => (PG.daily && PG.daily.levelOf ? PG.daily.levelOf(PG.daily.data.xp).lv : 1);
   const hasTitle = ([k]) => k === '' || (typeof k === 'number' ? legacy() >= k : !!S.got[k]);
   const titleHow = ([k]) => k === '' ? 'Yours from the start' : typeof k === 'number' ? `Reach Legacy level ${k}` : LIST.find(m => m[0] === k)[2];
@@ -73,7 +84,17 @@
     reg: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 14l2.5 2.5L16 12',
     perf: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6',
     mvp: 'M12 3l3 6h6l-5 4 2 7-6-4-6 4 2-7-5-4h6z',
-    hof: 'M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18'
+    hof: 'M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18',
+    forty: 'M9 5L4 13h6M9 9v10M16.500 5a3.500 3.500 0 013.500 3.500v7a3.500 3.500 0 01-7 0v-7A3.500 3.500 0 0116.500 5z',
+    bomb: 'M4 19c2-8 7-13 16-14M20 5l-4 .500M20 5l-.500 4M5 13l-1.500-1.500M9 9L7.500 7.500',
+    doze: 'M3 17h18M5 17V9h7l3 4h4v4M7 20a1.500 1.500 0 100-3 1.500 1.500 0 000 3zM17 20a1.500 1.500 0 100-3 1.500 1.500 0 000 3z',
+    bal: 'M12 4v16M5 8h14M5 8l-2.500 6h5zM19 8l-2.500 6h5zM8 20h8',
+    clean: 'M7 12V6.500a1.500 1.500 0 013 0V11m0-5.500a1.500 1.500 0 013 0V11m0-4a1.500 1.500 0 013 0v7a6 6 0 01-6 6c-3 0-4.500-1.500-6-4l-2-3.500a1.400 1.400 0 012.400-1.400L7 14',
+    four: 'M4 8h13l-3-3M20 16H7l3 3M12 10.500v3',
+    rain: 'M7 13a3.800 3.800 0 01-.300-7.600A5 5 0 0116.500 5 3.600 3.600 0 0117 13zM8 16v3M12 17v3M16 16v3',
+    snow: 'M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 6l-2-1.500M12 6l2-1.500M12 18l-2 1.500M12 18l2 1.500',
+    hot: 'M12 3c1 3.500 5 5.500 5 10a5 5 0 01-10 0c0-2 1-3 2-4 .500 1.500 1 2 2 2.500C11 9 10.500 6 12 3z',
+    cent: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h6'
   };
 
   function earn(ids) {
@@ -98,6 +119,7 @@
       S.games++;
       save(KEY, S);
       g.won = g.us > g.them;
+      S.ws = g.won ? (S.ws || 0) + 1 : 0;  // wins in a row, for Hot streak
       let down = 0, late = false, ahead = false;
       for (const e of g.scores || []) {
         const d = e.score[0] - e.score[1];
