@@ -1193,19 +1193,28 @@
     return C.ev;
   }
   const effTxt = e => [e.xp && `+${fmt(e.xp)} XP`, e.trust && `${e.trust > 0 ? '+' : '−'}${Math.abs(e.trust)} trust`, e.hype && `+${e.hype} hype`, e.fol && `+${Math.round(e.fol * 100)}% followers`, e.chem && `+${e.chem} chemistry`, e.heal && 'heals the injury'].filter(Boolean).join(' · ') || 'nothing changes';
-  function answerEvent(i) {
-    const ev = C.ev;
-    if (!ev || !ev.ch[i]) return;
-    const e = ev.ch[i][1], so = social(), p = partner();
+  /* an effect on you: XP, coach trust, hype, followers (a share), chemistry with your partner, a healed injury */
+  function applyEff(e) {
+    const so = social(), p = partner();
     if (e.xp) {
       C.xp += e.xp;
       C.xpTotal += e.xp;
     }
     if (e.trust) C.trust = clamp(C.trust + e.trust, 5, 100);
     if (e.hype) so.hype = clamp(so.hype + e.hype, 0, 100);
-    if (e.fol) so.fol = Math.round(so.fol * (1 + e.fol));
+    if (e.fol) so.fol = Math.max(100, Math.round(so.fol * (1 + e.fol)));
     if (e.chem && p) p.chem = clamp(p.chem + e.chem, 0, 100);
     if (e.heal) C.inj = null;
+  }
+  /* the same, in a few words, either way round */
+  const effSay = e => [e.xp && `+${fmt(e.xp)} XP`, e.trust && `${e.trust > 0 ? '+' : '\u2212'}${Math.abs(e.trust)} trust`, e.hype && `${e.hype > 0 ? '+' : '\u2212'}${Math.abs(e.hype)} hype`,
+    e.fol && `${e.fol > 0 ? '+' : '\u2212'}${short(Math.round(Math.abs(e.fol) * social().fol))} followers`, e.chem && partner() && `+${e.chem} chemistry`].filter(Boolean).join(' \u00b7 ') || 'Nothing changes';
+
+  function answerEvent(i) {
+    const ev = C.ev;
+    if (!ev || !ev.ch[i]) return;
+    const e = ev.ch[i][1];
+    applyEff(e);
     C.evPost = i === 0 && ev.id ? ev.id : null;
     if (i === 0 && ['hospital', 'autographs', 'mentor'].includes(ev.id)) C.comm = (C.comm || 0) + 1;  // for Man of the Year  // the first choice is the one the feed hears about (see media.js extras)
     C.ev = null;
@@ -1453,6 +1462,7 @@
   function socialPost(kind) {
     const so = social(), L = PG.media.lastOf(C.name), t = TEAMS[C.team], last = C.log[C.log.length - 1], next = C.phase === 'done' ? null : TEAMS[nextOpp()];
     const mate = anyOf(so.mates), won = last && last.us > last.them;
+    if (kind === 'poll') return socialPoll();
     const text = kind === 'pic' ? anyOf(['Locked in.', 'Office hours.', next ? `${next.name} week.` : 'Back to work.', `${t.city} 🖤`, 'Dressed for it.', won ? 'Good week at the office.' : 'Back to it.'])
       : kind === 'fans' ? anyOf([`${t.city}, I hear you every single snap. Thank you.`, 'Best fans in the league. Not close.', won ? 'That one was for everybody in the building. See you next week.' : 'We owe you a better one. You will get it.'])
       : kind === 'hype' ? anyOf([next ? `${next.name} week. Circle it.` : 'The work does not stop.', next ? `Cannot wait for ${next.city}. Bring the noise.` : 'Offseason? What offseason.', 'Locked in. That is the post.'])
@@ -1470,6 +1480,176 @@
     persist();
     PG.snd('chime');
     PG.toast(`Posted · +${short(up)} followers`);
+  }
+
+  /* ---------- talking back ----------
+     Replies: three a week to anyone in this week's mentions. Thanks always goes down well; a joke usually lands; a
+     clap back is the big swing (a rival eats it up, a critic can turn it on you and the coach notices). Messages can
+     be answered, once each. Go live: once a week, three fan questions on a stream. A poll: one of the weekly posts.
+     Every roll here is a hash of the week and the post, never the game's dice. */
+  const strHash = str => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return h >>> 0;
+  };
+  const roll = (...k) => rng(strHash(k.join('|') + '|' + C.season + '|' + C.week + '|' + C.phase))();
+  const pickBy = (a, ...k) => a[Math.floor(roll(...k, 'pick') * a.length)];
+  const RE_MAX = 3;
+  const reLeft = () => {
+    const so = social();
+    if (!so.re || so.re.k !== pracKey()) so.re = { k: pracKey(), n: 0 };
+    return RE_MAX - so.re.n;
+  };
+  const RE_TONES = { rival: [['respect', 'Respect'], ['fire', 'Clap back']], mate: [['thank', 'Hype him up'], ['joke', 'Roast him']], brand: [['thank', 'Thank them']],
+    any: [['thank', 'Thank them'], ['joke', 'Joke'], ['fire', 'Clap back']] };
+  PG.media.canReply = p => !!C && !!p.canRe && !p.answered && p.kind !== 'me' && reLeft() > 0;
+  PG.media.replyTones = p => RE_TONES[p.kind] || RE_TONES.any;
+  PG.media.onReply = (p, k) => {
+    if (!C || reLeft() <= 0 || p.answered) return;
+    const so = social(), r = roll('re', p.id, k), riv = p.kind === 'rival', next = C.phase === 'done' ? null : team(nextOpp());
+    let e, text, hot = false;
+    if (k === 'thank' || k === 'respect') {
+      e = { fol: 0.004, hype: 1 };
+      text = k === 'respect' ? pickBy(['Respect. See you on the field.', 'Good player. Sunday will be fun.', 'Love the competition. Nothing but respect.'], p.id)
+        : p.kind === 'mate' ? pickBy(['My guy!! 💯', 'Nobody better to go to war with.', 'That is family right there.'], p.id) : pickBy(['Appreciate you 🙏', 'Thank you. Means a lot.', 'Love this. Thank you for riding with us.', 'Big love 🙏'], p.id);
+    } else if (k === 'joke') {
+      const lands = r < 0.7;
+      e = lands ? { fol: 0.008, hype: 2 } : { hype: -1 };
+      hot = lands && r < 0.15;
+      text = p.kind === 'mate' ? pickBy(['Says the guy who still cannot find the team bus.', 'Bro posted this from the cold tub. Respect.', 'Who let him have the phone again?'], p.id)
+        : pickBy(['My mom liked this, so it is official.', 'Screenshotting this for the hard days.', 'Already printed it out. Going on the fridge.', 'The group chat is going to have a field day with this one.'], p.id);
+      if (!lands) text += ' (it did not land)';
+    } else {
+      // the clap back: a rival is fair game; a critic can go either way, and the coach reads the internet
+      const good = riv ? r < 0.8 : r < 0.5;
+      hot = good && r < (riv ? 0.35 : 0.25);
+      e = good ? { fol: riv ? 0.015 : 0.02, hype: riv ? 5 : 4 } : { fol: -0.006, hype: -3, trust: -2 };
+      if (good && riv && r < 0.2) e.trust = -1;  // even a good one: the coach wants it kept on the field
+      text = riv ? pickBy([`Talk is cheap. ${next ? 'Sunday' : 'The scoreboard'} is not.`, 'Keep my name out your mouth. See you there.', 'Funny. Save some energy for the game.', 'You will hear from me on the field.'], p.id)
+        : pickBy(['Watch the film. Then we can talk.', 'Bookmark this one.', 'Noted. See you Sunday.', 'Respectfully: no.'], p.id);
+    }
+    applyEff(e);
+    so.re.n++;
+    p.answered = k;
+    p.canRe = false;
+    p.reOpen = false;
+    const mine = myPost(text, hot ? 2.4 : 0.6);
+    if (hot) mine.hot = true;
+    p.replies = [mine].concat(p.replies || []);
+    p.rep = (p.rep || 0) + 1;
+    persist();
+    PG.snd(e.hype > 0 ? 'chime' : 'tick');
+    PG.toast((hot ? 'Your reply went viral · ' : '') + effSay(e));
+    if (redrawSoc) redrawSoc();
+  };
+  let redrawSoc = null;  // the hub's redraw while it is open (the reply counters at the top change)
+
+  /* a message answered: [label, effect, what you write back] for each sender */
+  function dmChoices(m) {
+    const so = social(), mate = so.mates.find(x => `${x.first} ${x.last}` === m.from), p = partner(), last = C.log[C.log.length - 1];
+    const won = last && last.us > last.them, good = last && 'AB'.includes(String(last.grade)[0]);
+    if (m.from === 'Mom') return [['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.'], ['Send a heart', {}, '\u2764\ufe0f']];
+    if (m.from === 'Your agent') return good ? [['Find me a deal', { hype: 3 }, 'Let\u2019s get a brand on board. I am ready.'], ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.']]
+      : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.'], ['Not now', {}, 'Not now.']];
+    if (C.rival && m.from === C.rival.name) return [['See you there', { hype: 3 }, 'See you there.'], ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)'], ['Leave on read', {}, '']];
+    if (mate) return [[won ? 'I will be there' : 'I\u2019m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn\u2019t miss it.' : 'I\u2019m in. Let\u2019s fix it.'], ['Need a day', {}, 'Need a day off. Next time.']];
+    return [];
+  }
+  function answerDm(i, k) {
+    const so = social(), m = (so.dms || [])[i];
+    if (!m || m.ans != null) return;
+    const ch = dmChoices(m)[k];
+    if (!ch) return;
+    applyEff(ch[1]);
+    m.ans = k;
+    m.re = ch[2];
+    persist();
+    PG.snd('tick');
+    PG.toast(effSay(ch[1]));
+  }
+
+  /* ---------- going live ----------
+     Three fan questions, three ways to answer each. The stream grows when an answer lands and thins out when it does
+     not; how it went decides the followers, the hype and a little XP. */
+  const LIVE_Q = [
+    ['Who is the toughest player you have faced?', [['humble', 'Every week is tough. This league is no joke.'], ['bold', 'Honestly? Nobody has stopped me yet.'], ['funny', 'My little brother in the backyard. Still undefeated.']]],
+    ['Pregame meal. Go.', [['humble', 'Chicken, rice, greens. Boring works.'], ['bold', 'Whatever I want. I burn it all by halftime.'], ['funny', 'Pancakes. Do not tell the team chef.']]],
+    ['{NX} week. Prediction?', [['humble', 'One play at a time. We will be ready.'], ['bold', 'We win. Write it down.'], ['funny', 'We win and I get a new handshake out of it.']]],
+    ['What would you be if you didn\u2019t play football?', [['humble', 'A coach. I love teaching the game.'], ['bold', 'Doesn\u2019t matter. I\u2019d be the best at it.'], ['funny', 'Professional nap taker.']]],
+    ['Rate your last game out of 10.', [['humble', 'A {G}. Plenty to clean up.'], ['bold', 'A 10. Watch it again.'], ['funny', 'An 11 if you skip the bad plays.']]],
+    ['What is on your playlist before a game?', [['humble', 'Something calm. I like to lock in quiet.'], ['bold', 'Loud. Very loud. Neighbors hate me.'], ['funny', 'My own highlight tape with sound effects.']]],
+    ['Who is your favorite teammate?', [['humble', 'All of them. Next question.'], ['bold', '{MT}. And it is not close.'], ['funny', 'Whoever brings snacks to film.']]],
+    ['{RV} says you are overrated. Thoughts?', [['humble', 'He is entitled to his opinion.'], ['bold', 'Tell him to check the leaderboard.'], ['funny', 'He spelled my name right at least.']]],
+    ['Any message for the fans?', [['humble', 'Thank you. Every snap is for you.'], ['bold', 'Buy your playoff tickets now.'], ['funny', 'Stop booing the kicker. He has feelings.']]],
+    ['Best celebration in the league?', [['humble', 'Handing the ball to the ref.'], ['bold', 'Mine. Obviously.'], ['funny', 'The one where I do not pull a hamstring.']]],
+  ];
+  let liveSt = null;
+  function showLive() {
+    const so = social(), last = C.log[C.log.length - 1], mate = so.mates[0], next = C.phase === 'done' ? null : team(nextOpp());
+    if (!liveSt || liveSt.k !== pracKey()) {
+      const pool = LIVE_Q.filter(q => (!/\{NX\}/.test(q[0]) || next) && (!/\{RV\}/.test(q[0]) || C.rival) && (!/\{G\}/.test(q[1][0][1]) || last));
+      const order = pool.map((q, i) => [roll('lq', i), q]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
+      liveSt = { k: pracKey(), qs: order, i: 0, view: Math.round(so.fol * 0.01) + 80, peak: 0, fol: 0, hype: 0, said: [] };
+    }
+    const L = liveSt, fill = t => t.replace('{NX}', next ? next.name : 'Next').replace('{RV}', C.rival ? C.rival.name : 'Your rival').replace('{MT}', mate ? `${mate.first} ${mate.last}` : 'My center').replace('{G}', last ? String(Math.max(4, Math.min(9, Math.round(last.pts || 6)))) : '7');
+    L.peak = Math.max(L.peak, L.view);
+    const done = L.i >= L.qs.length;
+    const chat = L.said.slice(-4).map(x => `<div class="lvm ${x.ok ? 'ok' : 'no'}"><b>${esc(x.who)}</b>${esc(x.re)}</div>`).join('');
+    scr.innerHTML = `<div class="menu solid live"><div class="lvh"><i class="lvdot"></i><b>Live</b><span>${short(L.view)} watching</span></div>
+      <div class="lvf" style="--c:${team(C.team).c1}">${PG.r3d && PG.r3d.portrait ? `<img src="${PG.r3d.portrait(team(C.team), true, C.num, C.look || null)}" alt="">` : ''}<small>@${esc(PG.media.lastOf(C.name).toLowerCase() + C.num)}</small></div>
+      <div class="lvc">${chat || '<div class="lvm"><b>chat</b>first!!</div>'}</div>
+      ${done ? `<div class="nx"><small>Stream over</small><h4>${short(L.peak)} watching at the peak</h4><div class="sdn" style="margin:8px 0 0"><span><b>+${short(L.fol)}</b>Followers</span><span><b>${L.hype >= 0 ? '+' : '\u2212'}${Math.abs(L.hype)}</b>Hype</span><span><b>+60</b>XP</span></div></div>
+        <button class="go" id="lvend">End stream</button>`
+      : `<div class="lvq"><small>${esc(pickBy(PG.media.FIRST, 'lqn', L.i))} asks</small><p>${esc(fill(L.qs[L.i][0]))}</p></div>
+        <div class="stack">${L.qs[L.i][1].map(([tone, a], k) => `<button class="btn2 lva" data-la="${k}">${esc(fill(a))}</button>`).join('')}</div>`}</div>`;
+    if (done) {
+      $('#lvend').onclick = () => {
+        liveSt = null;
+        showHub('social');
+      };
+      return;
+    }
+    scr.querySelectorAll('[data-la]').forEach(b => b.onclick = () => {
+      const [tone, a] = L.qs[L.i][1][+b.dataset.la], r = roll('la', L.i, tone);
+      // humble always goes down fine; bold plays when the hype is up; a joke is a coin with good odds
+      const ok = tone === 'humble' ? r < 0.85 : tone === 'bold' ? r < 0.35 + so.hype / 160 : r < 0.65, big = tone !== 'humble';
+      const dv = ok ? Math.round(L.view * (big ? 0.35 : 0.15)) : -Math.round(L.view * (big ? 0.2 : 0.05));
+      L.view = Math.max(20, L.view + dv);
+      const f = ok ? Math.round(so.fol * (big ? 0.006 : 0.003)) + 15 : 0, h = ok ? (big ? 3 : 1) : big ? -2 : 0;
+      L.fol += f;
+      L.hype += h;
+      L.said.push({ ok, who: pickBy(PG.media.FIRST, 'lcw', L.i, tone).toLowerCase() + (10 + Math.floor(r * 89)), re: ok ? pickBy(big ? ['😂😂😂', 'HIM', 'this is why he is my favorite', 'clip it', 'LMAOOO'] : ['respect', 'class act 🙏', 'love this guy', 'real one'], 'lr', L.i, tone) : pickBy(['…ok', 'cringe', 'L', 'ratio', 'bro what'], 'lr', L.i, tone) });
+      L.i++;
+      if (L.i >= L.qs.length) {
+        applyEff({ xp: 60, hype: L.hype });
+        so.fol += L.fol;
+        so.live = pracKey();
+        so.quotes = so.quotes || [];
+        persist();
+      }
+      PG.snd(ok ? 'chime' : 'tick');
+      showLive();
+    });
+  }
+
+  /* the weekly post as a poll: the fans vote, the results are in by the time you look */
+  function socialPoll() {
+    const so = social(), t = team(C.team), next = C.phase === 'done' ? null : team(nextOpp()), last = C.log[C.log.length - 1];
+    const q = pickBy([next && [`${next.name} week. How many touchdowns do I get?`, ['0', '1', '2', '3+'], [8, 27, 38, 27]], next && [`Calling it now: us or the ${next.name}?`, [t.name, next.name], [72, 28]],
+      ['Which cleats Sunday?', ['White', 'Black', 'Team color'], [30, 32, 38]], last && ['Grade my last game. Be honest.', ['A', 'B', 'C', 'D\u2013F'], [34, 36, 20, 10]],
+      ['Best road trip city?', ['New York', 'Miami', 'Las Vegas', 'Seattle'], [24, 30, 31, 15]]].filter(Boolean), 'poll');
+    const w = q[2].map((v, i) => v * (0.75 + roll('pw', i) * 0.5)), sum = w.reduce((a, b) => a + b, 0);
+    const post = myPost(q[0], 1.1, { t: 'poll', o: q[1].map((l, i) => [l, Math.round(w[i] / sum * 100)]), n: Math.round(so.fol * 0.03) + 60, v: null });
+    post.card.v = -1;  // your own poll: you see the results, you do not vote in it
+    const up = Math.round(so.fol * 0.012) + 30;
+    so.fol += up;
+    so.hype = clamp(so.hype + 2, 0, 100);
+    if (!so.feed.length) so.feed = [{ kind: 'wk', text: LG.short(C) }];
+    so.feed.splice(1, 0, post);
+    so.posted = pracKey();
+    persist();
+    PG.snd('chime');
+    PG.toast(`Poll posted · +${short(up)} followers`);
   }
 
   function dms() {
@@ -1500,6 +1680,11 @@
       if (p.kind === 'wk') weeks.push({ head: p.text, posts: [] });
       else if (weeks.length) weeks[weeks.length - 1].posts.push(p);
     }
+    weeks.forEach((w, n) => w.posts.forEach(p => {
+      if (n === 0 && p.kind !== 'me' && p.kind !== 'trend') p.canRe = true;
+      else delete p.canRe;
+    }));
+    const left = reLeft(), unread = (so.dms || []).filter(m => m.ans == null && m.wk === LG.short(C) && dmChoices(m).length).length, liveOk = so.live !== pracKey() && C.log.length > 0;
     const st = (k, l) => `<button data-st="${k}" class="${socTab === k ? 'on' : ''}">${l}</button>`;
     let body = '';
     /* this week: the six posts that drew the most, then the rest behind one button; earlier weeks folded */
@@ -1509,9 +1694,11 @@
       : `<p class="note">${C.log.length ? 'Your mentions start with your next game.' : 'Play a game and the internet will have something to say.'}</p>`;
     else if (socTab === 'rec') body = so.quotes.length ? `<ul class="quotes">${so.quotes.map(q => `<li><span class="tone t-${q.tone}">${PG.media.TONE[q.tone] || q.tone}</span>“${esc(q.q)}”<small>${esc(q.wk)}</small></li>`).join('')}</ul>`
       : '<p class="note">Your answers at the podium and at media day are kept here.</p>';
-    else if (socTab === 'dm') body = `<div class="chat">${dms().map(m => {
+    else if (socTab === 'dm') body = `<div class="chat">${dms().map((m, i) => {
       const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
-      return `<div class="msg"><span class="av" style="--c:${col};color:${PG.inkOn(col)}${PG.inkOn(col) === '#fff' ? '' : ';text-shadow:none'}">${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p></div></div>`;
+      const ch = m.ans == null && m.wk === LG.short(C) ? dmChoices(m) : [];
+      return `<div class="msg"><span class="av" style="--c:${col};color:${PG.inkOn(col)}${PG.inkOn(col) === '#fff' ? '' : ';text-shadow:none'}">${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p>${ch.length ? `<div class="dmr">${ch.map(([l], k) => `<button data-dm="${i}:${k}">${esc(l)}</button>`).join('')}</div>` : ''}</div></div>`
+        + (m.re ? `<div class="msg me"><div><p>${esc(m.re)}</p></div></div>` : m.ans != null ? '<div class="msg me"><div><p class="seen">Read</p></div></div>' : '');
     }).join('')}</div>`;
     else body = (deals.length ? deals.map(x => `<div class="xp deal"><span><i class="dot" style="--c:${x.col}"></i>${esc(x.name)} · ${esc(x.kind)}</span><b>+${fmt(x.pay)} XP a game</b></div>`).join('') : '<p class="note">No partners yet.</p>')
       + '<p class="note">Two games in a row with hype at 55 or more bring an offer. A deal pays every game until your hype falls under 25. Two at most.</p>';
@@ -1522,8 +1709,10 @@
   <div class="hypek"><span style="left:25%" aria-label="At 25 hype partners stay">25 · partners</span><span style="left:55%" aria-label="At 55 hype offers come">55 · offers</span></div>
   ${folTrend(so)}
   ${calloutHtml()}${offerHtml()}
-  ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="seg wrap"><button data-sp="fans">Thank the fans</button><button data-sp="hype">${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}</button><button data-sp="mate">Shout out a teammate</button><button data-sp="pic">Post a photo</button></div></div>` : ''}
-  <div class="seg stab">${st('feed', 'Mentions')}${st('dm', 'Messages')}${st('rec', 'On the record')}${st('deals', 'Partners')}</div>${body}`;
+  <div class="sact"><button class="sa${liveOk ? '' : ' off'}" id="golive"${liveOk ? '' : ' disabled'}><b><i class="lvdot"></i>Go live</b><small>${liveOk ? 'Fan Q&A' : so.live === pracKey() ? 'Done this week' : 'After your first game'}</small></button>
+  <button class="sa" data-st="feed"><b>${left}</b><small>Replies left</small></button><button class="sa" data-st="dm"><b>${unread}</b><small>To answer</small></button></div>
+  ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="seg wrap"><button data-sp="fans">Thank the fans</button><button data-sp="hype">${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}</button><button data-sp="mate">Shout out a teammate</button><button data-sp="pic">Post a photo</button><button data-sp="poll">Run a poll</button></div></div>` : ''}
+  <div class="seg stab">${st('feed', 'Mentions')}${st('dm', `Messages${unread ? ' \u00b7 ' + unread : ''}`)}${st('rec', 'On the record')}${st('deals', 'Partners')}</div>${body}`;
   }
 
   /* ---------- endorsements ----------
@@ -2395,6 +2584,13 @@
         socialPost(b.dataset.sp);
         keepScroll(draw);
       });
+      scr.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => {
+        const [i, k] = b.dataset.dm.split(':').map(Number);
+        answerDm(i, k);
+        keepScroll(draw);
+      });
+      if ($('#golive')) $('#golive').onclick = showLive;
+      redrawSoc = tab === 'social' ? () => keepScroll(draw) : null;
       scr.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => {
         schedPick = +b.dataset.sg;
         PG.snd('tick');

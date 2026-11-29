@@ -870,12 +870,29 @@
     return `<div class="post${reply ? ' re' : ''}${p.hot ? ' hot' : ''}${p.card ? ' hasc' : ''} k-${p.kind}" data-pid="${p.id}">${avHtml(p)}<div class="pbody">`
       + `<div class="phd"><b>${esc(p.who)}</b>${p.ver ? '<i class="ver" aria-label="verified"></i>' : ''}<span>@${esc(p.at)} · ${esc(p.ago || 'now')}</span></div>${p.bio ? `<div class="bio">${esc(p.bio)}</div>` : ''}`
       + `<p>${esc(p.text)}</p>${cardHtml(p)}<div class="pmeta"><span aria-label="${p.rep} replies">${ICON.rep}${short(p.rep)}</span><span aria-label="${p.rt} reposts">${ICON.rt}${short(p.rt)}</span>`
-      + `<button class="lk${p.liked ? ' on' : ''}" data-like="${p.id}" aria-label="${p.liked ? 'Liked' : 'Like'}, ${likes} likes" aria-pressed="${!!p.liked}">${ICON.like}${short(likes)}</button>${p.hot ? '<em>viral</em>' : ''}</div>`
+      + `<button class="lk${p.liked ? ' on' : ''}" data-like="${p.id}" aria-label="${p.liked ? 'Liked' : 'Like'}, ${likes} likes" aria-pressed="${!!p.liked}">${ICON.like}${short(likes)}</button>${!reply && media.canReply && media.canReply(p) ? `<button class="lk rpb${p.reOpen ? ' on' : ''}" data-rp="${p.id}" aria-expanded="${!!p.reOpen}">${ICON.rep}Reply</button>` : ''}${p.hot ? '<em>viral</em>' : ''}</div>`
+      + (!reply && p.reOpen && media.canReply && media.canReply(p) ? `<div class="rch">${media.replyTones(p).map(([k, l]) => `<button data-rt="${p.id}" data-k="${k}">${esc(l)}</button>`).join('')}</div>` : '')
       + (p.replies && p.replies.length && !reply ? `<div class="reps">${postHtml(p.replies[0], true)}${p.replies.length > 1 ? `<details class="morer"><summary>${p.replies.length - 1} more repl${p.replies.length > 2 ? 'ies' : 'y'}</summary>${p.replies.slice(1).map(r => postHtml(r, true)).join('')}</details>` : ''}</div>` : '') + '</div></div>';  // one reply shown, the rest folded
   }
 
   /* one listener for every feed on every screen: like (or unlike) a post, vote in a poll */
   document.addEventListener('click', e => {
+    const rp = e.target.closest && e.target.closest('[data-rp],[data-rt]');
+    if (rp) {
+      const q = LIVE.get(rp.dataset.rp || rp.dataset.rt);
+      if (!q) return;
+      if (rp.dataset.rp) {
+        q.reOpen = !q.reOpen;  // the ways to answer open under the post
+        const el = rp.closest('.post');
+        el.outerHTML = postHtml(q, false);
+        if (PG.snd) PG.snd('tick');
+      } else if (media.onReply) {
+        const el = rp.closest('.post');
+        media.onReply(q, rp.dataset.k);
+        if (el && el.isConnected) el.outerHTML = postHtml(q, false);
+      }
+      return;
+    }
     const lk = e.target.closest && e.target.closest('[data-like]'), vt = e.target.closest && e.target.closest('[data-vote]');
     const p = LIVE.get((lk || vt || {}).dataset ? (lk || vt).dataset.like || (lk || vt).dataset.vote : '');
     if (!p) return;
