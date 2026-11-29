@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `971c160`, before 1.52 UI loop round 3: schedHtml() draws the whole schedule from C.sched, .pst5 post row, like/reply touch areas (2026-11-28)
   - `1de75f6`, before 1.51 UI loop round 2: team pickers with conference chips (teamGrid(sel, conf), confSeg), Exhibition side chips, Settings parts, roster parts (js/roster.js document click listener) (2026-11-28)
   - `d982d30`, before 1.50 UI loop round 1: reading pages in chip parts, milestone chips, menu fixes (js/game.js parts(), js/milestones.js, css) (2026-11-28)
   - `81ee3f4`, before more press questions and reporters who remember (1.49) (2026-11-28)
@@ -3797,6 +3798,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 02:20 UI loop, round 2 (1.51): Exhibition picks either side from one grid (side chips, tap a uniform, picking the other side's team swaps them), conference chips on all four team lists, Settings in two chip parts through parts('set'), rosters cut by side of the ball in PG.roster.html with a header row. Fingerprint unchanged; exhibition and a 3-game career clean; A.menus 62 screens with one old finding left (career hub Season, a chip row 59px off the column at the bottom); audit clean at 320, 390 and 440 on the changed screens.
 
+2026-11-29 02:55 UI loop, round 3 (1.52): career hub. schedHtml() walks C.sched (played games from the log in order, the bye, opponents to come, playoff games after) in a six-across grid, the picked game as a game-log card; the weekly post box is five picture buttons in a row (.pst5); .lk touch areas narrowed so like and reply do not overlap. Fingerprint unchanged; exhibition and 4-game career clean, a poll posted from the new row; audit clean at 320, 390 and 440.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4199,8 +4202,12 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   conference chips; the same chips on New season, New career and Edit teams. Settings in two parts (1.8 to 1 and
   1.15). Rosters by side of the ball (2.3 to 1.2 and 1.4) with a column header; this also shortens the roster in
   the career and season hubs. tools/harness.js clicks the conference chip before a team.
-- [ ] Career hub: Season > Roster (2.5), Social (2.1); the audit once saw a chip row run 59px off the column at the
-  bottom of the Season tab (not reproduced yet).
+- [x] 1.52: career hub. My season shows the whole schedule as a grid (played, bye, still to come) with the picked
+  game as a card; Social's five post buttons are one row of small picture buttons; like and reply touch areas no
+  longer overlap. The audit's ".sub runs 59px off the column" on the Season tab is the in-game bar under the
+  scoreboard, behind the menu: a false alarm, nothing to fix.
+- [ ] Social is still 2.2 screens mid-season (the feed itself); My season has room left under the schedule.
+- [ ] The jersey-found card pops up over the player header on the career hub.
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
   surveyed this round.
 - [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.

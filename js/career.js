@@ -1288,10 +1288,25 @@
      one for its score. */
   let schedPick = -1;
   function schedHtml() {
-    if (!C.log.length) return '';
-    const cur = C.log.filter(g => g.season === undefined || g.season === C.season), list = cur.length ? cur : C.log, pick = schedPick >= 0 && schedPick < list.length ? schedPick : list.length - 1, g = list[pick];
-    return `<h2>Your games</h2><div class="schd">${list.map((x, i) => `<button data-sg="${i}" class="${x.us > x.them ? 'w' : x.us < x.them ? 'l' : 't'}${i === pick ? ' on' : ''}" aria-label="${x.wk}: ${x.res} ${x.us} to ${x.them}"><b>${x.us > x.them ? 'W' : x.us < x.them ? 'L' : 'T'}</b><small>${team(x.opp).ab}</small></button>`).join('')}${C.phase !== 'done' ? '<span class="nxt"><b>·</b><small>next</small></span>' : ''}</div>
-  <p class="schl"><b>${g.wk}</b> ${g.res} ${g.us}–${g.them} ${g.away ? 'at' : 'vs'} ${team(g.opp).name}${g.grade ? ` · grade ${g.grade}` : ''}<small>${g.line || ''}</small></p>`;
+    const reg = C.sched || [];
+    if (!C.log.length && !reg.length) return '';
+    const cur = C.log.filter(g => g.season === undefined || g.season === C.season), list = cur.length || reg.length ? cur : C.log, pick = schedPick >= 0 && schedPick < list.length ? schedPick : list.length - 1, g = list[pick];
+    const cls = x => x.us > x.them ? 'w' : x.us < x.them ? 'l' : 't';
+    const done = (x, i) => `<button data-sg="${i}" class="${cls(x)}${i === pick ? ' on' : ''}" aria-label="${x.wk}: ${x.res} ${x.us} to ${x.them}"><b>${x.us > x.them ? 'W' : x.us < x.them ? 'L' : 'T'}</b><small>${team(x.opp).ab}</small></button>`;
+    /* the whole regular season, a cell a week: the games played (tap one for its line), the bye, and the opponents
+       still to come; playoff games follow */
+    const cells = [], now = C.phase === 'reg' ? C.week : reg.length;
+    let at = 0;
+    reg.forEach((wk, w) => {
+      const m = wk.find(p => p.includes(C.team));
+      if (!m) cells.push(`<span class="bye"><b>Bye</b><small>Wk ${w + 1}</small></span>`);
+      else if (w < now && at < list.length) cells.push(done(list[at], at++));
+      else if (w >= now) cells.push(`<span class="${w === now ? 'nxt' : 'up'}"><b>${m[0] === C.team ? 'vs' : 'at'}</b><small>${team(m[0] === C.team ? m[1] : m[0]).ab}</small></span>`);
+    });
+    while (at < list.length) cells.push(done(list[at], at++));
+    if (!reg.length && C.phase !== 'done') cells.push('<span class="nxt"><b>·</b><small>next</small></span>');
+    return `<h2>Schedule</h2><div class="schd">${cells.join('')}</div>
+  ${g ? `<div class="glog one"><div><i class="gb ${cls(g)}">${g.grade || '–'}</i><div><b>${g.wk} ${g.away ? 'at' : 'vs'} ${team(g.opp).name} · ${g.res} ${g.us}–${g.them}</b><small>${g.line || ''}</small></div></div></div>` : '<p class="note">Tap a game you have played for your line in it.</p>'}`;
   }
 
   /* this week's game: the home city's weather, the same every time it is asked (so the forecast on the hub is what you
@@ -1726,7 +1741,7 @@
   ${calloutHtml()}${offerHtml()}
   <div class="sact"><button class="sa${liveOk ? '' : ' off'}" id="golive"${liveOk ? '' : ' disabled'}><b><i class="lvdot"></i>Go live</b><small>${liveOk ? 'Fan Q&A' : so.live === pracKey() ? 'Done this week' : 'After your first game'}</small></button>
   <button class="sa" data-st="feed"><b>${left}</b><small>Replies left</small></button><button class="sa" data-st="dm"><b>${unread}</b><small>To answer</small></button></div>
-  ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="seg wrap"><button data-sp="fans">Thank the fans</button><button data-sp="hype">${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}</button><button data-sp="mate">Shout out a teammate</button><button data-sp="pic">Post a photo</button><button data-sp="poll">Run a poll</button></div></div>` : ''}
+  ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="pst5"><button data-sp="fans" aria-label="Thank the fans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.400C19 15.600 12 20 12 20z"/></svg><span>Thank fans</span></button><button data-sp="hype" aria-label="${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/></svg><span>${C.phase === 'done' ? 'Hungry' : 'Hype'}</span></button><button data-sp="mate" aria-label="Shout out a teammate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.500" cy="8.500" r="3"/><circle cx="16.500" cy="10" r="2.400"/><path d="M3 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M15 14.600c3 0 5.500 1.600 5.500 4.400"/></svg><span>Shout out</span></button><button data-sp="pic" aria-label="Post a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 6h6l1.500 2H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg><span>Photo</span></button><button data-sp="poll" aria-label="Run a poll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Poll</span></button></div></div>` : ''}
   <div class="seg stab">${st('feed', 'Mentions')}${st('dm', `Messages${unread ? ' \u00b7 ' + unread : ''}`)}${st('rec', 'On the record')}${st('deals', 'Partners')}</div>${body}`;
   }
 
