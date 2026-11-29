@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `19b9dec`, before 1.81: the feet-on-turf lift eased (f.liftY at the end of poseFor, render3d.js) (2026-11-28)
   - `6fc049d`, before 1.80: punt drop aimed at the toe's place at the frame the ball leaves (render3d.js) (2026-11-28)
   - `3db2cdd`, before 1.79: kicks (render3d.js: the kicker's wantX set before it is used, kickAt offsets, holder bendToReach, punt ball between the hands then dropped to the foot, punt leg at contact, no lift for kneeling men) (2026-11-28)
   - `2daeb37`, before 1.78: feet lifted to the turf (end of poseFor), bendToReach for stance hands and the center's ball hand, PG.r3d.limbsOf test hook (js/render3d.js) (2026-11-28)
@@ -3884,6 +3885,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:43 the punt finished (1.80). Measured toe against ball around the kick: 1.79 had the foot pass 0.3 under the ball a frame early. The drop target moved to 0.92 out and 0.32 up; after, the toe brackets the ball inside the frame it leaves. Tackles measured (12 of them) and found right: hands at the sides of the runner's hips. Fingerprint unchanged; two exhibitions and a 2-game QB career clean. Not filmed.
 
+2026-11-29 09:46 loop slot used for a regression of my own (1.81): the lift added in 1.78 moved a man by up to 14 cm between frames, 24 times in every 1000 player-frames. Eased with f.liftY (fast up, slow down). After: 0.7 per 1000 and 5.6 cm at worst; shoes under the turf 0.6% of all frames, 2.8% for slow-moving men in live play. Fingerprint unchanged; two exhibitions, a 2-game WR career and a mashed exhibition clean. Measured, not filmed.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4447,7 +4450,11 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] (superseded by the line above) The punt's last number is not measured: the toe was 0.19 behind and 0.21 under the ball one frame before it
   leaves with the drop ending at 0.24 high; the drop was then raised to 0.4 and the leg to 0.8 at contact, and no
   punt came up in the next measuring run. Check it: toe against ball at the frame it leaves, and film it.
-- [ ] Not measured yet: a tackler's hands on the runner, a defender's hands at an interception, the chain crew and
+- [x] 1.81: 1.78's feet-on-the-turf lift made men bob, the thing its log said was not checked. Measured (limbsOf
+  now gives the lift): 23.8 jumps of over 2 cm in every 1000 player-frames, 14 cm at worst. The lift is eased
+  (up at 16 a second, down at 2.5): 0.7 per 1000, 5.6 cm at worst. The price: a slow-moving man in a live play
+  has a shoe more than 3 cm under on 2.8% of frames (0% with the snap lift, 56 to 60% before 1.78).
+- [ ] Not measured yet: a defender's hands at an interception, the chain crew and
   pylons, the long snap's arrival at the holder.
 - [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and
   the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a

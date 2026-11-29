@@ -5106,12 +5106,20 @@
        is now lifted by however far his lowest shoe (ball of the foot or heel) is under the turf. Nobody is pushed
        down: a foot in the air stays there. */
     if (!(p.down || p.fell || flat || pileOn)) {
+      /* eased (1.81): lifting him by the whole amount each frame made men bob (24 jumps of over 2 cm in every 1000
+         player-frames, 14 cm at worst: a shoe dips under at one point of every stride). He now rises toward what
+         is needed over a few frames and comes back down slowly, so a low shuffle is carried a little higher and
+         steady. */
+      f.root.position.y = (p.lift || 0) + (f.liftY || 0);
       f.root.updateMatrixWorld(true);
       const lo = Math.min(SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankL.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankL.matrixWorld).y,
         SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankR.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankR.matrixWorld).y) - (p.lift || 0);
       // not a man with a knee down (the holder, a kneel-down, a celebration): his shin and shoe lie on the turf by design
-      if (lo < -0.002 && Math.min(SINK.setFromMatrixPosition(f.kneeL.matrixWorld).y, SINK.setFromMatrixPosition(f.kneeR.matrixWorld).y) > 0.3) f.root.position.y -= lo;
-    }
+      const kneel = Math.min(SINK.setFromMatrixPosition(f.kneeL.matrixWorld).y, SINK.setFromMatrixPosition(f.kneeR.matrixWorld).y) - (p.lift || 0) < 0.3;
+      const want = kneel ? 0 : Math.max(0, (f.liftY || 0) - lo), was = f.liftY || 0;
+      f.liftY = jumped || !(dt > 0) ? want : was + (want - was) * (1 - Math.exp(-dt * (want > was ? 16 : 2.5)));
+      f.root.position.y = (p.lift || 0) + f.liftY;
+    } else f.liftY = 0;
   }
   const SINK = new T.Vector3();
 
@@ -7097,7 +7105,7 @@
         j.localToWorld(v.set(0, -SOLE * 0.5, -TOE));
         return [v.x, -v.z, v.y];
       };
-      return { feet: [low(f.ankL), low(f.ankR)], toes: [toe(f.ankL), toe(f.ankR)], pads: [pad(f.wrL), pad(f.wrR)], ball: [ball.position.x, -ball.position.z, ball.position.y] };
+      return { lift: f.root.position.y, feet: [low(f.ankL), low(f.ankR)], toes: [toe(f.ankL), toe(f.ankR)], pads: [pad(f.wrL), pad(f.wrR)], ball: [ball.position.x, -ball.position.z, ball.position.y] };
     },
     holdOf(i) {
       // test hook: how far the ball, as drawn, is from player i's two finger pads (left, right), in yards
