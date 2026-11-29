@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `5c430e5`, before 1.69 loop round 20: captions with no sound (booth.silent, paSilent in js/audio.js) (2026-11-28)
   - `4bdabbd`, before 1.68 loop round 19: ten milestones, three titles, side-by-side milestone cards (2026-11-28)
   - `e1cc876`, before 1.67 loop round 18: counting attribute rows and OVR on the career hub (2026-11-28)
   - `f255a82`, before 1.66 loop round 17: TONE_FX hints on press answers, the legend cut to one line (2026-11-28)
@@ -3848,6 +3849,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 06:27 loop, round 19 (1.68), awards: ten milestones added to LIST with their pictures, a win streak kept in S.ws for Hot streak, three titles tied to the new ones; .tro.ms cards are a two-column grid (picture, text). Milestones' three parts have no audit findings at 320, 390 and 440 and every card has its picture; fingerprint unchanged; exhibition and 2-game career clean. The new conditions were read, not earned in play (test games do not count toward milestones).
 
+2026-11-29 06:58 loop, round 20 (1.69), accessibility: captions no longer need the commentary to be playing. With the sound off in the test page: a touchdown call showed its words, the analyst's kept line followed it after the call's length, a second colour line was dropped, and a referee call showed as Referee. Fingerprint unchanged; exhibition clean with captions off and on; 2-game career clean. Not watched through a whole live game with captions on.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4336,7 +4339,15 @@ Rotate between interface polish, small details, accessibility, and customization
   a turnover, four takeaways, a win in rain, a win in snow, five wins in a row kept in S.ws, 100 games) and three
   more titles (Cannon, Red Hot, Centurion: 18 in all). Milestone cards put the picture beside the text, so 20 to
   earn is 1.8 screens at 390 (10 used to be 1.2).
-- [ ] Next in the rotation: accessibility (captions with the sound off), interface polish (Social's header: chart
+- [x] 1.69: captions with the sound off. When the sound or the commentary is off (or the device will not play),
+  booth.silent() in js/audio.js shows each line's words for as long as it would have lasted, with the booth's
+  turn-taking (a bigger call cuts in, colour waits or is dropped); pa() captions the referee and the stadium the
+  same way (paSilent).
+- [ ] Stock-take after 1.65 to 1.69: color-blind colors, tone effects on answers, counting upgrades, ten
+  milestones, silent captions. Open: Social's header (chart into a tile), Milestones To earn at 1.8 screens,
+  helmet decals or a card for the user, larger text on the start menu, a real-phone pass by the owner.
+- [ ] Next in the rotation: interface polish (Social's header), small details, customization, accessibility.
+- [x] (done above) accessibility (captions with the sound off), interface polish (Social's header: chart
   into a tile; Milestones To earn at 1.8), small details, customization (helmet decals or a card for the user).
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (captions with
   the sound off), interface polish (Social's header: chart into a tile), small details.

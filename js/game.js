@@ -7354,7 +7354,7 @@
   <div class="opt lcs"><span>Receivers 1 to 5</span><div>${LCOL.map((c, i) => `<i style="background:${c}">${i + 1}</i>`).join('')}</div></div>
   ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
   ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
-  </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying; they follow the commentary, so leave Commentary on (the volume can be low).</p></div></div>`;
+  </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying, with the sound on or off.</p></div></div>`;
       parts('set');
       const on = (id, f) => {
         const el = $('#' + id);
@@ -7723,6 +7723,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.69', 'November 2026', ['Captions now work with the sound off, or with the commentary switched off']],
     ['1.68', 'November 2026', ['Ten new milestones to earn, from Forty burger to Centurion: 35 in all', 'Three new titles: Cannon, Red Hot and Centurion']],
     ['1.67', 'November 2026', ['Upgrades feel like upgrades: the point counts up, its bar slides, and your overall rating glows when it rises']],
     ['1.66', 'November 2026', ['At the podium each answer shows what its tone does: trust up, hype up, or a callout that follows you']],

@@ -1457,7 +1457,7 @@
       const pri = o.pri === undefined ? 1 : o.pri, now = performance.now() / 1000;
       this.log.push(call);  // kept so tests can see what was asked for, heard or not
       if (this.log.length > 600) this.log.shift();
-      if (!S.ann || !S.snd || !ctx || ctx.state !== 'running' || wantMusic) return false;
+      if (!S.ann || !S.snd || !ctx || ctx.state !== 'running' || wantMusic) return S.cap && VO ? this.silent(call, pri, o, now) : false;
       if (this.state === 'idle') this.load();
       if (this.state === 'none' || this.state === 'failed') return false;  // no clips, no commentary: the device's speech voice sounded like a robot
       if (this.state !== 'ready') return false;
@@ -1476,6 +1476,29 @@
         this.q.splice(k, 1);
       }
       if (!this.cur) this.next();
+      return true;
+    },
+    /* Captions with no sound (the sound or the commentary switched off, or the device silent): the line is not
+       played, but its words are shown for as long as it would have taken, with the same turn-taking: a bigger call
+       cuts in, colour waits its turn or is dropped. */
+    mEnd: 0, mPri: 0, mT: [],
+    silent(call, pri, o, now) {
+      const busy = now < this.mEnd;
+      let wait = 0;
+      if (busy && pri > this.mPri) {
+        this.mT.forEach(clearTimeout);  // he cuts in: what was waiting goes
+        this.mT = [];
+      } else if (busy) {
+        if (!pri && !o.keep) return false;
+        wait = this.mEnd - now + 0.15;
+        if (wait > (o.ttl || (pri ? 3.5 : 2))) return false;  // its moment would have passed
+      }
+      const clip = this.take(call);
+      if (!clip) return false;
+      this.mEnd = now + wait + clip[3];
+      this.mPri = pri;
+      this.mT.push(setTimeout(() => window.PG.caption && window.PG.caption(call, clip[0], clip[3]), wait * 1000));
+      if (this.mT.length > 8) this.mT.shift();
       return true;
     },
     next() {
@@ -1531,6 +1554,18 @@
      speakers' route from time t. They come out of the same pack as the booth. Returns how long it will take, or 0
      when the clips cannot be had right now (the caller then falls back to the synthesized voice). */
   const PA_VO = 1.5;
+
+  /* no sound: the referee's or the announcer's words as captions, one sentence after another */
+  function paSilent(keys, wait) {
+    if (!S.cap || !VO || !keys) return;
+    let at = wait || 0;
+    for (const k of keys) {
+      const c = booth.take(k);
+      if (!c) continue;
+      capSay(k, c, at, c[3]);
+      at += c[3] + 0.12;
+    }
+  }
 
   function paClips(keys, t) {
     if (booth.state !== 'ready' || !VO || !keys || !keys.length) return 0;
@@ -1798,7 +1833,10 @@
        can be heard. */
     pa(text, opts) {
       note('pa: ' + text);
-      if (!ctx || !S.snd || ctx.state !== 'running' || (wantMusic && !(opts && opts.anywhere))) return 0;
+      if (!ctx || !S.snd || ctx.state !== 'running' || (wantMusic && !(opts && opts.anywhere))) {
+        if (opts && opts.clips) paSilent(opts.clips, opts.wait);
+        return 0;
+      }
       const wait = (opts && opts.wait) || 0, t = ctx.currentTime + 0.05 + wait, lead = opts && opts.announcer ? 0 : 0.3;
       const rec = opts && opts.clips ? paClips(opts.clips, t + lead) : 0;
       if (!rec) return 0;  // not loaded yet: silence, not the synthesized voice that used to stand in
