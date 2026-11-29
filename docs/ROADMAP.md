@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `28ac8e0`, before 1.83 loop round: end-of-morning audit, the new-milestone card's fade removed (2026-11-28)
   - `e5b810a`, before 1.82 loop round: live regions on #banner, #toast and #dn, canvas labels, larger type on the start menu under html.big (2026-11-28)
   - `19b9dec`, before 1.81: the feet-on-turf lift eased (f.liftY at the end of poseFor, render3d.js) (2026-11-28)
   - `6fc049d`, before 1.80: punt drop aimed at the toe's place at the frame the ball leaves (render3d.js) (2026-11-28)
@@ -3890,6 +3891,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 10:27 loop, accessibility (1.82): aria-live on the banner, toast and down-and-distance line; the 2D canvas named, the 3D one hidden from assistive tech; html.big enlarges the start menu's type. Start menu with Larger text: no audit findings at 440, the Online tile's text cut at 390 (shortened to "Chat with everyone"), two narrow bar buttons at 320; without it, clean. A.play exh 44 layouts clean; fingerprint unchanged; exhibition and 2-game QB career clean. Not tried with a real screen reader.
 
+2026-11-29 10:58 loop, a check of the whole interface (1.83): A.menus at 320, 390 and 440 with one finding, fixed (the new-milestone card's fade). Catch hands measured and left. CSS only: no engine or script change since 1.82, whose tests stand.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4457,6 +4460,10 @@ Rotate between interface polish, small details, accessibility, and customization
   now gives the lift): 23.8 jumps of over 2 cm in every 1000 player-frames, 14 cm at worst. The lift is eased
   (up at 16 a second, down at 2.5): 0.7 per 1000, 5.6 cm at worst. The price: a slow-moving man in a live play
   has a shoe more than 3 cm under on 2.8% of frames (0% with the snap lift, 56 to 60% before 1.78).
+- [x] 1.83: a check of everything at the end of the morning. A.menus at 320 (87 screens), 390 (61) and 440 (59):
+  one finding, the new-milestone card's text under contrast while it faded in (the fade removed, the pop kept).
+  Catches measured: the receiver's nearer hand 0.2 to 0.48 yards from the ball on its last frame in the air (it
+  covers 0.33 a frame): left alone. No interception or field-goal snap came up in that run.
 - [ ] Not measured yet: a defender's hands at an interception, the chain crew and
   pylons, the long snap's arrival at the holder.
 - [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and

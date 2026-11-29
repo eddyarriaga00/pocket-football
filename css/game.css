@@ -1661,7 +1661,7 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .ftr span:last-child{order:4}
 .tro.ms div.new{box-shadow:0 0 0 1.5px var(--acc),0 0 18px -4px var(--acc);animation:msnew 1.2s ease-out}
 .tro.ms div.new::after{content:"New";position:absolute;top:7px;right:7px;padding:1px 6px;border-radius:6px;background:var(--acc);color:var(--acc-ink);font:800 10px var(--display);letter-spacing:.06em;text-transform:uppercase}
-@keyframes msnew{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.03)}100%{transform:none;opacity:1}}
+@keyframes msnew{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}   /* no fade: its text was under contrast while it faded in */
 @media (prefers-reduced-motion:reduce){.tro.ms div.new{animation:none}}
 .tro.ms div.new b{padding-right:36px}
 /* Larger text reaches the start menu too (1.82): its type grows in place, the layout stays fitted to the screen */
