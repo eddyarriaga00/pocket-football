@@ -2052,9 +2052,9 @@
   const gripN = new T.Vector3();
   function gripBall(f, dir, out, bs) {
     const m = f.wrR.matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-    gripN.set(-e[0] - e[4] * 0.22, -e[1] - e[5] * 0.22, -e[2] - e[6] * 0.22).normalize();  // out of the palm, and a little toward the fingers, which wrap it
+    gripN.set(-e[0] - e[4] * 0.34, -e[1] - e[5] * 0.34, -e[2] - e[6] * 0.34).normalize();  // out of the palm, and a little toward the fingers, which wrap it
     const c = gripN.dot(dir), L = 0.205 * bs, R = 0.124 * bs;
-    return out.set(0, -0.045, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) + (GRIP_GAP) * sc);
+    return out.set(0, -0.092, 0).applyMatrix4(m).addScaledVector(gripN, 1 / Math.sqrt(c * c / (L * L) + (1 - c * c) / (R * R)) + (GRIP_GAP) * sc);
   }
   const GRIP_GAP = 0.004;  // the palm is 0.02 thick: this leaves it and the fingers a little way into the leather
   /* How far to turn a wrist (k: 1 the right) so the palm faces along (x, y, z), a direction in the world. Worked out
@@ -2070,10 +2070,10 @@
      out from its middle. One place, read by the arms, the hands and the ball (1.73): lower and further out in front
      than it was (0.4 up, 0.27 out), because this arm has no twist at the shoulder and a ball held high and close
      can only be reached with the elbows up by the ears. */
-  const POCKET = [0.06, 0.28, -0.3, 0.1];
+  const POCKET = [0.06, 0.28, -0.34, 0.08];
   /* the carry: where the hand goes (over the ball's front point) and where the ball's middle is, both from his chest:
      out to the carrying side, up, in front */
-  const CARRY = [0.19, 0.25, -0.23], CARRYB = [0.19, 0.19, -0.1];
+  const CARRY = [0.225, 0.215, -0.125], CARRYB = [0.19, 0.19, -0.1];  // the wrist beside the ball, short of its front point, so the fingers close over the point
   function poseHands(f, p, s, tg, carrier, inPocket, sp) {
     const ps = s.ps, air = ps.air && !ps.air.kick ? ps.air : null;
     let g0 = 0, g1 = 0, b0 = 0, b1 = 0, y0 = 0, y1 = 0;
@@ -2137,7 +2137,7 @@
         HANDP.set(POCKET[0], POCKET[1], POCKET[2]).applyMatrix4(f.chest.matrixWorld);
         palmAt(0, HANDP.x, HANDP.y, HANDP.z);
         palmAt(1, HANDP.x, HANDP.y, HANDP.z);
-        g0 = g1 = 0.4;
+        g0 = g1 = 0.68;  // the fingers closed onto it (0.4 left them lying flat along its sides)
       }
       if (PX.inHand > 0) {
         // the ball in the throwing hand: closed round it, the wrist laid back, the palm under and behind it
@@ -4140,7 +4140,7 @@
          in his throwing hand then. */
       if (!PX.winding && !(p.pump > 0) && !(p.thrT > 0) && !(f.hand > 0)) for (const k of [0, 1]) {
         const out = Math.sign((k ? f.shR : f.shL).position.x) || (k ? 1 : -1);
-        HANDP.set(POCKET[0] + out * POCKET[3], POCKET[1] - 0.03, POCKET[2] + 0.05).applyMatrix4(f.chest.matrixWorld);
+        HANDP.set(POCKET[0] + out * POCKET[3], POCKET[1] + 0.005, POCKET[2] + 0.09).applyMatrix4(f.chest.matrixWorld);  // the wrist a finger's length behind the ball's middle: it is held in the fingers, the palm off it
         handTo(f, tg, k, HANDP, 1);
       }
     }  // ball in both hands at the chest

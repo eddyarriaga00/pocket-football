@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d30b253`, before 1.74: the ball in the fingers (POCKET and the wrist offsets, gripBall's contact point, CARRY in js/render3d.js; pocket finger curl in poseHands) (2026-11-28)
   - `fe569ef`, before 1.73: hands on the ball (POCKET, CARRY, CARRYB and handTo in js/render3d.js moveBallCarriage; the carried ball placed from the chest, not the elbow) (2026-11-28)
   - `f278aec`, before 1.72 loop round 23: team touchdown celebration setting (SET.celeb, celebFor) (2026-11-28)
   - `acdd089`, before 1.71 loop round 22: new-milestone marker (S.fresh, .tro.ms div.new) (2026-11-28)
@@ -3863,6 +3864,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 08:49 the ball in the hands (1.73). The owner: "i'm still not holding the football properly". Filmed with tools/film.js: in the pocket both hands were up by the helmet with the ball at the chest; a runner's hand was at his face mask with the ball behind the forearm. moveBallCarriage() now solves each arm onto the ball; the carried ball is placed from the chest (it hung from the elbow joint). Filmed after: both hands on the ball through an eight-frame drop from the front and from the side with the elbow down; a kick returner alone from three sides with the ball at his ribs under the forearm. Fingerprint unchanged; two exhibitions, QB and WR careers and A.play exh 50 layouts clean. Not filmed: scramble, stiff arm with the ball in the left, the fall, the handoff, a touchdown celebration holding the ball. The pose hash is expected to differ.
 
+2026-11-29 08:58 the ball in the fingers (1.74). The owner: "i still don't like placement, it has to be in the finger tips". A cropped close-up showed the hand in the middle of the ball. The pocket wrists moved back to a finger's length behind the ball's middle and the fingers close on its sides; gripBall puts the ball against the knuckles and finger pads instead of the middle of the palm; the carrying wrist moved beside the ball. Close-ups after: the pocket from four sides (the hand on the ball's flank, the ball out beyond the palm), the throw strip (the ball beyond the hand, fingers on its near side). Fingerprint unchanged; two exhibitions and QB and WR careers clean. The carry was seen close only at a handoff, not on a clear run; the throwing hand only in the staged strip, not in a game.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4373,6 +4376,13 @@ Rotate between interface polish, small details, accessibility, and customization
   js/render3d.js. The pocket ball sits a little lower and further out (0.28 up, 0.3 out; it was 0.4, 0.27): this
   arm has no twist at the shoulder, so a ball held high and close can only be reached with the elbows by the ears.
   Not looked at: the hold on a scramble, a stiff arm (ball in the left), going down with the ball, the handoff.
+- [x] 1.74 (the owner, after 1.73: "i still don't like placement, it has to be in the finger tips"): close up, the
+  hand was in the middle of the ball (the wrist was put at the ball's side, so the palm sat inside it). Now the
+  ball is held in the fingers: in the pocket the wrists are a finger's length behind its middle and level with it
+  and the fingers close on its sides (POCKET further out, 0.34; curl 0.68); the throwing hand's contact moved from
+  the middle of the palm to the knuckles (gripBall: 0.092 down the hand, tilted more to the fingers); the carrying
+  wrist sits beside the ball, short of its point. Close-ups: tools/film.js with a crop of the middle of the picture
+  (the camera cannot come nearer than 2.6 yards).
 - [ ] Next in the rotation: accessibility (larger text on the start menu; focus rings), interface polish, small
   details, customization.
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (larger text on
