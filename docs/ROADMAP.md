@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `acdd089`, before 1.71 loop round 22: new-milestone marker (S.fresh, .tro.ms div.new) (2026-11-28)
   - `276b313`, before 1.70 loop round 21: one-line followers trend (.ftr), captions cleared on the menus (2026-11-28)
   - `5c430e5`, before 1.69 loop round 20: captions with no sound (booth.silent, paSilent in js/audio.js) (2026-11-28)
   - `4bdabbd`, before 1.68 loop round 19: ten milestones, three titles, side-by-side milestone cards (2026-11-28)
@@ -3854,6 +3855,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 07:27 loop, round 21 (1.70), interface polish: .ftr is a single row; caption() does nothing while the menus are up and toMenu() clears the strip. Social clean in the audit at 320, 390 and 440 after a 5-game career; a caption asked for on the menu and after two career games did not show; fingerprint unchanged; exhibition clean.
 
+2026-11-29 07:57 loop, round 22 (1.71), small details: newly earned milestones are kept in S.fresh until the Earned part is shown; the menu label adds "new", the screen opens on Earned with them first and outlined. Earned by hand in the test page: label, order and marker right at 320, 390 and 440 with no audit findings once the entrance has played, and the label clears after a look; fingerprint unchanged; exhibition and 2-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4352,7 +4355,12 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] 1.70: Social's followers trend is one line (weeks, start, the line, now: about 60px shorter). A caption
   whose line was still on its way when a game ended no longer shows over the menus (found in this round's
   screenshot: a referee line sat on the career hub).
-- [ ] Next in the rotation: small details, customization (helmet decals or a card for the user), accessibility
+- [x] 1.71: a milestone earned and not yet looked at: the start menu's Milestones label says "new", the screen
+  opens on Earned with the new ones first, outlined and marked New (S.fresh in js/milestones.js, cleared once
+  the Earned part has been shown).
+- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (larger text on
+  the start menu; focus rings for keyboard and controller), interface polish, small details.
+- [x] (done above) small details, customization (helmet decals or a card for the user), accessibility
   (larger text on the start menu; focus rings for keyboard and controller), interface polish.
 - [x] (done above) interface polish (Social's header), small details, customization, accessibility.
 - [x] (done above) accessibility (captions with the sound off), interface polish (Social's header: chart

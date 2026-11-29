@@ -7725,6 +7725,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.71', 'November 2026', ['A milestone you just earned is marked New: on the start menu, and first in the list when you open Milestones']],
     ['1.70', 'November 2026', ['Social: the followers trend takes one line, so your feed starts higher', 'Captions no longer linger over the menus after a game']],
     ['1.69', 'November 2026', ['Captions now work with the sound off, or with the commentary switched off']],
     ['1.68', 'November 2026', ['Ten new milestones to earn, from Forty burger to Centurion: 35 in all', 'Three new titles: Cannon, Red Hot and Centurion']],

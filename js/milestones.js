@@ -102,6 +102,7 @@
     if (!fresh.length) return;
     const was = count();
     for (const id of fresh) S.got[id] = Date.now();
+    S.fresh = (S.fresh || []).concat(fresh);  // not looked at yet: the menu says "new" and the screen opens on them
     save(KEY, S);
     /* a count reached opens an accent color (Settings, Look) */
     const open = Object.entries(PG.ACC_EARN || {}).filter(([, [, n]]) => was < n && count() >= n).map(([k]) => k);
@@ -136,13 +137,13 @@
     regEnd(rec) {
       earn(rec && !rec.l ? ['reg', 'perf'] : ['reg']);
     },
-    summary: () => `Milestones ${count()}/${LIST.length}`,
+    summary: () => `Milestones ${count()}/${LIST.length}${S.fresh && S.fresh.length ? ' · new' : ''}`,
     n: () => count(),
     title: worn,
     open(tab) {
       PG.toMenu();
       /* two parts: what is left to earn (shown first while anything is left) and what is earned */
-      const left = LIST.length - count(), show = tab === 'on' || tab === 'no' || tab === 'ti' ? tab : left ? 'no' : 'on', list = show === 'ti' ? [] : LIST.filter(m => !!S.got[m[0]] === (show === 'on'));
+      const left = LIST.length - count(), isNew = S.fresh || [], show = tab === 'on' || tab === 'no' || tab === 'ti' ? tab : isNew.length ? 'on' : left ? 'no' : 'on', list = show === 'ti' ? [] : LIST.filter(m => !!S.got[m[0]] === (show === 'on')).sort((a, b) => isNew.includes(b[0]) - isNew.includes(a[0]));  // the new ones first
       const mine = TITLES.filter(hasTitle).length, earn = Object.values(PG.ACC_EARN || {}), nEarn = earn.length, cols = 6 + earn.filter(([, n]) => count() >= n).length;
       /* everything you have earned at a glance: each tile opens its own screen */
       const jer = PG.locker && PG.locker.counts ? PG.locker.counts() : [0, 0];
@@ -153,7 +154,7 @@
   <p class="note" style="margin:0 0 10px">Every fifth milestone opens a new accent color in Settings.</p>
   <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button><button data-t="ti" class="${show === 'ti' ? 'on' : ''}">Titles · ${mine}</button></div>
   ${show === 'ti' ? `<div class="ttg">${TITLES.map(t => hasTitle(t) ? `<button data-ti="${t[1]}" class="${worn() === t[1] ? 'on' : ''}"><b>${t[1]}</b><small>${worn() === t[1] ? 'Wearing' : 'Tap to wear'}</small></button>` : `<button class="no" disabled><b>${t[1]}</b><small>${titleHow(t)}</small></button>`).join('')}</div><p class="note">Your title shows under the name of the game on the start menu.</p>` : ''}
-  ${list.length || show === 'ti' ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
+  ${list.length || show === 'ti' ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}${isNew.includes(id)?' new':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
   <p class="note">${S.games} game${S.games===1?'':'s'} finished. Milestones count in every mode and are kept on this device.</p></div>`;
       scr.querySelectorAll('[data-aw]').forEach(b => b.onclick = () => {
         PG.snd('tick');
@@ -164,6 +165,10 @@
         else if (PG.daily) PG.daily.open();
       });
       $('#bk').onclick = PG.showMenu;
+      if (isNew.length && show === 'on') {
+        S.fresh = [];  // seen
+        save(KEY, S);
+      }
       scr.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
         PG.snd('tick');
         PG.milestones.open(b.dataset.t);
