@@ -5717,7 +5717,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Tap Snap to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'A green ring round a letter: he is open, throw now. Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Tap Snap to start. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -7694,6 +7694,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.89', 'November 2026', ["The open-man markers are off for now: no green ring round a receiver's letter and no OPEN on the buttons, so you read the coverage yourself"]],
     ['1.88', 'November 2026', ['The throw ring fills in about a second now, close to half the speed, so the green is much easier to let go in', 'A throw let go in the green is caught every time, unless a defender right on him gets a hand to the ball']],
     ['1.87', 'November 2026', ['The throw ring is bigger and much thicker, on a dark disc, so the green window and the line stand out from the grass', 'Open receivers light up on the buttons: a glowing green ring, the word OPEN, and the others dim']],
     ['1.86', 'November 2026', ['Throwing has a ring now: hold a receiver and a line runs round him, let go in the green for a perfect throw', 'The green is wider the more open he is, so a wide green means throw it', 'After the throw the ring tells you: Perfect, Slightly early, Late', 'Timed catching is gone for good: catches are automatic, with no setting for it', 'New daily challenge: throw three perfect passes']],
@@ -7924,7 +7925,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. A green ring round a letter before you hold means he is open now. Catching is automatic.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
@@ -8448,7 +8449,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(p.let, x, by + 0.5);
-      if (G.state === 'live' && !G.chg) {
+      if (SHOW_OPEN && G.state === 'live' && !G.chg) {
         // open: a green ring round his letter, held a moment so it does not flicker
         // one ring, bright for any open man (a faint one for check-downs was tried and taken out: the owner liked one better)
         p.opn = lerp(p.opn || 0, roomFor(p) >= 2.4 ? 1 : 0, Math.min(1, FDT * 10));
@@ -8476,6 +8477,7 @@
      zip on a short one), and letting go with the line in the green is a perfect throw. The band is as wide as he is
      open (bandOf). A finger on the field would cover it, so there it stands above the finger with his letter inside.
      After the throw it stays a second with the word for the let-go, as the owner's basketball game does. */
+  const SHOW_OPEN = false;  // 1.89: the open-man ring (field letters and pad buttons) is off while the owner tries the game without it; true brings it all back
   const RING = 33;  // 1.87: bigger and much thicker, on a dark disc, since green on turf could not be seen
   function ringArc(cx, cy, a0, a1, w, col) {
     const A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);

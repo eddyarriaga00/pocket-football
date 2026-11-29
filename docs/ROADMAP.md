@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f63aeb9`, before before the open-man markers were switched off (2026-11-29 evening) (2026-11-28)
   - `09108f1`, before before the slower throw ring and sure catches on perfect throws (2026-11-29 evening) (2026-11-28)
   - `59c42ce`, before before the thicker throw ring and the brighter open buttons (2026-11-29 afternoon) (2026-11-28)
   - `dcffc14`, before before the throw ring, the openness band and the removal of timed catching (2026-11-29 afternoon) (2026-11-28)
@@ -3907,6 +3908,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 17:31 1.87. Owner could not see the green window or the line. Ring radius 25 to 33 on a near-black disc with a white edge; track and band 16 wide (band solid green, brighter while the line is in it, white end marks); the line is white with a dark edge and a bigger head; his letter is always drawn in the middle; the word under it is larger. Open ring on the field thicker. Pad buttons of open men: thick pulsing green ring and glow, 8% larger, an OPEN tag, and the rest dim while anyone is open (no pulse with Less motion). Fingerprint unchanged; A.play clean at 320; IM mash clean. Not checked on a real phone.
 
 17:38 1.88. Owner: the ring filled too quickly, and a throw in the green should always be caught unless a defender knocks it away. CHARGE 0.55 to 1 second (same curve). A ring throw let go in the green (air.sure; not past forty yards in the air) is placed tighter (scatter x0.4) and in resolvePass is caught with no roll for hands, weather or coverage: only a defender within 1.3 yards can break it up, up to about 30% draped over him (cap 40%). Harness default hold now asks for the power a 0.3 s hold used to give, so H.fingerprint() is unchanged; tools/human.js scales its casual holds. 56 of 56 green throws caught over six test games; learned human player 96%. IM mash, X.exh, H.career clean. Break-ups on green throws in tight coverage not seen in a test run. Not checked on a real phone.
+
+17:40 1.89. Owner asked to take the open-man thing out entirely to try the game without it. SHOW_OPEN = false in js/game.js: no ring on field letters, so p.opn stays 0 and the pad buttons never get .open or the pad .anyopen (the styles stay for when it comes back). Tip and How to play no longer mention it. The throw ring's green still widens with openness (bandOf): left as is, flagged to the owner. Fingerprint unchanged; 207 sampled frames of a test game showed no marker; IM mash clean.
 
 ## Morning hand-off
 
