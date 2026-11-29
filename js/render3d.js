@@ -2073,7 +2073,7 @@
   const POCKET = [0.06, 0.28, -0.34, 0.08];
   /* the carry: where the hand goes (over the ball's front point) and where the ball's middle is, both from his chest:
      out to the carrying side, up, in front */
-  const CARRY = [0.225, 0.215, -0.125], CARRYB = [0.19, 0.19, -0.1];  // the wrist beside the ball, short of its front point, so the fingers close over the point
+  const CARRY = [0.19, 0.25, -0.23], CARRYB = [0.19, 0.19, -0.1];  // the wrist at the ball's front point (1.74 tried it beside the ball, nearer the shoulder: the arm could not fold that tight and the hand came off the ball)
   function poseHands(f, p, s, tg, carrier, inPocket, sp) {
     const ps = s.ps, air = ps.air && !ps.air.kick ? ps.air : null;
     let g0 = 0, g1 = 0, b0 = 0, b1 = 0, y0 = 0, y1 = 0;

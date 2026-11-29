@@ -7733,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.75', 'November 2026', ['Running with the ball: the carrying hand is back on the front point of the ball']],
     ['1.74', 'November 2026', ['The ball is held in the fingers now, not through the palm: in the pocket, in the throwing hand and on the run']],
     ['1.73', 'November 2026', ['Holding the ball: the quarterback has both hands on it in the pocket, and a runner tucks it against his ribs with his hand over the point']],
     ['1.72', 'November 2026', ['Pick your team\u2019s touchdown celebration for Exhibition and Season, in Settings under Sound and more']],
