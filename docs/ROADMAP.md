@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d1203d1`, before 1.64 loop round 15: menu stadium choice (SET.menv, MENV, menuEnv) (2026-11-28)
   - `3e6de3c`, before 1.63 loop round 14: countUps() short format and bars (data-cb), note pop on the result sheet (2026-11-28)
   - `368db81`, before 1.62 loop round 13: reaction feed in chip parts (showFeed) (2026-11-28)
   - `6afc198`, before 1.61 loop round 12: #app.bigb larger game buttons (SET.bigb) (2026-11-28)
@@ -3833,6 +3834,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 03:57 loop, round 14 (1.63), small details: countUps() takes data-fmt="short" (followers) and slides bars marked data-cb; used on the reaction header, Social's tiles and the hub's Trust and Chemistry tiles; timers back up the frames so a background page ends on the right number and width (a first version left the bar at the old width when no frame was drawn). Trust 50 to 70 and back shown right, text and bar; Social and Home clean in the audit at 390; A.play career 51 layouts clean; fingerprint unchanged; exhibition clean. Not re-run at 320 and 440: no layout changed.
 
+2026-11-29 04:27 loop, round 15 (1.64), customization: the stadium behind the menus is a setting (clear night, afternoon, dusk; rain and snow with the Mudder milestone, with a toast saying so when the cycle wraps without it). showMenu() sets G.env after toMenu(), which had been wiping it. Afternoon and snow looked at on the start menu with no audit findings at 390; A.menus 61 screens clean with Afternoon on; fingerprint unchanged; exhibition and 2-game career clean. Not run at 320 and 440: one more row on Settings > Look, which is 1.0 screen at 390.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4301,7 +4304,14 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] 1.63: followers, hype, coach trust and chemistry count from the old figure to the new, and their bars slide
   (data-cu with data-fmt="short", data-cb for bars; timers make sure the final value shows even if no frame is
   drawn). The record, career-high and trophy notes on the result sheet pop in.
-- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (captions with
+- [x] 1.64: Settings > Look > Stadium behind the menus: clear night, afternoon or dusk; rain and snow open with
+  the Mudder milestone (SET.menv, menuEnv() in js/game.js, set after toMenu() rebuilds the menu state).
+- [ ] Stock-take after 1.60 to 1.64: awards row, larger buttons, feed in parts, counting numbers, menu stadium.
+  Still open: captions with the sound off; a color-blind check; Social's own feed (2.2 screens); the press legend;
+  helmet decals or a card for the user; the OVR number could pulse when it rises.
+- [ ] Next in the rotation: accessibility (color-blind check of route and W/L colors, captions with sound off),
+  interface polish (Social's feed, press legend), small details, customization.
+- [x] (done above) customization (helmet decals or a card for the user), accessibility (captions with
   the sound off; a color-blind check of route and W/L colors), interface polish (Social's own feed, 2.2 screens;
   the press legend), small details (a pulse on the OVR number when it rises; the hub's tab dot).
 - [x] (done above) small details (followers and hype counting, a pulse on a new high), customization

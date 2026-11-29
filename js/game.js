@@ -7196,8 +7196,8 @@
 
   function showMenu(intro) {
     PG.rosterYear = 0;  // outside a career or a season the rosters are the first year's
-    if (G.state === 'menu') G.env = null;  // the stadium behind the menus is always a clear night
     toMenu();
+    G.env = menuEnv();  // the stadium behind the menus: a clear night, or the one picked in Settings
     const cs = PG.career && PG.career.summary(), camp = PG.camp, offer = !!camp && camp.fresh() && !cs && !(PG.season && PG.season.summary());
     const ss = PG.season && PG.season.summary(), st = ss && PG.season.data ? PG.season.data.team : null;
     // the hero: your career player if there is one, else your season's team, else your team in the settings
@@ -7296,6 +7296,16 @@
     };
   }
 
+  /* The stadium behind the menus (Settings > Look): night, day or dusk for everyone; rain and snow come with the
+     Mudder milestone (a win in rain or snow). */
+  const MENV = [['night', 'Clear night', null], ['day', 'Afternoon', { time: 'day', weather: 'clear' }], ['dusk', 'Dusk', { time: 'dusk', weather: 'clear' }], ['rain', 'Rain', { time: 'night', weather: 'rain' }], ['snow', 'Snow', { time: 'dusk', weather: 'snow' }]];
+  const wxOpen = () => !!(PG.milestones && PG.milestones.data.got.wx);
+  const menvAt = () => {
+    const i = MENV.findIndex(m => m[0] === SET.menv);
+    return i > 2 && !wxOpen() ? 0 : Math.max(0, i);
+  };
+  const menuEnv = () => MENV[menvAt()][2];
+
   function showSettings() {
     /* an On / Off setting is drawn as a switch (the word stays, small, beside it); anything else is a chip with its value */
     const chip = (id, label, val) => val === 'On' || val === 'Off'
@@ -7310,6 +7320,7 @@
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
+  ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
   </div></div><div data-pt="s1"><h2>Sound</h2><div class="grp">
   ${chip('svl','Volume',['Low','Medium','High'][SET.vol??2])}
@@ -7381,6 +7392,12 @@
       });
       on('szo', () => zoomBy(-1));
       on('szi', () => zoomBy(1));
+      on('smv', () => {
+        const n = wxOpen() ? MENV.length : 3, i = (menvAt() + 1) % n;
+        SET.menv = MENV[i][0];
+        if (G.state === 'menu') G.env = menuEnv();
+        if (!i && n === 3) toast('Rain and snow open with the Mudder milestone');
+      });
       on('slh', () => {
         SET.left = !SET.left;
         applyTheme();
@@ -7699,6 +7716,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.64', 'November 2026', ['Pick the stadium behind the menus in Settings, Look: night, afternoon or dusk, and rain or snow once you have the Mudder milestone']],
     ['1.63', 'November 2026', ['Followers, hype, coach trust and chemistry count to their new figures, and their bars slide', 'New records, career highs and trophies pop in on the result sheet']],
     ['1.62', 'November 2026', ['The reaction after a game opens on the top five posts, with chips for media, fans, players and everything']],
     ['1.61', 'November 2026', ['Larger game buttons: Settings, Comfort, Game button size']],
