@@ -35,6 +35,18 @@
     ['hof', 'Hall of Famer', 'Be voted into the hall of fame']
   ];
 
+  /* Titles: a name to wear under the wordmark on the start menu. Each comes with a milestone (its id) or a Legacy
+     level (a number); Rookie is everyone's. The one worn is kept in S.title. */
+  const TITLES = [['', 'Rookie'], ['win', 'Winner'], ['gun', 'Gunslinger'], ['wall', 'Brick Wall'], ['back', 'Comeback Kid'], ['clutch', 'Closer'], ['pro', 'Giant Killer'],
+    [5, 'Veteran'], ['fifty_g', 'Lifer'], ['leg', 'Legend'], ['title', 'Champion'], ['perf', 'Perfect'], [10, 'Icon'], ['mvp', 'MVP'], ['hof', 'Hall of Famer']];
+  const legacy = () => (PG.daily && PG.daily.levelOf ? PG.daily.levelOf(PG.daily.data.xp).lv : 1);
+  const hasTitle = ([k]) => k === '' || (typeof k === 'number' ? legacy() >= k : !!S.got[k]);
+  const titleHow = ([k]) => k === '' ? 'Yours from the start' : typeof k === 'number' ? `Reach Legacy level ${k}` : LIST.find(m => m[0] === k)[2];
+  const worn = () => {
+    const t = TITLES.find(x => x[1] === S.title);
+    return t && hasTitle(t) ? t[1] : 'Rookie';
+  };
+
   /* a small line drawing for each */
   const ICON = {
     win: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
@@ -72,7 +84,8 @@
     save(KEY, S);
     /* a count reached opens an accent color (Settings, Look) */
     const open = Object.entries(PG.ACC_EARN || {}).filter(([, [, n]]) => was < n && count() >= n).map(([k]) => k);
-    if (open.length) setTimeout(() => PG.toast && PG.toast(`New accent color: ${open.join(', ')} · Settings, Look`), 3400);
+    const news = TITLES.filter(t => fresh.includes(t[0])).map(t => 'New title: ' + t[1]).concat(open.length ? [`New accent color: ${open.join(', ')}`] : []);
+    if (news.length) setTimeout(() => PG.toast && PG.toast(news.join(' · ')), 3400);
     PG.snd('chime');
     PG.banner(fresh.length > 1 ? 'Milestones' : 'Milestone', fresh.map(id => LIST.find(m => m[0] === id)[1]).join(' · '), 3200);
   }
@@ -103,22 +116,31 @@
     },
     summary: () => `Milestones ${count()}/${LIST.length}`,
     n: () => count(),
+    title: worn,
     open(tab) {
       PG.toMenu();
       /* two parts: what is left to earn (shown first while anything is left) and what is earned */
-      const left = LIST.length - count(), show = tab === 'on' || tab === 'no' ? tab : left ? 'no' : 'on', list = LIST.filter(m => !!S.got[m[0]] === (show === 'on'));
+      const left = LIST.length - count(), show = tab === 'on' || tab === 'no' || tab === 'ti' ? tab : left ? 'no' : 'on', list = show === 'ti' ? [] : LIST.filter(m => !!S.got[m[0]] === (show === 'on'));
+      const mine = TITLES.filter(hasTitle).length;
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Milestones</h1>
   <p class="tag">${count()} of ${LIST.length} earned. They count in every mode and are kept on this device.</p>
   <div class="trp" style="margin-top:12px"><i style="width:${count() / LIST.length * 100}%"></i></div>
   <div class="mrw" aria-label="Accent colors to earn">${Object.entries(PG.ACC_EARN || {}).map(([k, [c, n]]) => `<span class="${count() >= n ? 'on' : ''}" style="--c:${c};left:${n / LIST.length * 100}%"><i></i><small>${n}</small></span>`).join('')}</div>
   <p class="note" style="margin:0 0 10px">Every fifth milestone opens a new accent color in Settings.</p>
-  <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button></div>
-  ${list.length ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
+  <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button><button data-t="ti" class="${show === 'ti' ? 'on' : ''}">Titles · ${mine}</button></div>
+  ${show === 'ti' ? `<div class="ttg">${TITLES.map(t => hasTitle(t) ? `<button data-ti="${t[1]}" class="${worn() === t[1] ? 'on' : ''}"><b>${t[1]}</b><small>${worn() === t[1] ? 'Wearing' : 'Tap to wear'}</small></button>` : `<button class="no" disabled><b>${t[1]}</b><small>${titleHow(t)}</small></button>`).join('')}</div><p class="note">Your title shows under the name of the game on the start menu.</p>` : ''}
+  ${list.length || show === 'ti' ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
   <p class="note">${S.games} game${S.games===1?'':'s'} finished.</p></div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
         PG.snd('tick');
         PG.milestones.open(b.dataset.t);
+      });
+      scr.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => {
+        S.title = b.dataset.ti;
+        save(KEY, S);
+        PG.snd('chime');
+        PG.keepScroll(() => PG.milestones.open('ti'));
       });
     },
     /* test hook */

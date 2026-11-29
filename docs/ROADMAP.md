@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `4a41e31`, before 1.57 loop round 8: titles (js/milestones.js TITLES, S.title, PG.milestones.title()), the pill on the start menu (2026-11-28)
   - `701041f`, before 1.56 loop round 7: Comfort settings (html.big / .hc / .rm), accent colors earned by milestone count (ACC_EARN), reward track on Milestones (2026-11-28)
   - `0e3a00b`, before 1.55 UI loop round 6: result, halftime and final sheets in chip parts (PG.parts, PG.partsHtml), picture notes on the career result (2026-11-28)
   - `b0ae931`, before 1.54 UI loop round 5: season hub schedule two across (.glog.two), Standings/Scores chips (tabTable), Start over on Team only (2026-11-28)
@@ -3812,6 +3813,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:51 loop, round 7 (1.56), the first after the owner added small details, accessibility, customization and awards: Settings > Comfort sets SET.big, SET.hc and SET.rm, applied as classes on the root element by applyTheme(); ACC_EARN adds four accent colors that open at 5, 10, 15 and 20 milestones (PG.milestones.n()), drawn dashed until then, with a track on the Milestones screen and a toast when one opens. A.menus with all three comfort settings on at 320, 390 and 440: only the wordmark's accent word over the stadium picture under contrast (given a dark edge); with them off, no findings. Fingerprint unchanged; exhibition and 3-game career clean.
 
+2026-11-29 01:52 loop, round 8 (1.57): titles. TITLES in js/milestones.js ties each to a milestone id or a Legacy level; Milestones has a third chip, Titles, with earned ones to tap and the rest dashed with how to earn them; the worn one is S.title and shows as .utl under the wordmark. A.menus 61 screens, no findings at 390; the Titles part and the start menu clean at 320 and 440; fingerprint unchanged; exhibition and 2-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4254,6 +4257,9 @@ Rotate between interface polish, small details, accessibility, and customization
   in js/vo.js: needs a small text table and a caption strip); larger game buttons (their sizes are fixed pixels in
   css and the pad's width is set by script: check for collisions); color-blind check of the route colors and the
   W/L colors; screen-reader labels on picture-only buttons; Less motion could also calm the camera shake.
+- [x] 1.57: titles. Fifteen to earn (Rookie from the start; twelve come with a milestone, Veteran and Icon with
+  Legacy levels 5 and 10), picked on Milestones > Titles, worn as a pill under the wordmark on the start menu;
+  a toast names a new one. On a 320x568 phone the start menu now scrolls by 19px with the pill.
 - [ ] Customization and awards next: a player card for the user (name, favorite team, a title earned from
   milestones or Legacy level, a badge) shown on the start menu and in chat; titles to earn; more jersey styles
   or helmet decals from awards; a trophy room that gathers career trophies, milestones and jerseys in one place.
