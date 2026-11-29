@@ -7739,6 +7739,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.95', 'November 2026', ['Daily challenges are claimed now: finish one, then tap Claim on the Daily page for its XP', 'The Daily strip on the menu glows green when there is XP waiting', 'Anything left unclaimed when the day ends is added for you, so nothing is lost']],
     ['1.94', 'November 2026', ['Snap and Kick carry a small tag: Wait in red while pressing would be a penalty, Ready in green when you can go']],
     ['1.93', 'November 2026', ['The throw ring fills in 1.3 seconds: slower than before 1.92, quicker than two']],
     ['1.92', 'November 2026', ['The throw ring now takes two seconds to fill, so the green is easier to hit']],

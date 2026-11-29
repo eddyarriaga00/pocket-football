@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `07fb7cf`, before before daily challenge XP had to be claimed (2026-11-29 evening) (2026-11-28)
   - `d31e1e1`, before before the Wait and Ready tags on Snap and Kick (2026-11-29 evening) (2026-11-28)
   - `e26dda5`, before before the throw ring fill went to 1.3 seconds (2026-11-29 evening) (2026-11-28)
   - `2814c1a`, before before the throw ring took two seconds to fill (2026-11-29 evening) (2026-11-28)
@@ -3925,6 +3926,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 18:12 1.93. Owner asked for 1.3 seconds after trying 2. CHARGE 2 to 1.3 (a hold past 2.3 s throws anyway). Fingerprint unchanged; learned human test player 96% over 46 throws in 5 games, no picks; H.exh and X.exh clean. Not checked on a real phone.
 
 18:18 1.94. Owner asked for Wait under the button while it is red and Ready once it can be pressed, for new players. data-st on the big button (snap and kick pads, pre and kickm states): a red WAIT tag or a green READY tag on its bottom edge, like the old OPEN tag; the keyboard hint moves to the top; the aria-label says wait or ready. Ready tag checked on screen at 390; Wait checked by computed style (red, WAIT). Fingerprint unchanged; H.exh, X.exh clean. Not checked on a real phone.
+
+18:27 1.95. Owner asked for daily XP to be claimed. js/daily.js: finishing a challenge (or all three) no longer pays; the end-of-game banner says what was done and how much to claim. Daily page: a green pulsing Claim +XP button per finished row and on All three; Claimed afterwards; a level from a claim plays the fanfare and says a jersey is in the locker. Menu strip: green border and '· Claim' while XP is waiting (aria-label says how much). Day rollover pays what was left (S.late) and says so once on the Daily page. Old saves: everything done counts as claimed (S.paid from S.done). Checked by script and on screen at 390: claim, level and jersey, rollover, strip. Fingerprint unchanged; A.menus and H.exh clean. Not on a real phone.
 
 ## Morning hand-off
 

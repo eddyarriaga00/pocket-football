@@ -1566,6 +1566,13 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .dc small:empty{display:none}
 .dc.on{border-color:var(--acc)}
 .dc.on b{color:var(--acc)}
+.dcl{position:relative;align-self:center;padding:6px 12px;border-radius:14px;background:#3ddc84;color:#06101f;border:0;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;animation:dclp 1.2s ease-in-out infinite alternate}   /* a finished challenge: tap to claim its XP (1.95) */
+.dcl::after{content:"";position:absolute;inset:-8px -4px}
+.dcl:active{transform:scale(.95)}
+@keyframes dclp{to{box-shadow:0 0 0 4px rgba(61,220,132,.3)}}
+.rm .dcl{animation:none}
+.dly.claim{border-color:#3ddc84;box-shadow:0 0 0 1px #3ddc84}
+.dly.claim b::after{content:" · Claim";color:#3ddc84}
 
 /* ---------- hubs: the tabs stay at the top of the page while it scrolls; long pages are cut into parts ---------- */
 .tabs.stick{position:sticky;top:-14px;z-index:5;margin:10px -4px 10px;padding:17px 4px 3px;border-radius:0 0 11px 11px;background:var(--bg);box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}

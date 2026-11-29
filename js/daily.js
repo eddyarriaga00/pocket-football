@@ -7,6 +7,13 @@
   /* xp: Legacy XP in all; day: the day `picks`, `prog` and `done` are for; bonus: today's all-three bonus was paid;
      streak: full days in a row up to `full`, the last full day */
   const S = Object.assign({ xp: 0, day: '', picks: [], prog: {}, done: {}, bonus: false, streak: 0, full: '' }, load(KEY, {}));
+  /* Since 1.95 a finished challenge is claimed, with a tap on this page: paid: { id: true } claimed today, bpaid: the
+     all-three bonus claimed, late: XP left unclaimed when the day ran out, added then and said once. A save from
+     before had everything paid as it was done. */
+  if (!S.paid) {
+    S.paid = { ...S.done };
+    S.bpaid = !!S.bonus;
+  }
 
   /* [id, what to do, how much of it, XP, what a finished game adds (g: us, them, won, stats, mode, perf)] */
   const POOL = [
@@ -68,7 +75,12 @@
       picks.push(id);
     }
     if (S.full !== day && S.full !== dayBefore(day)) S.streak = 0;  // a day was missed
-    Object.assign(S, { day, picks, prog: {}, done: {}, bonus: false });
+    const owed = unclaimed();  // nothing earned is lost: what was left unclaimed goes in as the day turns
+    if (owed) {
+      pay(owed);
+      S.late = (S.late || 0) + owed;
+    }
+    Object.assign(S, { day, picks, prog: {}, done: {}, bonus: false, paid: {}, bpaid: false });
     save(KEY, S);
   }
 
@@ -81,6 +93,32 @@
   }
 
   const doneN = () => S.picks.filter(id => S.done[id]).length;
+  const bonusXp = () => BONUS + Math.min(STREAK_MAX, (S.streak - 1) * STREAK);
+  /* XP finished and not yet claimed */
+  function unclaimed() {
+    let n = 0;
+    for (const id of S.picks) if (S.done[id] && !S.paid[id] && of(id)) n += of(id)[3];
+    if (S.bonus && !S.bpaid) n += bonusXp();
+    return n;
+  }
+  /* claim one (an id, or 'all3' for the bonus): pays it, and says so if it made a level */
+  function claim(id) {
+    let xp = 0;
+    if (id === 'all3') {
+      if (!S.bonus || S.bpaid) return 0;
+      S.bpaid = true;
+      xp = bonusXp();
+    } else {
+      if (!S.done[id] || S.paid[id]) return 0;
+      S.paid[id] = true;
+      xp = of(id)[3];
+    }
+    const up = pay(xp);
+    save(KEY, S);
+    if (PG.snd) PG.snd(up ? 'fanfare' : 'chime');
+    if (up) PG.banner('Legacy level ' + up, 'A new jersey is in the locker', 3200);
+    return xp;
+  }
 
   PG.daily = {
     /* a finished game from any mode */
@@ -88,29 +126,25 @@
       today();
       g.won = g.us > g.them;
       const got = [];
-      let up = 0;
       for (const id of S.picks) {
         if (S.done[id]) continue;
         const c = of(id);
         S.prog[id] = Math.min(c[2], (S.prog[id] || 0) + Math.max(0, c[4](g) || 0));
         if (S.prog[id] >= c[2]) {
           S.done[id] = true;
-          up = pay(c[3]) || up;
-          got.push(c[1] + ' · +' + c[3]);
+          got.push(c[1]);
         }
       }
       if (doneN() === 3 && !S.bonus) {
         S.bonus = true;
         S.streak = S.full === dayBefore(S.day) ? S.streak + 1 : 1;
         S.full = S.day;
-        const extra = BONUS + Math.min(STREAK_MAX, (S.streak - 1) * STREAK);
-        up = pay(extra) || up;
-        got.push('All three · +' + extra);
+        got.push('All three');
       }
       save(KEY, S);
       if (got.length) {
         if (PG.snd) PG.snd('chime');
-        PG.banner(up ? 'Legacy level ' + up : 'Daily challenge', got.join(' · ') + ' XP', 3600);
+        PG.banner('Daily challenge done', got.join(' · ') + ' · claim ' + unclaimed() + ' XP on the Daily page', 3600);
       }
       return got;
     },
@@ -118,30 +152,43 @@
     strip() {
       today();
       const L = levelOf(S.xp);
-      return `<button class="dly" id="mD"><span class="dp">${S.picks.map(id => `<i class="${S.done[id] ? 'on' : ''}"></i>`).join('')}</span><b>Daily ${doneN()}/3</b><span class="dl">Legacy ${L.lv}</span><span class="dbar"><i style="width:${Math.round(L.into / L.need * 100)}%"></i></span></button>`;
+      const owe = unclaimed();
+      return `<button class="dly${owe ? ' claim' : ''}" id="mD"${owe ? ` aria-label="Daily challenges: ${owe} XP to claim"` : ''}><span class="dp">${S.picks.map(id => `<i class="${S.done[id] ? 'on' : ''}"></i>`).join('')}</span><b>Daily ${doneN()}/3</b><span class="dl">Legacy ${L.lv}</span><span class="dbar"><i style="width:${Math.round(L.into / L.need * 100)}%"></i></span></button>`;
     },
     open() {
       PG.toMenu();
       today();
       const L = levelOf(S.xp), now = new Date(), left = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 3600000));
+      const xpOf = (id, xp) => S.done[id] && !S.paid[id] ? `<button class="dcl" data-c="${id}">Claim +${xp}</button>` : `<em>${S.paid[id] ? 'Claimed' : '+' + xp + ' XP'}</em>`;
       const row = id => {
         const c = of(id), n = S.done[id] ? c[2] : S.prog[id] || 0;
-        return `<div class="dc${S.done[id] ? ' on' : ''}"><b>${esc(c[1])}</b><em>+${c[3]} XP</em><span class="dbar"><i style="width:${Math.round(n / c[2] * 100)}%"></i></span><small>${c[2] > 1 ? `${n} / ${c[2]}` : S.done[id] ? 'Done' : ''}</small></div>`;
+        return `<div class="dc${S.done[id] ? ' on' : ''}"><b>${esc(c[1])}</b>${xpOf(id, c[3])}<span class="dbar"><i style="width:${Math.round(n / c[2] * 100)}%"></i></span><small>${c[2] > 1 ? `${n} / ${c[2]}` : S.done[id] ? 'Done' : ''}</small></div>`;
       };
       const next = BONUS + Math.min(STREAK_MAX, (S.full === dayBefore(S.day) || S.full === S.day ? S.streak - (S.bonus ? 1 : 0) : 0) * STREAK);
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Daily <em>challenges</em></h1>
   <div class="dlv"><b>Legacy level ${L.lv}</b><span>${L.into} / ${L.need} XP</span><span class="dbar"><i style="width:${Math.round(L.into / L.need * 100)}%"></i></span><small>Every level turns up a jersey.</small></div>
   <h2 class="lkh">Today · new in ${left} hour${left === 1 ? '' : 's'}</h2>
   ${S.picks.map(row).join('')}
-  <div class="dc${S.bonus ? ' on' : ''}"><b>All three</b><em>+${S.bonus ? BONUS + Math.min(STREAK_MAX, (S.streak - 1) * STREAK) : next} XP</em><span class="dbar"><i style="width:${Math.round(doneN() / 3 * 100)}%"></i></span><small>${S.streak > 0 ? `${S.streak} day${S.streak === 1 ? '' : 's'} in a row` : 'A day in a row adds 50'}</small></div>
+  <div class="dc${S.bonus ? ' on' : ''}"><b>All three</b>${S.bonus && !S.bpaid ? `<button class="dcl" data-c="all3">Claim +${bonusXp()}</button>` : `<em>${S.bpaid ? 'Claimed' : '+' + next + ' XP'}</em>`}<span class="dbar"><i style="width:${Math.round(doneN() / 3 * 100)}%"></i></span><small>${S.streak > 0 ? `${S.streak} day${S.streak === 1 ? '' : 's'} in a row` : 'A day in a row adds 50'}</small></div>
   <p class="note">Any mode counts. Yards, points and passes add up over the day's games.</p></div>`;
       $('#bk').onclick = PG.showMenu;
+      if (S.late) {
+        PG.toast && PG.toast(`${S.late} XP left unclaimed yesterday was added`);
+        S.late = 0;
+        save(KEY, S);
+      }
+      scr.querySelectorAll('.dcl').forEach(b => (b.onclick = () => {
+        const top = scr.firstElementChild.scrollTop, xp = claim(b.dataset.c);
+        PG.daily.open();
+        scr.firstElementChild.scrollTop = top;
+        if (xp && PG.toast) PG.toast(`+${xp} Legacy XP`);
+      }));
     },
-    levelOf,
+    levelOf, claim, unclaimed,
     /* test hooks */
     get data() {
       return S;
     },
-    test: { POOL, today, pay, reset() { Object.assign(S, { xp: 0, day: '', picks: [], prog: {}, done: {}, bonus: false, streak: 0, full: '' }); save(KEY, S); } },
+    test: { POOL, today, pay, reset() { Object.assign(S, { xp: 0, day: '', picks: [], prog: {}, done: {}, bonus: false, streak: 0, full: '', paid: {}, bpaid: false, late: 0 }); save(KEY, S); } },
   };
 })();
