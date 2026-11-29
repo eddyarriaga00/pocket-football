@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2daeb37`, before 1.78: feet lifted to the turf (end of poseFor), bendToReach for stance hands and the center's ball hand, PG.r3d.limbsOf test hook (js/render3d.js) (2026-11-28)
   - `4bc34af`, before 1.77: handoff reach (moveHandoff), betweenHands() for two-hand holds, PG.r3d.holdOf test hook (js/render3d.js) (2026-11-28)
   - `2c52c77`, before 1.76: a held ball is placed from the wrists as drawn (render3d.js, the ball block in render: pocket mid-point of the two hands, carry against the carrying hand; gripBall takes a hand) (2026-11-28)
   - `6474908`, before 1.75: the carrying wrist back at the ball's front point (CARRY in js/render3d.js) (2026-11-28)
@@ -3875,6 +3876,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:22 placement, measured (1.77). The owner: "improve more placement things for the game". New test hook PG.r3d.holdOf(i): the ball's distance from each finger pad. A watched game showed every settled hold at 0.13 to 0.14 yards and the handoff as the one place the ball left the hands (max 1.24). The quarterback's hands now reach for the back's belly as he closes (weight rising from 2.4 to 1.2 yards); the give's ball and the two-hand celebration use betweenHands(). Measured after: back's worst frame 0.75, the gap at the give 0.11 to 0.58 on five handoffs. Fingerprint unchanged; two exhibitions and QB and WR careers clean. The handoff was not filmed close up after the change (the two players fill the frame); the roadmap lists the placements still to measure.
 
+2026-11-29 09:32 feet and stances, measured (1.78). The owner chose both kicks and feet/stances; this is the second, with the center's hand found on the way. Three faults found by PG.r3d.limbsOf over a watched game and fixed: shoes under the turf for slow-moving linemen and defenders (60% and 56% of frames to 0%), set linemen's hands hanging over the turf (36 to 40 cm to 15), the center's hand half a yard from the ball (50 cm to 5). The set line filmed from in front. Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not checked: whether lifting a man by his sunk foot shows as a bob in motion (the numbers are per frame; no jump count was run), and the phone's frame rate with the extra matrix update per player.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4410,6 +4413,17 @@ Rotate between interface polish, small details, accessibility, and customization
   ball and the back's hands. The quarterback now reaches both hands to the back's belly as he arrives (moveHandoff),
   and the ball at the give and in the two-hand celebration is between the hands (betweenHands). After: the gap at
   the moment of the give 0.11 to 0.58 yards on five handoffs (a toss, 4.3, is a throw), the back's worst frame 0.75.
+- [x] 1.78 (the owner: "yes both", kicks and feet/stances; this is the feet and stances half, plus the center):
+  PG.r3d.limbsOf(i) gives each shoe's height (ball of the foot and heel) and each finger pad's place. Measured
+  over a watched game, before and after:
+  feet under the turf by more than 3 cm, a man on his feet moving slower than 3 yards a second in a live play:
+  linemen 60% of frames, defenders 56% (4 cm on average, 17 to 29 at worst) -> 0% (he is lifted by however far
+  his lowest shoe is under: the end of poseFor);
+  a set lineman's lower hand: 36 to 40 cm over the turf on average -> 15 cm (the pad is mid-finger: the tips are
+  down) (bendToReach: he bends at the waist until the straight arm reaches);
+  the center's hand to the ball before the snap: 50 cm on every kind of play -> 5 cm.
+- [ ] Kicks, the other half of "both": not done yet. To measure: the kicker's foot and the ball at the kick, the
+  ball on the tee, the holder's hands and the ball, the long snap arriving.
 - [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and
   the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a
   defender's hands at an interception, hands on the turf in a stance, feet on the turf (sinking or floating),

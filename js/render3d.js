@@ -2379,7 +2379,20 @@
     const e = (k ? f.shR : f.shL).matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
     DOWNAT.set(e[12] - Math.sin(f.heading) * 0.14 * sc, f.root.position.y + 0.145 * sc, e[14] - Math.cos(f.heading) * 0.14 * sc);
     handTo(f, tg, k, DOWNAT, 1);
+    if (!PX.onBall) bendToReach(f, tg, k, DOWNAT);  // the center bends for the ball instead (below)
     PX.down = k;
+  }
+  /* A hand that has to be somewhere low (on the turf in a stance, on the ball for the center) and a body too tall for
+     the arm to get there: he bends further at the waist, a little more each frame, until the straight arm reaches
+     (1.78). Measured before: linemen's hands hung 36 cm over the turf on average and the center's was half a yard
+     from the ball, because the hips end up higher than the stance asks for. f.bend is kept while he is set. */
+  function bendToReach(f, tg, k, world) {
+    const sh = k ? f.shR : f.shL;
+    inv4.copy(f.chest.matrixWorld).invert();
+    HAND.copy(world).applyMatrix4(inv4);
+    const over = Math.hypot(HAND.x - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z) - (UPPER + FORE - 0.02);
+    f.bend = clamp((f.bend || 0) + clamp(over, -0.03, 0.12) * 0.5, 0, 0.75);
+    tg[CHRX] -= f.bend;
   }
 
   function handTo(f, tg, k, world, e, wide) {
@@ -4017,6 +4030,8 @@
     const st = stanceOf(p, s);
     PX.setNow = true;
     f.stT = (f.stT || 0) + dt;
+    if (f.stT <= dt * 1.5) f.bend = 0;  // a new stance starts from the stance's own bend
+    PX.onBall = p.role === 'C' && p.team === ps.offTeam && ps.mode !== 'ko';
     PX.poseRate = lerp(7, 60, smooth(clamp(f.stT / 0.5, 0, 1)));
     if (st === 'line') {
       PX.eyes = false;  // a lineman in his stance looks at the man across from him
@@ -4978,6 +4993,11 @@
         HAND.set(lerp(ps.bx, p.x, back), lerp(0.24, 0.62, back), -lerp(ps.los, p.y - d * 0.75, back)).applyMatrix4(inv4);
         armIK(HAND.x - f.shR.position.x, HAND.y - f.shR.position.y, HAND.z - f.shR.position.z);
         mixArm(tg, 1, on);
+        if (s.pre) {
+          // and he bends until that hand is on the ball
+          DOWNAT.set(ps.bx, 0.24, -ps.los);
+          bendToReach(f, tg, 1, DOWNAT);
+        }
         if (t >= 0) PX.armRate = 50;
       }
     }
@@ -5055,7 +5075,19 @@
     }
     f.root.position.set(p.x + f.ox, p.lift || 0, -(p.y + f.oy));  // lift: a cutscene's actor standing on a stage
     f.root.rotation.y = f.heading;
+    /* Feet on the turf (1.78). Measured over a watched game (PG.r3d.limbsOf), a lineman or a defender shuffling at
+       under three yards a second had a shoe more than 3 cm under the turf on over half his frames (4 cm on
+       average, 17 to 29 at worst): the low, wide poses drop the hips further than the legs fold. A man on his feet
+       is now lifted by however far his lowest shoe (ball of the foot or heel) is under the turf. Nobody is pushed
+       down: a foot in the air stays there. */
+    if (!(p.down || p.fell || flat || pileOn)) {
+      f.root.updateMatrixWorld(true);
+      const lo = Math.min(SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankL.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankL.matrixWorld).y,
+        SINK.set(0, -SOLE, -BALL).applyMatrix4(f.ankR.matrixWorld).y, SINK.set(0, -SOLE, HEELB).applyMatrix4(f.ankR.matrixWorld).y) - (p.lift || 0);
+      if (lo < -0.002) f.root.position.y -= lo;
+    }
   }
+  const SINK = new T.Vector3();
 
   /* ---------- textures ---------- */
   const PAD_X = 6, Y0 = -16, Y1 = 116, TEXW = 1792, TEXS = TEXW / (FW + 2 * PAD_X), TEXH = Math.round((Y1 - Y0) * TEXS);
@@ -7011,7 +7043,19 @@
       return f ? { pose: Array.from(f.cur), heading: f.heading, wind: f.wind, fall: f.fall, off: [f.ox, f.oy], toes: f.toeB.slice() } : null;
     },
     /* test hook: where player i's hand is (k: 0 left, 1 right), as field [x, y, height in yards], and his shoulder pad */
-holdOf(i) {
+    limbsOf(i) {
+      // test hook: how high off the turf player i's two shoes (the lower of the ball of the foot and the heel) and two finger pads are, in yards, and where each pad is on the field
+      const f = figs[SIDELINE + i];
+      if (!f) return null;
+      f.root.updateMatrixWorld(true);
+      const v = new T.Vector3(), low = j => Math.min(j.localToWorld(v.set(0, -SOLE, -BALL)).y, j.localToWorld(v.set(0, -SOLE, HEELB)).y);  // the ball of the foot, not the toe tip: the toes bend at their own joint
+      const pad = w => {
+        v.set(0, -0.092, 0).applyMatrix4(w.matrixWorld);
+        return [v.x, -v.z, v.y];
+      };
+      return { feet: [low(f.ankL), low(f.ankR)], pads: [pad(f.wrL), pad(f.wrR)], ball: [ball.position.x, -ball.position.z, ball.position.y] };
+    },
+    holdOf(i) {
       // test hook: how far the ball, as drawn, is from player i's two finger pads (left, right), in yards
       const f = figs[SIDELINE + i];
       if (!f || !ball.visible) return null;
