@@ -1768,6 +1768,33 @@
         ty = lerp(d.zy, b.y + b.vy * 0.3, 0.8) + dir * 0.5;
       }
     }
+    /* The scramble drill (1.46). Once the quarterback has left the pocket with the ball (and the play is two and a half
+       seconds old), or has held it past four, the underneath zones stop guarding grass: a man with nobody in his zone picks up the nearest
+       receiver (one nobody else is on, if there is one) and one with a receiver in it closes on him. The deep men
+       stay deep. Before this a scramble froze the zones where they stood and somebody always came open. */
+    const qb = ps.qb;
+    if (!d.deep && qb && ps.mode === 'pass' && !ps.thrown && !ps.open && ps.carrier === qb && !ps.rpo && ((Math.abs(qb.x - ps.bx) > 6.5 && ps.t > 2.4) || ps.t > 4.2)) {
+      if (!b) {
+        let best = 15;
+        for (const r of P) {
+          if (r.team === d.team || !r.route || r === qb) continue;
+          let s = hyp(r.x - d.x, r.y - d.y);
+          if (s >= best) continue;
+          for (const o of P) if (o !== d && o.team === d.team && !o.down && hyp(o.x - r.x, o.y - r.y) < 2.6) {
+            s += 6;  // somebody has him already
+            break;
+          }
+          if (s < best) {
+            best = s;
+            b = r;
+          }
+        }
+      }
+      if (b) {
+        tx = b.x + b.vx * 0.3;
+        ty = b.y + b.vy * 0.3 + dir * 0.8;
+      }
+    }
     if (ps.rpo && !ps.handoff && !ps.thrown && d.bite) {
       // stepping up to stop the run he thinks he sees
       tx = lerp(tx, ps.bx, d.bite * 0.5);
@@ -2290,6 +2317,55 @@
     return !ps.past;
   };
 
+  /* ---------- timed catching (1.46) ----------
+     A pass in the air to one of yours can be caught on time: a ring closes on the receiver, and a tap (the field, the
+     Catch button, Space, A on a controller) as it meets the mark is a clean catch through contact. The mark is 0.17
+     seconds before the ball arrives, wide for an open man and narrow for a covered one, narrower on the harder
+     settings. A tap off the mark costs a little; no tap at all leaves the catch to his hands, as it always was. It
+     only ever touches a pass you are watching: nothing in a simulation asks for it, so no dice are rolled for it. */
+  function catchAir() {
+    const a = ps && ps.air;
+    if (!a || a.kick || !a.target || AUTO || QUIET || ps.offTeam !== 0 || G.state !== 'live' || a.T < 0.45 || G.drill) return null;
+    if (G.lock && G.me && ps.passer !== G.me && a.target !== G.me) return null;  // in a career: your throw or your catch
+    return a;
+  }
+
+  function catchWindow(a) {
+    let nd = 99;
+    for (const o of P) if (o.team !== 0 && !o.down) nd = Math.min(nd, hyp(o.x - a.x1, o.y - a.y1));
+    const half = lerp(0.055, 0.105, clamp((nd - 0.6) / 2.4, 0, 1)) * (1 - 0.15 * hard());
+    return [0.17 - half, 0.17 + half];
+  }
+
+  function tryCatch() {
+    const a = catchAir();
+    if (!a || a.tc !== undefined) return;
+    const left = a.T - a.t, w = catchWindow(a);
+    a.tc = left >= w[0] && left <= w[1] ? 1 : -1;
+    a.tcAt = a.t;
+    snd('tick');
+  }
+
+  function drawCatch() {
+    const a = catchAir();
+    if (!a) return;
+    const r = a.target, q = pj(r.x, r.y, 1.4);
+    if (!q) return;
+    const left = a.T - a.t, w = catchWindow(a), mid = (w[0] + w[1]) / 2, inW = left >= w[0] && left <= w[1], R0 = 15;
+    const col = a.tc === 1 ? '#3ddc84' : a.tc === -1 ? '#ff5a6b' : inW ? '#3ddc84' : '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(11,15,24,.55)';
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, R0, 0, 7);  // the mark
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = a.tc === undefined ? 0.95 : Math.max(0, 1 - (a.t - a.tcAt) / 0.35);
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, a.tc === undefined ? R0 * (1 + Math.max(0, left - mid) * 3.4) : R0, 0, 7);  // the ring closing on it
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
   function resolvePass() {
     const a = ps.air, r = a.target, off = ps.offTeam, my = G.my, me = QUIET ? null : G.me, pm = !!me && ps.passer === me;
     ps.air = null;
@@ -2363,6 +2439,11 @@
     if (ud) ip += 0.2;
     ip *= 1 - 0.75 * tq * tq;  // put where only he can get it, it is rarely picked
     if (off === 0) ip *= 1 + 0.2 * hard();  // your throw: the computer's hands are surer the harder the setting
+    if (a.tc === 1 && dr <= 2.2) {
+      // caught on time: most of what the defender would have taken away is given back, and he rarely gets it himself
+      cp += (1 - cp) * 0.6;
+      ip *= 0.4;
+    } else if (a.tc === -1) cp -= 0.1;
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */
@@ -2402,6 +2483,8 @@
       }
       snd('catch', { x: r.x });
       if (ps.toe && !QUIET) toast('Toe tap · both feet in');
+      else if (a.tc === 1 && !QUIET && cp < 0.999) toast('Caught on time');
+      if (a.tc === 1) G.tcN = (G.tcN || 0) + 1;  // counted for the day's challenges
       if (pm) {
         my.att++;
         my.comp++;
@@ -4257,6 +4340,7 @@
       else analyst('a.final', 0.8, { big: true, ttl: 10 });
     }
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.locker) PG.locker.game({ team: G.tm[0], won: G.score[0] > G.score[1], title: !!G.title });
+    if (!AUTO && !G.drill && G.mode !== 'camp' && PG.daily) PG.daily.game({ us: G.score[0], them: G.score[1], stats: G.stats, mode: G.mode, tc: G.tcN || 0 });
     if (!AUTO && !G.drill && PG.milestones) PG.milestones.game({ us: G.score[0], them: G.score[1], stats: G.stats, ot: G.ot, diff: G.diff, weather: G.env && G.env.weather, scores: G.scores || [] });
     /* the handshake at midfield first (a cutscene: skipped in simulations, practice, and when they are switched off) */
     const done = () => {
@@ -5486,6 +5570,7 @@
     if (AUTO || G.paused) return;
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
+    if (k === 'catch' || (k === 'main' && catchAir())) return tryCatch();
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
       // wave for a fair catch: the ball is yours where it lands, and nobody may hit you
       if (G.state === 'kicka' && ps && ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb) {
@@ -5605,6 +5690,7 @@
     if (G.state === 'kicka') return ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb ? 'fair' : 'none';  // your returner is under a punt
     if (G.state === 'live') {
       const c = ps.carrier;
+      if (catchAir()) return ps.air.tc === undefined ? 'catch' : 'none';  // a pass of yours in the air: one tap to time the catch
       if (ps.fum && !ps.fum.scoop) return userOnD() ? 'loose' : 'none';
       if (c && userP(c)) return canPass() ? 'pass' : c === ps.qb && (c.y - ps.los) * G.dir > 0 ? 'carryq' : 'carry';
       if (userOnD()) return lk ? 'deflock' : 'def';
@@ -5711,6 +5797,7 @@
       B('Audible', '', () => act('audible'), null, 'audible');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
+    else if (kind === 'catch') B('Catch', 'hot', () => act('catch'), null, 'catch');
     else if (/^watch/.test(kind)) {
       const f = /F$/.test(kind);
       B(/K/.test(kind) ? 'Skip' : 'Skip drive', 'wt', () => act('skipd'), null, 'skipd').id = 'wSkip';
@@ -5874,6 +5961,10 @@
       endReplay();
       return;
     }
+    if (catchAir()) {
+      tryCatch();  // a tap anywhere times the catch
+      return;
+    }
     if (canPass()) {
       // the nearest letter, not the first one close enough: in a bunch they sit close together
       let best = null, bd = 30;
@@ -5973,7 +6064,7 @@
   }, { capture: true, passive: true });
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
   const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', call: 'C', hard: 'G',
-    motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
+    motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space', catch: 'Space' };
   function hintOf(kind, k) {
     if (IN.mode === 'kb') return KEYOF[k] || '';
     if (IN.mode !== 'pad') return '';
@@ -5983,7 +6074,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(b);
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, catch: { A: 'catch' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -7069,7 +7160,7 @@
     const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
-    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><h1>Pocket<wbr><em>Football</em></h1>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}
+    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><h1>Pocket<wbr><em>Football</em></h1>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss)) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
@@ -7092,6 +7183,7 @@
     $('#mH').onclick = showHow;
     if (PG.milestones) $('#mM').onclick = PG.milestones.open;
     if ($('#mJ')) $('#mJ').onclick = PG.locker.open;
+    if ($('#mD')) $('#mD').onclick = PG.daily.open;
     if ($('#mF')) $('#mF').onclick = go(() => PG.career.hall());
     if ($('#mA')) $('#mA').onclick = () => PG.account.open(showMenu);
     if (PG.account) PG.account.wire(showMenu);
@@ -7538,6 +7630,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.46', 'November 2026', ['Timed catching: when your pass is in the air a ring closes on the receiver. Tap as it meets the mark (anywhere on the field, the Catch button, or Space) and he holds on through contact', 'Scramble coverage: once the quarterback leaves the pocket, defenders in zone pick up the nearest receiver, where before they stood and guarded grass', 'Daily challenges: three a day, in any mode, paying Legacy XP. All three pay a bonus, and days in a row pay more', 'Every Legacy level turns up a jersey']],
     ['1.45', 'November 2026', ['Jerseys to find: finishing a game can turn up an alternate uniform, for your team or any other. Your first game always finds one, and so does winning a title', "Six styles for every team, each cut from that team's own colors: Midnight, Frost, Solid, Flip, Slate and Chrome", 'A new Jerseys screen on the menu shows what you have found. Tap one to wear it, and your side plays in it in every mode']],
     ['1.44', 'November 2026', ['The trunk bends at the waist as well as the belt, so a player leaning, twisting or getting into a stance curves instead of tipping in one piece', 'Linemen put their fingers on the turf in a three-point stance', 'Hands join in celebrations and cutscenes: a fist for a pump, an open hand for a wave, a grip on a ball held up', 'The forearm turns with the wrist']],
     ['1.43', 'November 2026', ['Shoes bend at the toes now: on the push-off of every stride, in a backpedal and in a stance the front of the shoe lies on the turf', 'Players have a neck: the head turns and nods on it, where before it pivoted from inside the pads', 'Shoulders rise and come in when an arm goes up, and come forward on a reach']],
@@ -7682,7 +7775,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint, time a catch'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -8302,6 +8395,7 @@
       ctx.clearRect(0, 0, W, H);
       R3.render({ G, P, ps, cam, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
+      drawCatch();
     } else {
       if (shake > 0) {
         shake -= FDT;

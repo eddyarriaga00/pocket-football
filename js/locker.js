@@ -75,6 +75,14 @@
       card(d);
       return d;
     },
+    /* one for certain (a Legacy level, js/daily.js): for team i if it has any left, else for anyone */
+    find(i) {
+      const u = unfound(i, true);
+      if (!u) return null;
+      const d = give(u[0], u[1]);
+      card(d);
+      return d;
+    },
     summary: () => `Jerseys ${count()}${S.fresh ? ' · new' : ''}`,
     /* the locker: what you have, a team at a time, the one you wear marked; tap to put one on or take it off */
     open() {

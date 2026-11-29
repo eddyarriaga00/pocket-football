@@ -1449,3 +1449,22 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 #drop small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 #drop b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 #drop em{font-style:normal;font-size:11px;color:var(--mute)}
+
+/* ---------- daily challenges and Legacy XP (1.46) ---------- */
+.dbar{display:block;height:4px;border-radius:2px;background:var(--panel3);overflow:hidden}
+.dbar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.dly{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;width:100%;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(13,21,36,.82);border:1px solid var(--line);color:var(--ink);text-align:left}
+.dly b,.dly .dl{font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.dly .dl{color:var(--mute);justify-self:end;grid-column:4}
+.dly .dbar{grid-column:1/-1}
+.dp{display:flex;gap:4px}
+.dp i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--mute)}
+.dp i.on{background:var(--acc);border-color:var(--acc)}
+.dlv,.dc{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.dlv b,.dc b{font-family:var(--display);font-weight:800;font-size:13px}
+.dlv span,.dc em{font-style:normal;font-family:var(--display);font-weight:700;font-size:11px;color:var(--mute)}
+.dlv .dbar,.dc .dbar{grid-column:1/-1}
+.dlv small,.dc small{grid-column:1/-1;font-size:10.5px;color:var(--mute);min-height:0}
+.dc small:empty{display:none}
+.dc.on{border-color:var(--acc)}
+.dc.on b{color:var(--acc)}
