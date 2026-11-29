@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e26dda5`, before before the throw ring fill went to 1.3 seconds (2026-11-29 evening) (2026-11-28)
   - `2814c1a`, before before the throw ring took two seconds to fill (2026-11-29 evening) (2026-11-28)
   - `8d97b6e`, before before the count came off scrimmage plays (2026-11-29 evening) (2026-11-28)
   - `673b4de`, before before the set count on Snap and Kick and the early-tap penalties (2026-11-29 evening) (2026-11-28)
@@ -3919,6 +3920,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 17:58 1.91. Owner: no timer play by play, red and penalty only until all of his players are set. lockLeft() on a scrimmage play is now just 'a man on team 0 is still jogging in'; the button stays red with the word SNAP (class wait, no number). Kicks keep the 3 s count. Checked by script over a test game: red at most 1.5 s on a play, a tap while red is a false start, a tap at 0.78 s with everyone set snaps, the kick button still shows 3. Fingerprint unchanged, H.exh clean. Not checked by eye or on a real phone.
 
 18:03 1.92. Owner asked for the ring to take 2 seconds while held. CHARGE 1 to 2 (same curve; a hold past 3 s throws anyway). Fingerprint unchanged (the harness holds for a power, not a time). Learned human test player 91% over 35 throws in 5 games (96% at 1 s): longer holds mean more time for the rush. X.exh, H.exh, H.career clean. Not checked on a real phone.
+
+18:12 1.93. Owner asked for 1.3 seconds after trying 2. CHARGE 2 to 1.3 (a hold past 2.3 s throws anyway). Fingerprint unchanged; learned human test player 96% over 46 throws in 5 games, no picks; H.exh and X.exh clean. Not checked on a real phone.
 
 ## Morning hand-off
 

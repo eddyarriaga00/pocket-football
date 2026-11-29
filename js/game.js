@@ -2048,7 +2048,7 @@
   /* type: 'bullet' (flat and fast), 'lob' (high and slow), or undefined for the default arc */
   /* Your throw: holding a receiver's letter (on the field, on the pad, or its number key) fills the throw ring, and
      letting go throws with that much on the ball. A quick tap floats it; a full bar fires it. */
-  const CHARGE = 2;  // seconds from an empty ring to a full one (0.55 until 1.88, 1 until 1.92: the owner wanted it slower)
+  const CHARGE = 1.3;  // seconds from an empty ring to a full one (0.55 until 1.88, 1 until 1.92, 2 in 1.92; the owner settled on 1.3)
   /* the power for a hold of t seconds: the bar fills fast at first and slower near the top, so a quick tap is a
      touch pass rather than a ball that hangs for the defense (a straight fill made a natural tap an extreme lob) */
   const pwOf = t => Math.pow(clamp(t / CHARGE, 0, 1), 0.6);
@@ -7739,6 +7739,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.93', 'November 2026', ['The throw ring fills in 1.3 seconds: slower than before 1.92, quicker than two']],
     ['1.92', 'November 2026', ['The throw ring now takes two seconds to fill, so the green is easier to hit']],
     ['1.91', 'November 2026', ['No count on ordinary plays: Snap is red only until your own players are set, then you can go', 'Kickoffs, field goals and punts keep the three-second count']],
     ['1.90', 'November 2026', ['Snap and Kick start red with a three-second count while the players get set', 'Go early and it is a flag: a false start on a play, a field goal or a punt, offside on your kickoff (kicked again from five yards back)']],
