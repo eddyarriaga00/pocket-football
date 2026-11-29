@@ -7733,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.77', 'November 2026', ['The handoff is made hand to belly: the quarterback reaches the ball out to the back', 'The ball stays between both hands at the give and in the two-hand celebration']],
     ['1.76', 'November 2026', ['The ball is attached to the hands now: between both hands in the pocket, in the carrying hand on the run, wherever the hands go']],
     ['1.75', 'November 2026', ['Running with the ball: the carrying hand is back on the front point of the ball']],
     ['1.74', 'November 2026', ['The ball is held in the fingers now, not through the palm: in the pocket, in the throwing hand and on the run']],

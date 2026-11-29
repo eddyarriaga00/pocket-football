@@ -2054,6 +2054,11 @@
      the pocket, on the run, winding up and thrown. The ball is put where the hand IS, as it was drawn, so it cannot
      drift out of it; before, the pocket and the carry put the ball at a spot on his chest and sent the arms there,
      and the two never quite met. */
+  /* a ball held in both hands: half way between the finger pads of the two, where the hands were drawn */
+  const padL = new T.Vector3();
+  function betweenHands(f, out) {
+    return out.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).add(padL.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)).multiplyScalar(0.5);
+  }
   function gripBall(f, dir, out, bs, k) {
     const right = k !== 0, sd = right ? -1 : 1, m = (right ? f.wrR : f.wrL).matrixWorld, e = m.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
     gripN.set(sd * e[0] - e[4] * 0.34, sd * e[1] - e[5] * 0.34, sd * e[2] - e[6] * 0.34).normalize();  // out of the palm, and a little toward the fingers, which wrap it
@@ -4171,6 +4176,17 @@
         setArm(tg, 1);
         armIK(0.25, 0.11 - f.shL.position.y, -0.31);
         setArm(tg, 0);
+        /* and as the back arrives the ball is put out to him: both hands reach for his belly, as far as the arms
+           go, so the give is made hand to belly instead of across a yard of air (measured 1.76: up to 1.2 yards
+           between the quarterback's hands and the back at the exchange) */
+        const rf = s.figOf ? s.figOf(ps.runner) : null, d = Math.hypot(ps.runner.x - p.x, ps.runner.y - p.y);
+        if (rf && d < 2.4) {
+          const e = smooth(clamp((2.4 - d) / 1.2, 0, 1));
+          for (const k of [0, 1]) {
+            HANDP.set(k ? 0.07 : -0.07, 0.1, -0.24).applyMatrix4(rf.chest.matrixWorld);
+            handTo(f, tg, k, HANDP, e);
+          }
+        }
       }
         else if (p === ps.qb && ps.t < 1.7) {
           tg[SRX] = 1.25;
@@ -6431,10 +6447,10 @@
           if (pocket) {
             /* in both hands: exactly half way between the finger pads of the two (the hands are sent to the two sides
                of where it should be, POCKET; the ball is then put between where they actually are) */
-            v3.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).add(v3b.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)).multiplyScalar(0.5);
+            betweenHands(f, v3);
             if (f.hand > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), f.hand);  // winding up, or pumping: it goes back with his throwing hand
           }
-          else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) v3.set(0, 0.1, -0.33).applyMatrix4(f.chest.matrixWorld);  // riding in both hands at his belt until he gives it
+          else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) betweenHands(f, v3);  // riding in both hands at his belt until he gives it: between the hands, where they are
           else {
             /* carried in one hand: against the finger pads of that hand, on the side of it toward his ribs */
             const lf = !!f.ballL, sgn = Math.sign((lf ? f.shL : f.shR).position.x) || (lf ? -1 : 1), we = (lf ? f.wrL : f.wrR).matrixWorld.elements, sc = Math.hypot(we[4], we[5], we[6]) || 1;
@@ -6445,7 +6461,7 @@
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
           if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
-          else if (cb === 4) v3.set(0.04, 0.32, -0.3).applyMatrix4(f.chest.matrixWorld);
+          else if (cb === 4) betweenHands(f, v3);
           else if (cb === 2 || cb === 3) {
             // on the turf, a step in front of him
             v3.set(c.x - Math.sin(f.heading) * 1.15, 0.2, -(c.y + Math.cos(f.heading) * 1.15));
@@ -6995,6 +7011,13 @@
       return f ? { pose: Array.from(f.cur), heading: f.heading, wind: f.wind, fall: f.fall, off: [f.ox, f.oy], toes: f.toeB.slice() } : null;
     },
     /* test hook: where player i's hand is (k: 0 left, 1 right), as field [x, y, height in yards], and his shoulder pad */
+holdOf(i) {
+      // test hook: how far the ball, as drawn, is from player i's two finger pads (left, right), in yards
+      const f = figs[SIDELINE + i];
+      if (!f || !ball.visible) return null;
+      f.root.updateMatrixWorld(true);
+      return [f.wrL, f.wrR].map(w => new T.Vector3(0, -0.092, 0).applyMatrix4(w.matrixWorld).distanceTo(ball.position));
+    },
     handOf(i, k) {
       const f = figs[SIDELINE + i];
       if (!f) return null;

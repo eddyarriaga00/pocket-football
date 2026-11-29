@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `4bc34af`, before 1.77: handoff reach (moveHandoff), betweenHands() for two-hand holds, PG.r3d.holdOf test hook (js/render3d.js) (2026-11-28)
   - `2c52c77`, before 1.76: a held ball is placed from the wrists as drawn (render3d.js, the ball block in render: pocket mid-point of the two hands, carry against the carrying hand; gripBall takes a hand) (2026-11-28)
   - `6474908`, before 1.75: the carrying wrist back at the ball's front point (CARRY in js/render3d.js) (2026-11-28)
   - `d30b253`, before 1.74: the ball in the fingers (POCKET and the wrist offsets, gripBall's contact point, CARRY in js/render3d.js; pocket finger curl in poseHands) (2026-11-28)
@@ -3872,6 +3873,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:10 the ball attached to the hands (1.76). The owner: "it has to be in the hands, there has to be a better way to do this". Until now the pocket and the carry put the ball at a fixed spot from the chest and solved the arms toward it, so any lag or unreachable spot left the ball beside the hands. Now the ball's place is worked out from the wrists each frame. Filmed close: the pocket from four sides (the ball between the two hands, fingers on both flanks); a settled run from four sides (the hand on the ball, the ball at his hip). Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not filmed: the snap into the hands, a scramble, a stiff arm with the ball in the left, the fall, the handoff; the throw is the same code as before.
 
+2026-11-29 09:22 placement, measured (1.77). The owner: "improve more placement things for the game". New test hook PG.r3d.holdOf(i): the ball's distance from each finger pad. A watched game showed every settled hold at 0.13 to 0.14 yards and the handoff as the one place the ball left the hands (max 1.24). The quarterback's hands now reach for the back's belly as he closes (weight rising from 2.4 to 1.2 yards); the give's ball and the two-hand celebration use betweenHands(). Measured after: back's worst frame 0.75, the gap at the give 0.11 to 0.58 on five handoffs. Fingerprint unchanged; two exhibitions and QB and WR careers clean. The handoff was not filmed close up after the change (the two players fill the frame); the roadmap lists the placements still to measure.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4400,6 +4403,17 @@ Rotate between interface polish, small details, accessibility, and customization
   before. So the ball cannot be out of the hands whatever the pose or however the arms are easing between poses.
   gripBall takes a hand (k) now; the palm-normal version put the pocket ball outside the throwing hand, so the
   pocket uses the mid-point instead.
+- [x] 1.77 (the owner: "improve more placement things for the game"): placement measured, not eyed.
+  PG.r3d.holdOf(i) gives the distance from the drawn ball to a player's two finger pads; over a watched game,
+  every settled hold is 0.13 to 0.14 yards (the ball's half-width: in the hand) in the pocket, on a run, after a
+  catch, on a return, on the ground and in the replay. The outliers were the handoff: up to 1.24 yards between the
+  ball and the back's hands. The quarterback now reaches both hands to the back's belly as he arrives (moveHandoff),
+  and the ball at the give and in the two-hand celebration is between the hands (betweenHands). After: the gap at
+  the moment of the give 0.11 to 0.58 yards on five handoffs (a toss, 4.3, is a throw), the back's worst frame 0.75.
+- [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and
+  the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a
+  defender's hands at an interception, hands on the turf in a stance, feet on the turf (sinking or floating),
+  the chain crew and the pylons, a tackler's hands on the runner.
 - [ ] Next in the rotation: accessibility (larger text on the start menu; focus rings), interface polish, small
   details, customization.
 - [x] (done above) customization (helmet decals or a card for the user), accessibility (larger text on
