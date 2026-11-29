@@ -1965,7 +1965,7 @@
     const P = POS[C.pos];
     return `<div class="sdn xpl"><span><b data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b>XP to spend</span></div>` + P.attrs.map(([k, l]) => {
       const v = C.attrs[k], c = cost(v), max = v >= 99;
-      return `<div class="at"><b>${l}</b><u>${v}</u><div class="bar"><i style="width:${Math.max(4,(v-50)/49*100)}%"></i></div><button data-k="${k}" ${max||C.xp<c?'disabled':''}>${max?'Maxed':`+1 · ${fmt(c)} XP`}</button></div>`;
+      return `<div class="at"><b>${l}</b><u data-cu="at-${k}" data-v="${v}">${v}</u><div class="bar"><i data-cb="at-${k}" data-v="${Math.max(4,(v-50)/49*100).toFixed(1)}" style="width:${Math.max(4,(v-50)/49*100)}%"></i></div><button data-k="${k}" ${max||C.xp<c?'disabled':''}>${max?'Maxed':`+1 · ${fmt(c)} XP`}</button></div>`;
     }).join('')
       + `<p class="note">Play games to earn XP. Each point costs more as the rating climbs.</p>` + tabPerks();
   }
@@ -2521,7 +2521,7 @@
     let lookOpen = false;  // and so is the player's look
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button>
-  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr">${ovr()}<small>OVR</small></div></div>
+  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
   <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
   ${tab==='home'?`${tilesHtml()}

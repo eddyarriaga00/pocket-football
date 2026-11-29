@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e1cc876`, before 1.67 loop round 18: counting attribute rows and OVR on the career hub (2026-11-28)
   - `f255a82`, before 1.66 loop round 17: TONE_FX hints on press answers, the legend cut to one line (2026-11-28)
   - `52a7b23`, before 1.65 loop round 16: color-blind friendly receiver colors (SET.cb, LCOL_CB) (2026-11-28)
   - `d1203d1`, before 1.64 loop round 15: menu stadium choice (SET.menv, MENV, menuEnv) (2026-11-28)
@@ -3842,6 +3843,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 05:27 loop, round 17 (1.66), interface polish: each press and media-day answer shows its tone's effect beside the tone chip; the legend that sat under the first question is one line. The question screen has no audit findings at 320, 390 and 440 and fits one screen at 390 and 440; A.play career 61 layouts clean; fingerprint unchanged; exhibition clean.
 
+2026-11-29 05:57 loop, round 18 (1.67), small details: the Upgrade rows' numbers and bars and the hub header's overall rating use countUps(); the rating glows as it lands. Six points bought in the test page: 76 to 82 on the row, the bar at its new width, 70 to 73 overall; Upgrade clean in the audit at 390; A.menus 61 screens clean; fingerprint unchanged; exhibition and 2-game career clean. No layout changed, so 320 and 440 were not re-run.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4324,7 +4327,11 @@ Rotate between interface polish, small details, accessibility, and customization
   in question; Follows you next game), on every question; the three-line legend under question one is one short
   line now (TONE_FX in js/career.js). Social's Mentions already shows the top six with a button for the rest:
   nothing to do there; what is left of its length is the header.
-- [ ] Next in the rotation: small details (OVR pulse, hub tab dot), customization (helmet decals or a card for
+- [x] 1.67: on Upgrade a bought point counts up on its row, the row's bar slides, and the overall rating in the
+  header counts and glows when it rises (data-cu / data-cb on the attribute rows and the hub's OVR).
+- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (captions with
+  the sound off), interface polish (Social's header: chart into a tile), small details.
+- [x] (done above) small details (OVR pulse, hub tab dot), customization (helmet decals or a card for
   the user), accessibility (captions with the sound off), interface polish (Social's header: chart into a tile).
 - [x] (done above) interface polish (Social's feed, press legend), small details (OVR pulse), customization
   (helmet decals or a card for the user), accessibility (captions with the sound off).

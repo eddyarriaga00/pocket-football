@@ -1649,3 +1649,6 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .ans .th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .ans .th .tone{display:inline-block;margin:0}
 .tfx{font:700 10px var(--display);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.ovr [data-cu]{display:inline-block}
+.ovr .cud{animation:ovrup .7s ease-out}
+@keyframes ovrup{30%{transform:scale(1.25);text-shadow:0 0 18px var(--acc)}}
