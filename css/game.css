@@ -1646,3 +1646,6 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .post .pmeta .lk{min-width:28px}
 .lcs div{display:flex;gap:6px}
 .lcs i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:800 12px var(--display);font-style:normal;color:#06101f;box-shadow:0 0 0 1.5px rgba(255,255,255,.5)}
+.ans .th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.ans .th .tone{display:inline-block;margin:0}
+.tfx{font:700 10px var(--display);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}

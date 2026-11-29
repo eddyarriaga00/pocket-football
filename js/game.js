@@ -7723,6 +7723,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.66', 'November 2026', ['At the podium each answer shows what its tone does: trust up, hype up, or a callout that follows you']],
     ['1.65', 'November 2026', ['Color-blind friendly receiver colors: Settings, Comfort']],
     ['1.64', 'November 2026', ['Pick the stadium behind the menus in Settings, Look: night, afternoon or dusk, and rain or snow once you have the Mudder milestone']],
     ['1.63', 'November 2026', ['Followers, hype, coach trust and chemistry count to their new figures, and their bars slide', 'New records, career highs and trophies pop in on the result sheet']],

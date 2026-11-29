@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f255a82`, before 1.66 loop round 17: TONE_FX hints on press answers, the legend cut to one line (2026-11-28)
   - `52a7b23`, before 1.65 loop round 16: color-blind friendly receiver colors (SET.cb, LCOL_CB) (2026-11-28)
   - `d1203d1`, before 1.64 loop round 15: menu stadium choice (SET.menv, MENV, menuEnv) (2026-11-28)
   - `3e6de3c`, before 1.63 loop round 14: countUps() short format and bars (data-cb), note pop on the result sheet (2026-11-28)
@@ -3839,6 +3840,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 04:58 loop, round 16 (1.65), accessibility: the receiver colors measured under simulated color blindness and a second set added behind a switch in Settings > Comfort (applyTheme() writes it into PG.data.LCOL); five numbered dots show the set in use. Comfort clean at 320, 390 and 440; a pre-snap screen with the new set and A.play exh 47 layouts clean; fingerprint unchanged with the switch on and off; 2-game career clean.
 
+2026-11-29 05:27 loop, round 17 (1.66), interface polish: each press and media-day answer shows its tone's effect beside the tone chip; the legend that sat under the first question is one line. The question screen has no audit findings at 320, 390 and 440 and fits one screen at 390 and 440; A.play career 61 layouts clean; fingerprint unchanged; exhibition clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4317,7 +4320,13 @@ Rotate between interface polish, small details, accessibility, and customization
   one color for protanopia. Settings > Comfort > Color-blind friendly receivers swaps in white, orange, sky, blue,
   pink (13.2 / 26.2 / 25.4), shown as five numbered dots under the switch. W/L and goals already carry a letter
   or a tick as well as a color, so they were left.
-- [ ] Next in the rotation: interface polish (Social's feed, press legend), small details (OVR pulse), customization
+- [x] 1.66: press and media-day answers carry what their tone does on the answer itself (Trust up; Hype up, trust
+  in question; Follows you next game), on every question; the three-line legend under question one is one short
+  line now (TONE_FX in js/career.js). Social's Mentions already shows the top six with a button for the rest:
+  nothing to do there; what is left of its length is the header.
+- [ ] Next in the rotation: small details (OVR pulse, hub tab dot), customization (helmet decals or a card for
+  the user), accessibility (captions with the sound off), interface polish (Social's header: chart into a tile).
+- [x] (done above) interface polish (Social's feed, press legend), small details (OVR pulse), customization
   (helmet decals or a card for the user), accessibility (captions with the sound off).
 - [x] (done above) accessibility (color-blind check of route and W/L colors, captions with sound off),
   interface polish (Social's feed, press legend), small details, customization.

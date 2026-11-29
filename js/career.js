@@ -1813,13 +1813,15 @@
   /* ---------- media day ----------
      The week of a rival game: one question about him, from the hub. What you say counts like an answer at the podium,
      and a callout made here is settled in that game. Once a week. */
+  /* what a tone does, said on the answer itself (it used to be a legend under the first question) */
+  const TONE_FX = { humble: 'Trust \u2191', team: 'Trust \u2191', confident: 'Hype \u2191 \u00b7 trust ?', trash: 'Hype \u2191 \u00b7 trust ?', guarantee: 'Follows you next game' };
   function showMediaDay() {
     const so = social(), o = nextOpp(), wk = LG.short(C);
     const ctx = { name: C.name, pos: C.pos, team: C.team, opp: o, next: o, m: ZERO(), us: 0, them: 0, won: false, pts: 7, star: false, rival: C.rival, rivalGame: true, fol: so.fol, mates: so.mates, coachName: so.coachName, week: C.log.length, wk };
     const q = PG.media.mediaDay(ctx), trust0 = C.trust, hype0 = so.hype, fol0 = so.fol, [f, l] = q.by.split(' ');
     scr.innerHTML = `<div class="menu solid press fill"><div class="prh"><small>Media day \u00b7 ${esc(wk)} \u00b7 rival week</small><h3>One question</h3></div>
   <div class="pq wall" style="${wallCss()}"><div class="rpt"><span class="av" style="--c:#2f6fb5">${esc(f[0] + l[0])}</span><div><b>${esc(q.by)}</b><span>${esc(q.outlet)}</span></div></div><p>\u201c${esc(q.q)}\u201d</p>${podium()}</div>
-  <div class="pa">${q.answers.map((a, k) => `<button class="ans" data-k="${k}"><span class="tone t-${a.tone}">${PG.media.TONE[a.tone]}</span>${esc(a.t)}</button>`).join('')}</div>
+  <div class="pa">${q.answers.map((a, k) => `<button class="ans" data-k="${k}"><span class="th"><span class="tone t-${a.tone}">${PG.media.TONE[a.tone]}</span>${TONE_FX[a.tone] ? `<em class="tfx">${TONE_FX[a.tone]}</em>` : ''}</span>${esc(a.t)}</button>`).join('')}</div>
   <button class="btn2" id="mdback">Not today</button></div>`;
     $('#mdback').onclick = () => showHub('up');
     scr.querySelectorAll('.ans').forEach(b => b.onclick = () => {
@@ -1884,8 +1886,8 @@
       const q = qs[i], [f, l] = q.by.split(' ');
       scr.innerHTML = `<div class="menu solid press fill"><div class="prh"><small>Press conference \u00b7 ${esc(ctx.wk)}</small><h3>Question ${i + 1} of ${qs.length}</h3><div class="dots">${qs.map((_, k) => `<i class="${k < i ? 'd' : k === i ? 'on' : ''}"></i>`).join('')}</div></div>
   <div class="pq wall" style="${wallCss()}"><div class="rpt"><span class="av" style="--c:#2f6fb5">${esc(f[0] + l[0])}</span><div><b>${esc(q.by)}</b><span>${esc(q.outlet)}</span></div></div><p>\u201c${esc(q.q)}\u201d</p>${podium()}</div>
-  <div class="pa">${q.answers.map((a, k) => `<button class="ans" data-k="${k}"><span class="tone t-${a.tone}">${PG.media.TONE[a.tone]}</span>${esc(a.t)}</button>`).join('')}</div>
-  ${i === 0 ? '<button class="btn2" id="nocom">No comment \u00b7 walk out</button><div class="tlg"><p><span class="tone t-humble">Humble</span><span class="tone t-team">Team first</span><b>trust \u2191</b></p><p><span class="tone t-confident">Confident</span><span class="tone t-trash">Trash talk</span><b>hype \u2191 \u00b7 trust \u2193 unless you play like it</b></p><p><span class="tone t-guarantee">Callout</span><b>follows you into the next game</b></p></div>' : ''}</div>`;
+  <div class="pa">${q.answers.map((a, k) => `<button class="ans" data-k="${k}"><span class="th"><span class="tone t-${a.tone}">${PG.media.TONE[a.tone]}</span>${TONE_FX[a.tone] ? `<em class="tfx">${TONE_FX[a.tone]}</em>` : ''}</span>${esc(a.t)}</button>`).join('')}</div>
+  ${i === 0 ? '<button class="btn2" id="nocom">No comment \u00b7 walk out</button><p class="note" style="margin:6px 0 0;text-align:center">Trust falls after big talk only if you do not play like it.</p>' : ''}</div>`;
       scr.querySelectorAll('.ans').forEach(b => b.onclick = () => {
         give(q.answers[+b.dataset.k], q);
         PG.snd('tick');
