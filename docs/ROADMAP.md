@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `0e3a00b`, before 1.55 UI loop round 6: result, halftime and final sheets in chip parts (PG.parts, PG.partsHtml), picture notes on the career result (2026-11-28)
   - `b0ae931`, before 1.54 UI loop round 5: season hub schedule two across (.glog.two), Standings/Scores chips (tabTable), Start over on Team only (2026-11-28)
   - `46b2c29`, before 1.53 UI loop round 4: Jerseys screen by team badge (js/locker.js open(), .lkt) (2026-11-28)
   - `971c160`, before 1.52 UI loop round 3: schedHtml() draws the whole schedule from C.sched, .pst5 post row, like/reply touch areas (2026-11-28)
@@ -3798,13 +3799,15 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:26 UI loop, round 1 (1.50): reading pages cut into chip parts with parts(key) in js/game.js (the part is remembered per page); What's new grouped five versions to a chip; Milestones in two parts; menu: shorter Season and Camp tile text, Sign in pill kept on one line, Legacy label and the disabled Go live label up to contrast, bottom bar touch areas at 320 wide. Fingerprint unchanged; exhibition and a 3-game career clean; audit clean at 320, 390 and 440.
 
-2026-11-29 02:20 UI loop, round 2 (1.51): Exhibition picks either side from one grid (side chips, tap a uniform, picking the other side's team swaps them), conference chips on all four team lists, Settings in two chip parts through parts('set'), rosters cut by side of the ball in PG.roster.html with a header row. Fingerprint unchanged; exhibition and a 3-game career clean; A.menus 62 screens with one old finding left (career hub Season, a chip row 59px off the column at the bottom); audit clean at 320, 390 and 440 on the changed screens.
+2026-11-29 01:33 UI loop, round 2 (1.51): Exhibition picks either side from one grid (side chips, tap a uniform, picking the other side's team swaps them), conference chips on all four team lists, Settings in two chip parts through parts('set'), rosters cut by side of the ball in PG.roster.html with a header row. Fingerprint unchanged; exhibition and a 3-game career clean; A.menus 62 screens with one old finding left (career hub Season, a chip row 59px off the column at the bottom); audit clean at 320, 390 and 440 on the changed screens.
 
-2026-11-29 02:55 UI loop, round 3 (1.52): career hub. schedHtml() walks C.sched (played games from the log in order, the bye, opponents to come, playoff games after) in a six-across grid, the picked game as a game-log card; the weekly post box is five picture buttons in a row (.pst5); .lk touch areas narrowed so like and reply do not overlap. Fingerprint unchanged; exhibition and 4-game career clean, a poll posted from the new row; audit clean at 320, 390 and 440.
+2026-11-29 01:36 UI loop, round 3 (1.52): career hub. schedHtml() walks C.sched (played games from the log in order, the bye, opponents to come, playoff games after) in a six-across grid, the picked game as a game-log card; the weekly post box is five picture buttons in a row (.pst5); .lk touch areas narrowed so like and reply do not overlap. Fingerprint unchanged; exhibition and 4-game career clean, a poll posted from the new row; audit clean at 320, 390 and 440.
 
-2026-11-29 03:25 UI loop, round 4 (1.53): the Jerseys screen draws one team at a time (conference chips with counts, a 4-across badge grid with n/6, six style tiles with the unfound ones dashed and dimmed); it opens on the team whose jersey was found last; fewer portraits are drawn at once. In-game layouts checked with A.play('exh'): 47 layouts, no findings. Fingerprint unchanged; two exhibitions and a 3-game career clean; audit clean at 320, 390 and 440.
+2026-11-29 01:39 UI loop, round 4 (1.53): the Jerseys screen draws one team at a time (conference chips with counts, a 4-across badge grid with n/6, six style tiles with the unfound ones dashed and dimmed); it opens on the team whose jersey was found last; fewer portraits are drawn at once. In-game layouts checked with A.play('exh'): 47 layouts, no findings. Fingerprint unchanged; two exhibitions and a 3-game career clean; audit clean at 320, 390 and 440.
 
-2026-11-29 04:00 UI loop, round 5 (1.54): season hub. tabSchedule() draws .glog.two (nickname, or the short name under 360 wide; the next game outlined; the opponent's color under the week number); tabTable() splits standings from last week's scores with chips; Start over is drawn on the Team tab only, and the chaos and audit tools open that tab before pressing it. A chaos season end to end with nothing bad; A.menus 61 screens; fingerprint unchanged; audit clean at 320, 390 and 440 on the changed tabs. Stock-take written in the loop notes.
+2026-11-29 01:41 UI loop, round 5 (1.54): season hub. tabSchedule() draws .glog.two (nickname, or the short name under 360 wide; the next game outlined; the opponent's color under the week number); tabTable() splits standings from last week's scores with chips; Start over is drawn on the Team tab only, and the chaos and audit tools open that tab before pressing it. A chaos season end to end with nothing bad; A.menus 61 screens; fingerprint unchanged; audit clean at 320, 390 and 440 on the changed tabs. Stock-take written in the loop notes.
+
+2026-11-29 01:52 UI loop, round 6 (1.55): the sheets after a game are cut into chip parts (career result: Your game, XP, The game; halftime, exhibition final and season result: Team stats, Scoring, Leaders), with best and worst snap cards and picture rows for the notes. PG.parts(key, fresh) and PG.partsHtml(id, list) are exported from js/game.js. Like and reply touch areas widened to 45 with an 18px gap; #drop passes taps through. The audit's clip check stops at a list that scrolls. A.play exh, season and career at 320, 390 and 440: no findings; fingerprint unchanged; a 3-game career and two mashed career games clean.
 
 ## Morning hand-off
 
@@ -4224,8 +4227,15 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   under the sticky bar: how a sticky bar behaves, nothing to fix.
 - [ ] Stock-take after five rounds (1.50 to 1.54): every menu page is now 1 to 1.6 screens at 390x844 except the
   season hub's Roster (2.0, two-line rows with stat lines), Social's feed (2.2) and What's new's newest part (2.2).
+- [x] 1.55: the sheets after a game. Career result: three chip parts (Your game, XP, The game), best and worst
+  snap as two small cards, the notes (record, career high, injury or role, trophy) as picture rows; it opens on
+  Your game and comes back to The game after the replay. Halftime, the exhibition final and the season result:
+  Team stats, Scoring, Leaders (PG.partsHtml). Like and reply touch areas 45 wide without overlap; the jersey
+  pop-up no longer takes taps meant for what is under it. tools/audit.js no longer calls text scrolled out of the
+  reaction feed "cut".
+- [ ] The reaction feed after a career game is 5.8 screens (Continue stays in reach at the bottom): left as a feed.
 - [ ] Still to look at: Daily challenges and the empty Hall of fame (both half empty), Online, the saves screens,
-  half-time and final sheets, awards, free agency, retirement, the combine, press and feed after a game.
+  awards, free agency, retirement, the combine, the press screens' text legend.
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
   surveyed this round.
 - [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.

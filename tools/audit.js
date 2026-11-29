@@ -303,6 +303,7 @@ window.A = (() => {
           const s = getComputedStyle(e);
           if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
           const b = e.getBoundingClientRect();
+          if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && (r.top < b.top - 1 || r.bottom > b.bottom + 1)) break;  // scrolled out of a list that scrolls (the reaction feed): not cut
           if (s.overflowX !== 'visible' && (r.left < b.left - 1 || r.right > b.right + 1)) {
             add(s.textOverflow === 'ellipsis' ? 'cut' : 'clip', path(el), `${Math.round(Math.max(b.left - r.left, r.right - b.right))}px too wide for ${kind(e)}: "${words(el)}"`, s.textOverflow === 'ellipsis' ? 1 : 3);
             clipped = true;

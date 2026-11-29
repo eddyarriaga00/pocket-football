@@ -7640,6 +7640,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.55', 'November 2026', ['After a game the result sheet is in three parts: your game, your XP and the game itself', 'Halftime and final sheets: team stats, scoring and leaders each on their own chip', 'Your best and worst snap shown as two small cards']],
     ['1.54', 'November 2026', ['Season: the schedule shows two games across, with the next one outlined', 'Season: last week\u2019s scores have their own chip beside the standings', 'Season: Start over moved to the Team tab']],
     ['1.53', 'November 2026', ['Jerseys fits one screen: pick a team from its badge and see all six of its styles, found or not']],
     ['1.52', 'November 2026', ['Career: My season shows your whole schedule, with the bye and the games still to come', 'Social: the weekly post buttons are one neat row']],
@@ -7700,13 +7701,21 @@
   /* A long reading page cut into parts: the row of chips (.hwj) picks the one part that shows, and the page
      remembers which part you were on. */
   const partAt = {};
-  function parts(key) {
+  /* a sheet's long middle as chip parts: [[label, html], ...]; empty parts are left out, and one part alone is
+     drawn plain */
+  const partsHtml = (id, list) => {
+    const l = list.filter(([, h]) => h && String(h).trim());
+    return l.length < 2 ? l.map(([, h]) => h).join('') : `<div class="seg pts" style="margin-top:8px">${l.map(([t], i) => `<button data-j="${id}${i}">${t}</button>`).join('')}</div>${l.map(([, h], i) => `<div data-pt="${id}${i}">${h}</div>`).join('')}`;
+  };
+  function parts(key, fresh) {
+    if (fresh) delete partAt[key];
     const btns = [...scr.querySelectorAll('.hwj button, .seg.pts button')], secs = [...scr.querySelectorAll('[data-pt]')];
     const pick = id => {
       partAt[key] = id;
       btns.forEach(b => b.classList.toggle('on', b.dataset.j === id));
       secs.forEach(x => x.hidden = x.dataset.pt !== id);
     };
+    if (!btns.length) return;
     btns.forEach(b => b.onclick = () => {
       pick(b.dataset.j);
       snd('tick');
@@ -8015,18 +8024,19 @@
     analyst('a.half', 0.7, { big: true, ttl: 10 });
     const fh = (G.scores || []).filter(e => e.q <= 2);
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>Halftime</b><span>${tname(G.poss)} get the ball</span></div>${finTop('Half', 2)}
-  ${statTable()}${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${scoringHtml(fh) || '<p class="note">No points in the first half.</p>'}${leadersHtml()}<button class="go" id="h2">Second half</button></div>`;
+  ${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${partsHtml('hf', [['Team stats', statTable()], ['Scoring', scoringHtml(fh) || '<p class="note">No points in the first half.</p>'], ['Leaders', leadersHtml()]])}<button class="go" id="h2">Second half</button></div>`;
+    parts('half', true);
     $('#h2').onclick = () => playScene('huddle', {}, startCall);  // the huddle breaks, then the second half
   }
 
-  function showFinal() {
+  function showFinal(keep) {
     const s = G.score, a = G.stats, won = s[0] > s[1], tie = s[0] === s[1];
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>${tie?'Final · tie':won?'You win':'Final'}</b><span>${G.ot?'Overtime':''}</span></div>
   ${finTop(G.ot ? 'Final · OT' : 'Final', 4)}
-  ${statTable()}
-  ${potgHtml()}${potdHtml()}${scoringHtml(G.scores)}${leadersHtml()}<button class="go" id="again">Back to menu</button></div>`;
+  ${partsHtml('fn', [['Team stats', statTable()], ['Scoring', potdHtml() + scoringHtml(G.scores)], ['Leaders', potgHtml() + leadersHtml()]])}<button class="go" id="again">Back to menu</button></div>`;
+    parts('fin', keep !== true);
     $('#again').onclick = showMenu;
-    if ($('#potd')) $('#potd').onclick = () => watchPotd(showFinal);
+    if ($('#potd')) $('#potd').onclick = () => watchPotd(() => showFinal(true));
   }
 
   /* ---------- rendering ---------- */
@@ -8874,7 +8884,7 @@
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
     startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, mkRoster, kitsHtml, watchPotd, keepScroll,
-    vk, teamGrid, confSeg, showTeams, inkOn,
+    vk, teamGrid, confSeg, parts, partsHtml, showTeams, inkOn,
     get saves() {
       return PG_SAVES;
     },

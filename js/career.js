@@ -2909,25 +2909,38 @@
     if (potw) posts.unshift({ who: 'The League', at: 'theleague', bio: 'Official account', kind: 'press', col: '#334155', ver: true, text: `${C.name} is the ${confName} Player of the Week. ${line(m)} against the ${TEAMS[opp].name}.`, rep: 120 + Math.round(so.fol / 400), rt: 300 + Math.round(so.fol / 150), likes: 1800 + Math.round(so.fol / 20) });
     const trophies = checkTrophies();
     persist();
-    const show = () => {
-      // drawn again after watching the play of the game
-      const champ = titleGame && won;
+    const NOTE_ICON = {
+      rec: '<path d="M8 3h8l-2 6h-4zM12 9a6 6 0 100 12 6 6 0 000-12zM12 13v4"/>',
+      hi: '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>',
+      inf: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.600v.400"/>',
+      tro: '<path d="M8 4h8v4a4 4 0 01-8 0zM5 5h3v3a3 3 0 01-3-3zM19 5h-3v3a3 3 0 003-3zM12 12v5M8.500 20h7"/>'
+    };
+    /* three parts, picked by chips: your game, where the XP came from, and the game itself. `fresh`: the first
+       showing opens on the first part; drawn again after watching the play of the game, it stays where it was. */
+    const show = fresh => {
+      const champ = titleGame && won, notes = [], extra = (moved + retNote + byeNote).trim();
+      if (fell.length) notes.push(['rec', `League record${fell.length > 1 ? 's' : ''}: ${fell.map(f => `${fmt(f.v)} ${f.label.toLowerCase()} in a ${f.kind}, past ${esc(f.was.name)}'s ${fmt(f.was.v)}`).join('; ')}.`]);
+      if (newHighs.length) notes.push(['hi', `New career high${newHighs.length > 1 ? 's' : ''}: ${newHighs.join(', ')}.`]);
+      if (extra) notes.push(['inf', extra]);
+      if (trophies.length) notes.push(['tro', `Trophy earned: ${trophies.join(', ')}.`]);
+      const gcl = g => (/^[AB]/.test(g) ? 'w' : /^[DF]/.test(g) ? 'l' : '');
       scr.innerHTML = `<div class="sheet" style="max-height:80%"><div class="shd"><b>${champ?'Champions':won?'Victory':res==='T'?'Tie game':'Final'}</b><span>${wk} · ${us}–${them} vs ${team(opp).ab}</span></div>
   ${champ?`<div class="chc" style="--c:${team(C.team).c1};color:${PG.inkOn(team(C.team).c1)}">${TROPHY_ICON}<div><small>Season ${C.season} · league champions</small><b>${esc(full(C.team))}</b><span>${C.rings>1?`Title number ${C.rings}`:'Your first title'}</span></div></div>`:''}
   ${titleGame&&fmvp?`<div class="fmv${fmvp.me?' me':''}"><small>Championship Game MVP</small><b>${fmvp.me?esc(C.name):`#${fmvp.num} ${esc(fmvp.name)}`} <em>${esc(fmvp.ab)}</em></b><span>${esc(fmvp.line||'')}</span>${fmvp.me?'<i>+1,000 XP</i>':''}</div>`:''}
   <div class="rs"><i class="${won?'w':res==='T'?'t':'l'}"><small>Grade</small>${grade}</i><div><b>${us}–${them} <em>${won?'Win':res==='T'?'Tie':'Loss'}</em></b><span>${line(m)}</span></div></div>
-  <div class="trk" style="margin-top:6px"><span><b>+${fmt(xp)}</b> XP earned</span><span><b>${C.trust}</b> coach trust (${dTrust>=0?'+':''}${dTrust})</span></div>
+  <div class="seg pts" style="margin-top:8px"><button data-j="r0">Your game</button><button data-j="r1">XP · +${fmt(xp)}</button><button data-j="r2">The game</button></div>
+  <div data-pt="r0"><div class="trk" style="margin-top:0"><span><b>+${fmt(xp)}</b> XP earned</span><span><b>${C.trust}</b> coach trust (${dTrust>=0?'+':''}${dTrust})</span></div>
   ${snapG||pt?`<div class="trk" style="margin-top:6px">${snapG?`<span><b>${snapAvg(snapG)}</b> snap grade · ${snapG.n} snaps</span>`:''}${pt?`<span><b>${Math.round(pt.chem)}</b> chemistry with ${esc(pt.last)} (${dChem>=0?'+':''}${dChem})</span>`:''}</div>`:''}
-  ${snapG&&snapG.best?`<p class="note" style="margin:6px 0 0">Best snap: ${snapG.best[0]} · ${esc(snapG.best[1])}${snapG.worst&&snapG.worst!==snapG.best?` · worst: ${snapG.worst[0]} · ${esc(snapG.worst[1])}`:''}</p>`:''}
+  ${snapG&&snapG.best?`<div class="bw"><div><i class="${gcl(snapG.best[0])}">${snapG.best[0]}</i><span><small>Best snap</small>${esc(snapG.best[1])}</span></div>${snapG.worst&&snapG.worst!==snapG.best?`<div><i class="${gcl(snapG.worst[0])}">${snapG.worst[0]}</i><span><small>Worst snap</small>${esc(snapG.worst[1])}</span></div>`:''}</div>`:''}
   <p class="rsn">${esc(C.news)}</p>
   ${callRes?`<p class="callout ${callRes.backed?'ok':'no'}"><small>${callRes.backed?'You backed it up':'You ate your words'}</small>\u201c${esc(callRes.quote)}\u201d</p>`:''}
-  <ul class="gl">${gl.map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span><b>${g.ok?'+'+GOAL_XP:'0'}</b></li>`).join('')}
+  ${notes.length?`<ul class="fct">${notes.map(([k,t])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE_ICON[k]}</svg><span>${t}</span></li>`).join('')}</ul>`:''}</div>
+  <div data-pt="r1"><ul class="gl" style="margin-top:0">${gl.map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span><b>${g.ok?'+'+GOAL_XP:'0'}</b></li>`).join('')}
   ${items.map(([l,v])=>`<li><span>${l}</span><b>+${fmt(v)}</b></li>`).join('')}
-  <li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul>
-  ${fell.length?`<p class="note hi rec">League record${fell.length>1?'s':''}: ${fell.map(f=>`${fmt(f.v)} ${f.label.toLowerCase()} in a ${f.kind}, past ${esc(f.was.name)}'s ${fmt(f.was.v)}`).join('; ')}.</p>`:''}
-  ${newHighs.length?`<p class="note hi">New career high${newHighs.length>1?'s':''}: ${newHighs.join(', ')}.</p>`:''}
-  ${r.potgHtml || ''}${r.potdHtml || ''}${r.scoringHtml || ''}${moved||retNote||byeNote?`<p class="note">${(moved+retNote+byeNote).trim()}</p>`:''}${trophies.length?`<p class="note">Trophy earned: ${trophies.join(', ')}.</p>`:''}
+  <li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul></div>
+  <div data-pt="r2">${(r.potgHtml || '') + (r.potdHtml || '') + (r.scoringHtml || '') || '<p class="note">Nobody scored.</p>'}</div>
   <button class="go" id="rc">To the podium</button></div>`;
+      PG.parts('res', fresh);
       $('#rc').onclick = () => {
         PG.toMenu();
         const press = () => showPress(ctx, posts, dFol, () => {
@@ -2938,16 +2951,16 @@
         if (PG.cinema) PG.cinema('podium', { team: C.team, name: C.name, num: C.num, head: ctx.head }, press);
         else press();
       };
-      if ($('#potd')) $('#potd').onclick = () => PG.watchPotd(show);
+      if ($('#potd')) $('#potd').onclick = () => PG.watchPotd(() => show());
     };
     if (C.phase === 'done' && C.po.finish === 'Champion') {
       // the title is won on the field first: the trophy at midfield, then the results
       if (PG.playScene) PG.playScene('trophy', { season: C.season, name: C.name }, () => {
-        show();
+        show(true);
         PG.banner('Champions!', full(C.team), 3000);
       });
-      else show();
-    } else show();
+      else show(true);
+    } else show(true);
   }
 
   // a heart or a poll vote in a feed changes a saved post

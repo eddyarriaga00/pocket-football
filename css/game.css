@@ -539,6 +539,16 @@ tr.me td{color:var(--acc);font-weight:700}
 .rs b{display:block;font:800 20px/1.15 var(--display);font-variant-numeric:tabular-nums}
 .rs b em{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-left:4px}
 .rs span{display:block;margin-top:2px;font-size:12.5px;color:var(--mute);line-height:1.35}
+.bw{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:6px}
+.bw div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);min-width:0}
+.bw i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--panel3);font:800 12px var(--display);font-style:normal}
+.bw i.w{background:var(--acc);color:var(--acc-ink)}.bw i.l{background:#5a2f38;color:#ffc9cf}
+.bw span{min-width:0;font-size:11.5px;line-height:1.3}
+.bw small{display:block;font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fct{list-style:none;margin:8px 2px 0;padding:0;display:grid;gap:6px}
+.fct li{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:start;font-size:12px;line-height:1.4}
+.fct svg{width:18px;height:18px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sheet [data-pt]{min-height:150px}
 .rsn{margin:8px 2px 0;font-size:12.5px;line-height:1.45}
 .trk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .trk span{padding:6px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:11.5px;color:var(--mute)}
@@ -982,11 +992,11 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 /* ---------- the feed, drawn: faces, counts as pictures, and cards (media.js postHtml) ---------- */
 .av.pic{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 55%,#fff 0%),color-mix(in srgb,var(--c) 45%,#000) 80%)}
 .av.pic img{position:absolute;width:240%;max-width:none;left:-73%;top:-15%;pointer-events:none}
-.post .pmeta{align-items:center;gap:2px 16px}
+.post .pmeta{align-items:center;gap:2px 18px}
 .post .pmeta span,.post .pmeta .lk{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
 .post .pmeta svg{width:13px;height:13px;flex:none}
 .post .pmeta .lk{height:22px}
-.post .pmeta .lk::after{content:"";position:absolute;inset:-11px -8px}
+.post .pmeta .lk::after{content:"";position:absolute;inset:-11px -9px}
 .post .pmeta .lk svg{fill:none;stroke:currentColor;stroke-width:1.4}
 .post .pmeta .lk svg path{fill:none}
 .post .pmeta .lk.on{color:#ff5a8a}
@@ -1483,10 +1493,10 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .lkh{margin:16px 0 0;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 @media (min-width:700px){.lkg{grid-template-columns:repeat(5,minmax(0,1fr))}}
 #drop{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top,0px));z-index:250;transform:translate(-50%,-14px);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 16px 8px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--acc);box-shadow:0 12px 30px rgba(0,0,0,.5);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
-#drop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#drop.on{opacity:1;transform:translate(-50%,0)}   /* taps pass through to what is under it: it leaves on its own */
 #drop img{display:block;width:54px;height:72px}
 #drop span{display:grid;text-align:left;gap:1px}
-#drop small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+#drop small{font-family:var(--display);font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
 #drop b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 #drop em{font-style:normal;font-size:11px;color:var(--mute)}
 

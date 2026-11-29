@@ -356,7 +356,7 @@
       if (PG.rnd() < 0.5) us += 3;
       else them += 3;
     }  // a playoff game cannot end level
-    const won = us > them, res = won ? 'W' : us === them ? 'T' : 'L', wk = LG.short(S), table = PG.finTop(r.ot ? 'Final · OT' : 'Final', 4, [us, them]) + PG.statTable();
+    const won = us > them, res = won ? 'W' : us === them ? 'T' : 'L', wk = LG.short(S), top = PG.finTop(r.ot ? 'Final · OT' : 'Final', 4, [us, them]), stats = PG.statTable();
     S.log.push({ wk, opp, us, them, res });
     ensureRoster();
     for (const k in (r.box || {})) {
@@ -381,19 +381,20 @@
       if (PG.milestones) PG.milestones.earn('title');
     }
     persist();
-    const show = () => {
-      // drawn again after watching the play of the game
+    const show = fresh => {
+      // drawn again after watching the play of the game (it then stays on the part it was on)
       scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>${won ? 'Victory' : res === 'T' ? 'Tie game' : 'Final'}</b><span>${wk} vs ${TEAMS[opp].ab}</span></div>
-        ${table}${r.potgHtml || ''}${r.potdHtml || ''}${r.scoringHtml || ''}
+        ${top}${PG.partsHtml('sn', [['Team stats', stats], ['Scoring', (r.potdHtml || '') + (r.scoringHtml || '')], ['Player of the game', r.potgHtml || '']])}
         ${fin ? `<p class="note">${fin === 'Champion' ? 'Champions. The title is yours.' : 'Season over: ' + fin.toLowerCase() + '.'}</p>` : ''}${S.bye ? `<p class="note">Week ${S.bye.week + 1} is your bye week: the league plays on without you.</p>` : ''}
         <button class="go" id="rc">Continue</button></div>`;
+      PG.parts('sres', fresh);
       $('#rc').onclick = () => {
         PG.toMenu();
         hub('table');
       };
-      if ($('#potd')) $('#potd').onclick = () => PG.watchPotd(show);
+      if ($('#potd')) $('#potd').onclick = () => PG.watchPotd(() => show());
     };
-    show();
+    show(true);
     if (fin === 'Champion') PG.banner('Champions!', full(S.team), 3000);
   }
 
