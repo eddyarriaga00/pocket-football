@@ -7163,7 +7163,7 @@
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><h1>Pocket<wbr><em>Football</em></h1>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
-  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss)) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
+  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Talk with everyone playing') : ''}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
     const go = f => () => {
@@ -7631,6 +7631,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.50', 'November 2026', ['How to play, the Rule book and What\u2019s new open one part at a time: tap a chip to change part', 'Milestones split into To earn and Earned', 'Menu tiles no longer cut their text short']],
     ['1.49', 'November 2026', ['Many more questions at the press conference after a career game: your biggest play, how they tried to stop you, halftime, the turning point, the defense, the weather, overtime, the home crowd, your family, who taught you, social media, awards, the trade deadline, pressure, your legacy and more. They are drawn at random from what fits the game, and topics from the last few weeks are passed over', 'Reporters remember what you say. Promise to fix something and next week they ask whether you did. Call your team the best in the league and they bring it up after a loss. Talk trash about a team and it comes back when you play them again. Point fingers and they ask about the locker room. Dodge too many questions and they call you on it', 'It counts beyond the podium too: what you say at media day, on your live stream and in a clap back at your rival is remembered the same way', 'Fans keep receipts: when a big claim from the last few weeks comes true or falls flat, a post holds your old words up against the score']],
     ['1.48', 'November 2026', ['Reply to your mentions: tap Reply under a post this week and thank them, make a joke or clap back. Three replies a week. Thanks always goes down well, a joke usually lands, and a clap back is the big swing: a rival is fair game, but a critic can turn it on you and the coach reads the internet. A good one can go viral', "Answer your messages: your mom, your agent, a teammate and your rival each give you a choice. Stay late with a teammate for chemistry, ask your agent for a deal for hype, or post the rival's message for everyone to see", 'Go live once a week: three fan questions on a stream, three ways to answer each. The crowd grows when an answer lands and thins when it does not, and how it went decides the followers and hype', 'Run a poll as your weekly post, and see how the fans voted', 'The top of the Social tab shows Go live, the replies you have left and the messages waiting on you']],
     ['1.47', 'November 2026', ['Players of the Week: every week each conference names an Offensive, a Defensive and a Special Teams Player of the Week, as the NFL does. See them all under Stats, Honors in a career, and under the new League tab in a season', 'Players of the Month and Rookies of the Month, named when September, October, November and December end. In a career, being Player of the Week twice in a month makes you Player of the Month (600 XP), and an A average in your first season makes you Rookie of the Month (300 XP)', 'League leaders can be cut to one conference, and a season you run as a team has league leaders of its own', 'The career hub opens on a new Home tab: what is next and what needs an answer. The tabs sit right under your card and stay at the top while you scroll', 'Long pages are cut into parts you can see at a glance: Season into Standings, Scores, My season and Roster, and Stats into Season, Leaders, Honors, Records and Trophies. Nothing was removed']],
@@ -7683,23 +7684,46 @@
     ['1.0', 'November 2026', ['Each team’s own kicker and punter', 'Injury substitutes from the 53', 'Save backup, restore and erase', 'Rosters for all 32 teams', 'Rag doll falls and gang tackles', 'Walks, jogs and runs drawn from motion capture', '17-game schedule with a week off and seven-team playoffs']]
   ];
 
+  /* A long reading page cut into parts: the row of chips (.hwj) picks the one part that shows, and the page
+     remembers which part you were on. */
+  const partAt = {};
+  function parts(key) {
+    const btns = [...scr.querySelectorAll('.hwj button')], secs = [...scr.querySelectorAll('[data-pt]')];
+    const pick = id => {
+      partAt[key] = id;
+      btns.forEach(b => b.classList.toggle('on', b.dataset.j === id));
+      secs.forEach(x => x.hidden = x.dataset.pt !== id);
+    };
+    btns.forEach(b => b.onclick = () => {
+      pick(b.dataset.j);
+      snd('tick');
+    });
+    pick(btns.some(b => b.dataset.j === partAt[key]) ? partAt[key] : btns[0].dataset.j);
+  }
+
   function showRules(back = showMenu, from = 'Menu') {
     const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HOW_ICON[k] || HOW_ICON.tag}</svg>`;
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${from}</button><h1 class="sm">Rule book</h1>
   <div class="hwj">${RULES.map(([t, k], i) => `<button data-j="rl${i}">${ico(k)}<span>${t}</span></button>`).join('')}</div>
-  ${RULES.map(([t, , items], i) => `<h2 id="rl${i}">${t}</h2><div class="hws">${items.map(([k, n, d]) => `<div class="hw"><i>${ico(k)}</i><div><b>${n}</b><p>${d}</p></div></div>`).join('')}</div>`).join('')}
+  ${RULES.map(([, , items], i) => `<div class="hws" data-pt="rl${i}">${items.map(([k, n, d]) => `<div class="hw"><i>${ico(k)}</i><div><b>${n}</b><p>${d}</p></div></div>`).join('')}</div>`).join('')}
   <p class="note">Penalties can be switched off in Settings. Blocked kicks, fouls on returns and offsetting fouls happen only in games you watch or play, not in simulated ones.</p></div>`;
     $('#bk').onclick = () => back();
-    scr.querySelectorAll('.hwj button').forEach(b => b.onclick = () => {
-      const el = $('#' + b.dataset.j);
-      if (el) el.scrollIntoView({ block: 'start' });
-    });
+    parts('rules');
   }
 
   function showNews(back = showMenu, from = 'Menu') {
+    /* five versions to a part, the newest first: 1.45 to 1.49 is one chip */
+    const grp = [];
+    for (const n of NEWS) {
+      const k = Math.floor(+n[0].split('.')[1] / 5), last = grp[grp.length - 1];
+      if (last && last.k === k) last.push(n);
+      else grp.push(Object.assign([n], { k }));
+    }
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${from}</button><h1 class="sm">What’s new</h1>
-  ${NEWS.map(([v, when, items], i) => `<h2>Version ${v}${i ? '' : ' · now'}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')}</div>`;
+  <div class="hwj five">${grp.map((g, i) => `<button data-j="nw${i}"><span>${g[0][0].replace(/\d$/, '')}${g[g.length - 1][0].slice(-1)}–${g[0][0].slice(-1)}</span></button>`).join('')}</div>
+  ${grp.map((g, i) => `<div data-pt="nw${i}">${g.map(([v, when, items]) => `<h2>Version ${v}${v === NEWS[0][0] ? ' · now' : ''}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`;
     $('#bk').onclick = () => back();
+    parts('news');
     SET.seen = VERSION;
     save('pg.settings', SET);
   }
@@ -7789,22 +7813,19 @@
   ];
   function showHow() {
     const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HOW_ICON[k]}</svg>`, caps = l => `<div class="kcs">${l.map(([k, a]) => `<span class="kc"><kbd>${k}</kbd>${a}</span>`).join('')}</div>`;
-    const secs = HOW.map(([t, , items], i) => `<h2 id="hw${i}">${t}</h2><div class="hws">${items.map(([k, n, d]) => `<div class="hw"><i>${ico(k)}</i><div><b>${n}</b><p>${d}</p></div></div>`).join('')}</div>`).join('');
+    const secs = HOW.map(([, , items], i) => `<div class="hws" data-pt="hw${i}">${items.map(([k, n, d]) => `<div class="hw"><i>${ico(k)}</i><div><b>${n}</b><p>${d}</p></div></div>`).join('')}</div>`).join('');
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">How to play</h1>
   <div class="row2" style="margin:0 0 8px"><button class="btn2" id="hrl">Rule book</button><button class="btn2" id="hnw">What’s new</button></div>
   <div class="hwj">${HOW.map(([t, k], i) => `<button data-j="hw${i}">${ico(k)}<span>${t}</span></button>`).join('')}<button data-j="hwk">${ico('tag')}<span>Keys</span></button><button data-j="hwp">${ico('drag')}<span>Controller</span></button></div>
   ${secs}
-  <h2 id="hwk">Keyboard</h2>${caps(HOW_KEYS)}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p>
-  <h2 id="hwp">Controller</h2><p class="note" style="margin-top:0">Any controller your browser sees: plug it in or pair it and press a button. The d-pad moves as well as the left stick; R2 is RT and Select is View.</p>
+  <div data-pt="hwk">${caps(HOW_KEYS)}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p></div>
+  <div data-pt="hwp"><p class="note" style="margin-top:0">Any controller your browser sees: plug it in or pair it and press a button. The d-pad moves as well as the left stick; R2 is RT and Select is View.</p>
   ${HOW_PAD.map(([t, l]) => `<h3 class="kch">${t}</h3>${caps(l)}`).join('')}
-  <ul class="how" style="margin-top:10px"><li>The buttons beside the field show which controller button does what (on a PlayStation controller, its shapes).</li><li>As a receiver, A calls for the ball.</li><li>On the menus and the play-call sheet the d-pad moves a ring, A picks, B goes back, LB and RB change tabs, LT and RT page through the plays, the right stick scrolls.</li></ul></div>`;
+  <ul class="how" style="margin-top:10px"><li>The buttons beside the field show which controller button does what (on a PlayStation controller, its shapes).</li><li>As a receiver, A calls for the ball.</li><li>On the menus and the play-call sheet the d-pad moves a ring, A picks, B goes back, LB and RB change tabs, LT and RT page through the plays, the right stick scrolls.</li></ul></div></div>`;
     $('#bk').onclick = showMenu;
     $('#hrl').onclick = () => showRules(showHow, 'How to play');
     $('#hnw').onclick = () => showNews(showHow, 'How to play');
-    scr.querySelectorAll('.hwj button').forEach(b => b.onclick = () => {
-      const el = $('#' + b.dataset.j);
-      if (el) el.scrollIntoView({ block: 'start' });
-    });
+    parts('how');
   }
 
   /* small pictures for the kickoff time and the weather */

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d982d30`, before 1.50 UI loop round 1: reading pages in chip parts, milestone chips, menu fixes (js/game.js parts(), js/milestones.js, css) (2026-11-28)
   - `81ee3f4`, before more press questions and reporters who remember (1.49) (2026-11-28)
   - `1b778d4`, before replies, message answers, Go live and polls on social (1.48) (2026-11-28)
   - `2fbe1d8`, before weekly and monthly honors, leaders by conference and the hub reorganization (1.47) (2026-11-28)
@@ -3791,6 +3792,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - **2026-11-28, more press questions, and reporters who remember (1.49).** The owner: "add a lot more questions for post media stuff and make the questions random, make sure they remember what u say and more". Before: three slots drawn from about 30 topics, the next opponent 60% of the time in the third slot; the only memory was a callout or guarantee coming back the next week. Now (media.js): new topics in all three slots (play, scheme, body, prep, quiet WR, QB reads; turning point, halftime, defense, weather, overtime, home crowd; online, awards, family, mentor, routine, legacy, pressure, watching the rival, trade deadline), the next-opponent question down to 45%. Memory: tagMem gives remembered answers a kind (best, me, fix, promise by wording; trash, blame, deflect by tone); career.js keeps them in C.mem (40, with week, season, opponent, what it was about, and where it was said: podium, media day, stream, reply). recall() picks a follow-up the game has earned (a fix promise after the next game, trash about today's opponent, a best-team claim after a loss or on a 3-game streak, a me claim after a bad or great day, blame within three games, three no-comments, four big claims, last season's promise in the first three weeks); it takes slot 2 (70%) or slot 3 and marks the entries used. receipts() puts one fan post at the front of the reaction when a recent claim came true or fell flat. A callout's own quote is excluded from both (it has its own question and posts). Checked: 14 and 12-game QB and WR careers with no errors, 25 to 34 different questions in 27 to 36 asked, follow-ups for fix, trash, me, blame and no-comment patterns seen, no quote asked twice in one press, receipts posts made, audit clean on the press screen at 390x844, engine fingerprint unchanged, exhibition, WR career and a skip-everything QB game clean. Not checked: on a phone.
 
+2026-11-29 01:26 UI loop, round 1 (1.50): reading pages cut into chip parts with parts(key) in js/game.js (the part is remembered per page); What's new grouped five versions to a chip; Milestones in two parts; menu: shorter Season and Camp tile text, Sign in pill kept on one line, Legacy label and the disabled Go live label up to contrast, bottom bar touch areas at 320 wide. Fingerprint unchanged; exhibition and a 3-game career clean; audit clean at 320, 390 and 440.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4183,3 +4186,16 @@ NFL rules first, every item checked the full way before it ships.
 - [x] Wire in the owner's Firebase config and check the chat on the live site (a phone of his still to try it).
 - [ ] Head to head, phone to phone (PeerJS): host and join with a code; the host runs the game and the guest
   controls team 1 (its play calls, its ball carrier and passer, a defender), drawn from what the host sends.
+
+### UI loop 2026-11-29 (the owner at 01:26: "i need you to improve the ui nonstop until 12pm mid day")
+Interface and polish only, no new features. Page lengths are in phone screens at 390x844; the aim is 1 to 1.5.
+- [x] 1.50: How to play (5.2), the Rule book (5.4) and What's new (10.9) cut into chip parts (each about 1 to 1.5,
+  the newest five versions 2.2); Milestones (2.7) into To earn and Earned; menu tile text that was cut off, the
+  Sign in pill wrapping, two low-contrast labels.
+- [ ] Exhibition set-up (2.25): the 32-team list twice over; conference chips or a tighter grid.
+- [ ] Settings (1.8) and Rosters (2.3): parts by chips.
+- [ ] Career hub: Season > Roster (2.5), Social (2.1); the audit once saw a chip row run 59px off the column at the
+  bottom of the Season tab (not reproduced yet).
+- [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
+  surveyed this round.
+- [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.

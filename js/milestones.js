@@ -98,14 +98,21 @@
       earn(rec && !rec.l ? ['reg', 'perf'] : ['reg']);
     },
     summary: () => `Milestones ${count()}/${LIST.length}`,
-    open() {
+    open(tab) {
       PG.toMenu();
+      /* two parts: what is left to earn (shown first while anything is left) and what is earned */
+      const left = LIST.length - count(), show = tab === 'on' || tab === 'no' ? tab : left ? 'no' : 'on', list = LIST.filter(m => !!S.got[m[0]] === (show === 'on'));
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Milestones</h1>
   <p class="tag">${count()} of ${LIST.length} earned. They count in every mode and are kept on this device.</p>
   <div class="trp" style="margin-top:12px"><i style="width:${count() / LIST.length * 100}%"></i></div>
-  <div class="tro ms">${LIST.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
+  <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button></div>
+  ${list.length ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
   <p class="note">${S.games} game${S.games===1?'':'s'} finished.</p></div>`;
       $('#bk').onclick = PG.showMenu;
+      scr.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+        PG.snd('tick');
+        PG.milestones.open(b.dataset.t);
+      });
     },
     /* test hook */
     get data() {
