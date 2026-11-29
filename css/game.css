@@ -279,6 +279,19 @@ input[type=color]{width:100%;height:44px;padding:3px;border-radius:8px;border:1p
 .sw{display:flex;gap:20px;padding:10px 0}   /* on a narrow phone the swatches drop to a line of their own */
 .sw button{width:24px;height:24px;border-radius:50%;background:var(--c);border:2px solid var(--bg);box-shadow:0 0 0 1.5px var(--line)}
 .sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.sw{flex-wrap:wrap;row-gap:22px}
+.sw button.lock{background:transparent;border:2px dashed var(--c);box-shadow:none;opacity:.75}
+.mrw{position:relative;height:34px;margin:-2px 0 0}
+.mrw span{position:absolute;top:0;transform:translateX(-50%);display:grid;justify-items:center;gap:2px}
+.mrw i{width:14px;height:14px;border-radius:50%;border:2px dashed var(--c);box-sizing:border-box}
+.mrw .on i{border-style:solid;background:var(--c)}
+.mrw small{font:700 10px var(--display);color:var(--mute);font-variant-numeric:tabular-nums}
+.mrw .on small{color:var(--ink)}
+html.hc{--mute:#c5cfe2;--line:#5a6d92}
+html.rm *,html.rm *::before,html.rm *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+html.big .menu:not(.home),html.big .sheet{zoom:1.12}   /* the start menu is laid out to the screen and already large */
+@media (max-width:359px){html.big .menu:not(.home),html.big .sheet{zoom:1.05}}   /* a narrow phone has less room to give */
+html.big .pc{flex-wrap:wrap}
 .chip{height:28px;min-width:52px;padding:0 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
 .how{margin:0;padding:0 0 0 16px;color:var(--mute);font-size:12.5px;line-height:1.6}
 .intro{pointer-events:auto;margin:0 14px 19vh;padding:14px 14px 12px;border-radius:14px;background:rgba(8,13,24,.9);border:1px solid var(--line);color:var(--ink);text-align:center;backdrop-filter:blur(6px)}
@@ -1317,6 +1330,7 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .home.v2{background:linear-gradient(rgba(6,10,19,.14),rgba(6,10,19,.42) 30%,rgba(6,10,19,.92) 58%,rgba(6,10,19,.97)) local;padding-top:calc(24px + env(safe-area-inset-top,0px))}
 .mtop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .home.v2 h1{font-size:34px;text-shadow:0 3px 22px rgba(0,0,0,.6)}
+.home.v2 h1 em{text-shadow:0 0 2px #060a13,0 0 3px #060a13,0 3px 18px rgba(0,0,0,.8)}
 .mtop small{margin-bottom:3px;padding:2px 8px;border-radius:999px;background:rgba(6,10,19,.72);font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.14em;color:#d9e0ec}
 .home.v2 .offer{margin-top:auto}
 .hcard{position:relative;overflow:hidden;box-sizing:border-box;display:grid;align-content:end;justify-items:start;gap:4px;width:100%;min-height:clamp(150px,27vh,270px);margin-top:auto;padding:16px;border-radius:16px;text-align:left;

@@ -117,10 +117,20 @@
 
   /* the one accent color, picked in the menu: CSS reads it as --acc, the canvas as ACC */
   const ACCENTS = { blue: '#4c9aff', red: '#ff5a6b', orange: '#ff8437', teal: '#2fd6c1', violet: '#a58bff', white: '#eef2f8' };
+  /* four more to earn: each opens at a count of milestones (js/milestones.js draws the same track) */
+  const ACC_EARN = { rose: ['#ff7eb6', 5], lime: ['#8be36b', 10], ice: ['#7fd4ff', 15], magenta: ['#e36bff', 20] };
+  for (const k in ACC_EARN) ACCENTS[k] = ACC_EARN[k][0];
+  const accOpen = k => !ACC_EARN[k] || (window.PG.milestones ? window.PG.milestones.n() : 0) >= ACC_EARN[k][1];
+  window.PG.ACC_EARN = ACC_EARN;
   let ACC = ACCENTS.blue;
 
   function applyTheme() {
     if (!ACCENTS[SET.acc]) SET.acc = 'white';
+    /* comfort settings, read by the stylesheet: larger menu text, stronger contrast, less motion */
+    const root = document.documentElement.classList;
+    root.toggle('big', !!SET.big);
+    root.toggle('hc', !!SET.hc);
+    root.toggle('rm', !!SET.rm);
     ACC = ACCENTS[SET.acc];
     document.documentElement.style.setProperty('--acc', ACC);
     app.classList.toggle('lefty', !!SET.left);  // buttons on the left for left-handed play
@@ -7257,9 +7267,9 @@
       : `<div class="opt"><span>${label}</span><button class="chip" id="${id}">${val}</button></div>`;
     const draw = () => {
       scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Settings</h1>
-  <div class="seg pts"><button data-j="s0">Look</button><button data-j="s1">Sound, rules and saves</button></div>
+  <div class="seg pts"><button data-j="s0">Look</button><button data-j="s1">Sound and more</button><button data-j="s2">Comfort</button></div>
   <div data-pt="s0"><div class="grp">
-  <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}" style="--c:${c}" aria-label="${k} accent"></button>`).join('')}</div></div>
+  <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
@@ -7282,7 +7292,13 @@
   <div class="opt"><span>What’s new</span><button class="chip" id="snew">v${VERSION}</button></div>
   <div class="opt"><span>About</span><button class="chip" id="sabt">Credits</button></div>
   ${chip('stp','Control tips',SET.tips&&Object.keys(SET.tips).length?'Show again':'On')}
-  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div></div>`;
+  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div>
+  <div data-pt="s2"><div class="grp">
+  ${chip('sbg','Larger text',SET.big?'On':'Off')}
+  ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
+  ${chip('srm','Less motion',SET.rm?'On':'Off')}
+  ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
+  </div><p class="note">Less motion stills the menus’ slides and pulses. Cutscenes, replays and vibration have their own switches under Look and Sound and more.</p></div></div>`;
       parts('set');
       const on = (id, f) => {
         const el = $('#' + id);
@@ -7300,7 +7316,12 @@
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
+      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['slh2', 'left']]) on(id, () => {
+        SET[k] = !SET[k];
+        applyTheme();
+      });
       scr.querySelectorAll('#acc button').forEach(b => b.onclick = () => {
+        if (!accOpen(b.dataset.a)) return toast(`Opens at ${ACC_EARN[b.dataset.a][1]} milestones · you have ${PG.milestones ? PG.milestones.n() : 0}`);
         SET.acc = b.dataset.a;
         save('pg.settings', SET);
         applyTheme();
@@ -7640,6 +7661,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.56', 'November 2026', ['Settings has a Comfort part: larger text, stronger contrast and less motion', 'Four new accent colors to earn: every fifth milestone opens one', 'Milestones shows which color comes next']],
     ['1.55', 'November 2026', ['After a game the result sheet is in three parts: your game, your XP and the game itself', 'Halftime and final sheets: team stats, scoring and leaders each on their own chip', 'Your best and worst snap shown as two small cards']],
     ['1.54', 'November 2026', ['Season: the schedule shows two games across, with the next one outlined', 'Season: last week\u2019s scores have their own chip beside the standings', 'Season: Start over moved to the Team tab']],
     ['1.53', 'November 2026', ['Jerseys fits one screen: pick a team from its badge and see all six of its styles, found or not']],

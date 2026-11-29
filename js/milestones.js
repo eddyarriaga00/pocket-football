@@ -67,8 +67,12 @@
   function earn(ids) {
     const fresh = ids.filter(id => !S.got[id]);
     if (!fresh.length) return;
+    const was = count();
     for (const id of fresh) S.got[id] = Date.now();
     save(KEY, S);
+    /* a count reached opens an accent color (Settings, Look) */
+    const open = Object.entries(PG.ACC_EARN || {}).filter(([, [, n]]) => was < n && count() >= n).map(([k]) => k);
+    if (open.length) setTimeout(() => PG.toast && PG.toast(`New accent color: ${open.join(', ')} · Settings, Look`), 3400);
     PG.snd('chime');
     PG.banner(fresh.length > 1 ? 'Milestones' : 'Milestone', fresh.map(id => LIST.find(m => m[0] === id)[1]).join(' · '), 3200);
   }
@@ -98,6 +102,7 @@
       earn(rec && !rec.l ? ['reg', 'perf'] : ['reg']);
     },
     summary: () => `Milestones ${count()}/${LIST.length}`,
+    n: () => count(),
     open(tab) {
       PG.toMenu();
       /* two parts: what is left to earn (shown first while anything is left) and what is earned */
@@ -105,6 +110,8 @@
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Milestones</h1>
   <p class="tag">${count()} of ${LIST.length} earned. They count in every mode and are kept on this device.</p>
   <div class="trp" style="margin-top:12px"><i style="width:${count() / LIST.length * 100}%"></i></div>
+  <div class="mrw" aria-label="Accent colors to earn">${Object.entries(PG.ACC_EARN || {}).map(([k, [c, n]]) => `<span class="${count() >= n ? 'on' : ''}" style="--c:${c};left:${n / LIST.length * 100}%"><i></i><small>${n}</small></span>`).join('')}</div>
+  <p class="note" style="margin:0 0 10px">Every fifth milestone opens a new accent color in Settings.</p>
   <div class="seg"><button data-t="no" class="${show === 'no' ? 'on' : ''}">To earn · ${left}</button><button data-t="on" class="${show === 'on' ? 'on' : ''}">Earned · ${count()}</button></div>
   ${list.length ? '' : `<p class="note">${show === 'on' ? 'Nothing earned yet. Finish a game to start.' : 'Every milestone is earned.'}</p>`}<div class="tro ms">${list.map(([id,name,how])=>`<div class="${S.got[id]?'on':''}"><i class="msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg></i><b>${name}</b><span>${how}</span><small>${S.got[id] ? (typeof S.got[id] === 'number' ? 'Earned ' + new Date(S.got[id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Earned') : 'Not yet'}</small></div>`).join('')}</div>
   <p class="note">${S.games} game${S.games===1?'':'s'} finished.</p></div>`;

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `701041f`, before 1.56 loop round 7: Comfort settings (html.big / .hc / .rm), accent colors earned by milestone count (ACC_EARN), reward track on Milestones (2026-11-28)
   - `0e3a00b`, before 1.55 UI loop round 6: result, halftime and final sheets in chip parts (PG.parts, PG.partsHtml), picture notes on the career result (2026-11-28)
   - `b0ae931`, before 1.54 UI loop round 5: season hub schedule two across (.glog.two), Standings/Scores chips (tabTable), Start over on Team only (2026-11-28)
   - `46b2c29`, before 1.53 UI loop round 4: Jerseys screen by team badge (js/locker.js open(), .lkt) (2026-11-28)
@@ -3809,6 +3810,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:52 UI loop, round 6 (1.55): the sheets after a game are cut into chip parts (career result: Your game, XP, The game; halftime, exhibition final and season result: Team stats, Scoring, Leaders), with best and worst snap cards and picture rows for the notes. PG.parts(key, fresh) and PG.partsHtml(id, list) are exported from js/game.js. Like and reply touch areas widened to 45 with an 18px gap; #drop passes taps through. The audit's clip check stops at a list that scrolls. A.play exh, season and career at 320, 390 and 440: no findings; fingerprint unchanged; a 3-game career and two mashed career games clean.
 
+2026-11-29 01:51 loop, round 7 (1.56), the first after the owner added small details, accessibility, customization and awards: Settings > Comfort sets SET.big, SET.hc and SET.rm, applied as classes on the root element by applyTheme(); ACC_EARN adds four accent colors that open at 5, 10, 15 and 20 milestones (PG.milestones.n()), drawn dashed until then, with a track on the Milestones screen and a toast when one opens. A.menus with all three comfort settings on at 320, 390 and 440: only the wordmark's accent word over the stadium picture under contrast (given a dark edge); with them off, no findings. Fingerprint unchanged; exhibition and 3-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4239,3 +4242,20 @@ Interface and polish only, no new features. Page lengths are in phone screens at
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
   surveyed this round.
 - [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.
+
+#### Added at 01:48 the same night: "also during that time add small details anywhere throughout and accessibility
+#### things and more customization / cool awards for users"
+Rotate between interface polish, small details, accessibility, and customization and awards.
+- [x] 1.56: Settings > Comfort (Larger text: menus and sheets drawn 12% larger, 5% under 360 wide, not the start
+  menu; Stronger contrast: brighter secondary text and lines; Less motion: menu animations and transitions off;
+  the game-buttons side again). Four accent colors to earn at 5, 10, 15 and 20 milestones (rose, lime, ice,
+  magenta), shown as a track on the Milestones screen, dashed in Settings until earned, a toast when one opens.
+- [ ] Accessibility next: captions for the commentary (the lines' text is in tools/commentary.json, not shipped
+  in js/vo.js: needs a small text table and a caption strip); larger game buttons (their sizes are fixed pixels in
+  css and the pad's width is set by script: check for collisions); color-blind check of the route colors and the
+  W/L colors; screen-reader labels on picture-only buttons; Less motion could also calm the camera shake.
+- [ ] Customization and awards next: a player card for the user (name, favorite team, a title earned from
+  milestones or Legacy level, a badge) shown on the start menu and in chat; titles to earn; more jersey styles
+  or helmet decals from awards; a trophy room that gathers career trophies, milestones and jerseys in one place.
+- [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
+  empty states (Hall of fame, Daily when all done), the legend text on the press screen.
