@@ -2372,10 +2372,12 @@
      A pass in the air to one of yours can be caught on time: a ring closes on the receiver, and a tap (the field, the
      Catch button, Space, A on a controller) as it meets the mark is a clean catch through contact. The mark is 0.17
      seconds before the ball arrives, wide for an open man and narrow for a covered one, narrower on the harder
-     settings. A tap off the mark costs a little; no tap at all leaves the catch to his hands, as it always was. It
+     settings. A tap off the mark costs nothing (1.85); no tap at all leaves the catch to his hands, as it always was.
+     It is a setting, off to begin with (Settings, Sound and more, Rules: SET.tcatch). It
      only ever touches a pass you are watching: nothing in a simulation asks for it, so no dice are rolled for it. */
   function catchAir() {
     const a = ps && ps.air;
+    if (!SET.tcatch) return null;  // off unless asked for (1.85): a pass is caught the way it was before 1.46, with nothing to tap
     if (!a || a.kick || !a.target || AUTO || QUIET || ps.offTeam !== 0 || G.state !== 'live' || a.T < 0.45 || G.drill) return null;
     if (G.lock && G.me && ps.passer !== G.me && a.target !== G.me) return null;  // in a career: your throw or your catch
     return a;
@@ -2494,7 +2496,7 @@
       // caught on time: most of what the defender would have taken away is given back, and he rarely gets it himself
       cp += (1 - cp) * 0.6;
       ip *= 0.4;
-    } else if (a.tc === -1) cp -= 0.1;
+    }  // a tap off the mark costs nothing since 1.85 (it took a tenth off the catch): timing it is only ever a help
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */
@@ -7338,6 +7340,7 @@
   ${chip('san','Commentary',SET.ann!==false?'On':'Off')}
   </div><h2>Rules</h2><div class="grp">
   ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
+  ${chip('stm','Timed catching',SET.tcatch?'On':'Off')}
   <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
   </div><h2>League</h2><div class="grp">
   <div class="opt"><span>Team names and colors</span><button class="chip" id="steams">Edit teams</button></div>
@@ -7409,6 +7412,10 @@
       });
       on('szo', () => zoomBy(-1));
       on('szi', () => zoomBy(1));
+      on('stm', () => {
+        SET.tcatch = !SET.tcatch;
+        toast(SET.tcatch ? 'On: tap as the ring closes for a surer catch' : 'Off: passes are caught without a tap');
+      });
       on('smv', () => {
         const n = wxOpen() ? MENV.length : 3, i = (menvAt() + 1) % n;
         SET.menv = MENV[i][0];
@@ -7733,6 +7740,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.85', 'November 2026', ['Catching is automatic again: no ring and nothing to tap when your pass is in the air', 'Timed catching is now a choice (Settings, Sound and more, Rules), and a mistimed tap no longer costs you']],
     ['1.84', 'November 2026', ['Indoor games open on the field, not on the top of the roof']],
     ['1.83', 'November 2026', ['A newly earned milestone pops in without fading, so its text is readable straight away']],
     ['1.82', 'November 2026', ['Screen readers announce play results, toasts and the down and distance', 'Larger text now covers the start menu too']],

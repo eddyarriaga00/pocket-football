@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ab6cdb2`, before 1.85: timed catching off by default (SET.tcatch in catchAir, js/game.js), no cost for a tap off the mark, the daily 'catch on time' challenge only when it is on (js/daily.js) (2026-11-28)
   - `2cf3033`, before 1.84: the intro camera starts under the roof in a domed stadium (render3d.js, the 'intro' camera) (2026-11-28)
   - `28ac8e0`, before 1.83 loop round: end-of-morning audit, the new-milestone card's fade removed (2026-11-28)
   - `e5b810a`, before 1.82 loop round: live regions on #banner, #toast and #dn, canvas labels, larger type on the start menu under html.big (2026-11-28)
@@ -3895,6 +3896,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 2026-11-29 10:58 loop, a check of the whole interface (1.83): A.menus at 320, 390 and 440 with one finding, fixed (the new-milestone card's fade). Catch hands measured and left. CSS only: no engine or script change since 1.82, whose tests stand.
 
 2026-11-29 13:52 the indoor intro (1.84). The owner sent a phone screenshot of the matchup card over a dark blue picture with pale lines: "this screen always starts like this, fix it". It was an indoor game (ARI is one of eleven domes). The intro sweep starts 84 yards up, and the roof where the camera stands is about 65: the camera was above the roof, looking at its top and trusses, until it had come down through it. Under a roof it now starts at 48 yards up and nearer in (70 by 80), joining the usual sweep by its end. Shot at the start, 1.2 s and 2.6 s of the intro at 390x844: indoors the field and stands from the first frame; outdoors as before. Fingerprint unchanged; two exhibitions, a 2-game QB career and A.play exh 51 layouts clean. Not checked on his phone.
+
+2026-11-29 16:48 catching (1.85). The owner: "i kinda don't wanna tap everytime i throw the ball on the receiver anymore, make it better but i liked how it was before honestly". Timed catching (1.46) put a ring and a Catch button on every pass. It is now a setting, off unless turned on, so a pass is caught as it was before 1.46; with it on, a tap off the mark no longer takes a tenth off the catch. Today's challenges swap out "Catch three passes on time" when it is off and not started. Checked: off, no Catch button over 322 frames of my passes in the air; on, the button shows; Settings clean in the audit; fingerprint unchanged; two exhibitions, QB and WR careers clean. The swap of a daily challenge was read, not seen (today's three did not include it).
 
 ## Morning hand-off
 
