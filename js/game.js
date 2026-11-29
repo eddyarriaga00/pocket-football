@@ -67,7 +67,7 @@
     } catch (_) {}
   }
 
-  const SET = Object.assign({ snd: true, mus: true, ql: 180, diff: 1, me: 0, opp: 5, acc: 'white' }, load('pg.settings', {}));
+  const SET = Object.assign({ snd: true, mus: true, ql: 180, diff: 1, me: 0, opp: 5, acc: 'white', cap: true }, load('pg.settings', {}));  // cap: commentary captions, on unless switched off (1.97)
   /* What the game has given up by itself to keep the frame rate (watchSpeed): for this visit only, never saved. Until
      1.14 each step was written into the settings for good, so one slow minute (or a phone in its low power mode,
      which is held to 30 frames a second whatever is drawn) left the players plain from then on. Settings saved
@@ -7753,6 +7753,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.97', 'November 2026', ['Commentary captions are on by default now; switch them off in Settings, Comfort']],
     ['1.96', 'November 2026', ['25 new commentary lines recorded, the first of 200 on their way: 25 more arrive every hour', '200 new social media comments after career games', 'Auto XP spender in a career: spend it all in one tap on the Upgrade tab, or switch on Spend for me after games', "Captions now show a line's words even while the voices are still downloading", 'Skip a cutscene, a replay or a drive and the announcers catch up to what is on screen']],
     ['1.95', 'November 2026', ['Daily challenges are claimed now: finish one, then tap Claim on the Daily page for its XP', 'The Daily strip on the menu glows green when there is XP waiting', 'Anything left unclaimed when the day ends is added for you, so nothing is lost']],
     ['1.94', 'November 2026', ['Snap and Kick carry a small tag: Wait in red while pressing would be a penalty, Ready in green when you can go']],
