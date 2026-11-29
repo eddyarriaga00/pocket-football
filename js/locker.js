@@ -24,6 +24,7 @@
   const pick = l => l[Math.floor(roll() * l.length)];
 
   /* a jersey not yet found: for team i if it has one left and `mine` says so, else for anyone who has */
+  let at = null, conf = null;  // the team and conference the locker is open on
   function unfound(i, mine) {
     const left = t => STYLES.map(s => s[0]).filter(id => !has(t, id));
     if (mine && left(i).length) return [i, pick(left(i))];
@@ -36,6 +37,8 @@
   function give(i, id) {
     (S.own[ab(i)] || (S.own[ab(i)] = [])).push(id);
     S.fresh++;
+    at = i;  // the locker opens on the team whose jersey was just found
+    conf = T()[i].conf;
     save(KEY, S);
     return { team: i, style: id };
   }
@@ -85,27 +88,42 @@
     },
     summary: () => `Jerseys ${count()}${S.fresh ? ' · new' : ''}`,
     /* the locker: what you have, a team at a time, the one you wear marked; tap to put one on or take it off */
-    open() {
+    open(pickT) {
       PG.toMenu();
       S.fresh = 0;
       save(KEY, S);
-      const mine = T().map((_, i) => i).filter(i => (S.own[ab(i)] || []).length), n = count();
-      const tile = (i, id, locked) => `<button class="${locked ? 'no' : worn(i) === id ? 'on' : ''}" ${locked ? 'disabled' : `data-t="${i}" data-s="${id}"`}>${worn(i) === id && !locked ? '<i>On</i>' : ''}<img src="${portrait(i, id, 168) || ''}" alt=""><b>${esc(nameOf(id))}</b><span>${esc(T()[i].ab)}</span></button>`;
-      const me = PG.SET.me || 0;
+      const mine = T().map((_, i) => i).filter(i => (S.own[ab(i)] || []).length), n = count(), own = i => (S.own[ab(i)] || []).length;
+      /* a team at a time: the badges (one conference's sixteen, each with how many of its six you have) pick the team,
+         and under them its six styles, the ones still to find dimmed */
+      if (typeof pickT === 'number') at = pickT;
+      if (at == null || !T()[at]) at = mine.length ? mine[0] : PG.SET.me || 0;
+      if (conf == null) conf = T()[at].conf;
+      const tile = (i, id, locked) => `<button class="${locked ? 'no' : worn(i) === id ? 'on' : ''}" ${locked ? 'disabled' : `data-t="${i}" data-s="${id}"`}>${worn(i) === id && !locked ? '<i>On</i>' : ''}<img src="${portrait(i, id, 168) || ''}" alt=""><b>${esc(nameOf(id))}</b><span>${locked ? 'Not found' : worn(i) === id ? 'Wearing' : 'Tap to wear'}</span></button>`;
+      const inConf = c => T().map((_, i) => i).filter(i => T()[i].conf === c);
       scr.innerHTML = `<div class="menu solid fill"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Jerseys</h1>
-  <p class="tag">${n} of ${total()} found. Finishing a game can turn one up. Tap one to wear it.</p>
+  <p class="tag">${n} of ${total()} found. Finishing a game can turn one up.</p>
   <div class="trp" style="margin-top:12px"><i style="width:${n / total() * 100}%"></i></div>
-  ${mine.map(i => `<h2 class="lkh">${esc(T()[i].city)} ${esc(T()[i].name)}</h2><div class="lkg">${STYLES.filter(s => has(i, s[0])).map(s => tile(i, s[0])).join('')}</div>`).join('')}
-  ${n ? '' : `<h2 class="lkh">Six styles for every team</h2><div class="lkg">${STYLES.map(s => tile(me, s[0], true)).join('')}</div>`}</div>`;
+  <div class="seg" id="lcf">${PG.data.CONF.map((c, ci) => `<button data-c="${ci}" class="${ci === conf ? 'on' : ''}">${c} · ${inConf(ci).reduce((a, i) => a + own(i), 0)}</button>`).join('')}</div>
+  <div class="lkt">${inConf(conf).map(i => `<button data-i="${i}" class="${i === at ? 'on' : ''}${own(i) ? '' : ' none'}" aria-label="${esc(T()[i].name)}: ${own(i)} of ${STYLES.length}"><i style="--c:${T()[i].c1};color:${PG.inkOn(T()[i].c1)}">${esc(T()[i].ab)}</i><small>${own(i)}/${STYLES.length}</small></button>`).join('')}</div>
+  <h2 class="lkh">${esc(T()[at].city)} ${esc(T()[at].name)} · ${own(at)} of ${STYLES.length}</h2><div class="lkg">${STYLES.map(s => tile(at, s[0], !has(at, s[0]))).join('')}</div></div>`;
       $('#bk').onclick = PG.showMenu;
+      const redraw = t => {
+        const top = scr.firstElementChild.scrollTop;
+        if (PG.snd) PG.snd('tick');
+        PG.locker.open(t);
+        scr.firstElementChild.scrollTop = top;
+      };
+      scr.querySelectorAll('#lcf button').forEach(b => (b.onclick = () => {
+        conf = +b.dataset.c;
+        redraw();
+      }));
+      scr.querySelectorAll('.lkt button').forEach(b => (b.onclick = () => redraw(+b.dataset.i)));
       scr.querySelectorAll('.lkg button[data-t]').forEach(b => (b.onclick = () => {
-        const i = +b.dataset.t, id = b.dataset.s, top = scr.firstElementChild.scrollTop;
+        const i = +b.dataset.t, id = b.dataset.s;
         if (worn(i) === id) delete S.wear[ab(i)];
         else S.wear[ab(i)] = id;
         save(KEY, S);
-        if (PG.snd) PG.snd('tick');
-        PG.locker.open();
-        scr.firstElementChild.scrollTop = top;
+        redraw();
       }));
     },
     /* test hooks: what is kept, and a jersey handed over without the dice */

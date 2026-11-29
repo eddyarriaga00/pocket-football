@@ -7640,6 +7640,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.53', 'November 2026', ['Jerseys fits one screen: pick a team from its badge and see all six of its styles, found or not']],
     ['1.52', 'November 2026', ['Career: My season shows your whole schedule, with the bye and the games still to come', 'Social: the weekly post buttons are one neat row']],
     ['1.51', 'November 2026', ['Exhibition: pick either team from one list, with You and Opponent chips and a chip for each conference', 'Settings in two parts, rosters by offense and defense, with column labels', 'New season, New career and Edit teams list one conference at a time']],
     ['1.50', 'November 2026', ['How to play, the Rule book and What\u2019s new open one part at a time: tap a chip to change part', 'Milestones split into To earn and Earned', 'Menu tiles no longer cut their text short']],

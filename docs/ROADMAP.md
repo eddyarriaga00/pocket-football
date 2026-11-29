@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `46b2c29`, before 1.53 UI loop round 4: Jerseys screen by team badge (js/locker.js open(), .lkt) (2026-11-28)
   - `971c160`, before 1.52 UI loop round 3: schedHtml() draws the whole schedule from C.sched, .pst5 post row, like/reply touch areas (2026-11-28)
   - `1de75f6`, before 1.51 UI loop round 2: team pickers with conference chips (teamGrid(sel, conf), confSeg), Exhibition side chips, Settings parts, roster parts (js/roster.js document click listener) (2026-11-28)
   - `d982d30`, before 1.50 UI loop round 1: reading pages in chip parts, milestone chips, menu fixes (js/game.js parts(), js/milestones.js, css) (2026-11-28)
@@ -3800,6 +3801,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 02:55 UI loop, round 3 (1.52): career hub. schedHtml() walks C.sched (played games from the log in order, the bye, opponents to come, playoff games after) in a six-across grid, the picked game as a game-log card; the weekly post box is five picture buttons in a row (.pst5); .lk touch areas narrowed so like and reply do not overlap. Fingerprint unchanged; exhibition and 4-game career clean, a poll posted from the new row; audit clean at 320, 390 and 440.
 
+2026-11-29 03:25 UI loop, round 4 (1.53): the Jerseys screen draws one team at a time (conference chips with counts, a 4-across badge grid with n/6, six style tiles with the unfound ones dashed and dimmed); it opens on the team whose jersey was found last; fewer portraits are drawn at once. In-game layouts checked with A.play('exh'): 47 layouts, no findings. Fingerprint unchanged; two exhibitions and a 3-game career clean; audit clean at 320, 390 and 440.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4207,7 +4210,13 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   longer overlap. The audit's ".sub runs 59px off the column" on the Season tab is the in-game bar under the
   scoreboard, behind the menu: a false alarm, nothing to fix.
 - [ ] Social is still 2.2 screens mid-season (the feed itself); My season has room left under the schedule.
-- [ ] The jersey-found card pops up over the player header on the career hub.
+- [x] 1.53: Jerseys (4.6 screens with 32 found, 12 or more with all of them) is one screen: conference chips, a
+  badge for each team with its count out of six, then that team's six styles with the ones not found dimmed.
+  The jersey-found card over the hub header is a 6.5 second toast that a tap dismisses: left as it is.
+- [ ] In-game screens (coin toss, play call, the scripted exhibition's 47 layouts): audit clean, nothing to do.
+- [ ] Still to look at: Daily challenges and the empty Hall of fame (both half empty), the Season hub (Schedule
+  1.9, Roster 1.7, Standings 1.6: the matchup card sits above every tab), Online, the saves screens, half-time
+  and final sheets, awards, free agency, retirement, the combine.
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
   surveyed this round.
 - [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.
