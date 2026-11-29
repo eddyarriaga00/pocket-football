@@ -7699,6 +7699,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.63', 'November 2026', ['Followers, hype, coach trust and chemistry count to their new figures, and their bars slide', 'New records, career highs and trophies pop in on the result sheet']],
     ['1.62', 'November 2026', ['The reaction after a game opens on the top five posts, with chips for media, fans, players and everything']],
     ['1.61', 'November 2026', ['Larger game buttons: Settings, Comfort, Game button size']],
     ['1.60', 'November 2026', ['Milestones opens with everything you have earned in one row: titles, jerseys, colors and your Legacy level']],
@@ -7767,9 +7768,21 @@
   /* Numbers that count: an element with data-cu="name" data-v="123" rolls from the value last shown under that
      name to the new one (or from data-from the first time), so XP is seen arriving and being spent. data-pre is put
      in front ("+"). Still when Less motion is on, or the device asks for it. */
-  const cuSeen = {};
+  const cuSeen = {}, cuShort = n => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));  // as media.js writes followers
   function countUps(root) {
     const calm = SET.rm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    /* a bar with data-cb="name" data-v="62" slides from the width last shown under that name */
+    for (const el of root.querySelectorAll ? root.querySelectorAll('[data-cb]') : []) {
+      const k = 'b:' + el.dataset.cb, v = +el.dataset.v, was = k in cuSeen ? cuSeen[k] : v;
+      cuSeen[k] = v;
+      if (was === v || calm || el.cuOn) continue;
+      el.cuOn = true;
+      el.style.width = was + '%';
+      setTimeout(() => {  // a timer, not a frame: a page in the background must still end on the right width
+        el.style.transition = 'width .7s cubic-bezier(.2,.8,.2,1)';
+        el.style.width = v + '%';
+      }, 40);
+    }
     for (const el of root.querySelectorAll ? root.querySelectorAll('[data-cu]') : []) {
       const k = el.dataset.cu, v = +el.dataset.v, was = k in cuSeen ? cuSeen[k] : el.dataset.from !== undefined ? +el.dataset.from : v, pre = el.dataset.pre || '';
       cuSeen[k] = v;
@@ -7778,11 +7791,12 @@
       const t0 = performance.now(), ms = Math.min(900, 350 + Math.abs(v - was) * 0.4);
       const step = now => {
         const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3);
-        el.textContent = pre + Math.round(was + (v - was) * e).toLocaleString('en-US');
+        el.textContent = pre + (el.dataset.fmt === 'short' ? cuShort(u < 1 ? was + (v - was) * e : v) : Math.round(was + (v - was) * e).toLocaleString('en-US'));
         if (u < 1 && el.isConnected) requestAnimationFrame(step);
         else el.classList.add('cud');
       };
       requestAnimationFrame(step);
+      setTimeout(() => step(t0 + ms), ms + 400);  // and the number ends right even if no frame was drawn
     }
   }
   new MutationObserver(() => countUps(scr)).observe(scr, { childList: true });

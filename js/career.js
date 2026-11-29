@@ -1246,8 +1246,8 @@
     const [, role, sh] = roleOf(), d = deal(), p = partner();
     return `<div class="tiles"><div><small>XP</small><b class="xpv" data-cu="xp" data-v="${Math.round(C.xp)}">${fmt(C.xp)}</b><span>to spend</span></div>
   <div><small>Contract</small><b>${d.left > 0 ? money(d.pay) : 'Ending'}</b><span>${d.left > 0 ? `${d.left} yr${d.left > 1 ? 's' : ''} left` : 'expiring'}</span></div>
-  <div><small>Trust</small><b>${C.trust}</b><span title="${Math.round(sh * 10)} of 10 snaps">${role}</span><div class="bar"><i style="width:${C.trust}%"></i></div></div>
-  ${p ? `<div><small>Chemistry</small><b>${Math.round(p.chem)}</b><span title="${chemTier(p.chem)}">with ${esc(p.last)}</span><div class="bar"><i style="width:${Math.round(p.chem)}%"></i></div></div>` : `<div><small>Earned</small><b>${money(C.cash || 0)}</b><span>career</span></div>`}</div>`;
+  <div><small>Trust</small><b data-cu="trust" data-v="${Math.round(C.trust)}">${C.trust}</b><span title="${Math.round(sh * 10)} of 10 snaps">${role}</span><div class="bar"><i data-cb="trust" data-v="${Math.round(C.trust)}" style="width:${C.trust}%"></i></div></div>
+  ${p ? `<div><small>Chemistry</small><b data-cu="chem" data-v="${Math.round(p.chem)}">${Math.round(p.chem)}</b><span title="${chemTier(p.chem)}">with ${esc(p.last)}</span><div class="bar"><i data-cb="chem" data-v="${Math.round(p.chem)}" style="width:${Math.round(p.chem)}%"></i></div></div>` : `<div><small>Earned</small><b>${money(C.cash || 0)}</b><span>career</span></div>`}</div>`;
   }
 
   /* ---------- hub ---------- */
@@ -1399,8 +1399,8 @@
 
   function socHead(dFol) {
     const so = social();
-    return `<div class="soch"><div><small>Followers</small><h3>${short(so.fol)}</h3>${dFol ? `<span class="${dFol > 0 ? 'up' : 'dn'}">${dFol > 0 ? '+' : '\u2212'}${short(Math.abs(dFol))} this week</span>` : ''}</div>
-  <div class="hype"><span>Hype</span><b>${so.hype}</b><div class="bar"><i style="width:${so.hype}%"></i></div></div></div>`;
+    return `<div class="soch"><div><small>Followers</small><h3 data-cu="fol" data-v="${Math.round(so.fol)}" data-fmt="short">${short(so.fol)}</h3>${dFol ? `<span class="${dFol > 0 ? 'up' : 'dn'}">${dFol > 0 ? '+' : '\u2212'}${short(Math.abs(dFol))} this week</span>` : ''}</div>
+  <div class="hype"><span>Hype</span><b data-cu="hype" data-v="${so.hype}">${so.hype}</b><div class="bar"><i data-cb="hype" data-v="${so.hype}" style="width:${so.hype}%"></i></div></div></div>`;
   }
 
   function calloutHtml() {
@@ -1734,7 +1734,7 @@
       + '<p class="note">Two games in a row with hype at 55 or more bring an offer. A deal pays every game until your hype falls under 25. Two at most.</p>';
     const face = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(t, true, C.num, C.look || null) : null;
     return `<div class="sprof" style="--c:${t.c1}">${face ? `<span class="av pic" style="--c:${t.c1}"><img src="${face}" alt=""></span>` : `<span class="av" style="--c:${t.c1};color:${PG.inkOn(t.c1)}${PG.inkOn(t.c1) === '#fff' ? '' : ';text-shadow:none'}">${esc(L.slice(0, 2).toUpperCase())}</span>`}<div><b>${esc(C.name)}${ver ? '<i class="ver" aria-label="verified"></i>' : ''}</b><span>@${esc(L.toLowerCase())}${C.num} · ${esc(t.name)} ${C.pos} #${C.num}</span></div></div>
-  <div class="sstats"><div><b>${short(so.fol)}</b><span>Followers</span></div><div><b>${so.hype}</b><span>Hype</span></div><div><b>${so.backed}–${so.ate}</b><span>Callouts</span></div><div><b>${deals.length}</b><span>Partners</span></div></div>
+  <div class="sstats"><div><b data-cu="fol" data-v="${Math.round(so.fol)}" data-fmt="short">${short(so.fol)}</b><span>Followers</span></div><div><b data-cu="hype" data-v="${so.hype}">${so.hype}</b><span>Hype</span></div><div><b>${so.backed}–${so.ate}</b><span>Callouts</span></div><div><b>${deals.length}</b><span>Partners</span></div></div>
   <div class="hypebar"><i style="width:${so.hype}%"></i></div>
   <div class="hypek"><span style="left:25%" aria-label="At 25 hype partners stay">25 · partners</span><span style="left:55%" aria-label="At 55 hype offers come">55 · offers</span></div>
   ${folTrend(so)}
@@ -2943,7 +2943,7 @@
   ${snapG&&snapG.best?`<div class="bw"><div><i class="${gcl(snapG.best[0])}">${snapG.best[0]}</i><span><small>Best snap</small>${esc(snapG.best[1])}</span></div>${snapG.worst&&snapG.worst!==snapG.best?`<div><i class="${gcl(snapG.worst[0])}">${snapG.worst[0]}</i><span><small>Worst snap</small>${esc(snapG.worst[1])}</span></div>`:''}</div>`:''}
   <p class="rsn">${esc(C.news)}</p>
   ${callRes?`<p class="callout ${callRes.backed?'ok':'no'}"><small>${callRes.backed?'You backed it up':'You ate your words'}</small>\u201c${esc(callRes.quote)}\u201d</p>`:''}
-  ${notes.length?`<ul class="fct">${notes.map(([k,t])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE_ICON[k]}</svg><span>${t}</span></li>`).join('')}</ul>`:''}</div>
+  ${notes.length?`<ul class="fct">${notes.map(([k,t])=>`<li class="n-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE_ICON[k]}</svg><span>${t}</span></li>`).join('')}</ul>`:''}</div>
   <div data-pt="r1"><ul class="gl" style="margin-top:0">${gl.map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span><b>${g.ok?'+'+GOAL_XP:'0'}</b></li>`).join('')}
   ${items.map(([l,v])=>`<li><span>${l}</span><b>+${fmt(v)}</b></li>`).join('')}
   <li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul></div>

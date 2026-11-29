@@ -297,6 +297,9 @@ input[type=color]{width:100%;height:44px;padding:3px;border-radius:8px;border:1p
 .ttg .no b{color:var(--mute)}
 .mtop .utl{position:relative}.mtop .utl::after{content:"";position:absolute;inset:-25px -10px -3px}
 .cud{animation:cud .35s ease-out}
+.fct .n-hi svg,.fct .n-rec svg,.fct .n-tro svg{animation:nhi .9s .35s ease-out both}
+@keyframes nhi{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.35);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.cud,.fct svg{animation:none!important}}
 @keyframes cud{40%{transform:scale(1.12)}}
 [data-cu]{font-variant-numeric:tabular-nums}.trk [data-cu]{display:inline-block}
 .mtop .utl{display:inline-block;margin:6px 0 3px;padding:3px 9px;border-radius:999px;background:rgba(6,10,19,.72);border:1px solid var(--acc);font:800 10px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}

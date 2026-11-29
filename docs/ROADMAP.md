@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3e6de3c`, before 1.63 loop round 14: countUps() short format and bars (data-cb), note pop on the result sheet (2026-11-28)
   - `368db81`, before 1.62 loop round 13: reaction feed in chip parts (showFeed) (2026-11-28)
   - `6afc198`, before 1.61 loop round 12: #app.bigb larger game buttons (SET.bigb) (2026-11-28)
   - `c7e8885`, before 1.60 loop round 11: awards row on Milestones (.awt), PG.locker.counts(), PG.showSettings exported (2026-11-28)
@@ -3830,6 +3831,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 03:27 loop, round 13 (1.62), interface polish: showFeed() groups the posts (top five; media: press, stat, analyst, legend, trend, best; players: mate, rival, team, coach; fans: the rest; all) and a chip row swaps the list. Top is 1.9, 1.2 and 1.0 screens at 320, 390 and 440 with no audit findings on any part; A.play career 71 layouts clean; fingerprint unchanged; exhibition and 3-game career clean.
 
+2026-11-29 03:57 loop, round 14 (1.63), small details: countUps() takes data-fmt="short" (followers) and slides bars marked data-cb; used on the reaction header, Social's tiles and the hub's Trust and Chemistry tiles; timers back up the frames so a background page ends on the right number and width (a first version left the bar at the old width when no frame was drawn). Trust 50 to 70 and back shown right, text and bar; Social and Home clean in the audit at 390; A.play career 51 layouts clean; fingerprint unchanged; exhibition clean. Not re-run at 320 and 440: no layout changed.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4295,7 +4298,13 @@ Rotate between interface polish, small details, accessibility, and customization
   Like buttons with a one-digit count now 46 wide to touch.
 - [x] 1.62: the reaction feed after a career game opens on Top (five posts, 1.2 screens; it was 4.6 to 5.8) with
   chips for Media, Fans, Players and All (showFeed in js/career.js; every post is in All and in one group).
-- [ ] Next in the rotation: small details (followers and hype counting, a pulse on a new high), customization
+- [x] 1.63: followers, hype, coach trust and chemistry count from the old figure to the new, and their bars slide
+  (data-cu with data-fmt="short", data-cb for bars; timers make sure the final value shows even if no frame is
+  drawn). The record, career-high and trophy notes on the result sheet pop in.
+- [ ] Next in the rotation: customization (helmet decals or a card for the user), accessibility (captions with
+  the sound off; a color-blind check of route and W/L colors), interface polish (Social's own feed, 2.2 screens;
+  the press legend), small details (a pulse on the OVR number when it rises; the hub's tab dot).
+- [x] (done above) small details (followers and hype counting, a pulse on a new high), customization
   (helmet decals or a card for the user), accessibility (captions with the sound off; a color-blind check of
   route and W/L colors), interface polish (Social's own feed, 2.2 screens; the press legend).
 - [x] (done above) interface polish (the reaction feed, Social), small details (followers and hype
