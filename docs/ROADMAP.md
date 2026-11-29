@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ef7a6d4`, before 1.58 loop round 9: commentary captions (js/captions.js, tools/captions.py, capSay in js/audio.js, caption() and #cap in js/game.js) (2026-11-28)
   - `4a41e31`, before 1.57 loop round 8: titles (js/milestones.js TITLES, S.title, PG.milestones.title()), the pill on the start menu (2026-11-28)
   - `701041f`, before 1.56 loop round 7: Comfort settings (html.big / .hc / .rm), accent colors earned by milestone count (ACC_EARN), reward track on Milestones (2026-11-28)
   - `0e3a00b`, before 1.55 UI loop round 6: result, halftime and final sheets in chip parts (PG.parts, PG.partsHtml), picture notes on the career result (2026-11-28)
@@ -3815,6 +3816,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 01:52 loop, round 8 (1.57): titles. TITLES in js/milestones.js ties each to a milestone id or a Legacy level; Milestones has a third chip, Titles, with earned ones to tap and the rest dashed with how to earn them; the worn one is S.title and shows as .utl under the wordmark. A.menus 61 screens, no findings at 390; the Titles part and the start menu clean at 320 and 440; fingerprint unchanged; exhibition and 2-game career clean.
 
+2026-11-29 01:56 loop, round 9 (1.58): commentary captions. tools/captions.py writes js/captions.js from the script; game.js fetches it when SET.cap is on and draws #cap under the scoreboard for the length of each line; audio.js calls PG.caption from booth.next and paClips. Checked with real booth calls (a touchdown call and the analyst's follow-up showed their words) and a live kickoff; the strip clear of the play sheet at 320 and 390 with no audit findings; A.menus 61 screens and A.play exh 49 layouts clean with captions off; fingerprint unchanged; 2-game career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4253,8 +4256,12 @@ Rotate between interface polish, small details, accessibility, and customization
   menu; Stronger contrast: brighter secondary text and lines; Less motion: menu animations and transitions off;
   the game-buttons side again). Four accent colors to earn at 5, 10, 15 and 20 milestones (rose, lime, ice,
   magenta), shown as a track on the Milestones screen, dashed in Settings until earned, a toast when one opens.
-- [ ] Accessibility next: captions for the commentary (the lines' text is in tools/commentary.json, not shipped
-  in js/vo.js: needs a small text table and a caption strip); larger game buttons (their sizes are fixed pixels in
+- [x] 1.58: commentary captions (Settings > Comfort). js/captions.js (25 KB, written by tools/captions.py from
+  tools/commentary.json, fetched only when captions are on) holds the words; audio.js tells game.js as each booth
+  line and each referee or stadium line starts; the strip sits under the scoreboard, or under the broadcast card
+  when one is up, with who is speaking. Captions need the commentary running (sound on; the volume can be low).
+  Run tools/captions.py again whenever the script changes.
+- [ ] Accessibility next: captions with the sound switched off (the booth does not run then); larger game buttons (their sizes are fixed pixels in
   css and the pad's width is set by script: check for collisions); color-blind check of the route colors and the
   W/L colors; screen-reader labels on picture-only buttons; Less motion could also calm the camera shake.
 - [x] 1.57: titles. Fifteen to earn (Rookie from the start; twelve come with a milestone, Veteran and Icon with

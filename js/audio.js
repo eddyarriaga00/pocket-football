@@ -1344,6 +1344,10 @@
      them. If this build has no clips, or they cannot be fetched or read, nothing is said: the device's own speech
      voice, which used to stand in, sounded like a machine. */
   const VO = PG.VO || null;
+  /* captions: tell the page which line is about to be said, and for how long (game.js draws it when the setting is on) */
+  const capSay = (call, clip, inSec, dur) => {
+    if (window.PG.caption) setTimeout(() => window.PG.caption(call, clip[0], dur), Math.max(0, inSec) * 1000);
+  };
   const booth = {
     state: VO ? 'idle' : 'none',  // none: this build has no clips; idle: not asked for yet; loading; ready; failed
     got: null, packs: {}, bufs: new Map(), bags: {}, last: {}, q: [], cur: null, prev: null, ducked: false, bad: 0, log: [],
@@ -1500,6 +1504,7 @@
           done();
         };
         src.start(t);
+        capSay(it.call, it.clip, t - ctx.currentTime, b.duration);
         cur.src = src;
         cur.g = g;
         cur.end = t + b.duration;
@@ -1545,6 +1550,7 @@
         src.buffer = b;
         chain(src, gain(ctx, PA_VO), bus.pa);
         src.start(t0 + starts[i]);
+        capSay(keys[i], clips[i], t0 + starts[i] - ctx.currentTime, b.duration);
       });
     }, () => {});
     return at - 0.12;

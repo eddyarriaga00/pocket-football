@@ -4,7 +4,7 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const app = document.getElementById('app');
-  app.innerHTML = `<canvas id="gl" hidden></canvas><canvas id="c"></canvas><div id="bcast" aria-live="polite"></div>
+  app.innerHTML = `<canvas id="gl" hidden></canvas><canvas id="c"></canvas><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
 <div id="hud" hidden>
   <div class="bug">
     <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>
@@ -117,6 +117,38 @@
 
   /* the one accent color, picked in the menu: CSS reads it as --acc, the canvas as ACC */
   const ACCENTS = { blue: '#4c9aff', red: '#ff5a6b', orange: '#ff8437', teal: '#2fd6c1', violet: '#a58bff', white: '#eef2f8' };
+  /* Captions (Settings > Comfort): the words of the line being said, under the scoreboard, with who says it. The
+     words (js/captions.js, written by tools/captions.py) are fetched the first time captions are on. audio.js calls
+     caption() as each recorded line starts. */
+  const CAP_WHO = { p: 'Play-by-play', a: 'Analyst', r: 'Referee', s: 'Stadium', q: 'Quarterback', d: 'Defense', e: 'Defense' };
+  let capT = 0, capTag = null;
+  function capWords() {
+    if (window.PG.CAPS || capTag) return;
+    capTag = document.createElement('script');
+    capTag.src = 'js/captions.js';
+    capTag.onerror = () => capTag = null;
+    document.head.appendChild(capTag);
+  }
+  function caption(call, id, dur) {
+    const el = $('#cap'), C = window.PG.CAPS;
+    if (!el || !SET.cap || !C || !call) return;
+    let base = call, suf = '';
+    if (!C.lines[base]) {
+      const i = call.lastIndexOf('.');
+      base = call.slice(0, i);
+      suf = call.slice(i + 1);
+    }
+    const ln = C.lines[base];
+    if (!ln) return;
+    const take = parseInt(String(id).slice(base.replace(/\./g, '_').length + 1), 10) || 1, said = C.teams[suf] || '', flat = v => v.replace(/\s/g, '').toLowerCase();
+    const tm = said && TEAMS.find(t => flat(t.name) === flat(said));  // the script spells some names the way they are said
+    el.innerHTML = `<small>${CAP_WHO[ln[0]] || 'Booth'}</small>${esc((ln[1][take - 1] || ln[1][0] || '').replace('{team}', tm ? tm.name : said).replace('{n}', C.nums[+suf - 1] || suf))}`;
+    el.classList.add('on');
+    clearTimeout(capT);
+    capT = setTimeout(() => el.classList.remove('on'), Math.max(1.8, (dur || 2) + 0.8) * 1000);
+  }
+  window.PG.caption = caption;
+
   /* four more to earn: each opens at a count of milestones (js/milestones.js draws the same track) */
   const ACC_EARN = { rose: ['#ff7eb6', 5], lime: ['#8be36b', 10], ice: ['#7fd4ff', 15], magenta: ['#e36bff', 20] };
   for (const k in ACC_EARN) ACCENTS[k] = ACC_EARN[k][0];
@@ -131,6 +163,8 @@
     root.toggle('big', !!SET.big);
     root.toggle('hc', !!SET.hc);
     root.toggle('rm', !!SET.rm);
+    if (SET.cap) capWords();
+    else if ($('#cap')) $('#cap').classList.remove('on');
     ACC = ACCENTS[SET.acc];
     document.documentElement.style.setProperty('--acc', ACC);
     app.classList.toggle('lefty', !!SET.left);  // buttons on the left for left-handed play
@@ -7297,8 +7331,9 @@
   ${chip('sbg','Larger text',SET.big?'On':'Off')}
   ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
   ${chip('srm','Less motion',SET.rm?'On':'Off')}
+  ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
   ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
-  </div><p class="note">Less motion stills the menus’ slides and pulses. Cutscenes, replays and vibration have their own switches under Look and Sound and more.</p></div></div>`;
+  </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying; they follow the commentary, so leave Commentary on (the volume can be low).</p></div></div>`;
       parts('set');
       const on = (id, f) => {
         const el = $('#' + id);
@@ -7316,7 +7351,7 @@
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
-      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['slh2', 'left']]) on(id, () => {
+      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];
         applyTheme();
       });
@@ -7661,6 +7696,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.58', 'November 2026', ['Commentary captions: turn them on in Settings, Comfort, to read what the announcers, the referee and the stadium are saying']],
     ['1.57', 'November 2026', ['Titles to earn and wear: fifteen of them, from Rookie to Hall of Famer, picked on the Milestones screen', 'Your title shows on the start menu']],
     ['1.56', 'November 2026', ['Settings has a Comfort part: larger text, stronger contrast and less motion', 'Four new accent colors to earn: every fifth milestone opens one', 'Milestones shows which color comes next']],
     ['1.55', 'November 2026', ['After a game the result sheet is in three parts: your game, your XP and the game itself', 'Halftime and final sheets: team stats, scoring and leaders each on their own chip', 'Your best and worst snap shown as two small cards']],
