@@ -7733,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.84', 'November 2026', ['Indoor games open on the field, not on the top of the roof']],
     ['1.83', 'November 2026', ['A newly earned milestone pops in without fading, so its text is readable straight away']],
     ['1.82', 'November 2026', ['Screen readers announce play results, toasts and the down and distance', 'Larger text now covers the start menu too']],
     ['1.81', 'November 2026', ['Players no longer bob up and down as they shuffle: the fix that keeps feet on the turf is smoothed']],

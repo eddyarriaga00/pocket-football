@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2cf3033`, before 1.84: the intro camera starts under the roof in a domed stadium (render3d.js, the 'intro' camera) (2026-11-28)
   - `28ac8e0`, before 1.83 loop round: end-of-morning audit, the new-milestone card's fade removed (2026-11-28)
   - `e5b810a`, before 1.82 loop round: live regions on #banner, #toast and #dn, canvas labels, larger type on the start menu under html.big (2026-11-28)
   - `19b9dec`, before 1.81: the feet-on-turf lift eased (f.liftY at the end of poseFor, render3d.js) (2026-11-28)
@@ -3892,6 +3893,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 2026-11-29 10:27 loop, accessibility (1.82): aria-live on the banner, toast and down-and-distance line; the 2D canvas named, the 3D one hidden from assistive tech; html.big enlarges the start menu's type. Start menu with Larger text: no audit findings at 440, the Online tile's text cut at 390 (shortened to "Chat with everyone"), two narrow bar buttons at 320; without it, clean. A.play exh 44 layouts clean; fingerprint unchanged; exhibition and 2-game QB career clean. Not tried with a real screen reader.
 
 2026-11-29 10:58 loop, a check of the whole interface (1.83): A.menus at 320, 390 and 440 with one finding, fixed (the new-milestone card's fade). Catch hands measured and left. CSS only: no engine or script change since 1.82, whose tests stand.
+
+2026-11-29 13:52 the indoor intro (1.84). The owner sent a phone screenshot of the matchup card over a dark blue picture with pale lines: "this screen always starts like this, fix it". It was an indoor game (ARI is one of eleven domes). The intro sweep starts 84 yards up, and the roof where the camera stands is about 65: the camera was above the roof, looking at its top and trusses, until it had come down through it. Under a roof it now starts at 48 yards up and nearer in (70 by 80), joining the usual sweep by its end. Shot at the start, 1.2 s and 2.6 s of the intro at 390x844: indoors the field and stands from the first frame; outdoors as before. Fingerprint unchanged; two exhibitions, a 2-game QB career and A.play exh 51 layouts clean. Not checked on his phone.
 
 ## Morning hand-off
 

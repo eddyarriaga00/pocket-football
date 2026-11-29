@@ -6671,7 +6671,11 @@
       let e = clamp((G.introT || 0) / 3.8, 0, 1);
       e = e * e * (3 - 2 * e);
       const a = lerp(-1.15, -0.25, e);
-      v3.set(FW / 2 + Math.sin(a) * 100, lerp(84, 27, e), -50 + Math.cos(a) * 114);
+      /* Under a roof the sweep starts inside the building (1.84). It started 84 yards up, which is above a dome's
+         roof where the camera stands (about 65 there): every indoor game opened on the dark top of the roof and
+         its trusses behind the matchup card, until the camera had come down through it. */
+      const roofed = !!(G.env && G.env.roof);
+      v3.set(FW / 2 + Math.sin(a) * lerp(roofed ? 70 : 100, 100, e), lerp(roofed ? 48 : 84, 27, e), -50 + Math.cos(a) * lerp(roofed ? 80 : 114, 114, e));
       v3b.set(FW / 2, 4, -50);
     } else if (G.state === 'replay' && ps && G.rpAngle === 1) {
       // the reverse angle: ahead of the play and low, looking back at the ball carrier as he comes on
