@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6fc049d`, before 1.80: punt drop aimed at the toe's place at the frame the ball leaves (render3d.js) (2026-11-28)
   - `3db2cdd`, before 1.79: kicks (render3d.js: the kicker's wantX set before it is used, kickAt offsets, holder bendToReach, punt ball between the hands then dropped to the foot, punt leg at contact, no lift for kneeling men) (2026-11-28)
   - `2daeb37`, before 1.78: feet lifted to the turf (end of poseFor), bendToReach for stance hands and the center's ball hand, PG.r3d.limbsOf test hook (js/render3d.js) (2026-11-28)
   - `4bc34af`, before 1.77: handoff reach (moveHandoff), betweenHands() for two-hand holds, PG.r3d.holdOf test hook (js/render3d.js) (2026-11-28)
@@ -3881,6 +3882,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 2026-11-29 09:40 kicks, measured (1.79), the second half of the owner's "yes both". Found a bug behind the kickoff: the kicker's draw-up offset never applied (set after use, reset next frame). Kickoff and field goal toe-to-ball at the frame the ball leaves, the holder's hand in the hold and the punter's hands before the drop all measured before and after (numbers in the loop notes). Fingerprint unchanged; two exhibitions, QB and WR careers and a mashed exhibition clean. Not verified: the punt's contact after its last change (no punt came up in that run); none of the kicks was filmed close up, only measured.
 
+2026-11-29 09:43 the punt finished (1.80). Measured toe against ball around the kick: 1.79 had the foot pass 0.3 under the ball a frame early. The drop target moved to 0.92 out and 0.32 up; after, the toe brackets the ball inside the frame it leaves. Tackles measured (12 of them) and found right: hands at the sides of the runner's hips. Fingerprint unchanged; two exhibitions and a 2-game QB career clean. Not filmed.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4435,7 +4438,13 @@ Rotate between interface polish, small details, accessibility, and customization
   punt: the ball hung in the air half a yard from the punter's hands -> between his hands (0.09) from the snap
   until he drops it; it drops onto his kicking foot (0.16 to that side) and he meets it with the leg rising.
   Kneeling men are not lifted by the feet-on-turf rule (a knee under 0.3 yards).
-- [ ] The punt's last number is not measured: the toe was 0.19 behind and 0.21 under the ball one frame before it
+- [x] 1.80 (the owner: "keep going"): the punt measured and finished. With 1.79's numbers the toe swept under the ball
+  0.3 low a frame early and the ball then sat still for a frame. The drop now ends where his toe is at the frame
+  the ball leaves (0.92 out, 0.32 up): the toe is 0.17 behind and 0.19 under it one frame before and 0.35 past and
+  0.07 over it at the frame it leaves, so the foot goes through the ball inside that frame.
+  Tackles measured and left alone: through a tackle the tackler's nearer hand is 0.3 to 0.4 yards from the middle
+  of the runner's chest, which is where the code sends it (each hand to a side of his hips, 0.3 out).
+- [x] (superseded by the line above) The punt's last number is not measured: the toe was 0.19 behind and 0.21 under the ball one frame before it
   leaves with the drop ending at 0.24 high; the drop was then raised to 0.4 and the leg to 0.8 at contact, and no
   punt came up in the next measuring run. Check it: toe against ball at the frame it leaves, and film it.
 - [ ] Not measured yet: a tackler's hands on the runner, a defender's hands at an interception, the chain crew and

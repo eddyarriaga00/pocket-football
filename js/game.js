@@ -7733,6 +7733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.80', 'November 2026', ['Punts: the ball drops onto the punter\u2019s foot as his leg comes through']],
     ['1.79', 'November 2026', ['Kicks line up: the kicker runs up to the ball and his foot meets it, on kickoffs and field goals', 'The holder leans over with a finger on the ball, and the punter holds the ball until he drops it onto his foot']],
     ['1.78', 'November 2026', ['Feet stay on the turf: linemen and defenders no longer sink into it when they shuffle', 'The line sets properly: fingers down on the turf, and the center\u2019s hand on the ball before the snap']],
     ['1.77', 'November 2026', ['The handoff is made hand to belly: the quarterback reaches the ball out to the back', 'The ball stays between both hands at the give and in the two-hand celebration']],

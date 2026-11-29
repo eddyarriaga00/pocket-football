@@ -6461,9 +6461,10 @@
                   puntFrom[2] = RX.bz;
                 } else {
                   // dropped from where his hands had it onto the foot: where the swing puts his toe as the ball leaves
-                  RX.bx = fk.root.position.x + lerp(puntFrom[0], RX.kickAt[2] * 0.38 + RX.kickAt[3] * 0.16, u);  // 0.16 to the side: onto his kicking foot, not his middle
-                  RX.by = -fk.root.position.z + lerp(puntFrom[1], RX.kickAt[3] * 0.38 - RX.kickAt[2] * 0.16, u);
-                  RX.bz = lerp(puntFrom[2], 0.4, u * u);  // about knee height: his leg is on the way up when it gets there
+                  /* to where his toe is at the frame the ball leaves (measured 1.80: 0.63 further out than 1.79 put it and 0.24 up; the foot covers 0.85 yards a frame there, so it is aimed at that frame, not the one before) */
+                  RX.bx = fk.root.position.x + lerp(puntFrom[0], RX.kickAt[2] * 0.92 + RX.kickAt[3] * 0.16, u);  // 0.16 to the side: onto his kicking foot, not his middle
+                  RX.by = -fk.root.position.z + lerp(puntFrom[1], RX.kickAt[3] * 0.92 - RX.kickAt[2] * 0.16, u);
+                  RX.bz = lerp(puntFrom[2], 0.32, u * u);
                 }
               } else if (RX.kickSpot) {
                 // put down on the spot, the holder's finger on top of it
