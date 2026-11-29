@@ -51,6 +51,7 @@ window.HP = (() => {
     else {
       const u = Math.random();
       t = u < 0.35 ? 0.03 + Math.random() * 0.12 : u < 0.75 ? 0.18 + Math.random() * 0.22 : 0.42 + Math.random() * 0.3;
+      t *= (D().CHARGE || C) / C;  // the same share of the ring, however long it takes to fill
     }
     held = { n: best + 1, t };
     key(true, best + 1);

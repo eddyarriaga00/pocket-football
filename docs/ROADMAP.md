@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `09108f1`, before before the slower throw ring and sure catches on perfect throws (2026-11-29 evening) (2026-11-28)
   - `59c42ce`, before before the thicker throw ring and the brighter open buttons (2026-11-29 afternoon) (2026-11-28)
   - `dcffc14`, before before the throw ring, the openness band and the removal of timed catching (2026-11-29 afternoon) (2026-11-28)
   - `ab6cdb2`, before 1.85: timed catching off by default (SET.tcatch in catchAir, js/game.js), no cost for a tap off the mark, the daily 'catch on time' challenge only when it is on (js/daily.js) (2026-11-28)
@@ -3904,6 +3905,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 17:12 1.86. Timed catching removed completely (code, Catch button, Space, setting, daily challenge; a saved day that had it becomes Throw three perfect passes). The power bar is replaced by a throw ring drawn round the held receiver (above the finger when the letter itself is held): track, green band at idealPow, white line that turns green inside the band, Lob/Touch/Bullet under it, and after the throw Perfect / Slightly early / Late for a second with a buzz and an opening ring on a perfect one. The band's half-width is bandOf(r): 0.085 covered to 0.17 open (it was 0.12 for all), narrower on the harder settings, eased while held. PG.dbg.band = true pins it at 0.12: H.fingerprint() unchanged either way. Human test player: learned 97% (94 pinned), casual 80 to 92% (86 pinned). H.exh, IM mash, X.exh, H.career clean; A.menus and A.play clean at 320 and 440 on a fresh load. Not checked on a real phone.
 
 17:31 1.87. Owner could not see the green window or the line. Ring radius 25 to 33 on a near-black disc with a white edge; track and band 16 wide (band solid green, brighter while the line is in it, white end marks); the line is white with a dark edge and a bigger head; his letter is always drawn in the middle; the word under it is larger. Open ring on the field thicker. Pad buttons of open men: thick pulsing green ring and glow, 8% larger, an OPEN tag, and the rest dim while anyone is open (no pulse with Less motion). Fingerprint unchanged; A.play clean at 320; IM mash clean. Not checked on a real phone.
+
+17:38 1.88. Owner: the ring filled too quickly, and a throw in the green should always be caught unless a defender knocks it away. CHARGE 0.55 to 1 second (same curve). A ring throw let go in the green (air.sure; not past forty yards in the air) is placed tighter (scatter x0.4) and in resolvePass is caught with no roll for hands, weather or coverage: only a defender within 1.3 yards can break it up, up to about 30% draped over him (cap 40%). Harness default hold now asks for the power a 0.3 s hold used to give, so H.fingerprint() is unchanged; tools/human.js scales its casual holds. 56 of 56 green throws caught over six test games; learned human player 96%. IM mash, X.exh, H.career clean. Break-ups on green throws in tight coverage not seen in a test run. Not checked on a real phone.
 
 ## Morning hand-off
 
