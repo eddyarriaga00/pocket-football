@@ -6796,6 +6796,7 @@
     RX.kickSpot = null;
     RX.holder = null;
     if (ps && ps.mode === 'kick' && G.op && G.op.n === 'Field Goal') RX.holder = P.find(q => q.role === 'FB' && q.team === ps.offTeam && !q.down) || null;
+    else if (ps && G.op && G.op.fake === 'fg' && G.state === 'pre') RX.holder = ps.qb;  // a fake field goal: the holder kneels like the real thing until the snap (2.17)
     Object.assign(RX, { ps, G, P });
     frameKickTiming(s, dt);
     const st = { G, ps, kicker: RX.kicker, kickHit: RX.kickHit, kickAt: RX.kickAt, kickPunt: RX.kickPunt, kickSnap: RX.kickSnap, holder: RX.holder, pre: G.state === 'pre' || G.state === 'kickm', live: G.state === 'live' || G.state === 'replay', dir: G.dir || 1, celeb: cel, charge: s.charge, P, figOf: q => (P.indexOf(q) < 0 ? null : figs[SIDELINE + P.indexOf(q)]) };  // a man who is not on the field has no figure (the slot before the first player's is a reserve on the bench)

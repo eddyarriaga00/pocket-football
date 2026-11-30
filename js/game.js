@@ -1275,25 +1275,33 @@
     for (const r of OLR) mk(off, r, OLX[r], -0.6);
     const f = FORM[op.f], o = {};
     for (const r in f) o[r] = mk(off, r, f[r][0] * fl, f[r][1]);  // fl mirrors the formation when the play is flipped
-    const kick = op.cat === 'special';
+    const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
     ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
       think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
-    if (kick) {
-      if (op.n === 'Punt' || op.n === 'Field Goal') asSpec(o.QB, op.n === 'Punt' ? 'P' : 'K');
-      o.QB.y = los - dir * (op.n === 'Punt' ? 13 : 7.5);
+    if (look) {
+      const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
+      if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
+      o.QB.y = los - dir * (kn === 'Punt' ? 13 : 7.5);
       o.RB.x = bx - 2.5;
       o.RB.y = los - dir * 2;
       o.FB.x = bx + 2.5;
       o.FB.y = los - dir * 2;
       o.X.x = bx - 6;
       o.Z.x = bx + 7.5;
-      if (op.n === 'Field Goal') {
+      if (kn === 'Field Goal' && kick) {
         /* a field goal has a holder (1.19): the fullback kneels seven yards back, just to the side of the spot, and
            the kicker stands two steps behind it and to the other side */
         o.FB.x = bx + 0.6;
         o.FB.y = los - dir * 7;
         o.QB.x = clamp(bx - 1.1, 1, FW - 1);
         o.QB.y = los - dir * 8.6;
+      } else if (kn === 'Field Goal') {
+        // the fake: the holder takes the snap where he kneels, the kicker's man stands where the kicker would
+        o.QB.x = bx + 0.6;
+        o.QB.y = los - dir * 7;
+        asSpec(o.FB, 'K');
+        o.FB.x = clamp(bx - 1.1, 1, FW - 1);
+        o.FB.y = los - dir * 8.6;
       }
     }
     if (ps.mode === 'run') {
@@ -4532,7 +4540,13 @@
 
   function callOff(t, R) {
     const c = callPlan(t);
-    if (c.fixed) return c.fixed;
+    if (c.fixed) {
+      /* now and then a coach fakes it (2.17): fourth and three or less, about one kick in thirty, the way NFL coaches
+         pick their spots. Math.random, and never in the simulations or the seeded test game, so those play as they did */
+      const k = c.fixed.n, fk = k === 'Punt' ? 'Fake Punt' : k === 'Field Goal' ? (Math.random() < 0.5 ? 'Fake Field Goal' : 'Fake FG Keep') : null;
+      if (fk && !AUTO && !QUIET && !window.PG_TEST && G.down === 4 && G.togo <= 3 && Math.random() < 0.035) return OFF.find(p => p.n === fk) || c.fixed;
+      return c.fixed;
+    }
     if (c.rpoQ && R() < c.rpoQ) return pickOff(t, 'rpo', R, { star: c.star });
     if (R() < c.pr) return pickOff(t, 'run', R, { star: c.star, who: c.star === 'RB' ? 'RB' : null });
     return pickOff(t, R() < c.deep ? 'deep' : 'short', R, { star: c.star, back: c.star === 'RB' });
@@ -7219,7 +7233,7 @@
     const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
     const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
     const draw = () => {
-      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
       let list = all.filter(fmOk);
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
@@ -7927,6 +7941,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.17', 'November 2026', ['Fake punts and fake field goals: line up to kick, then the punter or the holder throws, or the holder takes off', 'Look out on fourth and short: now and then the other coach fakes it too']],
     ['2.16', 'November 2026', ['The commentary is ready about twice as fast: half of it downloads first and the rest follows in the background']],
     ['2.15', 'November 2026', ['The game loads faster: one compressed file instead of twenty, about a third less to download']],
     ['2.14', 'November 2026', ['Only perfect throws are caught: let go in the green and it is caught, outside the green it misses your man']],

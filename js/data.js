@@ -185,6 +185,11 @@
     { n: 'Bunch Fade', cat: 'deep', f: 'bunch', rz: 1, r: { X: 'curl', Z: 'fade', S: 'slant', S2: 'out', RB: 'flatL' } },
     { n: 'Skinny Post', cat: 'deep', f: 'pistol', r: { X: 'skinny', Z: 'curl', TE: 'out', S: 'drag', RB: 'flatR' } },
     { n: 'Field Goal', cat: 'special', f: 'iform', d: '3 points' },
+    /* fakes (2.17): they line up as the kick does (fake names which), then run a play. The punter throws to a gunner;
+       on a field goal the holder (the backup quarterback) throws to the tight end or keeps it himself */
+    { n: 'Fake Punt', cat: 'fake', fake: 'punt', f: 'iform', d: 'The punter throws', r: { Z: 'out', X: 'go', TE: 'flatR' } },
+    { n: 'Fake Field Goal', cat: 'fake', fake: 'fg', f: 'iform', d: 'The holder throws', r: { TE: 'flatR', X: 'corner', RB: 'flatL' } },
+    { n: 'Fake FG Keep', cat: 'fake', fake: 'fg', f: 'iform', d: 'The holder runs', run: { who: 'QB', path: [[3, -6], [6, -2.4], [7, 4]], push: 1.9 } },
     { n: 'Punt', cat: 'special', f: 'iform', d: 'Flip the field' },
     { n: 'QB Kneel', cat: 'special', f: 'iform', d: 'Burn 40 seconds', quick: 'kneel' },
     { n: 'Spike', cat: 'special', f: 'gun', d: 'Stop the clock', quick: 'spike' }];
@@ -228,7 +233,7 @@
   const ORD = ['1st', '2nd', '3rd', '4th'];
 
   /* the number Settings › About shows: raise it when a release changes what players see */
-  const VERSION = '2.16';
+  const VERSION = '2.17';
   /* Text into markup, safely: the one place it is done (1.39: six files each had a copy). Anything a person typed,
      and anything that came from the network, goes through this before it is written into the page. */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

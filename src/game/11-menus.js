@@ -283,7 +283,7 @@
     const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
     const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
     const draw = () => {
-      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
       let list = all.filter(fmOk);
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest

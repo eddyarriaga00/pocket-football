@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `4083969`, before before special-teams fakes (2026-11-30 night) (2026-11-30)
   - `79ead22`, before before the split commentary download (2026-11-30) (2026-11-30)
   - `53b7409`, before before the split engine and the compressed build (2026-11-30) (2026-11-30)
   - `c649483`, before before only perfect throws being caught (2026-11-30 night) (2026-11-28)
@@ -4005,6 +4006,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 01:50 2.16. The owner said yes to splitting the commentary download. tools/voice.py: a call's third take and later go to audio/vo/more.pack (fifth index entry 'more'); audio/vo.pack is now 4.3 MB (was 8.3), more.pack 4.0 MB. audio.js: booth.load fetches more.pack 4 s after the common pack; booth.take(call) uses only takes whose pack is here (a bag is made again when more arrive); captions with no sound use any take (take(call, true)). Checked: in the test page vo.pack and the team pack load first, more.pack 4 s later; all 1352 clips have their words (407 in more.pack); a sound-off caption shows; fingerprint unchanged; H.exh clean. Not heard by ear.
 
+01:53 2.17. Madden gaps loop item 7. data.js: Fake Punt, Fake Field Goal, Fake FG Keep (cat 'fake', fake: 'punt'|'fg'). setupPlay lines a fake up as its kick (look), the punter as passer on the fake punt, the holder (the quarterback) at the hold spot and the kicker beside him on the fake field goal. The Special tab lists them. callOff: a kick the plan calls is faked about 1 in 30 on fourth and 3 or less (Math.random, never in sims or the test game). playcheck: 316 plays legal. Checked: each fake from the call sheet lines up 13 or 7 yards deep and resolves (a pass, a pass, a run); fingerprint unchanged; H.exh, X.exh, IM skip clean; audit clean at 320 and 390. Left: the holder stands before the snap on a fake field goal.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4657,7 +4660,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   hot or cold is +-3 on every rating and +-2% speed (mkP), a note when it happens, and an orange or blue badge on a
   receiver's letter. Played games only (PG.dbg.formOn for tests): three test games had four or five players hot at
   some point and now and then one cold.
-- [ ] 7. Special-teams fakes: a fake punt and a fake field goal in the play call on fourth down.
+- [x] 7. Special-teams fakes: a fake punt and a fake field goal in the play call on fourth down. Done in 2.17: Fake
+  Punt (the punter throws: gunner's out, a go, the tight end to the flat), Fake Field Goal (the holder throws) and Fake
+  FG Keep (the holder runs), cat 'fake', lined up exactly as the kick (setupPlay look), listed under Special. The
+  computer fakes about one kick in thirty on fourth and three or less (Math.random, off in sims and tests). Left: the
+  holder stands instead of kneeling before the snap of a fake field goal (an earlier pose branch wins).
 - [ ] 8. Career goals by stage: backup, starter, star and veteran each get their own goals.
 - [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
   all-time greats.

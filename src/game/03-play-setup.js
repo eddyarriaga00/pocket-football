@@ -86,25 +86,33 @@
     for (const r of OLR) mk(off, r, OLX[r], -0.6);
     const f = FORM[op.f], o = {};
     for (const r in f) o[r] = mk(off, r, f[r][0] * fl, f[r][1]);  // fl mirrors the formation when the play is flipped
-    const kick = op.cat === 'special';
+    const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
     ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
       think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
-    if (kick) {
-      if (op.n === 'Punt' || op.n === 'Field Goal') asSpec(o.QB, op.n === 'Punt' ? 'P' : 'K');
-      o.QB.y = los - dir * (op.n === 'Punt' ? 13 : 7.5);
+    if (look) {
+      const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
+      if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
+      o.QB.y = los - dir * (kn === 'Punt' ? 13 : 7.5);
       o.RB.x = bx - 2.5;
       o.RB.y = los - dir * 2;
       o.FB.x = bx + 2.5;
       o.FB.y = los - dir * 2;
       o.X.x = bx - 6;
       o.Z.x = bx + 7.5;
-      if (op.n === 'Field Goal') {
+      if (kn === 'Field Goal' && kick) {
         /* a field goal has a holder (1.19): the fullback kneels seven yards back, just to the side of the spot, and
            the kicker stands two steps behind it and to the other side */
         o.FB.x = bx + 0.6;
         o.FB.y = los - dir * 7;
         o.QB.x = clamp(bx - 1.1, 1, FW - 1);
         o.QB.y = los - dir * 8.6;
+      } else if (kn === 'Field Goal') {
+        // the fake: the holder takes the snap where he kneels, the kicker's man stands where the kicker would
+        o.QB.x = bx + 0.6;
+        o.QB.y = los - dir * 7;
+        asSpec(o.FB, 'K');
+        o.FB.x = clamp(bx - 1.1, 1, FW - 1);
+        o.FB.y = los - dir * 8.6;
       }
     }
     if (ps.mode === 'run') {

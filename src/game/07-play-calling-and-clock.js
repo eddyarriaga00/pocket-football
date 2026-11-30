@@ -96,7 +96,13 @@
 
   function callOff(t, R) {
     const c = callPlan(t);
-    if (c.fixed) return c.fixed;
+    if (c.fixed) {
+      /* now and then a coach fakes it (2.17): fourth and three or less, about one kick in thirty, the way NFL coaches
+         pick their spots. Math.random, and never in the simulations or the seeded test game, so those play as they did */
+      const k = c.fixed.n, fk = k === 'Punt' ? 'Fake Punt' : k === 'Field Goal' ? (Math.random() < 0.5 ? 'Fake Field Goal' : 'Fake FG Keep') : null;
+      if (fk && !AUTO && !QUIET && !window.PG_TEST && G.down === 4 && G.togo <= 3 && Math.random() < 0.035) return OFF.find(p => p.n === fk) || c.fixed;
+      return c.fixed;
+    }
     if (c.rpoQ && R() < c.rpoQ) return pickOff(t, 'rpo', R, { star: c.star });
     if (R() < c.pr) return pickOff(t, 'run', R, { star: c.star, who: c.star === 'RB' ? 'RB' : null });
     return pickOff(t, R() < c.deep ? 'deep' : 'short', R, { star: c.star, back: c.star === 'RB' });

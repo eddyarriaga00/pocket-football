@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.17', 'November 2026', ['Fake punts and fake field goals: line up to kick, then the punter or the holder throws, or the holder takes off', 'Look out on fourth and short: now and then the other coach fakes it too']],
     ['2.16', 'November 2026', ['The commentary is ready about twice as fast: half of it downloads first and the rest follows in the background']],
     ['2.15', 'November 2026', ['The game loads faster: one compressed file instead of twenty, about a third less to download']],
     ['2.14', 'November 2026', ['Only perfect throws are caught: let go in the green and it is caught, outside the green it misses your man']],
