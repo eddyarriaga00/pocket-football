@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `72558ff`, before 2.57 (the hit) (2026-11-30)
   - `2875147`, before 2.56 (the give) (2026-11-30)
   - `89b6061`, before 2.55 (stance hands, the catch frame) (2026-11-30)
   - `4f47668`, before 2.54 (pinch zoom on menus, the holder's hands) (2026-11-30)
@@ -4125,6 +4126,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:28 2.56. Night loop item 5. render3d giveOf: the ball drawn between the quarterback's hands (moveHandoff's reach kept on while RX.giving) until the back's belly is within 0.35 of them or 0.3 s; then held hands it over in 0.06 s. Measured on seed 4242: four frames up to 1.1 off both men's hands before, at most one frame at 0.47 now. Checked: fingerprint unchanged; IM skip clean.
 
+18:33 2.57. Night loop item 6. render3d: the carrier who is hit gives ground along the hit for the first part of his fall (sin of f.fall over 0.75, 0.33 of his height, PX.hitRoom with the standing-room ease at 12/s). Measured at 0.1 and 0.15 s over five angles: 22.7 cm worst before, 9.7 to 12.8 now; tackler's hands within 10 cm; besideSweep bystanders 2.5 cm (0.4 had put one 25 cm in). Checked: fingerprint unchanged.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5070,7 +5073,11 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   from both men's hands, up to 1.1. Done in 2.56: giveOf (render3d) keeps it in the quarterback's hands, reaching to
   the back's belly, until the belly is within 0.35 of them (0.3 s at most), then it goes into his arms in 0.06 s.
   Pitches, tosses and jet gives as before. Measured (seed 4242, three gives): at most one frame at 0.46 to 0.47.
-- [ ] 6. The tackler's chest 8 to 15 cm into the runner at the hit (2.40's leftover).
+- [x] 6. The tackler's chest 8 to 15 cm into the runner at the hit (2.40's leftover). Measured again (PG.r3d.tackle,
+  five angles): 16 to 23 cm at 0.1 s, 8 to 15 at 0.15, gone by 0.2. Done in 2.57: for the first instant of the fall
+  the man hit gives ground along the hit (0.33 of his height at most, eased in and out, the standing-room ease at
+  12/s), and the tackler's hands follow the man they hold: worst 12.8 cm, hands within 10 cm. 0.4 cleared it to 8
+  but put a man beside the tackle 25 cm into the runner (besideSweep), so 0.33 (the sweep 2.3, as before).
 - [ ] 7. League-wide injuries in the weekly recap (2.9's leftover).
 - [ ] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).
 

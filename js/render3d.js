@@ -2603,7 +2603,7 @@
   const DOWNAT = new T.Vector3();
   function handDown(f, tg, k) {
     const e = (k ? f.shR : f.shL).matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-    const wy = PG.r3d.handY != null ? PG.r3d.handY : 0.07;  // 2.54: the wrist was aimed at 0.145 and the fingertips hung 0.16 yards over the turf; now they rest on it (0.04, measured)
+    const wy = 0.07;  // 2.54: the wrist was aimed at 0.145 and the fingertips hung 0.16 yards over the turf; now they rest on it (0.04, measured)
     DOWNAT.set(e[12] - Math.sin(f.heading) * 0.14 * sc, f.root.position.y + wy * sc, e[14] - Math.cos(f.heading) * 0.14 * sc);
     handTo(f, tg, k, DOWNAT, 1);
     if (!PX.onBall) bendToReach(f, tg, k, DOWNAT);  // the center bends for the ball instead (below)
@@ -5178,6 +5178,20 @@
       PX.wantX = PUSH[0] * (far > most ? most / far : 1);
       PX.wantY = -PUSH[1] * (far > most ? most / far : 1);
     }
+    /* the hit (2.57): for the first instant of a tackle the man hit gives ground the way the tackler drives him, so
+       the two chests do not share the same space (measured: the tackler's trunk 16 to 23 cm inside him at 0.1 s, 12.8 at most with this;
+       his hands still on the runner, 10 cm at most; 0.4 cleared more but put a man beside the tackle 25 cm into the runner);
+       moving the tackler back instead pulled his wrap apart (2.40), and the tackler's hands follow the man they hold */
+    PX.hitRoom = false;
+    if (cd && p === cd && (p.down || p.fell) && f.fall > 0 && f.fall < 0.75) {
+      const hh = hitOf(s);
+      if (hh && hh.cr === p) {
+        const k = Math.sin(Math.PI * clamp(f.fall / 0.75, 0, 1)) * 0.33 * f.root.scale.y / 1.6;
+        PX.wantX += hh.x * k;
+        PX.wantY += hh.y * k;
+        PX.hitRoom = true;
+      }
+    }
     if (!(p.down || p.fell || flat || pileOn)) f.fall = 0;
     if (!(p.dive > 0) && !(p.stun > 0)) f.dove = false;  // back on his feet after a dive
     if (!(p.stun > 0)) f.dWl = 0;
@@ -5358,7 +5372,7 @@
       PX.wantY = s.kickAt[1] - p.y;
     }
     /* standing room (at a block, beside a pile) comes and goes over a few tenths of a second, so nobody jumps */
-    const ease = f.snap ? 1 : kickRun && s.kickAt ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 6);
+    const ease = f.snap ? 1 : (kickRun && s.kickAt) || PX.hitRoom ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 6);
     const mx = (PX.wantX - f.sx) * ease;
     const my = (PX.wantY - f.sy) * ease;
     f.sx += mx;
