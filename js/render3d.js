@@ -41,7 +41,7 @@
   const camPos = new T.Vector3(FW / 2, 30, 20), camLook = new T.Vector3(FW / 2, 0, -50);
 
   /* ---------- pose layout ---------- */
-  const PELY = 0, PELRX = 1, PELRZ = 2, CHRX = 3, CHRY = 4, HEADRX = 5, SLX = 6, SLZ = 7, EL = 8, SRX = 9, SRZ = 10, ER = 11, HL = 12, KL = 13, HR = 14, KR = 15, AL = 16, AR = 17, HLZ = 18, HRZ = 19, ALZ = 20, ARZ = 21, ALY = 22, ARY = 23, HEADRY = 24, CHRZ = 25, WLF = 26, WLY = 27, WRF = 28, WRY = 29, GL = 30, GR = 31, NOLD = 26, NPOSE = 32;  // the hands (1.42): each wrist's bend toward the palm and its turn about the forearm, and how far each hand is closed (-1 flat open, 0 hanging loose, 1 a fist); NOLD: where they start //  // CHRZ (2026-11-21): the chest rolls against the hips as he walks and runs
+  const PELY = 0, PELRX = 1, PELRZ = 2, CHRX = 3, CHRY = 4, HEADRX = 5, SLX = 6, SLZ = 7, EL = 8, SRX = 9, SRZ = 10, ER = 11, HL = 12, KL = 13, HR = 14, KR = 15, AL = 16, AR = 17, HLZ = 18, HRZ = 19, ALZ = 20, ARZ = 21, ALY = 22, ARY = 23, HEADRY = 24, CHRZ = 25, WLF = 26, WLY = 27, WRF = 28, WRY = 29, GL = 30, GR = 31, SRY = 32, SLY = 33, NOLD = 26, NPOSE = 34;  // the hands (1.42): each wrist's bend toward the palm and its turn about the forearm, and how far each hand is closed (-1 flat open, 0 hanging loose, 1 a fist); NOLD: where they start //  // CHRZ (2026-11-21): the chest rolls against the hips as he walks and runs
   const TG = new Float32Array(NPOSE);
 
   /* The catch secured (CMU capture 34_01, 2.72 to 2.96 s): rows of SRX, SRZ, ER, SLX, SLZ, EL, CHRX from the ball in
@@ -857,6 +857,7 @@
     f.head.position.y = 0.83 - NECK_Y;
     for (const [sh, el, side] of [[f.shL, f.elL, -1], [f.shR, f.elR, 1]]) {
       sh.position.set(side * 0.31, 0.56, 0);
+      sh.rotation.order = 'XZY';  // SLY/SRY (2.48): the upper arm turned about its own length first, so the elbow can fold the forearm across the chest
       el.position.y = -0.3;
       sh.add(el);
       f.chest.add(sh);
@@ -955,6 +956,8 @@
     f.elL.rotation.x = c[EL];
     f.shR.rotation.x = c[SRX];
     f.shR.rotation.z = c[SRZ];
+    f.shL.rotation.y = c[SLY];
+    f.shR.rotation.y = c[SRY];
     f.elR.rotation.x = c[ER];
     f.hipL.rotation.x = c[HL];
     f.kneeL.rotation.x = c[KL];
@@ -1188,9 +1191,16 @@
       return false;
     }
     if (a === 'heart') {
-      // the anthem: standing tall, the right hand flat on the chest over the heart, the left at his side, chin up
-      armIK(-0.43, -0.13, -0.2);
-      setArm(tg, 1);
+      // the anthem: standing tall, the right hand flat on the chest over the heart, the left at his side, chin up.
+      // Set by hand (2.48): armIK has no turn of the upper arm, so for a hand that far across it lifted the arm level
+      // across the pads with the forearm inside the chest and the glove sticking out flat beside it. Now the upper arm
+      // turns in (SRY) and the elbow folds the forearm up across the chest, the hand open and flat on it.
+      tg[SRX] = 0.8;
+      tg[SRZ] = 0.4;
+      tg[SRY] = 1.45;
+      tg[ER] = 2.15;
+      tg[WRY] = 0.4;
+      tg[GR] = -0.95;
       tg[SLX] = 0.04;
       tg[EL] = 0.12;
       tg[CHRX] = 0.05;
@@ -1327,22 +1337,32 @@
       const b = Math.sin(time * 1.6 + f.seed) * 0.01;
       tg[CHRX] = 0.05 + b;
       tg[HEADRX] = -0.12;
-      tg[SLX] = 0.14;  // upper arms down by the sides, elbows bent tight, fists drawn up against the chest
-      tg[SLZ] = 0.3;
-      tg[EL] = 2.3;
-      tg[SRX] = 0.14;
-      tg[SRZ] = -0.3;
-      tg[ER] = 2.3;
+      /* arms folded (2.48: they had no turn of the upper arm, so the forearms stood straight up with the open hands
+         beside the shoulders): each upper arm turned in, the forearms folded across the chest, the right under the left */
+      tg[SLX] = 0.75;
+      tg[SLZ] = -0.5;
+      tg[SLY] = -1.5;
+      tg[EL] = 2.25;
+      tg[SRX] = 0.5;
+      tg[SRZ] = 0.5;
+      tg[SRY] = 1.5;
+      tg[ER] = 2.25;
+      tg[GL] = tg[GR] = 0.8;
       if (a === 'point') {
         tg[SRX] = 1.55;
         tg[SRZ] = -0.05;
+        tg[SRY] = 0;
         tg[ER] = 0.08;
+        tg[GR] = 0;
         tg[CHRY] = -0.12;
       } else if (a === 'chest') {
+        // a fist against the heart, beating: the anthem's arm, closed
         const k = Math.abs(Math.sin(time * 7));
-        tg[SRX] = 0.75 + k * 0.25;
-        tg[SRZ] = -0.55;
-        tg[ER] = 2.35;
+        tg[SRX] = 0.7 + k * 0.2;
+        tg[SRZ] = 0.4;
+        tg[SRY] = 1.45;
+        tg[ER] = 2.15;
+        tg[GR] = 1;
         tg[CHRX] = 0.12;
         tg[HEADRX] = -0.3;
       }
@@ -7580,7 +7600,7 @@
     /* the staged test scenes (a tackle, a catch, a block, the model from four sides and the rest) are in
        tools/stage.js, which only a test page loads; this hands it the parts of the renderer they are built from */
     kit: () => ({
-      BUILD, CELEB_N, CHRX, CHRY, EL, ER, GEO, GEO_HI, HEADRY, HEELB, HIP, KL, KR, PART_DEFS, PELRX, PELRZ, PELY, PH, PSCALE, PW, SLX, SOLE, SRX, T, TG, TOE, applyPose, buildOf, celebrate, clamp, dress, footballParts, lerp, makeFigure, partMat, skinPlain, passZ, poseCrew, poseFor, poseRef, setBuild, settle, shoot, sideStepOf, stepOf, studioOf, throwBody, figs, NPOSE,
+      BUILD, CELEB_N, CHRX, CHRY, EL, ER, GEO, GEO_HI, actPose, HEADRY, HEELB, HIP, KL, KR, PART_DEFS, PELRX, PELRZ, PELY, PH, PSCALE, PW, SLX, SOLE, SRX, T, TG, TOE, applyPose, buildOf, celebrate, clamp, dress, footballParts, lerp, makeFigure, partMat, skinPlain, passZ, poseCrew, poseFor, poseRef, setBuild, settle, shoot, sideStepOf, stepOf, studioOf, throwBody, figs, NPOSE,
       get time() { return time; }, set time(v) { time = v; },
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },

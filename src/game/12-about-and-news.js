@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.48', 'November 2026', ['Anthem: the hand lies flat on the chest instead of sticking out beside it.', 'Face-off: arms really fold across the chest, and the fist goes to the heart.']],
     ['2.47', 'November 2026', ['Smoother players: elbows, knees and hips now bend as one piece of skin instead of stiff parts meeting at a ball.', 'Works in both looks, close up and from the game camera.']],
     ['2.46', 'November 2026', ['Throwing makes sense now: the farther the throw, the longer you hold. A tap for a short one, about a second for a deep ball', 'Let go in the green and every throw is a proper spiral: deep balls no longer float']],
     ['2.45', 'November 2026', ['The small line under a banner is readable on every screen']],
