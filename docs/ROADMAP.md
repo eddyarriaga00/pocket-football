@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a83d89a`, before before hot and cold players (2026-11-30 night) (2026-11-28)
   - `1be2d2d`, before before the last batch of the 200 new commentary lines (2026-11-30 night) (2026-11-28)
   - `08469c8`, before before the halftime report (2026-11-30 night) (2026-11-28)
   - `c6e1114`, before before the weekly recap (2026-11-30 night) (2026-11-28)
@@ -3977,6 +3978,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 00:53 2.11. Commentary batch 8 of 8: the last 25 lines from tools/commentary-queue.json recorded with the local model (1352 clips, vo.pack about 13.2 MB on disk), captions rebuilt. All 200 in; the queue is empty and the hourly job is cancelled. All 1352 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
+01:22 2.12. Madden gaps loop item 6. G.form by box key: credit() feeds formAdd (comp +0.8, att -0.5, ptd +1.5, pint -2.5, rec +0.6, recyd up to +1.5, run of 8+ +1 or 0 or less -0.7, td +1.5, sack +2, int +2.5, ff +1.5, fr +1, tkl +0.25), clamped -4..4, times 0.9 each snap; hot at 3, cold at -3, lost past +-1. mkP: +-3 on every rating, +-2% speed; toast when someone heats up or goes cold; badge on the receiver letters (#ff6a2b hot, #7fb2ff cold). Off in simulations and the seeded test game (PG.dbg.formOn). Checked: fingerprint unchanged; three games with it on (4 or 5 hot, 0 or 1 cold a game); badges on screen at 390; H.exh, X.exh and IM skip clean; audit clean at 320 and 390 with it on. Effect on scoring not sim-measured (off in sims).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4623,8 +4626,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   a Report part first on the halftime sheet: each side's impact player of the first half (playerOfGame per team) and,
   in Season or a career in the full league, the conference's playoff picture as the week began (seeds 1 to 7 and the
   first two out, PG.league.race, passed in as o.race).
-- [ ] 6. Hot and cold players: a run of good plays warms a player up (a small boost and a mark by his name), a run
-  of bad ones cools him down.
+- [x] 6. Hot and cold players: a run of good plays warms a player up (a small boost and a mark by his name), a run
+  of bad ones cools him down. Done in 2.12: formAdd in credit() (completions, TDs, big gains, sacks, takeaways up;
+  incompletions, picks, stuffed runs down), fading 10% a snap; hot at +3, cold at -3, back past +-1 to lose it;
+  hot or cold is +-3 on every rating and +-2% speed (mkP), a note when it happens, and an orange or blue badge on a
+  receiver's letter. Played games only (PG.dbg.formOn for tests): three test games had four or five players hot at
+  some point and now and then one cold.
 - [ ] 7. Special-teams fakes: a fake punt and a fake field goal in the play call on fourth down.
 - [ ] 8. Career goals by stage: backup, starter, star and veteran each get their own goals.
 - [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's

@@ -1198,6 +1198,13 @@
       callT: 0, manT: 0, bt: null, rx: rnd(0.2, 0.45), thrT: 0, spinT: 0, fell: 0, jog: 0,
       stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
     if (r.x) Object.assign(p, r.x);
+    const hc = formOf(team, role);
+    if (hc) {
+      // hot or cold: three points on every rating either way, and two percent of speed
+      for (const k of ['rt', 'thr', 'pow', 'cat', 'rte', 'elu', 'pwr', 'hnd', 'tkl', 'shd', 'cov', 'bsk']) if (typeof p[k] === 'number') p[k] += hc * 3;
+      p.spd *= 1 + hc * 0.02;
+      p.hc = hc;
+    }
     p.sx = x;
     p.sy = y;
     P.push(p);
@@ -2917,7 +2924,34 @@
     if (QUIET || !p || !G.box) return;
     const key = p.team + (p.bk || p.role), b = G.box[key] || (G.box[key] = { name: p.name, first: p.first || '', num: p.num, team: p.team, role: p.bk || p.role });
     b[k] = (b[k] || 0) + v;
+    formAdd(p, key, k, v);
   }
+
+  /* Hot and cold (2.12). Within a game a player's run of plays warms him up or cools him down: completions, touchdowns,
+     big gains, sacks and takeaways add, picks, fumbles and stops subtract. At +3 he is hot (a few points on his
+     ratings and a touch of speed, and a mark by his letter), at -3 cold (the other way); it takes a turn back past
+     the middle to lose either. Played games only: never in simulations or the seeded test game (PG.dbg.formOn). */
+  let dbgForm = false;
+  const formOn = () => !AUTO && !QUIET && !G.drill && (!window.PG_TEST || dbgForm);
+  const FORMV = { comp: 0.8, att: -0.5, ptd: 1.5, pint: -2.5, rec: 0.6, td: 1.5, sack: 2, int: 2.5, ff: 1.5, fr: 1, tkl: 0.25 };
+  function formAdd(p, key, k, v) {
+    if (!formOn()) return;
+    let d = FORMV[k] ?? 0;
+    if (k === 'recyd') d = Math.min(1.5, v / 15);
+    if (k === 'ryd') d = v >= 8 ? 1 : v <= 0 ? -0.7 : 0;
+    if (!d) return;
+    const F = G.form || (G.form = {}), f = F[key] || (F[key] = { v: 0, s: 0 });
+    f.v = clamp(f.v + d, -4, 4);
+    const was = f.s;
+    if (f.v >= 3) f.s = 1;
+    else if (f.v <= -3) f.s = -1;
+    else if ((f.s === 1 && f.v < 1) || (f.s === -1 && f.v > -1)) f.s = 0;
+    if (f.s !== was && f.s) {
+      const say = () => toast(`#${p.num} ${p.name} ${f.s > 0 ? 'is heating up' : 'has gone cold'}`);
+      later(say, 1400, () => G.ros && say());
+    }
+  }
+  const formOf = (team, role) => (formOn() && G.form && G.form[team + role] ? G.form[team + role].s : 0);
 
   /* the rest of a pro stat sheet, kept apart from G.stats (which the seeded test game is pinned on): first downs,
      flags and their yards, sacks made, and seconds of possession */
@@ -4828,6 +4862,7 @@
     G.chg = G.pwShow = null;
     setBrief('');
     if (PG.audio && PG.audio.catchUp && !AUTO && !QUIET) PG.audio.catchUp(false);  // a new play: lines still waiting about the last one are dropped
+    if (G.form) for (const k in G.form) G.form[k].v *= 0.9;  // form fades a little every snap: a run has to be kept up
     snd('crash', { x: ps.bx });  // the two lines meet
     if (PG.audio) {
       PG.audio.crowd.stopClaps();
@@ -7831,6 +7866,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.12', 'November 2026', ['Hot and cold players: a run of big plays heats a player up and he plays a little better, a run of bad ones cools him down; a small orange or blue badge on a receiver shows it']],
     ['2.11', 'November 2026', ['The last 25 commentary lines are recorded: all 200 new ones are in']],
     ['2.10', 'November 2026', ["A halftime report: each side's impact player of the first half and, in Season and career, the playoff picture in your conference"]],
     ['2.9', 'November 2026', ['A weekly recap in Season and career: the Players of the Week, the MVP race and the league leaders, after each week']],
@@ -8617,6 +8653,16 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(p.let, x, by + 0.5);
+      if (p.hc) {
+        // hot or cold: a small flame-orange or ice-blue badge on his letter
+        ctx.fillStyle = p.hc > 0 ? '#ff6a2b' : '#7fb2ff';
+        ctx.strokeStyle = '#0b0f18';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x + 8.5, by - 8.5, 4.2, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+      }
       if (SHOW_OPEN && G.state === 'live' && !G.chg) {
         // open: a green ring round his letter, held a moment so it does not flicker
         // one ring, bright for any open man (a faint one for check-downs was tried and taken out: the owner liked one better)
@@ -9325,6 +9371,7 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
+      set formOn(v) { dbgForm = !!v; }, get form() { return G.form; },
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
