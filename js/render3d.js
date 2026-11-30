@@ -2089,6 +2089,15 @@
      and the two never quite met. */
   /* a ball held in both hands: half way between the finger pads of the two, where the hands were drawn */
   const padL = new T.Vector3();
+  /* in both hands while they are on it together; as they part, in the right hand (2.24: wherever the pose took the
+     hands, the ball was drawn half way between them, in the air when they were a yard apart) */
+  const padA = new T.Vector3(), padB = new T.Vector3();
+  function inHands(f, out) {
+    betweenHands(f, out);
+    const sep = padA.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).distanceTo(padB.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)), k = clamp((sep - 0.42) / 0.2, 0, 1);
+    if (k > 0) out.lerp(gripBall(f, gripAhead(f), padA, 1.45), k);
+    return out;
+  }
   function betweenHands(f, out) {
     return out.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).add(padL.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)).multiplyScalar(0.5);
   }
@@ -2206,7 +2215,8 @@
   const shot = { of: null, x: 0, y: 0, z: 0, t: 0 };  // the cutscene shot the camera is in: where it stands, how long it has been there
   const spike = [0, 0, 0];  // where a spiked ball left the scorer's hand
   const kickFrom = [0, 0, 0];
-  const held = { who: null, on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: 0 };  // who had the ball on the last frame and where it was drawn, for the hand-over
+  const held = { who: null, on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: 0, T: 0.14, arc: 0, air: false };  // T: how long this hand-over takes, arc: how high a pitch goes, air: the ball was in flight last frame
+  const v3c = new T.Vector3();  // who had the ball on the last frame and where it was drawn, for the hand-over
 
   /* the shortest distance between two segments (a0 to a1, b0 to b1), without making anything new */
   const SD1 = new T.Vector3(), SD2 = new T.Vector3(), SR = new T.Vector3();
@@ -3727,6 +3737,13 @@
       PX.hx = ps.carrier.x - p.x;
       PX.hy = ps.carrier.y - p.y;
     }  // facing the man he brought down
+    /* the man with the ball keeps it tucked as he goes down and gets up (2.24: the fall pose took the carrying arm
+       with the rest, and the ball went a yard up and out with his hand in one frame at the whistle) */
+    if (p === ps.carrier && !ps.loose && !ps.air) {
+      const k = f.ballL ? 0 : 1, out = Math.sign((k ? f.shR : f.shL).position.x) || (k ? 1 : -1);
+      HANDP.set(out * CARRY[0], CARRY[1], CARRY[2]).applyMatrix4(f.chest.matrixWorld);
+      handTo(f, tg, k, HANDP, 0.9);
+    }
     PX.snap = true;
   }
 
@@ -4231,6 +4248,14 @@
   function moveHandoff(f, p, s, dt) {
     const { tg, ps } = PX;
     if (ps.mode === 'run' && s.live && ps.runner && ps.runner !== ps.qb) {
+      if (p === ps.qb && ps.handoff && f.hoPs !== ps) {
+        // the moment it is given: a pitch if the back is out of reach
+        f.hoPs = ps;
+        const dx = ps.runner.x - p.x, dy = ps.runner.y - p.y, d = Math.hypot(dx, dy) || 1;
+        f.pitchT = d > 1.4 ? 0.36 : 0;
+        f.pitchX = dx / d;
+        f.pitchY = dy / d;
+      }
       // the exchange
       if (p === ps.qb && !ps.handoff) {
         // both hands on the ball, out in front of his belt where the back will take it (the ball is drawn there)
@@ -4250,6 +4275,18 @@
           }
         }
       }
+        else if (p === ps.qb && f.pitchT > 0 && f.hoPs === ps) {
+          /* a pitch (2.24): the back is more than an arm away when it is given, so it is tossed underhand, both
+             arms swinging out toward him and following through (the ball flies across in a low arc) */
+          f.pitchT = Math.max(0, f.pitchT - dt);
+          const e = Math.sin(Math.PI * clamp(1 - f.pitchT / 0.36, 0, 1));
+          HANDP.set(0, 0.02, -0.2).applyMatrix4(f.chest.matrixWorld);
+          HANDP.x += f.pitchX * 0.75;
+          HANDP.z -= f.pitchY * 0.75;
+          for (const k of [0, 1]) handTo(f, tg, k, HANDP, e, k ? 0.06 : -0.06);
+          tg[CHRY] = lerp(tg[CHRY], 0, e);
+          PX.armRate = 30;
+        }
         else if (p === ps.qb && ps.t < 1.7) {
           tg[SRX] = 1.25;
           tg[SRZ] = 0.5;
@@ -4317,6 +4354,33 @@
 
   function moveForTheBall(f, p, s, dt) {
     const { tg, ps } = PX;
+    if (ps.air && ps.air.kick && ps.air.T - ps.air.t < 0.45 && !p.down && p.team === (ps.mode === 'ko' ? ps.offTeam : 1 - ps.offTeam)) {
+      /* Fielding a kick (2.24; there was no reach at all, and the ball came down at his knees beside him): the man it
+         comes down to puts both hands up in front of his chest, elbows bent, eyes up, and the hands go to the ball
+         over the last quarter second (the ball bends into them: see frameBallAndMarkers) */
+      const a = ps.air, left = a.T - a.t;
+      let best = Math.hypot(p.x - a.x1, p.y - a.y1);
+      if (best < 2.5 && !(s.P || []).some(o => o !== p && o.team === p.team && !o.down && Math.hypot(o.x - a.x1, o.y - a.y1) < best)) {
+        tg[SLX] = tg[SRX] = 1.05;
+        tg[SLZ] = 0.22;
+        tg[SRZ] = -0.22;
+        tg[EL] = tg[ER] = 1.25;
+        tg[HEADRX] = clamp(0.5 * left / 0.45, 0.05, 0.5);
+        const home = smooth(clamp(1 - left / 0.28, 0, 1));
+        if (home > 0) {
+          inv4.copy(f.chest.matrixWorld).invert();
+          HAND.set(0, 0.12, -0.38).applyMatrix4(f.chest.matrixWorld);  // a basket in front of his chest
+          HAND.set(lerp(HAND.x, a.x, 0.5), Math.max(HAND.y, Math.min(a.z, HAND.y + 0.5)), lerp(HAND.z, -a.y, 0.5)).applyMatrix4(inv4);
+          for (let k = 0; k < 2; k++) {
+            const sh = k ? f.shR : f.shL;
+            armIK(HAND.x + (k ? 0.07 : -0.07) - sh.position.x, HAND.y - sh.position.y, HAND.z + 0.03 - sh.position.z);
+            mixArm(tg, k, home);
+          }
+          PX.armRate = 40;
+        }
+      }
+      return;
+    }
     if (ps.air && !ps.air.kick && ps.air.T - ps.air.t < 0.5) {
       const a = ps.air, bx = a.x - p.x, by = a.y - p.y;
       if (a.target === p) {
@@ -4773,6 +4837,7 @@
       f.secT = Math.max(0, f.secT - dt);
       const x = 4 * (1 - f.secT / 0.26), i = Math.min(3, Math.floor(x)), a = x - i, k = Math.min(1, f.secT / 0.08);  // the last few hundredths ease into the carry
       for (let c = 0; c < SECURE_CH.length; c++) tg[SECURE_CH[c]] = lerp(tg[SECURE_CH[c]], lerp(SECURE[i][c], SECURE[i + 1][c], a), k);
+      PX.armRate = 11;  // the arms glide in from the reach with the ball between the hands (at the usual rate they left it half a yard behind on the first frame)
     }
     moveHandoff(f, p, s, dt);
     if (p.pump > 0 && !winding && inPocket) {
@@ -6479,6 +6544,26 @@
         ball.quaternion.setFromUnitVectors(zAxis, dirV);
         if (a.kick) {
           ball.rotateX(time * 14);
+          /* a kick that a man is under comes down into his hands, not at his knees beside him (the flight ends at
+             the turf; the catch is made where he stands): the last third of it bends to between his hands */
+          if (u > 0.66 && !(RX.kicker && a.t < RX.kickHit + 0.6)) {
+            const rt = ps.mode === 'ko' ? ps.offTeam : 1 - ps.offTeam;
+            let fd = -1, best = 2.5;
+            for (let i = 0; i < P.length; i++) if (P[i].team === rt && !P[i].down) {
+              const dd = Math.hypot(P[i].x - a.x1, P[i].y - a.y1);
+              if (dd < best) {
+                best = dd;
+                fd = i;
+              }
+            }
+            if (fd >= 0 && figs[SIDELINE + fd]) {
+              betweenHands(figs[SIDELINE + fd], v3c);
+              const k = smooth((u - 0.66) / 0.34);
+              RX.bx = lerp(RX.bx, v3c.x, k);
+              RX.by = lerp(RX.by, -v3c.z, k);
+              RX.bz = lerp(RX.bz, v3c.y, k);
+            }
+          }
           if (RX.kicker) {
             /* it waits for the foot, then catches up with its flight */
             const fk = figs[SIDELINE + P.indexOf(RX.kicker)], late = RX.kickHit > 0.2 ? 0.55 : 0.3;
@@ -6553,7 +6638,7 @@
         RX.by = ps.loose.y;
         RX.bz = ps.loose.z;
         ball.rotation.set(time * 9, time * 4, 0);
-      } else if (c && G.state !== 'pre' && G.state !== 'kickm') {
+      } else if (c && G.state !== 'pre' && G.state !== 'kickm' && !(G.state === 'dead' && c === ps.qb && !(ps.t > 0))) {  // a whistle before the snap (a false start): the ball never left the turf
         // before the snap the ball waits on the turf
         const f = figs[SIDELINE + P.indexOf(c)];
         if (f) {
@@ -6562,20 +6647,30 @@
             /* in both hands: exactly half way between the finger pads of the two (the hands are sent to the two sides
                of where it should be, POCKET; the ball is then put between where they actually are) */
             betweenHands(f, v3);
-            if (f.hand > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), f.hand);  // winding up, or pumping: it goes back with his throwing hand
+            /* winding up, or pumping: it goes back with his throwing hand. And as soon as his hands part (the
+               wind-up's first frames take the front hand off it before the ball is fully in the other), it is
+               in the throwing hand, not hung in the air half way between them (2.24) */
+            const sep = v3c.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).distanceTo(v3b.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld)), kk = Math.max(f.hand || 0, clamp((sep - 0.42) / 0.2, 0, 1));
+            if (kk > 0) v3.lerp(gripBall(f, gripAhead(f), v3b, 1.45), kk);
           }
-          else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) betweenHands(f, v3);  // riding in both hands at his belt until he gives it: between the hands, where they are
+          else if (c === ps.qb && ps.mode === 'run' && ps.runner && ps.runner !== c && !ps.handoff && !c.down) inHands(f, v3);  // riding in both hands at his belt until he gives it: between the hands, where they are
           else {
             /* carried in one hand: against the finger pads of that hand, on the side of it toward his ribs */
             const lf = !!f.ballL, sgn = Math.sign((lf ? f.shL : f.shR).position.x) || (lf ? -1 : 1), we = (lf ? f.wrL : f.wrR).matrixWorld.elements, sc = Math.hypot(we[4], we[5], we[6]) || 1;
             v3.set(0, -0.092, 0).applyMatrix4(lf ? f.wrL.matrixWorld : f.wrR.matrixWorld);
             v3b.set(sgn * 0.05, CARRY[1] - 0.07, -0.06).applyMatrix4(f.chest.matrixWorld).sub(v3);
             v3.addScaledVector(v3b.normalize(), 0.085 * sc);
+            /* securing a catch (secT, a quarter of a second): both hands pull it in, so it sits between them, and goes
+               under the one arm as the hands part (it was put under the arm at once, half a yard from both hands) */
+            if (f.secT > 0) {
+              const sep = v3c.set(0, -0.092, 0).applyMatrix4(f.wrR.matrixWorld).distanceTo(v3b.set(0, -0.092, 0).applyMatrix4(f.wrL.matrixWorld));
+              v3.lerp(betweenHands(f, v3c), Math.min(1, f.secT / 0.08) * (1 - clamp((sep - 0.42) / 0.2, 0, 1)));  // only while the hands are on it together: hit as he catches it, his arms fly apart and it stays in the one
+            }
           }  // tucked at his ribs under the carrying arm (the other arm when the right hand is fending a man off); it was hung from the elbow, which left it wherever the forearm pointed
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
           if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
-          else if (cb === 4) betweenHands(f, v3);
+          else if (cb === 4) inHands(f, v3);
           else if (cb === 2 || cb === 3) {
             // on the turf, a step in front of him
             v3.set(c.x - Math.sin(f.heading) * 1.15, 0.2, -(c.y + Math.cos(f.heading) * 1.15));
@@ -6602,18 +6697,24 @@
           }
           /* Changing hands (a give, a catch, a ball picked up): it is carried across over a tenth of a second or so,
              not gone from one place and in another on the next frame. */
-          if (held.who !== c && held.on && Math.hypot(held.x - RX.bx, held.y - RX.by, held.z - RX.bz) < 3) {
-            held.t = 0.14;
+          const gap = Math.hypot(held.x - RX.bx, held.y - RX.by, held.z - RX.bz);
+          if (held.who !== c && held.on && gap < 12) {
+            /* a catch is already in his hands (a blink); a give hand to hand takes a tenth of a second or so; a pitch
+               or a give from further away is tossed across in a low arc, longer the further it goes (a toss was
+               drawn as a jump of up to four yards in one frame) */
+            held.T = held.air ? 0.05 : gap < 1 ? 0.14 : clamp(0.1 + gap * 0.05, 0.16, 0.45);
+            held.arc = held.air || gap < 1 ? 0 : Math.min(0.6, gap * 0.08);
+            held.t = held.T;
             held.fx = held.x;
             held.fy = held.y;
             held.fz = held.z;
           }
           held.who = c;
           if (held.t > 0) {
-            const k = smooth(1 - held.t / 0.14);
+            const k = smooth(1 - held.t / held.T);
             RX.bx = lerp(held.fx, RX.bx, k);
             RX.by = lerp(held.fy, RX.by, k);
-            RX.bz = lerp(held.fz, RX.bz, k);
+            RX.bz = lerp(held.fz, RX.bz, k) + Math.sin(k * Math.PI) * held.arc;
             held.t -= dt || 0;
           }
           if (spinning === 1) ball.rotation.set(Math.PI / 2, 0, time * 16);
@@ -6635,6 +6736,7 @@
         held.y = RX.by;
         held.z = RX.bz;
       }
+      held.air = !!a;
       ballShadow.visible = !!a;
       if (a) ballShadow.position.set(a.x, 0.04, -a.y);
       targetRing.visible = !!(a && !a.kick);
