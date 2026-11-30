@@ -6212,6 +6212,11 @@
 
   addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type !== 'range'))) return;
+    if (CTL.kb) {  // the Controls screen is waiting for a key
+      e.preventDefault();
+      if (!/^(Shift|Control|Alt|Meta)/.test(e.code) && !e.repeat) bindKey(CTL.kb, e.code);
+      return;
+    }
     if (!/^(Shift|Control|Alt|Meta)/.test(e.code)) setInput('kb');
     if (kbNav(e)) return;
     keys[e.code] = 1;
@@ -6222,28 +6227,15 @@
     }
     const n = '12345'.indexOf(e.key);
     if (n >= 0) act('num', n);
-    if (e.code === 'KeyJ') act('juke');
-    if (e.code === 'KeyK') act('spin');
-    if (e.code === 'KeyQ') act('switch');
-    if (e.code === 'KeyE') act('dive');
-    if (e.code === 'KeyL') act('power');
-    if (e.code === 'KeyH') act('hurdle');
-    if (e.code === 'KeyF') act(watching() ? 'ff' : 'hit');
-    if (e.code === 'KeyK') act('skipd');
-    if (e.code === 'KeyR') act('strip');
-    if (e.code === 'KeyT') act('timeout');
-    if (e.code === 'KeyV') act('audible');
-    if (e.code === 'KeyX') act('flip');
-    if (e.code === 'KeyY') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
-    if (e.code === 'KeyI') act('cut');
-    if (e.code === 'KeyU') act('double');
-    if (e.code === 'KeyC') act('call');
-    if (e.code === 'KeyG') act('hard');
-    if (e.code === 'KeyM') act('motion');
-    if (e.code === 'KeyO') act('protect');
-    if (e.code === 'KeyZ') act('away');
-    if (e.code === 'KeyB') act('pump');
-    if (e.code === 'KeyN') act('slide');
+    for (const [s] of KSLOT) {  // the action keys, where the player put them (Settings > Controls, 2.36)
+      if (e.code !== keyOf(s)) continue;
+      if (s === 'hit') act(watching() ? 'ff' : 'hit');
+      else if (s === 'spin') {
+        act('spin');
+        act('skipd');
+      } else if (s === 'wrap') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+      else act(s);
+    }
     if (e.code === 'Minus' || e.code === 'BracketLeft') zoomBy(-1);
     if (e.code === 'Equal' || e.code === 'BracketRight') zoomBy(1);
     if (e.code === 'Escape' || e.code === 'KeyP') G.paused ? closePause() : openPause();
@@ -6410,6 +6402,7 @@
      change tabs, LT and RT jump a page along the play-call row. */
   const GP = { on: false, prev: [], x: 0, y: 0, sprint: false, nav: { dir: '', t: 0 }, zoomT: 0, foc: null, last: null };
   const GB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  const GBN = Object.fromEntries(Object.entries(GB).map(([k, v]) => [v, k]));  // index to name
   const GLET = ['A', 'B', 'X', 'Y', 'RB'];  // the throw buttons, in the order of the receivers across the field
   /* What the player is holding: 'touch', 'kb' (a keyboard, the default on a computer) or 'pad'. The receivers' letters
      and the small badges on the buttons beside the field follow it, so they always name what to press. */
@@ -6417,7 +6410,7 @@
   // a PlayStation controller's buttons are shapes, not letters
   const PSG = { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', VIEW: 'Share', START: 'Options' };
   const glyph = b => (IN.ps && PSG[b]) || b;
-  const recLet = i => (IN.mode === 'pad' ? GLET.map(glyph) : IN.mode === 'kb' ? '12345' : 'ABCDE')[i];
+  const recLet = i => (IN.mode === 'pad' ? GLET.map(b => glyph(physOf(b))) : IN.mode === 'kb' ? '12345' : 'ABCDE')[i];
   function setInput(m) {
     if (IN.mode === m) return;
     IN.mode = m;
@@ -6430,13 +6423,55 @@
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
   const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', press: 'Y', double: 'U', wrap: 'Y', cut: 'I', call: 'C', hard: 'G',
     motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
+  /* Remapping (2.36). The keyboard: each action key a slot, SET.keys { slot: code } over the defaults; Space, Shift,
+     the arrows, W A S D, the numbers and the pause keys stay where they are. The controller: SET.pad { button the game
+     means: button pressed }, a swap of the face buttons, bumpers and triggers (pollPad reads through it). */
+  const KSLOT = [['juke', 'Juke', 'KeyJ'], ['spin', 'Spin, skip drive', 'KeyK'], ['power', 'Power move', 'KeyL'], ['hurdle', 'Hurdle', 'KeyH'], ['slide', 'Slide', 'KeyN'],
+    ['switch', 'Switch player', 'KeyQ'], ['dive', 'Dive', 'KeyE'], ['hit', 'Big hit, fast forward', 'KeyF'], ['strip', 'Strip', 'KeyR'], ['wrap', 'Wrap tackle, press', 'KeyY'], ['cut', 'Cut tackle', 'KeyI'], ['double', 'Double team', 'KeyU'],
+    ['audible', 'Audible', 'KeyV'], ['flip', 'Flip the play', 'KeyX'], ['hard', 'Hard count', 'KeyG'], ['motion', 'Motion', 'KeyM'], ['protect', 'Protection', 'KeyO'],
+    ['away', 'Throw it away', 'KeyZ'], ['pump', 'Pump fake', 'KeyB'], ['call', 'Call for the ball', 'KeyC'], ['timeout', 'Time out', 'KeyT']];
+  const KRES = /^(Space|Shift|Arrow|Key[WASDP]$|Digit|Numpad|Escape|Enter|Tab|Backspace|Minus|Equal|Bracket|Control|Alt|Meta|CapsLock|F\d|Fn)/;
+  const keyOf = s => (SET.keys && SET.keys[s]) || (KSLOT.find(k => k[0] === s) || [])[2];
+  const keyName = c => ({ Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', IntlBackslash: '\\' })[c] || String(c || '').replace(/^Key/, '');
+  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin' };  // actions that share a key with another
+  const PADB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'];
+  const physOf = b => (SET.pad && SET.pad[b]) || b;
+  const CTL = { kb: null, pad: null, then: null };  // the slot or button waiting for a press on the Controls screen
+  function bindKey(slot, code) {
+    if (code === 'Escape') return ctlDone();
+    if (KRES.test(code)) return toast('That key moves, throws or pauses: pick another');
+    const was = keyOf(slot), other = KSLOT.find(k => k[0] !== slot && keyOf(k[0]) === code);
+    SET.keys = SET.keys || {};
+    if (other) SET.keys[other[0]] = was;  // the two swap
+    SET.keys[slot] = code;
+    for (const [s, , d] of KSLOT) if (SET.keys[s] === d) delete SET.keys[s];
+    ctlDone();
+  }
+  function bindPad(b, p) {
+    const was = physOf(b), other = PADB.find(x => x !== b && physOf(x) === p);
+    SET.pad = SET.pad || {};
+    if (other) SET.pad[other] = was;
+    SET.pad[b] = p;
+    for (const x of PADB) if (SET.pad[x] === x) delete SET.pad[x];
+    ctlDone();
+  }
+  function ctlDone() {
+    CTL.kb = CTL.pad = null;
+    save('pg.settings', SET);
+    snd('tick');
+    G.pad = null;  // the field buttons are drawn again with their new labels
+    if (CTL.then) CTL.then();
+  }
   function hintOf(kind, k) {
-    if (IN.mode === 'kb') return KEYOF[k] || '';
+    if (IN.mode === 'kb') {
+      const s = KALIAS[k] || k;
+      return KSLOT.some(x => x[0] === s) ? keyName(keyOf(s)) : KEYOF[k] || '';
+    }
     if (IN.mode !== 'pad') return '';
-    if (k === 'sprint') return glyph('RT');
-    if (kind === 'pass') return k === 'away' ? glyph('LB') : k === 'pump' ? glyph('LT') : '';
+    if (k === 'sprint') return glyph(physOf('RT'));
+    if (kind === 'pass') return k === 'away' ? glyph(physOf('LB')) : k === 'pump' ? glyph(physOf('LT')) : '';
     const map = GMAP[kind] || {};
-    for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(b);
+    for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
   const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
@@ -6462,7 +6497,17 @@
       return;
     }
     GP.gp = gp;
-    const val = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0), now = gp.buttons.map((_, i) => val(i) > 0.5), was = GP.prev;
+    const val0 = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0), raw = gp.buttons.map((_, i) => val0(i) > 0.5), rawWas = GP.raw || [];
+    GP.raw = raw;
+    if (CTL.pad) {  // the Controls screen is waiting for a button
+      const p = PADB.find(b => raw[GB[b]] && !rawWas[GB[b]]);
+      if (p) bindPad(CTL.pad, p);
+      GP.prev = raw.slice();
+      return;
+    }
+    /* the game's buttons read through the layout the player chose: `now[GB.A]` is whichever button plays A */
+    const now = raw.slice(), val = i => val0(PADB.includes(GBN[i]) ? GB[physOf(GBN[i])] : i), was = GP.prev;
+    for (const b of PADB) now[GB[b]] = !!raw[GB[physOf(b)]];
     GP.prev = now;
     const hit = i => now[i] && !was[i], rel = i => !now[i] && was[i];
     if (!GP.on) {
@@ -7679,6 +7724,54 @@
   };
   const menuEnv = () => MENV[menvAt()][2];
 
+  /* Settings > Controls (2.36): which button or key does what. Tap a row, then press the button or key you want for
+     it; one already in use swaps places with it. */
+  const PADDO = { A: 'Snap, throw to 1, dive, power', B: 'Throw to 2, juke, switch', X: 'Throw to 3, spin, hit, motion', Y: 'Throw to 4, hurdle, strip, hard count', LB: 'Throw away, audible, wrap tackle', RB: 'Throw to 5, flip, cut tackle', LT: 'Pump fake, protection', RT: 'Sprint' };
+  let ctlTab = 'pad';
+  function showControls() {
+    const any = ctlTab === 'pad' ? SET.pad && Object.keys(SET.pad).length : SET.keys && Object.keys(SET.keys).length;
+    const cap = b => glyph(b);
+    const rows = ctlTab === 'pad'
+      ? PADB.map(b => `<div class="opt ctl"><span><kbd>${cap(b)}</kbd>${PADDO[b]}</span><button class="chip${CTL.pad === b ? ' on' : ''}${physOf(b) !== b ? ' mv' : ''}" data-cb="${b}" aria-label="${PADDO[b]}: ${cap(physOf(b))}">${CTL.pad === b ? 'Press…' : cap(physOf(b))}</button></div>`).join('')
+      : KSLOT.map(([s, l]) => `<div class="opt ctl"><span>${l}</span><button class="chip${CTL.kb === s ? ' on' : ''}${keyOf(s) !== KSLOT.find(k => k[0] === s)[2] ? ' mv' : ''}" data-ck="${s}" aria-label="${l}: ${keyName(keyOf(s))}">${CTL.kb === s ? 'Press…' : esc(keyName(keyOf(s)))}</button></div>`).join('');
+    scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Settings</button><h1 class="sm">Controls</h1>
+  <div class="seg" id="ctt"><button data-t="pad" class="${ctlTab === 'pad' ? 'on' : ''}">Controller</button><button data-t="kb" class="${ctlTab === 'kb' ? 'on' : ''}">Keyboard</button></div>
+  <p class="note">${ctlTab === 'pad' ? (GP.on ? 'Tap a button, then press the one you want in its place.' : 'Connect a controller, tap a button here, then press the one you want in its place.') : 'Tap an action, then press its new key. Space, Shift, the arrows, W A S D, 1 to 5 and P stay as they are.'}</p>
+  <div class="grp">${rows}</div>
+  ${any ? '<button class="btn2" id="ctr" style="margin-top:12px">Back to the usual layout</button>' : ''}</div>`;
+    const redraw = () => keepScroll(showControls);
+    CTL.then = () => {
+      if (scr.querySelector('#ctt')) redraw();
+    };
+    $('#bk').onclick = () => {
+      CTL.kb = CTL.pad = null;
+      showSettings();
+    };
+    scr.querySelectorAll('#ctt button').forEach(b => b.onclick = () => {
+      ctlTab = b.dataset.t;
+      CTL.kb = CTL.pad = null;
+      snd('tick');
+      showControls();
+    });
+    scr.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => {
+      CTL.kb = null;
+      CTL.pad = CTL.pad === b.dataset.cb ? null : b.dataset.cb;
+      snd('tick');
+      redraw();
+    });
+    scr.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => {
+      CTL.pad = null;
+      CTL.kb = CTL.kb === b.dataset.ck ? null : b.dataset.ck;
+      snd('tick');
+      redraw();
+    });
+    if ($('#ctr')) $('#ctr').onclick = () => {
+      if (ctlTab === 'pad') SET.pad = {};
+      else SET.keys = {};
+      ctlDone();
+    };
+  }
+
   function showSettings() {
     /* an On / Off setting is drawn as a switch (the word stays, small, beside it); anything else is a chip with its value */
     const chip = (id, label, val) => val === 'On' || val === 'Off'
@@ -7694,6 +7787,7 @@
   </div><h2>Playing</h2><div class="grp">
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
+  <div class="opt"><span>Controls</span><button class="chip" id="sctl">${SET.keys && Object.keys(SET.keys).length || SET.pad && Object.keys(SET.pad).length ? 'Your layout' : 'Keys, controller'}</button></div>
   </div><h2>Sliders</h2><div class="grp">
   ${SLIDERS.map(([k, l]) => {
         const v = SET.sl && SET.sl[k] != null ? SET.sl[k] : 50;
@@ -7749,6 +7843,7 @@
       if ($('#sacc')) $('#sacc').onclick = () => PG.account.open(showSettings);
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
+      $('#sctl').onclick = () => showControls();
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
       for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['scb', 'cb'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];
@@ -8125,6 +8220,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.36', 'November 2026', ['Controls in Settings: put any controller button or action key where you want it', 'The buttons beside the field and How to play show your layout']],
     ['2.35', 'November 2026', ['Sliders in Settings: their passing accuracy, their pass coverage, their tackling and your fatigue, each from 0 to 100']],
     ['2.34', 'November 2026', ['Milestones you have earned show as a grid of badges', 'Contract offers are tighter: Sign and Ask more sit beside each bonus', 'Daily challenges show your week and what the next Legacy levels bring']],
     ['2.33', 'November 2026', ['Tidier tab rows on the career and season pages, and the screen checker no longer cries wolf about them']],
@@ -8449,9 +8545,12 @@
   <div class="row2" style="margin:0 0 8px"><button class="btn2" id="hrl">Rule book</button><button class="btn2" id="hnw">What’s new</button></div>
   <div class="hwj">${HOW.map(([t, k], i) => `<button data-j="hw${i}">${ico(k)}<span>${t}</span></button>`).join('')}<button data-j="hwk">${ico('tag')}<span>Keys</span></button><button data-j="hwp">${ico('drag')}<span>Controller</span></button></div>
   ${secs}
-  <div data-pt="hwk">${caps(HOW_KEYS)}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p></div>
+  <div data-pt="hwk">${caps(HOW_KEYS.map(([k, a]) => {  // the letters as the player has them (Settings > Controls)
+        const s = KSLOT.find(x => x[2] === 'Key' + k);
+        return [s ? keyName(keyOf(s[0])) : k, a];
+      }))}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p></div>
   <div data-pt="hwp"><p class="note" style="margin-top:0">Any controller your browser sees: plug it in or pair it and press a button. The d-pad moves as well as the left stick; R2 is RT and Select is View.</p>
-  ${HOW_PAD.map(([t, l]) => `<h3 class="kch">${t}</h3>${caps(l)}`).join('')}
+  ${HOW_PAD.map(([t, l]) => `<h3 class="kch">${t}</h3>${caps(l.map(([k, a]) => [k.split(' ').map(b => PADB.includes(b) ? physOf(b) : b).join(' '), a]))}`).join('')}
   <ul class="how" style="margin-top:10px"><li>The buttons beside the field show which controller button does what (on a PlayStation controller, its shapes).</li><li>As a receiver, A calls for the ball.</li><li>On the menus and the play-call sheet the d-pad moves a ring, A picks, B goes back, LB and RB change tabs, LT and RT page through the plays, the right stick scrolls.</li></ul></div></div>`;
     $('#bk').onclick = showMenu;
     $('#hrl').onclick = () => showRules(showHow, 'How to play');

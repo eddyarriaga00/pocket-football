@@ -568,6 +568,54 @@
   };
   const menuEnv = () => MENV[menvAt()][2];
 
+  /* Settings > Controls (2.36): which button or key does what. Tap a row, then press the button or key you want for
+     it; one already in use swaps places with it. */
+  const PADDO = { A: 'Snap, throw to 1, dive, power', B: 'Throw to 2, juke, switch', X: 'Throw to 3, spin, hit, motion', Y: 'Throw to 4, hurdle, strip, hard count', LB: 'Throw away, audible, wrap tackle', RB: 'Throw to 5, flip, cut tackle', LT: 'Pump fake, protection', RT: 'Sprint' };
+  let ctlTab = 'pad';
+  function showControls() {
+    const any = ctlTab === 'pad' ? SET.pad && Object.keys(SET.pad).length : SET.keys && Object.keys(SET.keys).length;
+    const cap = b => glyph(b);
+    const rows = ctlTab === 'pad'
+      ? PADB.map(b => `<div class="opt ctl"><span><kbd>${cap(b)}</kbd>${PADDO[b]}</span><button class="chip${CTL.pad === b ? ' on' : ''}${physOf(b) !== b ? ' mv' : ''}" data-cb="${b}" aria-label="${PADDO[b]}: ${cap(physOf(b))}">${CTL.pad === b ? 'Press…' : cap(physOf(b))}</button></div>`).join('')
+      : KSLOT.map(([s, l]) => `<div class="opt ctl"><span>${l}</span><button class="chip${CTL.kb === s ? ' on' : ''}${keyOf(s) !== KSLOT.find(k => k[0] === s)[2] ? ' mv' : ''}" data-ck="${s}" aria-label="${l}: ${keyName(keyOf(s))}">${CTL.kb === s ? 'Press…' : esc(keyName(keyOf(s)))}</button></div>`).join('');
+    scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Settings</button><h1 class="sm">Controls</h1>
+  <div class="seg" id="ctt"><button data-t="pad" class="${ctlTab === 'pad' ? 'on' : ''}">Controller</button><button data-t="kb" class="${ctlTab === 'kb' ? 'on' : ''}">Keyboard</button></div>
+  <p class="note">${ctlTab === 'pad' ? (GP.on ? 'Tap a button, then press the one you want in its place.' : 'Connect a controller, tap a button here, then press the one you want in its place.') : 'Tap an action, then press its new key. Space, Shift, the arrows, W A S D, 1 to 5 and P stay as they are.'}</p>
+  <div class="grp">${rows}</div>
+  ${any ? '<button class="btn2" id="ctr" style="margin-top:12px">Back to the usual layout</button>' : ''}</div>`;
+    const redraw = () => keepScroll(showControls);
+    CTL.then = () => {
+      if (scr.querySelector('#ctt')) redraw();
+    };
+    $('#bk').onclick = () => {
+      CTL.kb = CTL.pad = null;
+      showSettings();
+    };
+    scr.querySelectorAll('#ctt button').forEach(b => b.onclick = () => {
+      ctlTab = b.dataset.t;
+      CTL.kb = CTL.pad = null;
+      snd('tick');
+      showControls();
+    });
+    scr.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => {
+      CTL.kb = null;
+      CTL.pad = CTL.pad === b.dataset.cb ? null : b.dataset.cb;
+      snd('tick');
+      redraw();
+    });
+    scr.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => {
+      CTL.pad = null;
+      CTL.kb = CTL.kb === b.dataset.ck ? null : b.dataset.ck;
+      snd('tick');
+      redraw();
+    });
+    if ($('#ctr')) $('#ctr').onclick = () => {
+      if (ctlTab === 'pad') SET.pad = {};
+      else SET.keys = {};
+      ctlDone();
+    };
+  }
+
   function showSettings() {
     /* an On / Off setting is drawn as a switch (the word stays, small, beside it); anything else is a chip with its value */
     const chip = (id, label, val) => val === 'On' || val === 'Off'
@@ -583,6 +631,7 @@
   </div><h2>Playing</h2><div class="grp">
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
+  <div class="opt"><span>Controls</span><button class="chip" id="sctl">${SET.keys && Object.keys(SET.keys).length || SET.pad && Object.keys(SET.pad).length ? 'Your layout' : 'Keys, controller'}</button></div>
   </div><h2>Sliders</h2><div class="grp">
   ${SLIDERS.map(([k, l]) => {
         const v = SET.sl && SET.sl[k] != null ? SET.sl[k] : 50;
@@ -638,6 +687,7 @@
       if ($('#sacc')) $('#sacc').onclick = () => PG.account.open(showSettings);
       $('#sabt').onclick = showAbout;
       $('#srul').onclick = () => showRules(showSettings, 'Settings');
+      $('#sctl').onclick = () => showControls();
       $('#snew').onclick = () => showNews(showSettings, 'Settings');
       for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['scb', 'cb'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
         SET[k] = !SET[k];

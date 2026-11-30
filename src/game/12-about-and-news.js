@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.36', 'November 2026', ['Controls in Settings: put any controller button or action key where you want it', 'The buttons beside the field and How to play show your layout']],
     ['2.35', 'November 2026', ['Sliders in Settings: their passing accuracy, their pass coverage, their tackling and your fatigue, each from 0 to 100']],
     ['2.34', 'November 2026', ['Milestones you have earned show as a grid of badges', 'Contract offers are tighter: Sign and Ask more sit beside each bonus', 'Daily challenges show your week and what the next Legacy levels bring']],
     ['2.33', 'November 2026', ['Tidier tab rows on the career and season pages, and the screen checker no longer cries wolf about them']],
@@ -377,9 +378,12 @@
   <div class="row2" style="margin:0 0 8px"><button class="btn2" id="hrl">Rule book</button><button class="btn2" id="hnw">What’s new</button></div>
   <div class="hwj">${HOW.map(([t, k], i) => `<button data-j="hw${i}">${ico(k)}<span>${t}</span></button>`).join('')}<button data-j="hwk">${ico('tag')}<span>Keys</span></button><button data-j="hwp">${ico('drag')}<span>Controller</span></button></div>
   ${secs}
-  <div data-pt="hwk">${caps(HOW_KEYS)}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p></div>
+  <div data-pt="hwk">${caps(HOW_KEYS.map(([k, a]) => {  // the letters as the player has them (Settings > Controls)
+        const s = KSLOT.find(x => x[2] === 'Key' + k);
+        return [s ? keyName(keyOf(s[0])) : k, a];
+      }))}<p class="note">Hold 1–5 to build throw power, let go to throw. The mouse wheel zooms too. On the menus and the play call: arrows move, Enter picks, Esc goes back, Q and E change tabs.</p></div>
   <div data-pt="hwp"><p class="note" style="margin-top:0">Any controller your browser sees: plug it in or pair it and press a button. The d-pad moves as well as the left stick; R2 is RT and Select is View.</p>
-  ${HOW_PAD.map(([t, l]) => `<h3 class="kch">${t}</h3>${caps(l)}`).join('')}
+  ${HOW_PAD.map(([t, l]) => `<h3 class="kch">${t}</h3>${caps(l.map(([k, a]) => [k.split(' ').map(b => PADB.includes(b) ? physOf(b) : b).join(' '), a]))}`).join('')}
   <ul class="how" style="margin-top:10px"><li>The buttons beside the field show which controller button does what (on a PlayStation controller, its shapes).</li><li>As a receiver, A calls for the ball.</li><li>On the menus and the play-call sheet the d-pad moves a ring, A picks, B goes back, LB and RB change tabs, LT and RT page through the plays, the right stick scrolls.</li></ul></div></div>`;
     $('#bk').onclick = showMenu;
     $('#hrl').onclick = () => showRules(showHow, 'How to play');

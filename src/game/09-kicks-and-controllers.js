@@ -154,6 +154,7 @@
      change tabs, LT and RT jump a page along the play-call row. */
   const GP = { on: false, prev: [], x: 0, y: 0, sprint: false, nav: { dir: '', t: 0 }, zoomT: 0, foc: null, last: null };
   const GB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  const GBN = Object.fromEntries(Object.entries(GB).map(([k, v]) => [v, k]));  // index to name
   const GLET = ['A', 'B', 'X', 'Y', 'RB'];  // the throw buttons, in the order of the receivers across the field
   /* What the player is holding: 'touch', 'kb' (a keyboard, the default on a computer) or 'pad'. The receivers' letters
      and the small badges on the buttons beside the field follow it, so they always name what to press. */
@@ -161,7 +162,7 @@
   // a PlayStation controller's buttons are shapes, not letters
   const PSG = { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', VIEW: 'Share', START: 'Options' };
   const glyph = b => (IN.ps && PSG[b]) || b;
-  const recLet = i => (IN.mode === 'pad' ? GLET.map(glyph) : IN.mode === 'kb' ? '12345' : 'ABCDE')[i];
+  const recLet = i => (IN.mode === 'pad' ? GLET.map(b => glyph(physOf(b))) : IN.mode === 'kb' ? '12345' : 'ABCDE')[i];
   function setInput(m) {
     if (IN.mode === m) return;
     IN.mode = m;
@@ -174,13 +175,55 @@
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
   const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', press: 'Y', double: 'U', wrap: 'Y', cut: 'I', call: 'C', hard: 'G',
     motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
+  /* Remapping (2.36). The keyboard: each action key a slot, SET.keys { slot: code } over the defaults; Space, Shift,
+     the arrows, W A S D, the numbers and the pause keys stay where they are. The controller: SET.pad { button the game
+     means: button pressed }, a swap of the face buttons, bumpers and triggers (pollPad reads through it). */
+  const KSLOT = [['juke', 'Juke', 'KeyJ'], ['spin', 'Spin, skip drive', 'KeyK'], ['power', 'Power move', 'KeyL'], ['hurdle', 'Hurdle', 'KeyH'], ['slide', 'Slide', 'KeyN'],
+    ['switch', 'Switch player', 'KeyQ'], ['dive', 'Dive', 'KeyE'], ['hit', 'Big hit, fast forward', 'KeyF'], ['strip', 'Strip', 'KeyR'], ['wrap', 'Wrap tackle, press', 'KeyY'], ['cut', 'Cut tackle', 'KeyI'], ['double', 'Double team', 'KeyU'],
+    ['audible', 'Audible', 'KeyV'], ['flip', 'Flip the play', 'KeyX'], ['hard', 'Hard count', 'KeyG'], ['motion', 'Motion', 'KeyM'], ['protect', 'Protection', 'KeyO'],
+    ['away', 'Throw it away', 'KeyZ'], ['pump', 'Pump fake', 'KeyB'], ['call', 'Call for the ball', 'KeyC'], ['timeout', 'Time out', 'KeyT']];
+  const KRES = /^(Space|Shift|Arrow|Key[WASDP]$|Digit|Numpad|Escape|Enter|Tab|Backspace|Minus|Equal|Bracket|Control|Alt|Meta|CapsLock|F\d|Fn)/;
+  const keyOf = s => (SET.keys && SET.keys[s]) || (KSLOT.find(k => k[0] === s) || [])[2];
+  const keyName = c => ({ Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', IntlBackslash: '\\' })[c] || String(c || '').replace(/^Key/, '');
+  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin' };  // actions that share a key with another
+  const PADB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'];
+  const physOf = b => (SET.pad && SET.pad[b]) || b;
+  const CTL = { kb: null, pad: null, then: null };  // the slot or button waiting for a press on the Controls screen
+  function bindKey(slot, code) {
+    if (code === 'Escape') return ctlDone();
+    if (KRES.test(code)) return toast('That key moves, throws or pauses: pick another');
+    const was = keyOf(slot), other = KSLOT.find(k => k[0] !== slot && keyOf(k[0]) === code);
+    SET.keys = SET.keys || {};
+    if (other) SET.keys[other[0]] = was;  // the two swap
+    SET.keys[slot] = code;
+    for (const [s, , d] of KSLOT) if (SET.keys[s] === d) delete SET.keys[s];
+    ctlDone();
+  }
+  function bindPad(b, p) {
+    const was = physOf(b), other = PADB.find(x => x !== b && physOf(x) === p);
+    SET.pad = SET.pad || {};
+    if (other) SET.pad[other] = was;
+    SET.pad[b] = p;
+    for (const x of PADB) if (SET.pad[x] === x) delete SET.pad[x];
+    ctlDone();
+  }
+  function ctlDone() {
+    CTL.kb = CTL.pad = null;
+    save('pg.settings', SET);
+    snd('tick');
+    G.pad = null;  // the field buttons are drawn again with their new labels
+    if (CTL.then) CTL.then();
+  }
   function hintOf(kind, k) {
-    if (IN.mode === 'kb') return KEYOF[k] || '';
+    if (IN.mode === 'kb') {
+      const s = KALIAS[k] || k;
+      return KSLOT.some(x => x[0] === s) ? keyName(keyOf(s)) : KEYOF[k] || '';
+    }
     if (IN.mode !== 'pad') return '';
-    if (k === 'sprint') return glyph('RT');
-    if (kind === 'pass') return k === 'away' ? glyph('LB') : k === 'pump' ? glyph('LT') : '';
+    if (k === 'sprint') return glyph(physOf('RT'));
+    if (kind === 'pass') return k === 'away' ? glyph(physOf('LB')) : k === 'pump' ? glyph(physOf('LT')) : '';
     const map = GMAP[kind] || {};
-    for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(b);
+    for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
   const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
@@ -206,7 +249,17 @@
       return;
     }
     GP.gp = gp;
-    const val = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0), now = gp.buttons.map((_, i) => val(i) > 0.5), was = GP.prev;
+    const val0 = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0), raw = gp.buttons.map((_, i) => val0(i) > 0.5), rawWas = GP.raw || [];
+    GP.raw = raw;
+    if (CTL.pad) {  // the Controls screen is waiting for a button
+      const p = PADB.find(b => raw[GB[b]] && !rawWas[GB[b]]);
+      if (p) bindPad(CTL.pad, p);
+      GP.prev = raw.slice();
+      return;
+    }
+    /* the game's buttons read through the layout the player chose: `now[GB.A]` is whichever button plays A */
+    const now = raw.slice(), val = i => val0(PADB.includes(GBN[i]) ? GB[physOf(GBN[i])] : i), was = GP.prev;
+    for (const b of PADB) now[GB[b]] = !!raw[GB[physOf(b)]];
     GP.prev = now;
     const hit = i => now[i] && !was[i], rel = i => !now[i] && was[i];
     if (!GP.on) {

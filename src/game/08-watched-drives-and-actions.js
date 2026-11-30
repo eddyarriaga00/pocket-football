@@ -693,6 +693,11 @@
 
   addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type !== 'range'))) return;
+    if (CTL.kb) {  // the Controls screen is waiting for a key
+      e.preventDefault();
+      if (!/^(Shift|Control|Alt|Meta)/.test(e.code) && !e.repeat) bindKey(CTL.kb, e.code);
+      return;
+    }
     if (!/^(Shift|Control|Alt|Meta)/.test(e.code)) setInput('kb');
     if (kbNav(e)) return;
     keys[e.code] = 1;
@@ -703,28 +708,15 @@
     }
     const n = '12345'.indexOf(e.key);
     if (n >= 0) act('num', n);
-    if (e.code === 'KeyJ') act('juke');
-    if (e.code === 'KeyK') act('spin');
-    if (e.code === 'KeyQ') act('switch');
-    if (e.code === 'KeyE') act('dive');
-    if (e.code === 'KeyL') act('power');
-    if (e.code === 'KeyH') act('hurdle');
-    if (e.code === 'KeyF') act(watching() ? 'ff' : 'hit');
-    if (e.code === 'KeyK') act('skipd');
-    if (e.code === 'KeyR') act('strip');
-    if (e.code === 'KeyT') act('timeout');
-    if (e.code === 'KeyV') act('audible');
-    if (e.code === 'KeyX') act('flip');
-    if (e.code === 'KeyY') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
-    if (e.code === 'KeyI') act('cut');
-    if (e.code === 'KeyU') act('double');
-    if (e.code === 'KeyC') act('call');
-    if (e.code === 'KeyG') act('hard');
-    if (e.code === 'KeyM') act('motion');
-    if (e.code === 'KeyO') act('protect');
-    if (e.code === 'KeyZ') act('away');
-    if (e.code === 'KeyB') act('pump');
-    if (e.code === 'KeyN') act('slide');
+    for (const [s] of KSLOT) {  // the action keys, where the player put them (Settings > Controls, 2.36)
+      if (e.code !== keyOf(s)) continue;
+      if (s === 'hit') act(watching() ? 'ff' : 'hit');
+      else if (s === 'spin') {
+        act('spin');
+        act('skipd');
+      } else if (s === 'wrap') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+      else act(s);
+    }
     if (e.code === 'Minus' || e.code === 'BracketLeft') zoomBy(-1);
     if (e.code === 'Equal' || e.code === 'BracketRight') zoomBy(1);
     if (e.code === 'Escape' || e.code === 'KeyP') G.paused ? closePause() : openPause();

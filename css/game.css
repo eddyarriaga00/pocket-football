@@ -1810,3 +1810,12 @@ html.big .mtop .utl{font-size:11px}
 .step.sld b{position:relative;padding-bottom:5px}
 .step.sld b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--v),var(--line) var(--v))}
 .step.sld{margin:6px 0;flex-shrink:0}
+/* Settings > Controls */
+.opt.ctl span{display:flex;align-items:center;gap:9px;min-width:0}
+.opt.ctl kbd{flex:none;min-width:30px;padding:3px 6px;border-radius:7px;background:var(--panel3);font:800 11px var(--display);text-align:center;color:var(--ink)}
+.opt.ctl .chip{min-width:52px}
+.opt.ctl .chip.mv{border-color:var(--acc);color:var(--acc)}
+.opt.ctl .chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.opt.ctl{flex-wrap:nowrap}
+.opt.ctl span{flex:1;line-height:1.3}
+.opt.ctl .chip{flex:none}

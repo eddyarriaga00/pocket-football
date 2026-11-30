@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3e7612d`, before 2.36 (controls) (2026-11-30)
   - `e1751b2`, before 2.35 (sliders) (2026-11-30)
   - `aca2d82`, before 2.34 (screens: Milestones, offers, Daily) (2026-11-30)
   - `b6f7fea`, before the sub-tab class and the audit's top-bar rule (2.33) (2026-11-30)
@@ -4062,6 +4063,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 13:59 2.35. Finish loop item 2. SLIDERS and sld(k) beside hard() in 04-ai (-1..1, 0 at 50; 0 in AUTO, camp, and PG_TEST unless PG.dbg.sliders). cqa on the computer's aim error and off-target chance; ccv on defAI reaction, roomFor rx, bandOf and your-throw picks; ctk on tickTackles for team 1; fat on the sprint meter. Settings > Game > Sliders: steppers by tens with a filled bar (::after, so the audit reads the number on its own background), Reset when any is off 50; rows given 6 px margin so the touch areas do not overlap at 320. Also: PG.dbg.strictOn and PG.dbg.form had been swallowed by a comment in the dbg export: restored. Settings tab labels 9.5 to 10 px. Checked: fingerprint unchanged with sliders saved off 50; nine seeded games a setting (numbers under the item); H.exh, X.exh, IM skip clean; audit clean at 320 and 390. Not on a real phone.
 
+14:04 2.36. Finish loop item 3. 09: KSLOT (21 action keys, defaults as before), KRES (kept keys), keyOf/keyName, PADB and physOf, CTL (waiting slot), bindKey/bindPad (swap on conflict, defaults dropped), ctlDone; hintOf reads the bindings; pollPad keeps the raw buttons in GP.raw, binds on the Controls screen, and otherwise remaps now[] and RT's value through SET.pad. 08: keydown binds while CTL.kb waits and runs the action keys from KSLOT. 11: showControls (Controller / Keyboard, rows of what a button does and the one on it; Press... while waiting; Back to the usual layout). 12: How to play's key and controller lists show the layout. Checked: rebind J to K swaps with spin; Space refused; ; accepted; a faked pad: A and B swapped on the screen, then in a game the Snap button reads B and B snaps; fingerprint unchanged with a layout saved; H.exh, X.exh, IM skip clean; audit clean at 320 and 390. Not with a real controller.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4824,8 +4827,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   and test runs unless PG.dbg.sliders. Nine seeded games each at 0 and 100: their completions 67% / 73.5% (50) /
   75.7%; your points 20.9 / 17.7 / 15.6 for their tackling. The coverage one barely moves the test bot, which throws
   near-perfect balls (93 to 96%); it is felt through the narrower green.
-- [ ] 3. Remappable controller buttons (and keys): Settings lists each action and the button it is on; press a
-  button to move it; a reset.
+- [x] 3. Remappable controller buttons (and keys): Settings lists each action and the button it is on; press a
+  button to move it; a reset. Done in 2.36: Settings > Game > Controls. Controller: the eight buttons A B X Y LB RB
+  LT RT, what each does, and the button now playing it; tap one, press the new one, the two swap (SET.pad, read
+  through in pollPad, so the field buttons, the receivers' letters and How to play show the new layout). Keyboard:
+  21 action keys (SET.keys; Space, Shift, arrows, W A S D, 1 to 5, P, Esc and zoom stay put and are refused). Back to
+  the usual layout per tab. Checked with a faked controller: A and B swapped, the Snap button reads B and B snaps.
 - [ ] 4. Practice mode: pick a play and a coverage, run it as often as you like on a field, no clock or score.
 - [ ] 5. Pile-ups: no man more than about 10 cm inside another while defenders dive on and as the runner gets up
   (measured with PG.r3d.beside over the stagings).
