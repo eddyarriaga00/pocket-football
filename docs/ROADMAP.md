@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `38a96ce`, before before the sixth batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
   - `316e9df`, before before the fifth batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
   - `8dcbdd7`, before before the fourth batch of 25 new commentary lines (2026-11-29 evening) (2026-11-28)
   - `b307c95`, before before the third batch of 25 new commentary lines (2026-11-29 evening) (2026-11-28)
@@ -3946,6 +3947,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 20:53 2.0. Commentary batch 4 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1252 clips), captions rebuilt. 100 of 200 in, 100 left. All 1252 clips have their words; fingerprint unchanged; H.exh clean. Version goes from 1.99 to 2.0 (only compared as a string for What's new). Not heard by ear.
 
 21:53 2.1. Commentary batch 5 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1277 clips), captions rebuilt. 125 of 200 in, 75 left. All 1277 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
+
+22:53 2.2. Commentary batch 6 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1302 clips), captions rebuilt. 150 of 200 in, 50 left. The test server had been stopped by the app and was started again. All 1302 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 ## Morning hand-off
 
