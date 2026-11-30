@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `824fde9`, before before the full play clock (2026-11-30 night) (2026-11-28)
   - `a83d89a`, before before hot and cold players (2026-11-30 night) (2026-11-28)
   - `1be2d2d`, before before the last batch of the 200 new commentary lines (2026-11-30 night) (2026-11-28)
   - `08469c8`, before before the halftime report (2026-11-30 night) (2026-11-28)
@@ -3979,6 +3980,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 00:53 2.11. Commentary batch 8 of 8: the last 25 lines from tools/commentary-queue.json recorded with the local model (1352 clips, vo.pack about 13.2 MB on disk), captions rebuilt. All 200 in; the queue is empty and the hourly job is cancelled. All 1352 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 01:22 2.12. Madden gaps loop item 6. G.form by box key: credit() feeds formAdd (comp +0.8, att -0.5, ptd +1.5, pint -2.5, rec +0.6, recyd up to +1.5, run of 8+ +1 or 0 or less -0.7, td +1.5, sack +2, int +2.5, ff +1.5, fr +1, tkl +0.25), clamped -4..4, times 0.9 each snap; hot at 3, cold at -3, lost past +-1. mkP: +-3 on every rating, +-2% speed; toast when someone heats up or goes cold; badge on the receiver letters (#ff6a2b hot, #7fb2ff cold). Off in simulations and the seeded test game (PG.dbg.formOn). Checked: fingerprint unchanged; three games with it on (4 or 5 hot, 0 or 1 cold a game); badges on screen at 390; H.exh, X.exh and IM skip clean; audit clean at 320 and 390 with it on. Effect on scoring not sim-measured (off in sims).
+
+01:27 2.13. The owner: 'add a play clock just like madden and the nfl properly working and such'. The play clock existed for your snaps only, shown in its last ten seconds. Now: #pcl beside the game clock in the scoreboard, before every snap for both sides (pcShow), red at 5 and under. Starts at 25 after stoppages and changes of possession (kick returns, touchbacks and punts now set G.adm), else 40 less the huddle already run off (up to 15). runGameClock: while the game clock is running (runoff > 0) it keeps running with the play clock at the quarter's scale (ql/900, a fifth of real time for 3-minute quarters), adding to the runoff so a timeout gives it back; the two-minute warning stops it at 2:00 (play clock 25); a clock that reaches 0 before the snap ends the period (next()). Delay of game only on your snap; the computer snaps before its clock runs out, and your thinking time on defense is not counted against it. Rule book updated. Checked: fingerprint unchanged; 27 after an in-bounds run, 25 after a touchback, delay of game at 0; forced two-minute warning and a forced run-out on screen; H.exh 2, X.exh, IM skip and mash, H.career clean; audit clean at 320 and 390. Not on a real phone.
 
 ## Morning hand-off
 

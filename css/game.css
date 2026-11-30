@@ -545,7 +545,10 @@ tr.me td{color:var(--acc);font-weight:700}
 .intro .toss{margin-top:4px;opacity:.85}
 .nx .riv{display:inline-block;margin-top:4px;color:var(--ink);font-style:normal}
 #meter.ko .bar{display:none}
-#dn.pc{color:#ff8a8a}  /* the last five seconds of the play clock */
+.ck{display:flex;align-items:baseline;gap:5px}
+#pcl{font:800 10.5px var(--display);font-style:normal;font-variant-numeric:tabular-nums;color:#c9d3e6;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.1)}   /* the play clock (2.13) */
+#pcl.lo{background:#e04555;color:#fff}
+#pcl[hidden]{display:none}
 #dn.flag{justify-self:center;padding:2px 12px;border-radius:5px;background:#e8553a;color:#fff;letter-spacing:.16em;animation:dnflag .25s ease-out}   /* a flag on the field (game.js updHud) */
 @keyframes dnflag{from{transform:scale(1.25);opacity:0}}
 .rm #dn.flag{animation:none}

@@ -8,7 +8,7 @@
 <div id="hud" hidden>
   <div class="bug">
     <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>
-    <div class="mid"><span id="qt">1st</span><b id="clk">3:00</b></div>
+    <div class="mid"><span id="qt">1st</span><span class="ck"><b id="clk">3:00</b><i id="pcl" hidden></i></span></div>
     <div class="side r" id="sd1"><i></i><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
   <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><span id="wind" hidden><i></i><b></b></span><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
@@ -3691,6 +3691,7 @@
       FIN.stop = true;
       const ez = t === 0 ? y <= 0 : y >= 100, ry = Math.max(0, Math.round((y - ps.land) * dir));
       FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
+      G.adm = true;  // a change of possession: the play clock starts at 25
       FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
       setBall(t, ez ? (ps.punt ? (t === 0 ? 20 : 80) : t === 0 ? KTB : 100 - KTB) : y, x);  // a punt downed in the end zone still comes out to the 20
       if (ry >= 30) react(t, 0.8, 2.5);
@@ -3865,6 +3866,7 @@
       finishFieldGoal(kind, arg);
     } else if (kind === 'kotb') {
       FIN.big = 'Touchback';
+      G.adm = true;
       FIN.sub = tname(off) + ' ball';
       FIN.stop = true;
       setBall(off, off === 0 ? KTB : 100 - KTB, FW / 2);
@@ -3875,6 +3877,7 @@
       setBall(off, off === 0 ? 40 : 60, FW / 2);
     } else if (kind === 'punt') {
       FIN.big = arg.blocked ? 'Blocked!' : 'Punt';
+      G.adm = true;  // a change of possession
       FIN.sub = arg.blocked ? `Punt blocked · ${tname(1 - off)} ball at ${spotTxt(arg.y)}` : arg.tb ? 'Touchback' : `${arg.fair ? 'Fair catch' : arg.down ? `${arg.d} yards, downed` : arg.d + ' yards'} · ${tname(1 - off)} ball at ${spotTxt(arg.y)}`;
       FIN.stop = true;
       if (!arg.blocked) credit(ps.qb, 'punts', 1);
@@ -4657,6 +4660,42 @@
   const PC = 40, PC_ADM = 25;
   const pcOn = () => !AUTO && !QUIET && !G.drill && !G.paused && G.ros && G.poss === 0 && G.pendKO == null && G.pat == null && (!G.lock || G.lock === 'QB') &&
     (G.state === 'call' || (G.state === 'pre' && !!ps && (ps.mode === 'pass' || ps.mode === 'run')));
+  /* 2.13, the owner: "add a play clock just like madden and the nfl properly working". The clock is up on the
+     scoreboard before every snap, whoever has the ball, and it runs with the game clock the way the NFL's do: after
+     a play that ended in bounds the game clock keeps running while the play clock does (at the quarter's scale: a
+     three-minute quarter runs at a fifth of real time), and it starts with the huddle's seconds already gone (the
+     seconds the clock ran off as the play ended). After an incompletion, out of bounds or a stoppage the game clock
+     waits for the snap. The two-minute warning stops it where it is; a clock that runs out before the snap ends the
+     period. Only the side whose snap is yours can be flagged for delay; the computer always gets its play off. */
+  const pcShow = () => !AUTO && !QUIET && !G.drill && !G.paused && G.ros && G.pendKO == null && G.pat == null &&
+    (G.state === 'call' || (G.state === 'pre' && !!ps && (ps.mode === 'pass' || ps.mode === 'run' || ps.mode === 'kick')));
+  function runGameClock(dt) {
+    if (G.runoff <= 0 || G.clock <= 0) return;  // stopped: it waits for the snap
+    const d = dt * clamp(G.ql / 900, 0.15, 1);
+    if (warnHere() && !(G.warned && G.warned[G.q]) && G.clock > WARN && G.clock - d <= WARN) {
+      // the two-minute warning: the clock stops at 2:00 on the dot
+      G.clock = WARN;
+      twoMinute();
+      warnCall();
+      G.pc = PC_ADM;
+      hudKey = '';
+      return;
+    }
+    G.clock -= d;
+    G.runoff += d;  // a timeout now gives these back too
+    if (G.clock <= 0) {
+      // time ran out before the snap: the period is over
+      G.clock = 0;
+      G.runoff = 0;
+      if (G.state === 'call') scr.innerHTML = '';
+      P = [];
+      ps = null;
+      G.rp = false;
+      G.state = 'dead';
+      banner(G.q === 2 ? 'End of the half' : G.q >= 4 ? 'Time has run out' : `End of the ${ORD[G.q - 1]} quarter`, 'The clock ran out before the snap', 1600);
+      next();
+    }
+  }
 
   function delayOfGame() {
     const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
@@ -4689,7 +4728,7 @@
     if (rv && rv.wrong && boothTime() && !G.drill) resolveChallenge(rv.hurt, true);  // late in a half and in overtime the booth puts it right itself
     else if (rv && rv.wrong && canChallenge(rv.hurt) && (rv.hurt === 1 || G.lock) && Math.random() < 0.75) resolveChallenge(rv.hurt);
     if (G.review && !youChallenge()) G.review = null;
-    G.pc = G.adm || G.pcN !== G.possN ? PC_ADM : PC;  // the play clock starts again: 25 seconds after a stoppage or a change of possession, 40 otherwise
+    G.pc = G.adm || G.pcN !== G.possN ? PC_ADM : PC - Math.min(15, Math.max(0, G.runoff || 0));  // the play clock starts again: 25 seconds after a stoppage or a change of possession, 40 otherwise, less the huddle when the clock ran on
     G.adm = false;
     G.pcN = G.possN;
     keepOn();
@@ -6904,7 +6943,7 @@
 
   function updHud() {
     if (!G.ros) return;
-    const pcs = pcOn() && G.pc <= 10 ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, in its last ten seconds
+    const pcs = pcShow() && G.pc !== undefined ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, on the scoreboard before every snap
     /* A flag on the field (1.104), the way a broadcast's score bar shows it: FLAG in the down cell from the moment one
        is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has
        been announced */
@@ -6921,8 +6960,11 @@
     $('#clk').textContent = G.drill ? Math.min(G.drill.n, G.drill.n - G.drill.left + 1) + '/' + G.drill.n : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     if (G.drill) $('#qt').textContent = 'Rep';
     G.dnTxt = ko ? (ps.punt ? 'Punt return' : 'Kickoff') : downTxt();
-    $('#dn').textContent = flagUp ? 'Flag' : G.dnTxt + (pcs >= 0 ? ` · :${String(pcs).padStart(2, '0')}` : '');
-    $('#dn').classList.toggle('pc', !flagUp && pcs >= 0 && pcs <= 5);
+    $('#dn').textContent = flagUp ? 'Flag' : G.dnTxt;
+    const pcl = $('#pcl');
+    pcl.hidden = pcs < 0;
+    pcl.textContent = pcs >= 0 ? ':' + String(pcs).padStart(2, '0') : '';
+    pcl.classList.toggle('lo', pcs >= 0 && pcs <= 5);
     $('#dn').classList.toggle('flag', flagUp);
     for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(3 - G.to[t]);
     $('#sd0').classList.toggle('has', G.poss === 0);
@@ -7821,7 +7863,7 @@
       ['two', 'Coin toss', 'A captain calls heads or tails. The winner takes the ball or defers to the second half.'],
       ['run', 'Downs', 'Four downs to gain ten yards. Make it and the count starts again; fail on fourth down and the other side takes over at that spot.'],
       ['tag', 'The spot', 'The ball is placed where the runner went down, never wider than the hash marks. A close spot can be given wrong: see Replay.'],
-      ['pause', 'Play clock', '40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout). Let it run out: delay of game, 5 yards.'],
+      ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
       ['clock', 'When the clock stops', 'On an incomplete pass, a score, a change of possession, a timeout and a flag. A runner out of bounds stops it only until the ball is set, except in the last 2 minutes of the first half and the last 5 of the game, when it waits for the snap.'],
       ['voice', 'Two-minute warning', 'The clock stops at 2:00 of the second and fourth quarters, and of an overtime period.'],
       ['clock', 'Timeouts', 'Three a half. One gives back the seconds that ran off after the last play.'],
@@ -7866,6 +7908,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.13', 'November 2026', ['The play clock is on the scoreboard before every snap, for both teams, and turns red in its last five seconds', 'After a play that ends in bounds the game clock now keeps running with the play clock until the snap, as in the NFL; the two-minute warning stops it, and time can run out before the snap', 'After kicks and punts the play clock starts at 25, as it should']],
     ['2.12', 'November 2026', ['Hot and cold players: a run of big plays heats a player up and he plays a little better, a run of bad ones cools him down; a small orange or blue badge on a receiver shows it']],
     ['2.11', 'November 2026', ['The last 25 commentary lines are recorded: all 200 new ones are in']],
     ['2.10', 'November 2026', ["A halftime report: each side's impact player of the first half and, in Season and career, the playoff picture in your conference"]],
@@ -9108,9 +9151,11 @@
     SDT = dt;
     voClock += dt;
     readInput();
-    if (pcOn()) {
+    if (pcShow()) {
       G.pc = (G.pc === undefined ? PC : G.pc) - dt;
-      if (G.pc <= 0) delayOfGame();
+      runGameClock(dt);
+      if (pcOn() && G.pc <= 0) delayOfGame();
+      else if (!pcOn() && G.state === 'call') G.pc = Math.max(G.pc, 4);  // your thinking time on defense is not counted against their offense
     }
     const st = G.state;
     if (st === 'scene') {
@@ -9155,7 +9200,7 @@
         const auto = AUTO || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
         const set = ((!ps.mot || ps.mot.ready) && (!ps.sh || ps.sh.ph === 'done')) || G.preT > wait + 8;  // a man in motion: the snap comes when he gets there (a jet, as he passes the ball); a shift: after the second set
         const here = AUTO || G.preT > wait + 6 || !P.some(p => p.jog);  // nobody is snapped to his spot: the snap waits for the last man
-        if ((auto && G.preT > wait && set && here) || (ps.mot && ps.mot.sweep && ps.mot.ready)) snap();  // a jet sweep is snapped on his timing, whoever is the quarterback
+        if ((auto && G.preT > wait && set && here) || (ps.mot && ps.mot.sweep && ps.mot.ready) || (auto && pcShow() && G.pc < 1.5 && !P.some(p => p.jog))) snap();  // and before its play clock runs out  // a jet sweep is snapped on his timing, whoever is the quarterback
       }
     } else if (st === 'replay') replayStep(dt);
     else if (st === 'live') {
