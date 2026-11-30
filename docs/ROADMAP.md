@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b8ce8ae`, before before quarterback-only careers (2026-11-30 night) (2026-11-30)
   - `c096533`, before before career chapters (2026-11-30 night) (2026-11-30)
   - `4083969`, before before special-teams fakes (2026-11-30 night) (2026-11-30)
   - `79ead22`, before before the split commentary download (2026-11-30) (2026-11-30)
@@ -4010,6 +4011,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 01:53 2.17. Madden gaps loop item 7. data.js: Fake Punt, Fake Field Goal, Fake FG Keep (cat 'fake', fake: 'punt'|'fg'). setupPlay lines a fake up as its kick (look), the punter as passer on the fake punt, the holder (the quarterback) at the hold spot and the kicker beside him on the fake field goal. The Special tab lists them. callOff: a kick the plan calls is faked about 1 in 30 on fourth and 3 or less (Math.random, never in sims or the test game). playcheck: 316 plays legal. Checked: each fake from the call sheet lines up 13 or 7 yards deep and resolves (a pass, a pass, a run); fingerprint unchanged; H.exh, X.exh, IM skip clean; audit clean at 320 and 390. Left: the holder stands before the snap on a fake field goal.
 
 02:02 2.18. Madden gaps loop item 8. career.js chapter(): stage set once a season (veteran 31+, backup if not the starter, star 85+ OVR, else starter), three goals per stage from the season's stats, log and rings, yard targets scaled by games x quarter length / 120; chapterPay on the hub pays 500 XP a goal once with a banner; chapterHtml card on Home. Also: a menu banner is cleared when a game starts (the audit caught a hub banner over the matchup card at 320). Checked on dev.html and the build: backup, starter and veteran cards, the job goal paid once (+500); fingerprint unchanged; H.exh, X.career WR 2 games, IM skip clean; audit career and exh clean at 320 and 390 (bar the older .sub notes). Not on a real phone.
+
+02:04 2.19. The owner: 'remove wide receiver option from the game u can only be quarterback'. career.js PLAYABLE = ['QB']; the Position row on New career is not drawn with one choice. Saved receiver careers still load and play (the positions stay in the table, as with the three dropped on 2026-11-12). tools/harness.js newCareer skips the picker when it is not there. Checked: New career shows Player, Quarterback build, Into the league; H.career QB clean; fingerprint unchanged; A.menus clean; career audit clean but for a halftime banner timing note seen before.
 
 ## Morning hand-off
 

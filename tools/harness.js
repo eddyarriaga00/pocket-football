@@ -212,7 +212,8 @@ window.H = (() => {
       q('#cn').dispatchEvent(new Event('input'));
       q('#cj').value = '9';
       q('#cj').dispatchEvent(new Event('input'));
-      [...document.querySelectorAll('#cp button')].find(b => b.dataset.p === pos).click();
+      const pb = [...document.querySelectorAll('#cp button')].find(b => b.dataset.p === pos);
+      if (pb) pb.click();  // since 2.19 a new career is a quarterback, with no position to pick
       if (+team >= 0) q(`#ccf [data-c="${PG.TEAMS[+team].conf}"]`).click();  // the team list shows one conference at a time
       [...document.querySelectorAll('#ct button, #ct2 button')].find(b => b.dataset.i === team).click();
       q('#cgo').click();
