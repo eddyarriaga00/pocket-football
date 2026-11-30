@@ -4801,3 +4801,24 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   they "ran off" it. They are "subt" now (they look the same). And a control scrolled under the hub's sticky tabs
   was called blocked: the audit now treats a bar pinned to the top as it did one pinned to the bottom (scrolled
   past, while the list can still scroll back). Every hub tab, top and bottom, and Season mode: clean at 320 and 390.
+
+### Finish loop 2026-11-30 (the owner at 13:40: "work on all this easiest to hardest and do not stop until u are done
+### fully and fully polish the game up and ready"; one item a round, easiest first)
+- [ ] 1. Screens still long or unchecked: the post-game reactions, Milestones once all are earned, Daily challenges,
+  free agency, awards. Each under about 1.5 phone screens where it can be, audit clean at 320 and 390.
+- [ ] 2. Difficulty sliders: pass coverage, computer accuracy, fatigue and the like, on top of the three levels
+  (Settings; sims keep the defaults so the fingerprint holds).
+- [ ] 3. Remappable controller buttons (and keys): Settings lists each action and the button it is on; press a
+  button to move it; a reset.
+- [ ] 4. Practice mode: pick a play and a coverage, run it as often as you like on a field, no clock or score.
+- [ ] 5. Pile-ups: no man more than about 10 cm inside another while defenders dive on and as the runner gets up
+  (measured with PG.r3d.beside over the stagings).
+- [ ] 6. Create a play: draw routes for the receivers on a card, name it, keep a book of your own plays, call
+  them in games.
+- [ ] 7. The form tackle as one paired move for tackler and carrier.
+- [ ] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
+  team 1 from the host's snapshots.
+- [ ] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
+- [ ] 10. A better-built body for the players (a smoother, jointed model), its own project.
+- [ ] 11. A last full polish and bug pass over every mode; then the loop ends.
+Only the owner can do: touch feel, frame rate and sound on a real phone.
