@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `89b6061`, before 2.55 (stance hands, the catch frame) (2026-11-30)
   - `4f47668`, before 2.54 (pinch zoom on menus, the holder's hands) (2026-11-30)
   - `efa5d7b`, before 2.53 (the tutorial game) (2026-11-30)
   - `f494562`, before 2.52 (franchise: the league signs your cuts) (2026-11-30)
@@ -4119,6 +4120,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:17 2.54. Night loop items 1 to 3 (the owner: 'continue with roadmap'). 1: eighteen stale unchecked notes closed with a pointer each. 2: zoomable() (11-menus) from toMenu, startGame and netGuest; html.zm touch-action rules. 3: poseHolder: PELY 0.5, the snap caught with both hands (target the ball until kickSnap + 0.05), then the wrist 0.2 over the ball; bendToReach takes a limit (1.3 for him). Measured: catch 0.49 to 0.14, fingertip 0.24-0.33 to 0.13, kicker's foot 0.07; punt and kickoff fine as they were. Checked: fingerprint unchanged; IM skip clean.
 
+18:24 2.55. Night loop item 4. render3d handDown: wrist at 0.07 of his height (was 0.145): fingertips 0.16 to 0.038 yards over the turf. The catch: held.T 0 for a ball caught out of the air (was a 0.05 s blink from the flight end, 0.3 to 0.6 off the hands for a frame or two). Feet measured fine (gait 2 to 9.5 yd/s). Checked: fingerprint unchanged; IM skip clean; catches in a watched game 0.14 to 0.2 off the hands on every frame.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5050,8 +5053,15 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   0.2 over it, so the fingertip rests on top (0.13 at the kick). The kicker's foot meets it (0.07). Punt: caught at
   0.07, held, the foot meets the drop at 0.06: fine. Kickoff: the kicking foot's line passes 0.19 from the ball's
   middle as it leaves the tee, the shoe's width and the ball's girth between them: contact, left as it is.
-- [ ] 4. Placement elsewhere, measured: a defender's hands at an interception, hands on the turf in a stance, feet
-  on the turf (sinking or floating), a tackler's hands on the runner.
+- [x] 4. Placement elsewhere, measured: a defender's hands at an interception, hands on the turf in a stance, feet
+  on the turf (sinking or floating), a tackler's hands on the runner. Feet (PG.r3d.gait, 2 to 9.5 yd/s, forward, back
+  and sideways): sinking 0.2 cm at most, sliding under 2 cm: fine. Stance: the linemen's fingertips hung 0.16 yards
+  over the turf (the wrist aimed at 0.145 of his height); done in 2.54: aimed at 0.07, the fingertips rest on it
+  (0.038 on all eight, a fingertip's own thickness; looked at from the side). Catches: on the frame of the catch the
+  ball stayed where it flew while his arms began to pull it in, 0.3 to 0.6 off his hands for a frame or two (one
+  1.5); done in 2.54: a caught ball is in his hands on that frame (0.14 to 0.2 through every catch measured).
+  Interceptions go through the same catch (ps.turnover): none came up in two watched games. Tackler's hands: 5 to
+  10 cm (2.40).
 - [ ] 5. The handoff float the ball check still finds (the ball off every hand for a few frames of a give).
 - [ ] 6. The tackler's chest 8 to 15 cm into the runner at the hit (2.40's leftover).
 - [ ] 7. League-wide injuries in the weekly recap (2.9's leftover).

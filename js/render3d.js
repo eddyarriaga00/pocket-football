@@ -2603,7 +2603,8 @@
   const DOWNAT = new T.Vector3();
   function handDown(f, tg, k) {
     const e = (k ? f.shR : f.shL).matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
-    DOWNAT.set(e[12] - Math.sin(f.heading) * 0.14 * sc, f.root.position.y + 0.145 * sc, e[14] - Math.cos(f.heading) * 0.14 * sc);
+    const wy = PG.r3d.handY != null ? PG.r3d.handY : 0.07;  // 2.54: the wrist was aimed at 0.145 and the fingertips hung 0.16 yards over the turf; now they rest on it (0.04, measured)
+    DOWNAT.set(e[12] - Math.sin(f.heading) * 0.14 * sc, f.root.position.y + wy * sc, e[14] - Math.cos(f.heading) * 0.14 * sc);
     handTo(f, tg, k, DOWNAT, 1);
     if (!PX.onBall) bendToReach(f, tg, k, DOWNAT);  // the center bends for the ball instead (below)
     PX.down = k;
@@ -7072,7 +7073,7 @@
             /* a catch is already in his hands (a blink); a give hand to hand takes a tenth of a second or so; a pitch
                or a give from further away is tossed across in a low arc, longer the further it goes (a toss was
                drawn as a jump of up to four yards in one frame) */
-            held.T = held.air ? 0.05 : gap < 1 ? 0.14 : clamp(0.1 + gap * 0.05, 0.16, 0.45);
+            held.T = held.air ? 0 : gap < 1 ? 0.14 : clamp(0.1 + gap * 0.05, 0.16, 0.45);  // a catch: in his hands on that very frame (2.54: a blink from where it flew left it 0.3 to 0.6 off his hands for a frame or two as his arms began to pull it in)
             held.arc = held.air || gap < 1 ? 0 : Math.min(0.6, gap * 0.08);
             held.t = held.T;
             held.fx = held.x;
