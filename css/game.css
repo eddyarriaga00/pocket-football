@@ -89,7 +89,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
   linear-gradient(90deg,transparent,rgba(255,255,255,.26) 28%,rgba(255,255,255,.26) 72%,transparent) bottom/100% 1px no-repeat,
   linear-gradient(90deg,rgba(6,10,19,0),rgba(6,10,19,.8) 16%,rgba(6,10,19,.8) 84%,rgba(6,10,19,0))}
 #banner b{font-weight:800;font-size:28px;line-height:1.05;letter-spacing:.01em;color:var(--chalk);text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 22px rgba(0,0,0,.65);text-transform:uppercase;text-wrap:balance}
-#banner span{background:rgba(6,10,19,.9);border-left:3px solid var(--acc);padding:4px 10px;border-radius:6px;font-family:var(--body);font-size:12px;font-weight:600}
+#banner span{background:rgba(6,10,19,.9);color:#f2f5fa;border-left:3px solid var(--acc);padding:4px 10px;border-radius:6px;font-family:var(--body);font-size:12px;font-weight:600}  /* light on its dark tag whatever screen is under it (a career screen's ink is dark on the light theme) */
 #toast{position:absolute;left:50%;top:max(18.5%,157px);transform:translateX(-50%);width:max-content;max-width:88%;box-sizing:border-box;text-align:center;line-height:1.35;pointer-events:none;opacity:0;transition:opacity .15s;
   background:rgba(6,10,19,.88);border:1px solid var(--line);border-radius:13px;padding:4px 12px;font-family:var(--display);font-weight:700;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
 #toast.on{opacity:1}

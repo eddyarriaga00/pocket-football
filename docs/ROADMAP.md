@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `244eb88`, before 2.45 (final pass) (2026-11-30)
   - `3f91b9a`, before 2.44 (player build) (2026-11-30)
   - `2cee336`, before 2.43 (franchise) (2026-11-30)
   - `95a6764`, before 2.42 (head to head, live) (2026-11-30)
@@ -4089,6 +4090,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 15:29 2.44. Finish loop item 10, part (not ticked). render3d: ARMK 1.14 on the upper arm and forearm profiles (armP), the elbow sphere, both models' sleeve caps, sleeve bands and wristbands; gloves (hand, fingers, thumb) x1.06 on both models. Checked: studio strip before and after (front, three quarters, side, back), a game frame from the playing camera; fingerprint unchanged; H.exh clean; ball check (seed 4242, watched): handoff and pitch floats and replay cuts as before, plus 105 frames of a touchdown celebration with the ball off the receiver's hand (celebrations are drawn at random: for the final pass). The single skinned body is not done: left for the owner.
 
+15:33 2.45. Finish loop item 11 (ticked). #banner span has its own light text color (it took the screen's ink, dark on the career screens' light theme). tools/audit.js: the receiver step is optional, a new career's chapter card is tapped, the menu title (which carries its own dark edge) is skipped like the banner's. Checked: A.menus clean at 390 (61 screens) and 320 (85); X.career 3 games, X.season with playoff ties, H.camp pass/run/tackle, IM skip/mash/flip, X.exh 2, a rendered game with no console errors. The finish loop ends: every item but 10's skinned body is done.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4923,5 +4926,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   6% bigger, on both models; looked at in the studio strip and from the game camera. Not done: one continuous
   skinned body in place of the parts. It would mean a new mesh, a skeleton bound to the joints, and a check of every
   pose and the phone frame rate; left for the owner's say, since it risks the look the game has now.
-- [ ] 11. A last full polish and bug pass over every mode; then the loop ends.
+- [x] 11. A last full polish and bug pass over every mode; then the loop ends. Done in 2.45: the screen checker over
+  every menu (61 screens at 390x844, 85 at 320x568) after two stale steps in it were fixed (careers have no position
+  to pick since 2.19; a new career opens on its chapter card); it found the banner's small line drawn in dark ink on
+  its dark tag on the career screens (now light, always). Then play checks: a career (3 games), a season with
+  playoff ties to overtime, all three camp drills, the impatient player skipping, mashing and flipping, exhibitions
+  with the rough player: all clean; a rendered game with no errors. The ball check's 105 frames in one touchdown
+  celebration are a ball held in the crook of the arms (Rock the baby), not in a hand: left as it is.
+  Item 10's single skinned body is left for the owner's say; the loop ends here.
 Only the owner can do: touch feel, frame rate and sound on a real phone.

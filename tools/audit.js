@@ -199,7 +199,7 @@ window.A = (() => {
     return [T, S];
   }
 
-  const SKIP_CONTRAST = /#banner > b/;  // big chalk lettering over the field: it carries its own dark edge
+  const SKIP_CONTRAST = /#banner > b|\.mtop .* h1 > em|\.mtop h1 > em/;  // big chalk lettering over the field (and the game's name over the menu's stadium): it carries its own dark edge
   const HUD = ['.bug', '.sub', '#mine', '#rp', '#toast', '#banner b', '#banner span', '#tip', '#brief', '#ptype', '#meter', '#pad .pb', '.sheet', '.intro', '.dlg'];
 
   function check(where) {
@@ -468,8 +468,10 @@ window.A = (() => {
         throw new Error('career is in the combine: finish or skip it first');
       }
       scan('career create');
-      click('#cp [data-p=WR]');
-      scan('career create receiver');
+      if (q('#cp [data-p=WR]')) {  // careers are quarterbacks only since 2.19: no position to pick
+        click('#cp [data-p=WR]');
+        scan('career create receiver');
+      }
       q('#cn').value = 'Montgomery-Okafor';
       q('#cn').dispatchEvent(new Event('input'));
       q('#cj').value = '88';
@@ -491,6 +493,10 @@ window.A = (() => {
       }
       scan('draft');
       click('#camp');
+      if (q('#chgo')) {  // a new season opens on its chapter's card (2.23)
+        scan('chapter card');
+        click('#chgo');
+      }
       for (const t of ['up', 'season', 'stats', 'social']) {
         click(`.tabs [data-t=${t}]`);
         scan('career hub ' + t);
