@@ -67,6 +67,7 @@
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
+      G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
       if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
       G.cadence = false;  // the quarterback has not called it out yet
       G.dcall = false;  // nor the defense
@@ -144,13 +145,15 @@
         dx += al[0];
         dy += al[1];
       }
+      /* a corner in man: 3.5 yards off as called, on the line to jam him (press), or 7 back (off) */
+      const cush = G.cov && G.cov.k === 'press' ? 1 : G.cov && G.cov.k === 'off' ? 7 : 3.5;
       if (r === 'CB1') {
         dx = byx[0].x - bx;
-        if (a === 'man') dy = 3.5;
+        if (a === 'man') dy = cush;
       }
       if (r === 'CB2') {
         dx = byx[byx.length - 1].x - bx;
-        if (a === 'man') dy = 3.5;
+        if (a === 'man') dy = cush;
       }
       const p = mk(1 - off, r, dx, dy);
       p.asg = typeof a === 'string' ? a : 'zone';
@@ -188,6 +191,21 @@
         p.zx = bx;
         p.zy = los + dir * 8;
         p.deep = false;
+      }
+    }
+    /* the coverage calls (2.28; only ever made by a player, never by the computer) */
+    if (G.cov && !kick) {
+      if (G.cov.k === 'press') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.press = true;
+      if (G.cov.k === 'off') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.off = true;
+      if (G.cov.dbl) {
+        // a double on their best receiver: the free safety leaves the deep middle to sit over the top of him
+        const best = el.filter(t => t.route && /^(X|Z|Y|SL|TE|H|WR)/.test(t.role)).sort((a, b) => (b.rt || 0) - (a.rt || 0))[0];
+        if (best) {
+          d.FS.asg = 'man';
+          d.FS.man = best;
+          d.FS.over = true;
+          G.cov.who = best;
+        }
       }
     }
     lineCalls(off, los, bx, 0);

@@ -1279,6 +1279,7 @@
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
+      G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
       if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
       G.cadence = false;  // the quarterback has not called it out yet
       G.dcall = false;  // nor the defense
@@ -1356,13 +1357,15 @@
         dx += al[0];
         dy += al[1];
       }
+      /* a corner in man: 3.5 yards off as called, on the line to jam him (press), or 7 back (off) */
+      const cush = G.cov && G.cov.k === 'press' ? 1 : G.cov && G.cov.k === 'off' ? 7 : 3.5;
       if (r === 'CB1') {
         dx = byx[0].x - bx;
-        if (a === 'man') dy = 3.5;
+        if (a === 'man') dy = cush;
       }
       if (r === 'CB2') {
         dx = byx[byx.length - 1].x - bx;
-        if (a === 'man') dy = 3.5;
+        if (a === 'man') dy = cush;
       }
       const p = mk(1 - off, r, dx, dy);
       p.asg = typeof a === 'string' ? a : 'zone';
@@ -1400,6 +1403,21 @@
         p.zx = bx;
         p.zy = los + dir * 8;
         p.deep = false;
+      }
+    }
+    /* the coverage calls (2.28; only ever made by a player, never by the computer) */
+    if (G.cov && !kick) {
+      if (G.cov.k === 'press') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.press = true;
+      if (G.cov.k === 'off') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.off = true;
+      if (G.cov.dbl) {
+        // a double on their best receiver: the free safety leaves the deep middle to sit over the top of him
+        const best = el.filter(t => t.route && /^(X|Z|Y|SL|TE|H|WR)/.test(t.role)).sort((a, b) => (b.rt || 0) - (a.rt || 0))[0];
+        if (best) {
+          d.FS.asg = 'man';
+          d.FS.man = best;
+          d.FS.over = true;
+          G.cov.who = best;
+        }
       }
     }
     lineCalls(off, los, bx, 0);
@@ -1936,6 +1954,13 @@
     }
     if (d.asg === 'man' && d.man) {
       const m = d.man;
+      /* Press (2.28): at the snap he gets his hands on the receiver. Won (his coverage against the route running), the
+         receiver is held up for half a second; lost, he whiffs and turns to chase a step behind. */
+      if (d.press && d.jam === undefined && ps.t > 0.05) {
+        d.jam = rnd() < clamp(0.55 + ((d.cov ?? 80) - (m.rt ?? 75)) * 0.012, 0.25, 0.8);
+        if (d.jam) m.jamT = ps.t + 0.5;
+        else d.lagTo = ps.t + 0.45;
+      }
       /* The break is where a receiver wins: when he cuts, his man keeps going for a beat before he turns and chases.
          How long depends on the cut (a hard one sells more), the receiver against the defender, and a little luck, so
          on any play a slant, an out or a curl can come open. (He used to mirror every cut without losing a step, and
@@ -1949,7 +1974,8 @@
         d.dvy = d.vy;
         return;
       }
-      seek(d, m.x + m.vx * 0.15, m.y + m.vy * 0.15 + G.dir * 0.9, 0.97 * (1 + ((d.cov ?? 80) - 80) * 0.0025), true);
+      // off: he keeps his cushion early, giving the short ball and taking away the deep one; the safety on a double sits over the top
+      seek(d, m.x + m.vx * 0.15, m.y + m.vy * 0.15 + G.dir * (d.over ? 3.5 : d.off ? 0.9 + 2.8 * Math.max(0, 1 - ps.t / 2.4) : 0.9), 0.97 * (1 + ((d.cov ?? 80) - 80) * 0.0025), true);  // the safety on a double sits over the top
       return;
     }
     zoneAI(d);
@@ -1964,7 +1990,13 @@
         // (a ball well off target he runs to where it should have been, and it comes down out of his reach)
         const gx = a.off ? a.ix : a.x1, gy = a.off ? a.iy : a.y1, left = Math.max(0.05, a.T - a.t), far = hyp(gx - p.x, gy - p.y);
         seek(p, gx, gy, clamp(far / left / p.spd, 0.35, 1), true);
-      } else if (p.route && !(a && p.wp >= p.route.pts.length)) followRoute(p);
+      } else if (p.route && !(a && p.wp >= p.route.pts.length)) {
+        followRoute(p);
+        if (p.jamT > ps.t) {
+          p.dvx *= 0.35;  // jammed at the line
+          p.dvy *= 0.35;
+        }
+      }
       else blockAI(p, cl);
       return;
     }
@@ -2986,7 +3018,7 @@
   /* Only a perfect ball is caught (2.14, the owner: "make it so it's only a completion if it's perfect"): a throw of
      yours from the ring that is let go outside the green gets away from him (wide, high or at his feet), and only a
      defender can catch it. The computer's passers are not touched. Played games only (PG.dbg.strictOn for tests). */
-  let dbgStrict = false;
+  let dbgStrict = false, dbgCov = null;
   const strictOn = () => !window.PG_TEST || dbgStrict;
   let dbgForm = false;
   const formOn = () => !AUTO && !QUIET && !G.drill && (!window.PG_TEST || dbgForm);
@@ -5799,6 +5831,19 @@
     snd('tick');
   }
 
+  /* Coverage calls before the snap (2.28): the corners pressed, off, or as called, and a double team on their best
+     receiver. Players walk to their new spots, as on an audible. */
+  function covCall(k) {
+    if (G.state !== 'pre' || !ps || G.lock || G.poss !== 1 || ps.mode === 'kick' || ps.mode === 'ko' || P.some(p => p.jog)) return;
+    const c = G.cov || (G.cov = { k: '', dbl: false });
+    if (k === 'press') c.k = c.k === '' ? 'press' : c.k === 'press' ? 'off' : '';
+    else c.dbl = !c.dbl;
+    setupPlay(true);
+    toast(k === 'press' ? (c.k === 'press' ? 'Press: corners up to jam' : c.k === 'off' ? 'Off: corners back seven' : 'Corners as called') : c.dbl ? (c.who ? `Double on #${c.who.num}` : 'Double team') : 'Double off');
+    snd('tick');
+    G.pad = null;
+  }
+
   /* Hit stick: a short, hard lunge. More likely to bring him down and to jar the ball loose, slower to recover from a miss. */
   function hitStick() {
     const s = G.sel;
@@ -5876,6 +5921,7 @@
       return;
     }
     if (k === 'audible' || k === 'flip') return audible(k === 'flip');
+    if (k === 'press' || k === 'double') return covCall(k);
     if (k === 'hard') return hardCount();
     if (k === 'protect') return protect();
     if (k === 'motion') return userMotion();
@@ -5958,7 +6004,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -6052,6 +6098,9 @@
     else if (kind === 'defpre') {
       B('Switch', '', () => act('switch'), null, 'switch');
       B('Audible', '', () => act('audible'), null, 'audible');
+      const cv = G.cov || {};
+      B(cv.k === 'press' ? 'Press' : cv.k === 'off' ? 'Off' : 'Cushion', cv.k ? 'on' : '', () => act('press'), null, 'press');
+      B('Double', cv.dbl ? 'on' : '', () => act('double'), null, 'double');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
     else if (/^watch/.test(kind)) {
@@ -6127,6 +6176,8 @@
     if (e.code === 'KeyT') act('timeout');
     if (e.code === 'KeyV') act('audible');
     if (e.code === 'KeyX') act('flip');
+    if (e.code === 'KeyY') act('press');
+    if (e.code === 'KeyU') act('double');
     if (e.code === 'KeyC') act('call');
     if (e.code === 'KeyG') act('hard');
     if (e.code === 'KeyM') act('motion');
@@ -6318,7 +6369,7 @@
     if (e.pointerType === 'touch' || e.pointerType === 'pen') setInput('touch');
   }, { capture: true, passive: true });
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
-  const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', call: 'C', hard: 'G',
+  const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', press: 'Y', double: 'U', call: 'C', hard: 'G',
     motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
   function hintOf(kind, k) {
     if (IN.mode === 'kb') return KEYOF[k] || '';
@@ -6330,7 +6381,7 @@
     return k === 'timeout' ? glyph('VIEW') : '';
   }
   const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
-    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
+    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
 
@@ -7995,6 +8046,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
     ['2.28', 'November 2026', ['When an ability you have equipped makes the difference, its name flashes over your player: Escape Artist, Wheels, Quick Release or Pinpoint', 'New quarterback ability, Blitz Reader: a red mark over every blitzer before the snap']],
     ['2.27', 'November 2026', ['A long bad stretch as a backup can get you cut: three straight games under 25 coach trust and you are released (the coach warns you first)', 'Released, you pick one of three practice squads: practice and run the scout team without dressing, and earn your way back to the active roster at 40 trust']],
     ['2.26', 'November 2026', ['Your career now has a legacy score out of 1,000: skill, trophies and fame in one number', "See where you rank among the league's all-time greats, with the names just above and below you, at the top of Stats and when you think about retiring"]],
@@ -8297,7 +8349,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -9560,7 +9612,7 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
-      set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set formOn(v) { dbgForm = !!v; }, set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it

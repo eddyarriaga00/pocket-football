@@ -339,6 +339,19 @@
     snd('tick');
   }
 
+  /* Coverage calls before the snap (2.28): the corners pressed, off, or as called, and a double team on their best
+     receiver. Players walk to their new spots, as on an audible. */
+  function covCall(k) {
+    if (G.state !== 'pre' || !ps || G.lock || G.poss !== 1 || ps.mode === 'kick' || ps.mode === 'ko' || P.some(p => p.jog)) return;
+    const c = G.cov || (G.cov = { k: '', dbl: false });
+    if (k === 'press') c.k = c.k === '' ? 'press' : c.k === 'press' ? 'off' : '';
+    else c.dbl = !c.dbl;
+    setupPlay(true);
+    toast(k === 'press' ? (c.k === 'press' ? 'Press: corners up to jam' : c.k === 'off' ? 'Off: corners back seven' : 'Corners as called') : c.dbl ? (c.who ? `Double on #${c.who.num}` : 'Double team') : 'Double off');
+    snd('tick');
+    G.pad = null;
+  }
+
   /* Hit stick: a short, hard lunge. More likely to bring him down and to jar the ball loose, slower to recover from a miss. */
   function hitStick() {
     const s = G.sel;
@@ -416,6 +429,7 @@
       return;
     }
     if (k === 'audible' || k === 'flip') return audible(k === 'flip');
+    if (k === 'press' || k === 'double') return covCall(k);
     if (k === 'hard') return hardCount();
     if (k === 'protect') return protect();
     if (k === 'motion') return userMotion();
@@ -498,7 +512,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -592,6 +606,9 @@
     else if (kind === 'defpre') {
       B('Switch', '', () => act('switch'), null, 'switch');
       B('Audible', '', () => act('audible'), null, 'audible');
+      const cv = G.cov || {};
+      B(cv.k === 'press' ? 'Press' : cv.k === 'off' ? 'Off' : 'Cushion', cv.k ? 'on' : '', () => act('press'), null, 'press');
+      B('Double', cv.dbl ? 'on' : '', () => act('double'), null, 'double');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
     else if (/^watch/.test(kind)) {
@@ -667,6 +684,8 @@
     if (e.code === 'KeyT') act('timeout');
     if (e.code === 'KeyV') act('audible');
     if (e.code === 'KeyX') act('flip');
+    if (e.code === 'KeyY') act('press');
+    if (e.code === 'KeyU') act('double');
     if (e.code === 'KeyC') act('call');
     if (e.code === 'KeyG') act('hard');
     if (e.code === 'KeyM') act('motion');

@@ -369,7 +369,7 @@
   /* Only a perfect ball is caught (2.14, the owner: "make it so it's only a completion if it's perfect"): a throw of
      yours from the ring that is let go outside the green gets away from him (wide, high or at his feet), and only a
      defender can catch it. The computer's passers are not touched. Played games only (PG.dbg.strictOn for tests). */
-  let dbgStrict = false;
+  let dbgStrict = false, dbgCov = null;
   const strictOn = () => !window.PG_TEST || dbgStrict;
   let dbgForm = false;
   const formOn = () => !AUTO && !QUIET && !G.drill && (!window.PG_TEST || dbgForm);

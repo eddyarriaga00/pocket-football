@@ -213,6 +213,13 @@
     }
     if (d.asg === 'man' && d.man) {
       const m = d.man;
+      /* Press (2.28): at the snap he gets his hands on the receiver. Won (his coverage against the route running), the
+         receiver is held up for half a second; lost, he whiffs and turns to chase a step behind. */
+      if (d.press && d.jam === undefined && ps.t > 0.05) {
+        d.jam = rnd() < clamp(0.55 + ((d.cov ?? 80) - (m.rt ?? 75)) * 0.012, 0.25, 0.8);
+        if (d.jam) m.jamT = ps.t + 0.5;
+        else d.lagTo = ps.t + 0.45;
+      }
       /* The break is where a receiver wins: when he cuts, his man keeps going for a beat before he turns and chases.
          How long depends on the cut (a hard one sells more), the receiver against the defender, and a little luck, so
          on any play a slant, an out or a curl can come open. (He used to mirror every cut without losing a step, and
@@ -226,7 +233,8 @@
         d.dvy = d.vy;
         return;
       }
-      seek(d, m.x + m.vx * 0.15, m.y + m.vy * 0.15 + G.dir * 0.9, 0.97 * (1 + ((d.cov ?? 80) - 80) * 0.0025), true);
+      // off: he keeps his cushion early, giving the short ball and taking away the deep one; the safety on a double sits over the top
+      seek(d, m.x + m.vx * 0.15, m.y + m.vy * 0.15 + G.dir * (d.over ? 3.5 : d.off ? 0.9 + 2.8 * Math.max(0, 1 - ps.t / 2.4) : 0.9), 0.97 * (1 + ((d.cov ?? 80) - 80) * 0.0025), true);  // the safety on a double sits over the top
       return;
     }
     zoneAI(d);
@@ -241,7 +249,13 @@
         // (a ball well off target he runs to where it should have been, and it comes down out of his reach)
         const gx = a.off ? a.ix : a.x1, gy = a.off ? a.iy : a.y1, left = Math.max(0.05, a.T - a.t), far = hyp(gx - p.x, gy - p.y);
         seek(p, gx, gy, clamp(far / left / p.spd, 0.35, 1), true);
-      } else if (p.route && !(a && p.wp >= p.route.pts.length)) followRoute(p);
+      } else if (p.route && !(a && p.wp >= p.route.pts.length)) {
+        followRoute(p);
+        if (p.jamT > ps.t) {
+          p.dvx *= 0.35;  // jammed at the line
+          p.dvy *= 0.35;
+        }
+      }
       else blockAI(p, cl);
       return;
     }
