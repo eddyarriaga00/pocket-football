@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.31', 'November 2026', ['Holiday games: Thanksgiving is played on the Thursday, Christmas on the day, and Halloween weekend gets its own look too', "On a holiday the stadium boards wear the day's colors, the matchup card says which holiday it is, and the booth has a word for it"]],
     ['2.30', 'November 2026', ['Two new tackles on defense: Wrap is the sure one (short reach, never jars the ball loose) and Cut goes low (beats a stiff arm or a lowered shoulder, but a hurdle or a juke beats it, and a miss leaves you on the turf)']],
     ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
     ['2.28', 'November 2026', ['When an ability you have equipped makes the difference, its name flashes over your player: Escape Artist, Wheels, Quick Release or Pinpoint', 'New quarterback ability, Blitz Reader: a red mark over every blitzer before the snap']],
@@ -505,6 +506,22 @@
       : clim === 'warm' ? (k < (late ? 0.12 : 0.2) ? 'rain' : 'clear')
       : late ? (k < 0.3 ? 'snow' : k < 0.45 ? 'rain' : 'clear') : (k < 0.16 ? 'rain' : k < 0.22 ? 'snow' : 'clear');
     return { time, weather };
+  }
+
+  /* Holiday games (2.31): the regular-season week (0 the first) of a season starting in September of `year` that lands
+     on a holiday, as the league's calendar has it: Halloween weekend (the Sunday from October 25 to 31), Thanksgiving
+     (the week of the fourth Thursday in November: played that Thursday) and Christmas (the week of December 25: played
+     on the day). Weeks are a Sunday apart from the one after Labor Day. */
+  const HOLIDAYS = { halloween: 'Halloween weekend', thanks: 'Thanksgiving Day', xmas: 'Christmas Day' };
+  function holiday(year, week) {
+    if (!(week >= 0)) return null;
+    const sep1 = new Date(year, 8, 1), lab = 1 + ((8 - sep1.getDay()) % 7), sun = new Date(year, 8, lab + 6 + 7 * week);
+    const m = sun.getMonth(), d = sun.getDate();
+    if (m === 9 && d >= 25) return { k: 'halloween', name: HOLIDAYS.halloween, date: sun };
+    const nov1 = new Date(year, 10, 1), thu = 1 + ((4 - nov1.getDay() + 7) % 7) + 21;  // the fourth Thursday
+    if (+sun === +new Date(year, 10, thu + 3)) return { k: 'thanks', name: HOLIDAYS.thanks, date: new Date(year, 10, thu) };  // the league's week runs Thursday to Monday: the holiday opens the week of the Sunday after it
+    if (m === 11 && d >= 22 && d <= 28) return { k: 'xmas', name: HOLIDAYS.xmas, date: new Date(year, 11, 25) };
+    return null;
   }
 
   function statTable() {

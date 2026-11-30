@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6e143f1`, before holiday games (2.31) (2026-11-30)
   - `6affef9`, before wrap and cut tackles (2.30) (2026-11-30)
   - `bb47512`, before press, off and double-team calls (2.29) (2026-11-30)
   - `1d3d5ee`, before visible abilities and Blitz Reader (2.28) (2026-11-30)
@@ -4047,6 +4048,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 05:04 2.30. Roadmap loop, item 13: Wrap and Cut (tackleKind in 08; reach, odds, fumble and recovery in tickTackles; keys Y in play / I, pad LB / RB; how-to keys). A first build named the cut field p.cut, which receivers' route breaks already use, and moved the fingerprint; renamed wrapT/cutT and it is unchanged again. Checked: tackles placed a yard from the carrier landed 476 of 492 (wrap) and 64 of 66 (cut), no fumbles; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean; the seven-button pad clean at 320 (screenshot) and 390; the play clock's red badge darkened for contrast.
 
+05:25 2.31. Roadmap loop, item 14: PG.holiday in 12-about (2026: Oct 25, Nov 26 Thu, Dec 25 Fri; one each a season, checked for 2026 to 2031), env.holiday from career.js gameEnv and season.js, the card's date and tag, the intro line, holNow repainting the wall boards in render3d, capSay at the kickoff. Checked: card tags for weeks 7, 12 and 16; a Christmas game's matchup card (screenshot) and caption 'Merry Christmas from the stadium...'; a red holiday board on the wall in a captured frame; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 2 clean; audit intro and card clean at 320 and 390.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4768,7 +4771,13 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   beats stiff arms and lowered shoulders, is hurdled and stepped past (x0.75 on a juke), and a miss leaves him on the
   turf for 1.5 s. Only a player calls them (the fields are wrapT/cutT: a receiver's route break already uses p.cut).
   The play clock's low badge was darkened to pass contrast.
-- [ ] 14. Holiday games: Thanksgiving, Christmas and late-October games get their own look and lines.
+- [x] 14. Holiday games: Thanksgiving, Christmas and late-October games get their own look and lines. Done in 2.31:
+  PG.holiday(year, week) finds Halloween weekend (the Sunday from Oct 25 to 31), Thanksgiving (the week of the Sunday
+  after the fourth Thursday: played that Thursday) and Christmas (the week of Dec 25: played on the day). Career and
+  Season put it in the game's env; the career's next-game card gives the holiday's date and name; Thanksgiving is an
+  afternoon game unless it is the primetime one. In the game: a colored line on the matchup card, every fourth
+  board on the padded wall in the day's colors (rust; green and red; purple and orange), and a caption-only booth
+  line after the kickoff. Left: recorded holiday commentary (the voices have none yet).
 - [ ] 15. A coach mode: call the plays and the computer plays them.
 - [x] 16. (The owner, 2026-11-30: "also allow me to choose the defense plays for when the opposing side has the ball add
   that to the list".) Done in 2.8: in a career the other side's drives are still watched, but before each of their

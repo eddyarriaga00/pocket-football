@@ -418,7 +418,7 @@
       G.state = 'intro';
       const sty = i => (SCHEME[i] ? `<i>${SCHEME[i].n} offense</i>` : '');  // each team calls its own kind of game
       scr.innerHTML = `<button class="intro" id="intro"><div class="mu"><div style="--c:${t0.c1}"><b>${t0.ab}</b><span>${t0.name}</span>${sty(o.a)}</div><em>${G.home ? 'at' : 'vs'}</em><div style="--c:${t1.c1}"><b>${t1.ab}</b><span>${t1.name}</span>${sty(o.b)}</div></div>
-  ${G.prime ? '<p class="prime">Primetime · the whole league is watching</p>' : ''}<p>${when} · ${sky}${G.wind && G.wind.mph >= 5 ? ` · Wind ${G.wind.mph} mph` : ''} · ${G.ql / 60}-minute quarters</p><p class="toss">${G.toss ? `${TEAMS[G.tm[G.toss.win]].name} won the toss · ${G.toss.choice === 'defer' ? 'deferred' : 'will receive'}` : `${TEAMS[G.tm[G.first]].name} won the toss · will receive`}</p><small>Tap to skip</small></button>`;
+  ${G.prime ? '<p class="prime">Primetime · the whole league is watching</p>' : ''}${e.holiday ? `<p class="hol ${e.holiday.k}">${esc(e.holiday.name)}</p>` : ''}<p>${when} · ${sky}${G.wind && G.wind.mph >= 5 ? ` · Wind ${G.wind.mph} mph` : ''} · ${G.ql / 60}-minute quarters</p><p class="toss">${G.toss ? `${TEAMS[G.tm[G.toss.win]].name} won the toss · ${G.toss.choice === 'defer' ? 'deferred' : 'will receive'}` : `${TEAMS[G.tm[G.first]].name} won the toss · will receive`}</p><small>Tap to skip</small></button>`;
       $('#intro').onclick = endIntro;
       /* the coin toss was won by the side that receives: the referee says so over the speakers, then the broadcast opens
          with a welcome, who is playing, and a word from the analyst if there is time before the ball is kicked */

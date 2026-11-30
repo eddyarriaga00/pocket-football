@@ -755,6 +755,12 @@
     scr.innerHTML = '';
     G.state = 'dead';
     banner('Kickoff', tname(G.first) + ' ball', 1500);
+    const hol = G.env && G.env.holiday;
+    if (hol && !G.holSaid) {
+      // the booth's word for the day (captions only: the recorded voices have none)
+      G.holSaid = 1;
+      setTimeout(() => capSay({ thanks: 'Happy Thanksgiving. Football and a full plate: the best day of the year.', xmas: 'Merry Christmas from the stadium. Somebody is getting a gift today.', halloween: 'Halloween weekend, and plenty of costumes in the stands.' }[hol.k], 3.6), 5200);
+    }
     cam.snap = true;
     if (!G.welcomed) welcome();
     startCall();

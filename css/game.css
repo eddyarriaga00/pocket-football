@@ -1768,3 +1768,6 @@ html.big .mtop .utl{font-size:11px}
 .lgl{margin:0;padding:0 0 0 26px;font-size:12.5px}
 .lgl li{padding:3px 0}.lgl li span{display:inline-block;width:calc(100% - 44px)}.lgl li b{float:right;font-family:var(--display);font-variant-numeric:tabular-nums}
 .lgl li.you{color:#3ddc84;font-weight:700}
+/* a holiday game's line on the matchup card (2.31) */
+.intro .hol{font:800 12px var(--display);letter-spacing:.12em;text-transform:uppercase;margin:6px 0 0}
+.intro .hol.thanks{color:#ff9a6b}.intro .hol.xmas{color:#4fd18a}.intro .hol.halloween{color:#ff8a3d}

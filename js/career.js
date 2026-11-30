@@ -1026,7 +1026,8 @@
      A season opens the first Sunday after Labor Day and plays a week apart, playoffs included: the date of the next
      game is on its card. Each career season is the next calendar year. */
   function gameDate(n) {
-    const y = 2026 + (C.season || 1) - 1, sep1 = new Date(y, 8, 1), lab = 1 + ((8 - sep1.getDay()) % 7), d = new Date(y, 8, lab + 6 + 7 * Math.max(0, n));
+    const y = 2026 + (C.season || 1) - 1, sep1 = new Date(y, 8, 1), lab = 1 + ((8 - sep1.getDay()) % 7), hol = C.phase === 'reg' && PG.holiday ? PG.holiday(y, n) : null;
+    const d = hol && hol.k !== 'halloween' ? hol.date : new Date(y, 8, lab + 6 + 7 * Math.max(0, n));  // a holiday game is played on the day
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
@@ -1494,7 +1495,7 @@
     :`<p class="note" style="margin:0 0 8px">Your contract is up.</p><button class="go sm" id="fa">See the offers</button>`}</div>`;
     }
     const o = nextOpp(), lab = LG.label(C), pt = LG.prime(C);
-    return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4><p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
+    return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${gameEnv().holiday?` · ${gameEnv().holiday.name.replace(/ (Day|weekend)$/,'')}`:''}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4><p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
   ${C.social&&C.social.callout&&C.social.callout.team===o?calloutHtml():''}
   ${C.rival&&C.rival.team===o&&C.phase!=='done'&&!(C.social&&C.social.mday===pracKey())?`<button class="btn2" id="mday" style="margin:0 0 8px">Media day \u00b7 one question about ${esc(C.rival.name)}</button>`:''}
   <ul>${goals().map(g=>`<li>${g.d} <b>+${GOAL_XP} XP</b></li>`).join('')}</ul>
@@ -1545,6 +1546,11 @@
   function gameEnv() {
     const env = PG.envFor(C.season, LG.weekNo(C), LG.late(C), LG.home(C) ? C.team : nextOpp());  // the home city's weather
     if (LG.prime(C)) env.time = 'night';
+    const hol = C.phase === 'reg' && PG.holiday ? PG.holiday(2026 + (C.season || 1) - 1, LG.weekNo(C)) : null;
+    if (hol) {
+      env.holiday = { k: hol.k, name: hol.name };
+      if (hol.k === 'thanks' && !env.roof && !LG.prime(C)) env.time = 'day';  // the holiday's games are played in the afternoon (and one at night: primetime)
+    }
     return env;
   }
   const forecast = () => {

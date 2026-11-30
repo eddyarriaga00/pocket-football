@@ -294,6 +294,8 @@
     PG.snd('whistle');
     ensureRoster();
     const pt = LG.prime(S), env = PG.envFor(S.year + 50, LG.weekNo(S), LG.late(S), LG.home(S) ? S.team : opp);  // the home city's weather
+    const hol = S.phase === 'reg' && PG.holiday ? PG.holiday(2026 + (S.year || 1) - 1, LG.weekNo(S)) : null;  // a holiday game (2.31)
+    if (hol) env.holiday = { k: hol.k, name: hol.name };
     if (pt) env.time = 'night';  // primetime is a night game
     PG.startGame({ a: S.team, b: opp, ql: S.ql, diff: PG.lvlOf(S), mode: 'season', ros0: S.roster, ovr: [S.ovrs[S.team], S.ovrs[opp]], mustWin: S.phase !== 'reg', title: S.phase === 'final',
       away: !LG.home(S), prime: pt, around: LG.full(S) ? LG.preWeek(S) : null, race: LG.race(S), env,

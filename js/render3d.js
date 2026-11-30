@@ -20,7 +20,7 @@
 
   let renderer, scene, camera, post = null, glowAmount = 0.8, W = 1, H = 1;
   let fieldTex, fieldCanvas, crowdMat, skyMat, skyDome, ribbonTex, ribbonCanvas, boardTex, boardCanvas, boardKey = '';
-  let tee = null, rimMat = null, padsMat = null, padsCanvas = null, padsTex = null;  // the padded wall round the field, and what is painted on it
+  let tee = null, rimMat = null, padsMat = null, padsCanvas = null, padsTex = null, holNow = '';  // the padded wall round the field, and what is painted on it
   const postPads = [];  // the goal post pads' materials (painted the home color in paintField)
   let parts = [], figs = [], contact, ball, ballShadow, ring, targetRing, losLine, fdLine, sticks, sticks2, chain, downBox;
   const crew = [], downMats = [];
@@ -5462,7 +5462,10 @@
     });
     ribbonTex.needsUpdate = true;
     /* the padded wall: sixteen panels, mostly the home team's color with a seam between each, every fourth one a board */
-    const w = padsCanvas.getContext('2d'), pw = padsCanvas.width / 16, ph = padsCanvas.height, says = [t0.name.toUpperCase(), 'POCKETFOOTBALL', t0.ab, 'GAME DAY'];
+    /* on a holiday (2.31) every fourth board says so, in the day's own colors (no yellow): rust for Thanksgiving, green
+       and red for Christmas, orange and purple for Halloween */
+    const HB = { thanks: ['THANKSGIVING', '#a8462a', '#f1e6dc'], xmas: ['HOLIDAY GAME', '#1f7a45', '#ffffff', '#b8333a'], halloween: ['HALLOWEEN', '#5b2a86', '#ff8a3d'] }[holNow];
+    const w = padsCanvas.getContext('2d'), pw = padsCanvas.width / 16, ph = padsCanvas.height, says = [t0.name.toUpperCase(), 'POCKETFOOTBALL', t0.ab, HB ? HB[0] : 'GAME DAY'];
     w.textAlign = 'center';
     w.textBaseline = 'middle';
     for (let i = 0; i < 16; i++) {
@@ -5474,7 +5477,13 @@
       w.fillRect(x0, 0, 2, ph);
       w.fillStyle = 'rgba(255,255,255,0.1)';
       w.fillRect(x0 + 2, 5, 2, ph - 5);
-      if (board) {
+      if (board && HB && (i >> 2) % 4 === 3) {
+        w.fillStyle = HB[3] && i % 8 === 5 ? HB[3] : HB[1];
+        w.fillRect(x0 + 2, 5, pw - 2, ph - 5);
+        w.fillStyle = HB[2];
+        w.font = '800 30px Archivo, Arial, sans-serif';
+        w.fillText(HB[0], x0 + pw / 2, ph / 2 + 3, pw - 16);
+      } else if (board) {
         const light = lumOf(i % 8 === 1 ? '#f1f3f6' : t0.c2) > 0.55;
         w.fillStyle = light ? (lumOf(t0.c1) < 0.55 ? t0.c1 : '#16233f') : '#f1f3f6';
         w.font = '800 30px Archivo, Arial, sans-serif';
@@ -6882,6 +6891,10 @@
     const lg = G.mode === 'career' || G.mode === 'season';
     const key = G.tm[0] + '-' + G.tm[1] + '-' + (G.home || 0) + (lg ? 'L' : '') + wear;
     const e = s.env || NIGHT;
+    if (((e.holiday && e.holiday.k) || '') !== holNow) {
+      holNow = (e.holiday && e.holiday.k) || '';
+      teamsKey = '';  // the boards are painted again
+    }
     const ek = e.time + '|' + e.weather + '|' + (e.roof ? 'roof' : '');
     if (ek !== envKey) {
       envKey = ek;
