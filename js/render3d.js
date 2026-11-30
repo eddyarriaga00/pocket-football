@@ -5625,11 +5625,11 @@
       c.fill();
     }
     if (envSnow) {
-      // a dusting of snow, thicker in patches
-      c.fillStyle = 'rgba(236,243,252,0.46)';
+      // a dusting of snow, thicker in patches, and thicker as the game goes on (snowAmt)
+      c.fillStyle = `rgba(236,243,252,${(0.16 + 0.5 * snowAmt).toFixed(3)})`;
       c.fillRect(0, 0, TEXW, TEXH);
-      for (let i = 0; i < 900; i++) {
-        c.fillStyle = `rgba(244,249,255,${0.05 + Math.random() * 0.12})`;
+      for (let i = 0; i < 300 + 900 * snowAmt; i++) {
+        c.fillStyle = `rgba(244,249,255,${(0.03 + Math.random() * 0.12) * (0.4 + 0.6 * snowAmt)})`;
         c.beginPath();
         c.ellipse(Math.random() * TEXW, Math.random() * TEXH, 10 + Math.random() * 46, 6 + Math.random() * 22, Math.random() * 3, 0, 7);
         c.fill();
@@ -6575,7 +6575,7 @@
     const fu = fieldMat.uniforms;
     fu.uTint.value.setRGB(t.field[0] * dim, t.field[1] * dim, t.field[2] * dim);
     fu.uWet.value = wet ? 1 : 0;
-    fu.uSnow.value = snow ? 1 : 0;
+    fu.uSnow.value = snow ? snowAmt : 0;
     fu.uLamp.value = lamps;
     fu.uSky.value.copy(su.uHorizon.value);
     SH.rimColor.value.set(t.rim[0]).multiplyScalar(t.rim[1] * (bad ? 0.6 : 1));
@@ -6598,6 +6598,25 @@
       envSnow = snow;
       teamsKey = '';
     }  // repaint the turf with or without its cover of snow
+  }
+
+  /* Snow that piles up (2.50): a game that starts in snow opens on a dusting, and the cover thickens with the game
+     clock until it is a white field by the fourth quarter (snow that starts at a quarter break begins its own dusting
+     then). snowAmt in tenths: the turf is painted again only when it steps. */
+  let snowAmt = 1, snowG = null, snow0 = 0;
+  function snowStep(G) {
+    if (!envSnow || !G || !G.ql || G.state === 'menu') return;
+    const el = ((G.q || 1) - 1) * G.ql + (G.ql - (G.clock == null ? G.ql : G.clock));
+    if (snowG !== G) {
+      snowG = G;
+      snow0 = el;
+    }
+    const a = Math.round((0.3 + 0.7 * clamp((el - snow0) / (G.ql * 3), 0, 1)) * 10) / 10;
+    if (a !== snowAmt) {
+      snowAmt = a;
+      teamsKey = '';  // the turf's cover is painted again
+      fieldMat.uniforms.uSnow.value = a;
+    }
   }
 
   /* rain and snow: points in a box that follows the camera, wrapped so the box is always full */
@@ -7259,6 +7278,7 @@
       envKey = ek;
       applyEnv(e);
     }
+    snowStep(G);
     if (key !== teamsKey) {
       teamsKey = key;
       boardKey = '';

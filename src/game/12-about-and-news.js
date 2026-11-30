@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
     ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],
     ['2.48', 'November 2026', ['Anthem: the hand lies flat on the chest instead of sticking out beside it.', 'Face-off: arms really fold across the chest, and the fist goes to the heart.']],
     ['2.47', 'November 2026', ['Smoother players: elbows, knees and hips now bend as one piece of skin instead of stiff parts meeting at a ball.', 'Works in both looks, close up and from the game camera.']],

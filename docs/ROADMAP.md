@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `593833b`, before 2.50 (coach in Season, your MVP line, snow piling up) (2026-11-30)
   - `fcbc5fa`, before 2.49 (kicks go on their own after the count) (2026-11-30)
   - `c7d6765`, before 2.48 (hands in the pregame scenes) (2026-11-30)
   - `8a2cd2d`, before 2.47 (one skin over the elbows, knees and hips) (2026-11-30)
@@ -4104,6 +4105,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 17:24 2.49. The owner: when the red count is done, start the play but you still have to kick. 09: kickGoTick (from the kickm frame and your kickoff's pre frame): after SETT with everyone set, G.kGo starts, 'Kick!'. Field goal, extra point, punt: a stand-in ps.air (pend) so the renderer draws the snap and the hold, held at KGO (0.48 / 0.68 s, the renderer's kickHit less 0.12); their front seeks the kicker at a third of speed and the line gives ground; your kick takes over the stand-in's clock (kickGoTake: air.t = t0, T + t0); no kick by KGO + KLATE (1.1 / 1.3 s) and doKick(.., late) blocks it. Kickoff: the kicker jogs from his spot to the ball at 3.2 yd/s; a tap on the way is queued (G.kQ) and kicked when he gets there; nothing within 0.5 s of arriving: kickoffTo(26), short of the landing zone. Off in AUTO, coach mode and head to head. render3d: kickPunt from the stand-in. Rule book: Your kicks. Checked on the test page: punt and field goal left alone (blocked), field goal and punt kicked in the window (good, covered), your kickoff left alone (short, their 40) and tapped on the run-up (kicked as he reached it, returned); fingerprint unchanged; H.exh, IM skip and mash clean. Not felt by hand.
 
+17:43 2.50. Road plan loop items 1 to 4 (the owner: 'continue with road plan'). 1: the fake field goal's holder already kneels (checked). 2: season.js Play / Coach on the next-game card (S.coach), startGame coach. 3: career meRace (QB yards/20 + TD x4; back or receiver yards from scrimmage/15 + TD x6; defender tackles, sacks, takeaways), honors.recapHtml puts it in the race and shows your place under the top three. 4: render3d snowStep: snowAmt 0.3 at the start of the snow to 1.0 three quarters later, in tenths; the turf canvas's cover and uSnow follow it. Checked: a coached season game to the end (week moved on); a career's week 5 recap with your line 32nd; snow at the first and fourth quarter (screenshots); fingerprint unchanged; A.menus clean at 390 (63 screens) and 320 (150).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4961,4 +4964,24 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   been slammed into the turf and bounces up and away (as designed). tools/ballcheck.js now counts that ball as in
   the air (PG.r3d.spiked).
   Item 10's single skinned body is left for the owner's say; the loop ends here.
+
+### Road plan loop 2026-11-30 evening (the owner: "continue with road plan")
+What the plan still had open once the finish loop was done, easiest first; the older "Next ideas" (injury carts,
+the all-star game, the record book, the roof) were built long ago and are ticked here. Voice items stay out: new
+lines need new recordings.
+- [x] 1. Fake field goal: the holder kneels before the snap. Already so (checked 2.50: the holder sits at 0.56 with
+  both knees bent, like the real kick).
+- [x] 2. Coach mode in Season. Done in 2.50: Play / Coach on the next-game card (S.coach, kept in the save); the
+  button reads Coach game; startGame gets coach. Checked: a coached season game played to its end, the week moved on.
+- [x] 3. Your own line in the weekly MVP race (a career). Done in 2.50: career meRace() (a passer by yards / 20 +
+  TD x 4; a back or a receiver by yards from scrimmage / 15 + TD x 6; a defender by tackles, sacks and takeaways),
+  weighed by the team's record like the rest; shown in the top three, or under them with your place.
+- [x] 4. Snow builds up during a game. Done in 2.50: snowStep: a dusting at the start (0.3) that thickens with the
+  game clock to a full cover by the fourth quarter, in tenths (the turf is painted again only when it steps); snow
+  that starts at a quarter break begins its own. uSnow follows it.
+- [ ] 5. Play a friend: sound on the friend's phone, the coin toss and the halftime screen for them, their audibles
+  and time outs.
+- [ ] 6. Franchise: the other teams sign your cuts and the free agents you pass on.
+- [ ] 7. Small details: moments with no feedback, empty screens.
+
 Only the owner can do: touch feel, frame rate and sound on a real phone.

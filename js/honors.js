@@ -333,9 +333,16 @@
       const T = L.tab[t], g = T.w + T.l + (T.t || 0);
       return g ? (T.w + (T.t || 0) / 2) / g : 0.5;
     };
-    const mvp = w < 3 ? [] : yd.filter(r => L.tab[r.team].w + L.tab[r.team].l + (L.tab[r.team].t || 0) > 0).map(r => ({ ...r, s: (r.v / 20 + (td.get(r.team) || 0) * 4) * (0.55 + pct(r.team) * 0.9) })).sort((a, b) => b.s - a.s).slice(0, 3);
+    let all = w < 3 ? [] : yd.filter(r => L.tab[r.team].w + L.tab[r.team].l + (L.tab[r.team].t || 0) > 0).map(r => ({ ...r, s: (r.v / 20 + (td.get(r.team) || 0) * 4) * (0.55 + pct(r.team) * 0.9), line: `${half(r.v)} yds · ${td.get(r.team) || 0} TD` }));
+    /* a career player's own line (2.50): his MVP score from his own season (o.meRace), ranked among the passers;
+       shown in the top three, or under them with his place */
+    const meR = w >= 3 && o && o.meRace ? o.meRace() : null;
+    if (meR && meR.s > 0) all = all.filter(r => !r.me).concat([{ ...meR, me: true, s: meR.s * (0.55 + pct(meR.team) * 0.9) }]);
+    all.sort((a, b) => b.s - a.s);
+    const mvp = all.slice(0, 3), myAt = all.findIndex(r => r.me);
+    if (myAt > 2) mvp.push({ ...all[myAt], at: myAt });
     const top = mvp.length ? mvp[0].s : 1;
-    const race = mvp.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td><i class="rk">${i + 1}</i>${esc(r.name)} <span class="rmu">${esc(r.ab)} · ${L.tab[r.team].w}-${L.tab[r.team].l}</span><i class="lbar"><i style="width:${Math.max(4, Math.round(r.s / top * 100))}%"></i></i></td><td>${half(r.v)} yds · ${td.get(r.team) || 0} TD</td></tr>`).join('');
+    const race = mvp.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td><i class="rk">${(r.at ?? i) + 1}</i>${esc(r.name)} <span class="rmu">${esc(r.ab)} · ${L.tab[r.team].w}-${L.tab[r.team].l}</span><i class="lbar"><i style="width:${Math.max(4, Math.round(r.s / top * 100))}%"></i></i></td><td>${esc(r.line)}</td></tr>`).join('');
     const lead = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Sacks'].map(c => {
       const b = leaders(L, c, o), r = b.rows[0];
       return r ? `<tr class="${r.me ? 'me' : ''}"><td><small>${esc(c)}</small> ${esc(r.name)} <span class="rmu">${esc(r.ab)}</span></td><td>${half(r.v)}</td></tr>` : '';

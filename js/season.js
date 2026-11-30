@@ -168,7 +168,8 @@
     const o = LG.nextOpp(S), home = LG.home(S), side = i => `<div class="mt${i === S.team ? ' me' : ''}"><i style="--c:${TEAMS[i].c1};color:${PG.inkOn(TEAMS[i].c1)}">${TEAMS[i].ab}</i><b>${LG.recTxt(S, i)}</b><small>${S.ovrs[i]} OVR</small></div>`;
     return `<div class="nx${LG.prime(S) ? ' prime' : ''}"><small>${LG.label(S)}${LG.prime(S) ? ' · Primetime' : ''}</small>
       <div class="mu">${side(home ? o : S.team)}<div class="mv">at</div>${side(home ? S.team : o)}</div><h4>${home ? 'vs' : 'at'} ${full(o)}</h4>
-      <button class="go sm" id="play" style="margin-top:8px">Play game</button></div>`;
+      <div class="seg" id="srol" style="margin-top:8px">${[[0, 'Play'], [1, 'Coach']].map(([v, l]) => `<button data-v="${v}" class="${+!!S.coach === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <button class="go sm" id="play" style="margin-top:8px">${S.coach ? 'Coach game' : 'Play game'}</button></div>`;  // coach mode (2.50): you call the plays, the computer plays them
   }
 
   function tabSchedule() {
@@ -275,6 +276,12 @@
       if (tab === 'fo' && S.fr && PG.franchise) PG.franchise.bind(scr, S, () => PG.keepScroll(draw), persist);
       const pl = $('#play');
       if (pl) pl.onclick = play;
+      scr.querySelectorAll('#srol button').forEach(b => (b.onclick = () => {
+        S.coach = b.dataset.v === '1';
+        PG.snd('tick');
+        persist();
+        PG.keepScroll(draw);
+      }));
       const ns = $('#nxs');
       if (ns && S.fr && PG.franchise) ns.onclick = () => PG.franchise.offseason(S, persist, () => {
         // franchise: the off-season (aging, re-signing, free agency, the draft, cuts) comes first
@@ -321,7 +328,7 @@
     const hol = S.phase === 'reg' && PG.holiday ? PG.holiday(2026 + (S.year || 1) - 1, LG.weekNo(S)) : null;  // a holiday game (2.31)
     if (hol) env.holiday = { k: hol.k, name: hol.name };
     if (pt) env.time = 'night';  // primetime is a night game
-    PG.startGame({ a: S.team, b: opp, ql: S.ql, diff: PG.lvlOf(S), mode: 'season', ros0: S.roster, ovr: [S.ovrs[S.team], S.ovrs[opp]], mustWin: S.phase !== 'reg', title: S.phase === 'final',
+    PG.startGame({ a: S.team, b: opp, ql: S.ql, diff: PG.lvlOf(S), mode: 'season', coach: !!S.coach, ros0: S.roster, ovr: [S.ovrs[S.team], S.ovrs[opp]], mustWin: S.phase !== 'reg', title: S.phase === 'final',
       away: !LG.home(S), prime: pt, around: LG.full(S) ? LG.preWeek(S) : null, race: LG.race(S), env,
       onEnd: r => gameEnd(r, opp), onQuit: () => hub('table') });
   }

@@ -714,7 +714,19 @@
   }
 
   /* the honors page's view of this career: the names the leader boards use, and the position that is yours */
-  const honOpt = () => ({ mePos: C.pos, short: true, nameOf: (t, pos) => (['QB', 'RB', 'WR', 'DE', 'CB', 'LB', 'KR'].includes(pos) ? starter(t, pos).name : null) });
+  const honOpt = () => ({ mePos: C.pos, short: true, nameOf: (t, pos) => (['QB', 'RB', 'WR', 'DE', 'CB', 'LB', 'KR'].includes(pos) ? starter(t, pos).name : null), meRace });
+
+  /* your line in the weekly MVP race (2.50), on the passers' scale (yards / 20 + TD x 4): a back or a receiver by
+     yards from scrimmage and touchdowns, a defender by tackles, sacks and takeaways. A non-passer rarely tops it, as in
+     the real vote. The recap weighs it by the team's record. */
+  function meRace() {
+    const s = C.stats || {}, n = k => +s[k] || 0, ab = TEAMS[C.team].ab, half = v => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if (C.pos === 'QB') return { name: C.name, ab, team: C.team, s: n('pyd') / 20 + n('ptd') * 4 + n('ryd') / 20 + n('rtd') * 4, line: `${half(n('pyd'))} yds · ${n('ptd')} TD` };
+    const off = n('ryd') + n('recyd'), otd = n('rtd') + n('rectd');
+    if (off > 0 || otd > 0) return { name: C.name, ab, team: C.team, s: off / 15 + otd * 6, line: `${half(off)} yds · ${otd} TD` };
+    const sc = n('tkl') * 0.8 + n('sack') * 5 + n('int') * 7 + n('ff') * 3;
+    return sc > 0 ? { name: C.name, ab, team: C.team, s: sc, line: `${n('tkl')} tkl · ${n('sack')} sk · ${n('int')} INT` } : null;
+  }
 
   /* the race the career cares about (awards, the rival, trophies): your position's first category */
   function leaders() {
