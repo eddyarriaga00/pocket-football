@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `db4802d`, before 2.58 (league injuries in the recap) (2026-11-30)
   - `72558ff`, before 2.57 (the hit) (2026-11-30)
   - `2875147`, before 2.56 (the give) (2026-11-30)
   - `89b6061`, before 2.55 (stance hands, the catch frame) (2026-11-30)
@@ -4128,6 +4129,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:33 2.57. Night loop item 6. render3d: the carrier who is hit gives ground along the hit for the first part of his fall (sin of f.fall over 0.75, 0.33 of his height, PX.hitRoom with the standing-room ease at 12/s). Measured at 0.1 and 0.15 s over five angles: 22.7 cm worst before, 9.7 to 12.8 now; tackler's hands within 10 cm; besideSweep bystanders 2.5 cm (0.4 had put one 25 cm in). Checked: fingerprint unchanged.
 
+18:35 2.58. Night loop item 7. honors.js injuries(): 2 to 4 starters of other teams a week, position, injury, weeks out, seeded by season and week (own dice; nothing in a game changes); an Injuries table at the end of recapHtml. Checked: a career's week 5 recap (four entries), audit clean at 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5078,7 +5081,11 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   the man hit gives ground along the hit (0.33 of his height at most, eased in and out, the standing-room ease at
   12/s), and the tackler's hands follow the man they hold: worst 12.8 cm, hands within 10 cm. 0.4 cleared it to 8
   but put a man beside the tackle 25 cm into the runner (besideSweep), so 0.33 (the sweep 2.3, as before).
-- [ ] 7. League-wide injuries in the weekly recap (2.9's leftover).
+- [x] 7. League-wide injuries in the weekly recap (2.9's leftover). Done in 2.58: honors.injuries(): two to four
+  starters on other teams each week (QB, RB, WR, DE, LB, CB, S), what is hurt and for how long (week to week to six
+  weeks), on dice of its own seeded by the season and the week, so the report is the same each time it is opened and
+  no game changes. An Injuries table under Leaders in Season's and a career's recap. Checked: a career's week 5
+  recap; audit clean at 320.
 - [ ] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.

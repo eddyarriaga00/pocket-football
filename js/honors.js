@@ -320,6 +320,24 @@
     });
   }
 
+  /* The injury report around the league (2.58): two to four starters on other teams hurt each week, how, and for how
+     long. Drawn from the season and the week on dice of its own, so a recap shows the same report each time it is
+     opened and nothing in any game changes. */
+  const INJ_POS = ['QB', 'RB', 'WR', 'WR', 'DE', 'LB', 'CB', 'S'], INJ_WHAT = ['Hamstring', 'Ankle', 'Knee', 'Shoulder', 'Concussion', 'High ankle', 'Groin', 'Hand', 'Calf', 'Ribs'];
+  function injuries(L, w, o) {
+    let s = (((L.year || L.season || 1) * 997 + w * 131 + (L.team || 0) * 7) >>> 0) || 1;
+    const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296), n = 2 + Math.floor(r() * 3), out = [], used = new Set([L.team]);
+    for (let k = 0; k < n; k++) {
+      let t = Math.floor(r() * TEAMS.length);
+      for (let g = 0; g < 8 && used.has(t); g++) t = Math.floor(r() * TEAMS.length);
+      if (used.has(t)) continue;
+      used.add(t);
+      const pos = INJ_POS[Math.floor(r() * INJ_POS.length)], wk = 1 + Math.floor(r() * r() * 7);
+      out.push({ t, pos, name: nameOf(L, o, t, pos), what: INJ_WHAT[Math.floor(r() * INJ_WHAT.length)], wk });
+    }
+    return out;
+  }
+
   /* The weekly recap (2.9), the way a broadcast's Sunday round-up runs: each conference's Players of the Week, the MVP
      race (passing yards and touchdowns, weighed with how the team is doing), and the leader in each of four
      categories. w: the week just played (0-based). Markup only; the screen that shows it binds its Continue. */
@@ -347,7 +365,8 @@
       const b = leaders(L, c, o), r = b.rows[0];
       return r ? `<tr class="${r.me ? 'me' : ''}"><td><small>${esc(c)}</small> ${esc(r.name)} <span class="rmu">${esc(r.ab)}</span></td><td>${half(r.v)}</td></tr>` : '';
     }).join('');
-    return `${pow ? `<h2 class="lkh">Players of the week</h2><table class="lg rcp">${pow}</table>` : ''}${race ? `<h2 class="lkh">MVP race</h2><table class="lg ldt rcp">${race}</table>` : ''}<h2 class="lkh">Leaders</h2><table class="lg rcp">${lead}</table>`;
+    const inj = injuries(L, w, o).map(x => `<tr><td><small>${x.pos}</small> ${esc(x.name)} <span class="rmu">${esc(ab(x.t))}</span></td><td>${x.what} · ${x.wk === 1 ? 'week to week' : `out ${x.wk} wks`}</td></tr>`).join('');
+    return `${pow ? `<h2 class="lkh">Players of the week</h2><table class="lg rcp">${pow}</table>` : ''}${race ? `<h2 class="lkh">MVP race</h2><table class="lg ldt rcp">${race}</table>` : ''}<h2 class="lkh">Leaders</h2><table class="lg rcp">${lead}</table>${inj ? `<h2 class="lkh">Injuries</h2><table class="lg rcp">${inj}</table>` : ''}`;
   }
 
   PG.honors = { recapHtml, KIND, months, monthOf, monthEnd, week, mine, mineMonth, mineRookie, mineIn, weekRows, monthRows, done, html, bind, leaders, leadersHtml, bindLeaders, confSeg };
