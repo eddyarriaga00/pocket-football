@@ -3733,6 +3733,9 @@
       const a1 = Math.min(1, up * 2), a2 = Math.max(0, up * 2 - 1), e1 = a1 * a1 * (3 - 2 * a1), e2 = a2 * a2 * (3 - 2 * a2);
       for (let i = 0; i < NPOSE; i++) tg[i] = lerp(lerp(tg[i], KNEEL[i], e1), STAND[i], e2);
     }
+    /* getting up is a blend toward kneeling and standing laid over the pose settle() put on the turf: looked at again
+       (2.40), or a man rising from his back sank through the grass on the way (58 cm, measured with the staged tackle) */
+    if (up > 0) settle(f, tg, p.x + f.ox + sx, -(p.y + f.oy + sy), null, null, 0, false);
     if (wrap && ps.carrier && ps.carrier.down) {
       PX.hx = ps.carrier.x - p.x;
       PX.hy = ps.carrier.y - p.y;
@@ -3742,7 +3745,9 @@
     if (p === ps.carrier && !ps.loose && !ps.air) {
       const k = f.ballL ? 0 : 1, out = Math.sign((k ? f.shR : f.shL).position.x) || (k ? 1 : -1);
       HANDP.set(out * CARRY[0], CARRY[1], CARRY[2]).applyMatrix4(f.chest.matrixWorld);
+      HANDP.y = Math.max(HANDP.y, 0.07 * f.root.scale.y);  // face down, the ball is under him on the turf, not in it (2.40)
       handTo(f, tg, k, HANDP, 0.9);
+      settle(f, tg, p.x + f.ox + sx, -(p.y + f.oy + sy), null, null, 0, false);  // and the elbow round it is kept out of the grass too
     }
     PX.snap = true;
   }

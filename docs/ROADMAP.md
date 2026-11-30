@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `1ecd751`, before 2.40 (tackle ground fixes) (2026-11-30)
   - `78e100d`, before 2.39 (your plays) (2026-11-30)
   - `b70246a`, before 2.38 (pile clearance) (2026-11-30)
   - `e233156`, before 2.37 (free practice) (2026-11-30)
@@ -4074,6 +4075,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 14:43 2.39. Finish loop item 6. js/playbook.js (new, after camp in the build and dev.html): S.plays in pg.myplays.v1, register() into D.ROUTES/RNAME (u_<id>_<role>, inside-positive like the book), calls for the sheet ({n, cat short/deep by depth, f, r, mine}); library (PG.drawArt, exported from the engine), editor (canvas, pointer drag, simplify to corners, at most six points, formation switch keeps routes for men still in it, Save/Clear/Delete, name sanitized). 11-menus: Mine tab when PG.playbook.calls() has any (not on the career quarterback's sheet). camp.js: Your plays card. CSS: .pbk, .pbe, .pbc; the play sheet's tabs scroll under 340 px wide. Checked: drawn post and out saved as [[0,10],[8,18]] and [[0,6],[-5,6]]; called from Mine in a game: X at 12.4 runs up 10 and in 8, Z at 40.4 up 6 and out 5; the play ran (caught, +5); audit clean at 320 and 390 (camp, library, editor, new, the sheet on Mine); fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on a real phone (drawing with a finger untested by hand).
 
+14:48 2.40. Finish loop item 7 (the pairing was done 2026-11-13; this round measured it and fixed what was off). poseOnTurf: settle() again after the kneel/stand blend when getting up (58 cm under the turf at 1.2 s before); the carrier's tucked hand kept at 0.07 x scale above the turf and settle() after the carry (15 to 17 cm under from behind). Tried and dropped: pushing the tackler out of the runner at the hit (the wrap came apart). Checked: PG.r3d.tackle over 7 angles x 7 moments: nothing under the turf (was up to 58 cm), hands 5 to 10 cm through the fall (one 19 cm moment at 0.3 s from the side); pile stagings over 10 cm 7 of 1872; ball check, a watched game: only pitch flights and replay cuts (as before); fingerprint unchanged. Not seen on screen, not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4868,7 +4871,14 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   from his spot with inside as positive, so a flipped call mirrors them; the call is short or deep by its deepest
   point. The play sheet has a Mine tab when you have any (offense, not a career quarterback's sheet); Free practice
   runs them. The play sheet's tabs scroll on a 320-wide phone (seven of them would be under 44 px each).
-- [ ] 7. The form tackle as one paired move for tackler and carrier.
+- [x] 7. The form tackle as one paired move for tackler and carrier. The pairing itself (wrap, drive a stride on
+  together, fall together) was built on 2026-11-13 (round 5 of that night). Measured again over 7 angles and 7
+  moments with PG.r3d.tackle and fixed in 2.40: as the runner got up his body sank through the turf (up to 58 cm at
+  1.2 s: the kneel and stand blend was laid over the pose after the ground check, so the check now runs again after
+  it); tackled from behind, face down, his ball arm and elbow went 15 to 17 cm into the grass (the carry hand is kept
+  on the turf and the ground check runs after the carry). Now nothing under the turf at any angle or moment; the
+  hands stay 5 to 10 cm from the runner through the fall. Left: at the very hit (0.15 s) the tackler's chest is 8 to
+  15 cm into the runner's; pushing him clear broke the wrap (hands 20+ cm off), so it stays.
 - [ ] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
   team 1 from the host's snapshots.
 - [ ] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
