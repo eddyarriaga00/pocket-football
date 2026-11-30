@@ -344,7 +344,7 @@
     bcHide();  // a career player's callout of this opponent ('trash' or 'guarantee'): the booth knows
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
-    G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };
+    G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };  // the same as WXFX (weatherTurn), kept here so a game starts as it always did
     G.wind = rollWind(G.env);
     G.alt = !AUTO && PG.locker && PG.locker.worn(o.a) ? [PG.locker.worn(o.a), ''] : null;  // your side in the alternate jersey you chose for this team (js/locker.js)
     kickoff(first);
@@ -4119,6 +4119,7 @@
     if (G.clock <= 0) {
       const tie = G.score[0] === G.score[1];
       G.runoff = 0;  // too late for a timeout: the period is over
+      if (G.q < 4) weatherTurn();  // a quarter break: the weather may turn
       if (G.q === 2) {
         G.q = 3;
         G.clock = G.ql;
@@ -4898,6 +4899,23 @@
     return { mph, a: Math.random() * Math.PI * 2 };
   }
   const windOf = () => G.wind || { mph: 0, a: 0 };
+  /* Weather that turns during a game (2.6): at a quarter break, now and then, rain comes in, gets going as snow where
+     it is cold enough, or blows over, and the wind picks up with it. About one outdoor game in four sees a change. The
+     same rules as the wind: its own dice, never under a roof, in sims or in tests (PG.dbg.wxOn turns it on). */
+  let dbgWx = false;
+  const WXFX = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } };
+  function weatherTurn() {
+    const e = G.env;
+    if (AUTO || QUIET || G.drill || (window.PG_TEST && !dbgWx) || !e || e.roof || Math.random() > 0.1) return;
+    const cold = ['snow'].includes((TEAMS[G.tm[G.home || 0]] || {}).clim) || e.weather === 'snow', w = e.weather;
+    const next = w === 'clear' ? (cold && Math.random() < 0.5 ? 'snow' : 'rain') : w === 'rain' ? (cold && Math.random() < 0.4 ? 'snow' : 'clear') : 'clear';
+    G.env = { ...e, weather: next };
+    G.wx = WXFX[next] || { fum: 1, cat: 1, kick: 0 };
+    if (next !== 'clear' && G.wind) G.wind = { ...G.wind, mph: G.wind.mph + 3 + Math.round(Math.random() * 4) };
+    if (PG.audio) PG.audio.weather(next);
+    const say = () => toast(next === 'rain' ? (w === 'snow' ? 'The snow turns to rain' : 'Rain is starting to come down') : next === 'snow' ? (w === 'rain' ? 'The rain turns to snow' : 'Snow is starting to fall') : w === 'rain' ? 'The rain has stopped' : 'The snow has stopped');
+    later(say, 2200, () => G.ros && say());  // after the quarter's banner, or as the next play starts
+  }
   const along = dir => Math.cos(windOf().a) * dir * windOf().mph;
   const across = () => Math.sin(windOf().a) * windOf().mph;
   /* a field goal of d yards plays like one of d less the help (or plus the cost) of the wind, and a crosswind makes it
@@ -7781,6 +7799,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.6', 'November 2026', ['The weather can turn during a game: rain or snow may come in, or blow over, at a quarter break, and the wind picks up with it']],
     ['2.5', 'November 2026', ['Wind in outdoor stadiums: an arrow by the scoreboard shows which way and how hard', 'A wind at your back adds yards to field goals, punts and kickoffs; into it they come up short, and long throws get harder', 'No more captions from the last game showing up in the next one']],
     ['2.4', 'November 2026', ['When a flag is thrown, the scoreboard shows FLAG until the call is made', 'The kick countdown is easier to read']],
     ['2.3', 'November 2026', ['25 more commentary lines recorded: 175 of the 200 new ones are in']],
@@ -9260,7 +9279,7 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
-      get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, rollWind, fgWind,  // wind: off in tests unless windOn
+      get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power

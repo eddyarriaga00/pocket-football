@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `fa3e59c`, before before weather that changes during a game (2026-11-30 night) (2026-11-28)
   - `48b37d1`, before before wind (2026-11-30 night) (2026-11-28)
   - `ae69dd3`, before before FLAG in the scoreboard (2026-11-30 night) (2026-11-28)
   - `368f50e`, before before the seventh batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
@@ -3959,6 +3960,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 00:07 2.5. Madden gaps loop item 2, wind. G.wind from rollWind at game start (own dice, off under a roof, in sims and in tests unless PG.dbg.windOn). fgWind for the computer's and the user's field goals (range too), punt distance and drift, kickoff landing (user's and computer's), a quality cost on long balls into or across 8+ mph. #wind tag by the pause button from 5 mph, arrow drawn the way it blows on screen (pj), and 'Wind N mph' on the matchup card. Also: captions waiting to be shown are dropped when the booth is hushed (menus, pause), so none carries into the next game. Checked: fingerprint unchanged; H.exh, IM skip clean; X.exh with wind on clean (3 games); arrow and speed on screen at 390; audit clean at 320 with wind on and at 390. Kick outcome rates with wind not sim-measured (off in sims). Not on a real phone.
 
+00:09 2.6. Madden gaps loop item 3, first part. weatherTurn() at each quarter break (q 1 to 3, before the halftime branch), 10% a break, own dice, never indoors, in sims or tests unless PG.dbg.wxOn. Sets G.env (render3d redraws on the env key), G.wx, the weather sound bed, the wind +3 to 7 mph, and a toast after the quarter banner. Checked: fingerprint unchanged; a forced turn to rain mid-game on screen at 390 (rain, wet field, wind 16); a natural turn at halftime in a test game; X.exh with wind and weather on (2 games, OT both) clean; H.exh, IM skip, audit clean. Left: no booth line for it, no snow piling up.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4590,8 +4593,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   goal plays a third of a yard longer or shorter per mph behind or into it, plus a crosswind cost; punts and kickoffs
   carry or hold up and drift; a long ball into or across a wind of 8 or more loses a little quality. Arrow and speed
   by the pause button (from 5 mph), and on the matchup card.
-- [ ] 3. Weather that changes during a game: rain or snow that starts, builds or stops at a quarter break, said by
-  the booth; snow piling up on the field and on uniforms.
+- [x] 3. Weather that changes during a game: rain or snow that starts, builds or stops at a quarter break, said by
+  the booth; snow piling up on the field and on uniforms. Done in 2.6 (first part): weatherTurn at each quarter
+  break, 10% a break (about a quarter of outdoor games): clear to rain (or snow where cold), rain to clear or snow,
+  snow to clear; the wind picks up 3 to 7 mph with it; fumble, catch and kick effects follow; the field, the
+  lights, the uniforms and the sound change with it; a note says so. Left: the booth has no recorded line for it
+  yet, and snow does not pile up on the turf over a game.
 - [ ] 4. A weekly recap in Season and career: MVP race, player of the week, stat leaders, injuries.
 - [ ] 5. A halftime report: an impact player on each side and the playoff race, on the halftime screen.
 - [ ] 6. Hot and cold players: a run of good plays warms a player up (a small boost and a mark by his name), a run
