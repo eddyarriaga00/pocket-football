@@ -21,8 +21,9 @@ The owner's choices (2026-11-16), all on free plans:
   code, the other types it. The host's phone runs the game; each of you calls your own side every snap (offense,
   defense, kicks on fourth down) and the players run the calls. The guest's phone draws the field from about twenty
   small frames a second (about 300 bytes each, 6 KB a second). Cutscenes and replays are off in these games. A
-  player who leaves hands their side to the computer. Next: the guest running the ball carrier, the passer or a
-  defender himself.
+  player who leaves hands their side to the computer. Since 2.42 the friend also plays: they snap, throw (the
+  hold is timed on their own phone, so the link's delay does not change the ball), run with the ball, and steer and
+  tackle with a defender, looking down the field from their own end.
 - The chat connects only while the Online screen is open, and lets go while the app is in the background, so a
   phone uses one of the hundred places only while someone is reading.
 

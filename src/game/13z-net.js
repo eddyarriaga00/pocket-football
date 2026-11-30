@@ -9,7 +9,7 @@
      The field goes over as the engine's own objects, numbers rounded, a player written as his place in the list:
      a whole frame when the players or the play are new, after that only what changed. */
   const NET = { role: null, send: null, pick: null, t: 0, sentP: null, sentPs: null, cache: null, onEnd: null, name: 'Your friend' };
-  const NOG = new Set(['ros', 'box', 'scores', 'pgr', 'mateLog', 'potd', 'hl', 'drive', 'around', 'highs', 'recs', 'wd', 'liveP', 'toss', 'onEnd', 'onQuit', 'lineFn', 'goalsFn', 'race', 'my', 'form', 'stats', 'drill', 'callout', 'mate', 'hero', 'scene']);
+  const NOG = new Set(['ros', 'box', 'scores', 'pgr', 'mateLog', 'potd', 'hl', 'drive', 'around', 'highs', 'recs', 'wd', 'liveP', 'toss', 'onEnd', 'onQuit', 'lineFn', 'goalsFn', 'race', 'my', 'form', 'stats', 'drill', 'callout', 'mate', 'hero', 'scene', 'pad', 'sprintBtn', 'stam', 'paused', 'chg']);  // chg: a throw being wound up is drawn on the thrower's own phone
   const netOn = () => !!(G && G.net);
 
   function enc(v, d) {
@@ -55,6 +55,10 @@
   /* host: the field as it is now, as little as will do */
   function netSnap() {
     const m = { t: 'snap' };
+    if (G.net2) {
+      G.pad2 = padKind2();  // the friend's buttons, and how open each of their receivers is (the green on their ring)
+      G.bands = G.pad2 === 'pass' ? ps.recs.map(r => +bandOf(r).toFixed(3)) : null;
+    }
     if (NET.sentP !== P) {
       NET.sentP = P;
       for (const k in NET.cache) if (k[0] === 'p') delete NET.cache[k];
@@ -101,6 +105,9 @@
 
   /* guest: between two of the host's frames the men keep going the way they were */
   function netGuestTick(dt) {
+    netInput(dt);
+    setPad(padKind());
+    camUpd(dt);
     G.netT = (G.netT || 0) + dt;
     if (G.netT < 0.25) for (const p of P) if (!p.down && (p.vx || p.vy)) {
       p.x += (p.vx || 0) * dt;
@@ -166,10 +173,120 @@
     draw();
   }
 
+  /* ---------- the friend at the controls (2.42) ----------
+     The friend's phone sends its stick (in: x, y, sprint, about twenty times a second) and its button presses (act).
+     On the host the presses are carried out as team 1's: PV 1, and the friend's own picked defender in G.sel for the
+     moment (asGuest). A throw comes over as the receiver and how long the button was held on the friend's phone, so
+     the link's delay does not change the ball. */
+  function asGuest(fn) {
+    const s = G.sel;
+    G.sel = G.sel2 || null;
+    PV = 1;
+    try {
+      fn();
+    } finally {
+      PV = 0;
+      G.sel2 = G.sel;
+      G.sel = s;
+    }
+  }
+  /* the friend's buttons, as the host sees them: the same kinds as the pad's own, worked out for team 1 */
+  function padKind2() {
+    if (!G.net2 || !ps) return 'none';
+    if (G.state === 'pre') return ps.mode === 'pass' || ps.mode === 'run' ? (G.poss === 1 ? 'snapG' : 'defpreG') : 'none';
+    if (G.state !== 'live') return 'none';
+    const c = ps.carrier;
+    if (ps.fum && !ps.fum.scoop) return userOnD(1) ? 'loose' : 'none';
+    if (c && c.team === 1 && userP(c)) return canPass(1) ? 'pass' : 'carry';
+    return userOnD(1) ? 'def' : 'none';
+  }
+  function actG(k, n, hold) {
+    if (G.paused || !G.net2) return;
+    asGuest(() => {
+      if (k === 'main' && G.state === 'pre' && G.poss === 1 && (ps.mode === 'pass' || ps.mode === 'run') && !P.some(p => p.jog)) return snap();
+      if (k === 'switch' && G.state === 'pre' && G.poss === 0) return switchDef();
+      if (G.state !== 'live') return;
+      const c = ps.carrier;
+      if (k === 'throw') {
+        if (canPass(1)) {
+          startCharge(n);
+          if (G.chg) {
+            G.chg.t = clamp(+hold || 0, 0, CHARGE + 1);
+            endCharge(n);
+          }
+        }
+        return;
+      }
+      if (k === 'away') {
+        if (canPass(1) && !(ps.qb.pump > 0)) {
+          const q = ps.qb;
+          G.chg = null;
+          throwTo(null, { x: q.x < FW / 2 ? -3 : FW + 3, y: q.y + G.dir * 9 });
+        }
+        return;
+      }
+      if (k === 'pump') return pumpFake();
+      if (c && c.team === 1 && userP(c) && !canPass(1)) {
+        if (k === 'juke' && c.jcd <= 0) doJuke(c, inp2.x >= 0 ? 1 : -1);
+        if (k === 'spin' && c.jcd <= 0) doSpin(c);
+        if (k === 'power' && c.pcd <= 0 && c.hurdle <= 0) doPower(c);
+        if (k === 'hurdle' && c.hcd <= 0 && c.truck <= 0) doHurdle(c);
+        return;
+      }
+      if (userOnD(1)) {
+        if (k === 'switch' || (k === 'num' && n === 0)) switchDef();
+        if (k === 'dive' || (k === 'num' && n === 1)) diveDef();
+        if (k === 'wrap' || k === 'cut') tackleKind(k);
+        if (k === 'hit') hitStick();
+        if (k === 'strip') stripBall();
+      }
+    });
+  }
+
+  /* the friend's phone: presses go to the host; a throw is timed here and its ring drawn from the host's green */
+  const NETOK = new Set(['main', 'switch', 'away', 'pump', 'juke', 'spin', 'power', 'hurdle', 'dive', 'wrap', 'cut', 'hit', 'strip', 'num']);
+  function netAct(k, n) {
+    if (k === 'num' && G.pad2 === 'pass') return netChargeStart(n, null);
+    if (NETOK.has(k)) NET.send({ t: 'act', k, n: n | 0 });
+  }
+  function netChargeStart(i, pid) {
+    if (G.pad2 !== 'pass' || !ps || !ps.recs || !ps.recs[i] || G.chg) return;
+    G.chg = { i, t: 0, half: (G.bands && G.bands[i]) || BAND, mine: true, pid: pid === undefined ? null : pid };
+    G.pwShow = null;
+  }
+  function netChargeEnd(i) {
+    const c = G.chg;
+    if (!c || !c.mine || (i !== undefined && i !== c.i)) return;
+    G.chg = null;
+    NET.send({ t: 'act', k: 'throw', n: c.i, hold: +c.t.toFixed(3) });
+  }
+  let inT = 0, inLast = '';
+  function netInput(dt) {
+    readInput();
+    if (G.chg && G.chg.mine) {
+      G.chg.t += dt;
+      if (G.pad2 !== 'pass' || G.chg.t > CHARGE + 1) netChargeEnd();
+    }
+    inT += dt;
+    const s = [inp.x.toFixed(2), inp.y.toFixed(2), inp.sprint ? 1 : 0].join();
+    if (inT < 0.05 || (s === inLast && inT < 0.4)) return;
+    inT = 0;
+    inLast = s;
+    NET.send({ t: 'in', x: +inp.x.toFixed(2), y: +inp.y.toFixed(2), s: inp.sprint ? 1 : 0 });
+  }
+
   function netMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (NET.role === 'host') {
       if (m.t === 'bye') return PG.net.lost();
+      if (m.t === 'in') {
+        inp2.x = clamp(+m.x || 0, -1, 1);
+        inp2.y = clamp(+m.y || 0, -1, 1);
+        inp2.manual = hyp(inp2.x, inp2.y) > 0.18;
+        inp2.sprint = !!m.s;
+        return;
+      }
+      if (m.t === 'act') return NETOK.has(m.k) || m.k === 'throw' ? actG(m.k, +m.n || 0, m.hold) : undefined;
       if (m.t === 'pick' && NET.pick && !NET.pick.guest) {
         const want = G.poss === 0 ? 'def' : 'off', list = want === 'off' ? OFF : DEF, play = list.find(p => p.n === m.n && !p.mine);
         if (!play || m.side !== want) return;
@@ -193,7 +310,7 @@
     NET.name = o.name || 'Your friend';
     NET.onEnd = o.onEnd || null;
     toMenu();
-    G = Object.assign(menuState(), { state: 'dead', mode: 'net', net: true, netGuest: true, tm: [o.a, o.b], env: o.env || { time: 'night', weather: 'clear' }, score: [0, 0], q: 1, ql: o.ql || 120, clock: o.ql || 120, to: [3, 3], poss: 0, down: 1, togo: 10, los: 25, dir: 1, bx: FW / 2, coach: true });
+    G = Object.assign(menuState(), { state: 'dead', mode: 'net', net: true, netGuest: true, pad2: 'none', tm: [o.a, o.b], env: o.env || { time: 'night', weather: 'clear' }, score: [0, 0], q: 1, ql: o.ql || 120, clock: o.ql || 120, to: [3, 3], poss: 0, down: 1, togo: 10, los: 25, dir: 1, bx: FW / 2, coach: true });
     P = [];
     ps = null;
     camUpd(0, true);
@@ -243,7 +360,7 @@
     NET.cache = {};
     NET.sentP = NET.sentPs = undefined;
     NET.t = 0;
-    startGame({ a: o.a, b: o.b, ql: o.ql || 120, mode: 'exh', coach: true, diff: 2, env: o.env, onEnd: r => {
+    startGame({ a: o.a, b: o.b, ql: o.ql || 120, mode: 'exh', coach: !!o.coach, diff: 2, env: o.env, onEnd: r => {
       NET.send({ t: 'over', score: r.score });
       NET.role = null;
       if (o.onEnd) o.onEnd(r);
@@ -255,6 +372,10 @@
       else showMenu();
     } });
     G.net = true;
+    G.net2 = !o.coach;  // the friend steers team 1's players too (2.42); coach: both only call plays
+    G.sel2 = null;
+    for (const k of ['x', 'y']) inp2[k] = 0;
+    inp2.manual = inp2.sprint = false;
     NET.send({ t: 'start', a: o.a, b: o.b, ql: G.ql, env: G.env });
   }
 
@@ -288,6 +409,8 @@
           }
           NET.role = null;
           G.net = false;
+          G.net2 = false;
+          G.sel2 = null;
           toast(`${NET.name} left · the computer takes their side`);
         } else if (NET.role === 'guest') {
           netOver({ lost: true });

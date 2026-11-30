@@ -225,6 +225,10 @@
   let G = menuState(), P = [], ps = null;
   const cam = { x: FW / 2, y: 36, fx: FW / 2, fy: 50 };
   const inp = { x: 0, y: 0, manual: false, sprint: false }, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, keys = {};
+  /* head to head (2.42): the friend on the other phone steers team 1 through inp2 (sent over the link). PV is the
+     side an action is being worked out for: 0 nearly always, 1 while the friend's button press is carried out. */
+  const inp2 = { x: 0, y: 0, manual: false, sprint: false }, INP = [inp, inp2];
+  let PV = 0;
   const FX = [], CONF = [];
 
   /* a surname nobody in `used` has: one draw, then the next free one along the list (no further draws, so the game's
@@ -331,7 +335,7 @@
   }
 
   /* Is this player under the user's hands right now? In career (lock) mode only the user's own player is. */
-  const userP = p => !AUTO && !G.coach && !!p && p.team === 0 && (!G.lock || p === G.me);  // coach mode (2.32): you call the plays, the computer plays them
+  const userP = p => !AUTO && !!p && (p.team === 0 ? !G.coach && (!G.lock || p === G.me) : p.team === 1 && !!G.net2);  // team 1: the friend's, in head to head  // coach mode (2.32): you call the plays, the computer plays them
 
   /* opt: {a,b,ql,diff,mode,lock,hero,ovr,mustWin,onEnd,onQuit} */
   function startGame(o) {

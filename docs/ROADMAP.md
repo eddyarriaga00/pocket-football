@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `95a6764`, before 2.42 (head to head, live) (2026-11-30)
   - `55b2e05`, before 2.41 (head to head, coaches) (2026-11-30)
   - `1ecd751`, before 2.40 (tackle ground fixes) (2026-11-30)
   - `78e100d`, before 2.39 (your plays) (2026-11-30)
@@ -4080,6 +4081,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 14:59 2.41. Finish loop item 8, part 1. New js/versus.js (after online in the build): Play a friend screen (team, quarters, Host / Join), six-character codes, PeerJS link (pocketfb-<code>; the matchmaking host added to the page policy) or a BroadcastChannel stand-in on the test page; hello/hi handshake; the guest's final screen. New engine piece src/game/13z-net.js (must sort before 14, which closes the closure): netHost (coach mode, G.net), netCall from startCall (both sheets, netPicked from showCall's click, netGo begins when both are in), netSnap/netApply delta frames (players as indexes, numbers to 3 places, heavy G fields left out), netGuestTick (the guest keeps men moving between frames, no simulation), the guest's call sheet, netLeaveAsk, lost(). Hooks: act() ignored on the guest; frame() runs netGuestTick or step+netFrame; no cutscenes or replays when G.net. Checked: two tabs, BroadcastChannel: a whole game (50 calls, 28-7, both scoreboards agreed at the half and the final screen came over), the guest's 3D view drawn from the frames mid-play (screenshot); frames average 296 bytes, 6 KB a second of play; the real PeerJS link between two tabs: joined and six plays; leaving from the guest: the host plays on against the computer; audit clean at 320 and 390 on the new screens; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on two real phones.
 
+15:12 2.42. Finish loop item 8, part 2 (ticked). Engine: inp2/INP and PV; userP for team 1 when G.net2; userOnD(t), canPass(t), manual() by team; UOD/selU for the friend's defender; asGuest/actG/padKind2 in 13z-net; startCharge/endCharge time the throw on the friend's phone (netChargeStart/End) and send the hold; netInput sends the stick 20 a second; G.pad2 and G.bands in every frame; updHud and camUpd run on the friend's phone; isCtl marks their man; field letters for their receivers; host-only toasts, buzzes, hot routes and motion reads kept to team 0; the computer snaps the friend's play after 15 s if they do not. render3d: frameCamera mirrored for the friend's view (flipView). The play label shows each phone its own call. Checked tab to tab with the host frozen between steps: Snap from the friend snapped; a 0.8 s hold threw to their S2 at 0.75 (ideal 0.86, inside the green), caught, first down; their left stick: their defender at -6.6 yd/s; their Dive dove; screenshots of their view at the line (their side nearest, letters, Snap) and in play; fingerprint unchanged; H.exh, X.exh, IM skip, audit A.play clean. Not on two real phones; no sound on the friend's phone yet.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4882,12 +4885,19 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   on the turf and the ground check runs after the carry). Now nothing under the turf at any angle or moment; the
   hands stay 5 to 10 cm from the runner through the fall. Left: at the very hit (0.15 s) the tackler's chest is 8 to
   15 cm into the runner's; pushing him clear broke the wrap (hands 20+ cm off), so it stays.
-- [ ] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
+- [x] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
   team 1 from the host's snapshots. Part 1 done in 2.41 (two coaches): js/versus.js (lobby, code, PeerJS or a
   same-browser channel on the test page) and src/game/13z-net.js (netHost/netGuest, netCall: both sheets up,
   begin() when both have called; delta frames of P, ps and G at 20 a second; the guest's sheet; leave and lost
-  link). Played whole games tab to tab, and a few plays over the real PeerJS link. Left: the guest playing team
-  1 live (its ball carrier, passer or a defender), sound on the guest's phone, the toss and halftime for the guest.
+  link). Played whole games tab to tab, and a few plays over the real PeerJS link. Part 2 done in 2.42: the friend
+  plays team 1 live. inp2/INP and PV (01); userP, userOnD(t), canPass(t) and manual() per team; G.sel2 picked and
+  steered like G.sel; the friend's presses carried out as team 1's (asGuest/actG: snap, throw with the hold time
+  measured on their phone, away, pump, juke/spin/power/hurdle, switch, dive, wrap, cut, hit, strip); their buttons
+  are the host's padKind2() sent each frame (G.pad2, plus G.bands for the green on their ring); their camera is the
+  same view from the other end (frameCamera mirrored), their scoreboard and play label their own. Checked tab to
+  tab: their Snap snapped; held 0.8 s, their throw went to their receiver inside the green and was caught; their
+  stick ran their defender at full speed and their Dive dove. Left: sound on the friend's phone, the toss and the
+  halftime screen for them, their audibles and time outs.
 - [ ] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
 - [ ] 10. A better-built body for the players (a smoother, jointed model), its own project.
 - [ ] 11. A last full polish and bug pass over every mode; then the loop ends.

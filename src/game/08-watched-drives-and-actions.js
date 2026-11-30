@@ -126,7 +126,7 @@
       G.sel = G.me;
       return;
     }
-    const mine = P.filter(p => p.team === 0 && !p.down);
+    const mine = P.filter(p => p.team === PV && !p.down);
     if (!mine.length) return;
     if (G.state === 'pre') {
       G.sel = mine[(mine.indexOf(G.sel) + 1) % mine.length];
@@ -150,7 +150,7 @@
     const s = G.sel;
     if (!s || s.dive > 0 || s.stun > 0 || s.eng || s.down) return;
     const c = ps.carrier || (ps.fum ? ps.loose : null);  // dive at the ball carrier, or at the ball itself
-    let ux = inp.x, uy = inp.y;
+    let ux = INP[PV].x, uy = INP[PV].y;
     if (c && dist(s, c) < 5) {
       ux = c.x - s.x;
       uy = c.y - s.y;
@@ -399,7 +399,8 @@
   }
 
   function act(k, n) {
-    if (AUTO || G.paused || G.netGuest) return;  // the guest of a head to head game only calls plays
+    if (G.netGuest) return netAct(k, n);  // head to head, the friend's phone: the press goes to the host's
+    if (AUTO || G.paused) return;
     if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
@@ -496,7 +497,7 @@
       return;
     }
     if (c && userP(c) && !canPass()) {
-      if (k === 'juke' && c.jcd <= 0) doJuke(c, inp.x >= 0 ? 1 : -1);
+      if (k === 'juke' && c.jcd <= 0) doJuke(c, (INP[c.team] || inp).x >= 0 ? 1 : -1);
       if (k === 'spin' && c.jcd <= 0) doSpin(c);
       if (k === 'power' && c.pcd <= 0 && c.hurdle <= 0) doPower(c);
       if (k === 'hurdle' && c.hcd <= 0 && c.truck <= 0) doHurdle(c);
@@ -511,6 +512,7 @@
   }
 
   function padKind() {
+    if (G.netGuest) return G.pad2 || 'none';  // head to head, the friend's phone: the host works out its buttons
     if (AUTO || G.paused) return 'none';
     /* right after the whistle, while the clock is running: the one moment a timeout is worth calling */
     if (G.state === 'dead' && G.runoff > 0 && !G.lock && !G.drill && G.to && G.to[0] > 0) return 'timeout';
@@ -591,7 +593,9 @@
         if (!ps.mot) B('Motion', '', () => act('motion'), null, 'motion');
         if (ps.mode === 'pass' && !ps.rpo) B(ps.prot === 'left' ? 'Slide L' : ps.prot === 'right' ? 'Slide R' : ps.prot === 'max' ? 'Max pro' : 'Protect', 'hc', () => act('protect'), null, 'protect');
       }
-    } else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
+    } else if (kind === 'snapG') B('SNAP', 'big', () => act('main'), null, 'main');  // head to head, the friend's offense
+    else if (kind === 'defpreG') B('Switch', '', () => act('switch'), null, 'switch');
+    else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
     else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
     else if (kind === 'pass') {
       ps.recs.forEach((r, i) => {

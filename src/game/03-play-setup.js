@@ -366,7 +366,7 @@
     }
     if (!m.said && (m.done || (m.kind !== 'orbit' && crossed > 0.5) || (m.kind === 'orbit' && m.i >= 3))) {
       m.said = true;
-      if (userP(ps.qb) && !m.sweep) toast(m.d ? `Man coverage · #${m.d.num} went with him` : m.zs.length ? 'Zone · the safeties slid over' : 'Zone · nobody went with him');  // the read
+      if (userP(ps.qb) && ps.qb.team === 0 && !m.sweep) toast(m.d ? `Man coverage · #${m.d.num} went with him` : m.zs.length ? 'Zone · the safeties slid over' : 'Zone · nobody went with him');  // the read
     }
   }
 
@@ -433,7 +433,7 @@
 
   /* the user's quarterback sends a receiver in motion: across on a pass, a jet on a run */
   function userMotion() {
-    if (G.state !== 'pre' || !ps || ps.mot || (ps.mode !== 'pass' && ps.mode !== 'run') || P.some(p => p.jog) || !userP(ps.qb)) return;
+    if (G.state !== 'pre' || !ps || ps.mot || (ps.mode !== 'pass' && ps.mode !== 'run') || P.some(p => p.jog) || !userP(ps.qb) || ps.qb.team !== 0) return;
     const m = planMotion(ps.mode === 'run' ? 'jet' : 'across');
     if (!m) return toast('Nobody to send in motion from this formation');
     m.go = true;

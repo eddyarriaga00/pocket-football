@@ -6899,7 +6899,26 @@
     }
   }
 
+  /* head to head, the friend's phone (2.42): the same camera from the other end of the field, so they look down the
+     field behind their own team. Worked out for the ball's mirror image and turned round, in play only. */
   function frameCamera(s, dt) {
+    const G = s.G, cm = s.cam;
+    if (!s.flipView || G.state === 'menu' || s.scene || G.state === 'replay' || (G.celeb && G.celeb.kind)) return frameCamera0(s, dt);
+    const fx = cm.fx, fy = cm.fy;
+    cm.fx = FW - fx;
+    cm.fy = 100 - fy;
+    try {
+      frameCamera0(s, dt);
+    } finally {
+      cm.fx = fx;
+      cm.fy = fy;
+    }
+    for (const v of [v3, v3b]) {
+      v.x = FW - v.x;
+      v.z = -100 - v.z;
+    }
+  }
+  function frameCamera0(s, dt) {
     const { ps, G, P, st, menu, cm } = RX;
     if (menu) {
       /* behind the menus: four slow shots, sixteen seconds each, with a hard cut between them */

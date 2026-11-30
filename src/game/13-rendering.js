@@ -1,9 +1,10 @@
 /* src/game/13-rendering.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
   /* ---------- rendering ---------- */
   function camUpd(dt, snapNow) {
-    let fx = G.bx, fy = G.los, up = G.poss === 0;
+    const myT = G.netGuest ? 1 : 0;  // head to head: the friend's phone looks on from its own side
+    let fx = G.bx, fy = G.los, up = G.poss === myT;
     if (ps) {
-      up = ps.offTeam === 0;
+      up = ps.offTeam === myT;
       fx = ps.bx;
       fy = ps.los;
       if (G.state === 'live' || G.state === 'kicka' || G.state === 'dead' || G.state === 'replay') {
@@ -13,7 +14,7 @@
         } else if (ps.carrier) {
           fx = ps.carrier.x;
           fy = ps.carrier.y;
-          up = ps.carrier.team === 0;
+          up = ps.carrier.team === myT;
         } else if (ps.fum && ps.loose) {
           // stay on the loose ball
           fx = ps.loose.x;
@@ -169,6 +170,7 @@
 
   function isCtl(p) {
     if (AUTO || !ps) return false;
+    if (G.netGuest) return (ps.carrier === p && p.team === 1 && (G.pad2 === 'pass' || G.pad2 === 'carry')) || (G.sel2 === p && (G.pad2 === 'def' || G.pad2 === 'defpreG' || G.pad2 === 'loose'));  // head to head, the friend's phone: its own man
     if (G.lock) return p === G.me;
     return (ps.carrier === p && p.team === 0 && G.state === 'live') || (G.sel === p && (ps.offTeam === 1 || !!ps.fum) && (G.state === 'pre' || G.state === 'live'));
   }
@@ -291,7 +293,7 @@
       }
     }
     p.hx = undefined;
-    if (p.let && ps.offTeam === 0 && (ps.mode === 'pass' || (ps.rpo && !ps.handoff)) && !ps.thrown && userP(ps.qb) && (G.state === 'pre' || G.state === 'live')) {
+    if (p.let && (G.netGuest ? ps.offTeam === 1 && (G.pad2 === 'pass' || G.pad2 === 'snapG') : ps.offTeam === 0 && userP(ps.qb) && ps.qb.team === 0) && (ps.mode === 'pass' || (ps.rpo && !ps.handoff)) && !ps.thrown && (G.state === 'pre' || G.state === 'live')) {  // head to head: the friend's phone letters its own receivers
       let by = ty - 13;
       for (let n = 0; n < 4; n++) {
         const t = TAGS.find(t => Math.abs(t[0] - x) < 23 && Math.abs(t[1] - by) < 23);
@@ -579,7 +581,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {

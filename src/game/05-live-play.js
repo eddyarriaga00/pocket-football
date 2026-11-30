@@ -134,6 +134,8 @@
   }
 
   /* ...the men locked up in blocks; */
+  /* the defender a person is steering: yours, or the friend's in head to head (UOD: set each step) */
+  const UOD = [false, false], selU = d => (d === G.sel && UOD[0]) || (!!G.sel2 && d === G.sel2 && UOD[1]);
   function tickBlocks(dt, uod) {
     for (const d of P) {
       const b = d.eng;
@@ -161,7 +163,7 @@
       b.vy = d.vy;
       b.anim += dt * 3;
       d.anim += dt * 3;
-      d.shed -= dt * (run ? (l < 6 ? 4 : 1) : (l < 3.5 ? 2.5 : 1)) * (d === G.sel && uod ? 1.8 : 1);
+      d.shed -= dt * (run ? (l < 6 ? 4 : 1) : (l < 3.5 ? 2.5 : 1)) * (selU(d) ? 1.8 : 1);
       if (d.shed <= 0) {
         release(d);
         d.immune = 1.3;
@@ -205,7 +207,7 @@
         if (o.hit > 0) pr += 0.1;
         if (o.strip > 0) pr -= 0.2;
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
-        if (o === G.sel && uod) pr += 0.1;
+        if (selU(o)) pr += 0.1;
         if (o.team === 1) pr += 0.12 * sld('ctk');  // the slider
         const made = rnd() < clamp(pr, 0.08, 0.97);
         if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
@@ -250,7 +252,7 @@
           ps.tackler = o;
           ps.userTkl = AUTO || o.team !== 0 || !G.sel ? 0 : o === G.sel ? 2 : G.sel.team === 0 && !G.sel.down && dist(G.sel, c2) < 2.6 ? 1 : 0;
           snd('hit', { power: pw, x: c2.x });
-          if (userP(c2) || o === G.sel || pw > 1.05) buzz(Math.round(14 + pw * 22));  // you feel the ones you are in, and the big ones
+          if ((userP(c2) && c2.team === 0) || o === G.sel || pw > 1.05) buzz(Math.round(14 + pw * 22));  // you feel the ones you are in, and the big ones
           if (pw > 1.05 && !QUIET && !AUTO && PG.audio) PG.audio.crowd.ooh(0.6);
           hitFx(c2.x, c2.y);
           if (out) {
@@ -291,7 +293,7 @@
         c2.vx *= moved === 'truck' ? 0.6 : 0.7;
         c2.vy *= moved === 'truck' ? 0.6 : 0.7;
         snd('hit', { power: moved === 'truck' ? 0.9 : 0.45, x: c2.x });
-        if (userP(c2)) toast(moved === 'truck' ? 'Ran him over!' : moved === 'stiff' ? 'Stiff arm!' : 'Broken tackle!');
+        if (userP(c2) && c2.team === 0) toast(moved === 'truck' ? 'Ran him over!' : moved === 'stiff' ? 'Stiff arm!' : 'Broken tackle!');
       }
       if (c2.team === 0 ? c2.y >= 100 : c2.y <= 0) finish('td');
       else if (c2.x < 0 || c2.x > FW) finish('oob');
@@ -330,7 +332,10 @@
       ps.whl = 1;
       abilityOn(c, 'Wheels');  // a ten-yard run of his own
     }
-    const uod = userOnD();
+    const uod = userOnD(0), uod2 = !!G.net2 && userOnD(1);
+    UOD[0] = uod;
+    UOD[1] = uod2;
+    if (uod2 && (!G.sel2 || G.sel2.team !== 1 || G.sel2.down)) asGuest(switchDef);  // the friend's defender (head to head)
     const me = AUTO ? null : G.me;
     if (c) {
       // the ball carrier's fastest moment, for the top speed card: his speed held over about a third of a second, the
@@ -347,6 +352,10 @@
     if (uod) {
       const s = G.sel;
       if (s && !s.down && s.stun <= 0 && !s.eng && s.dive <= 0 && inp.manual) manual(s);
+    }
+    if (uod2) {
+      const s = G.sel2;
+      if (s && !s.down && s.stun <= 0 && !s.eng && s.dive <= 0 && inp2.manual) manual(s);
     }
     // career: the locked player away from the ball (routes, blocking)
     tickUserBlock(dt, off, me);

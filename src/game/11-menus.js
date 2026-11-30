@@ -24,7 +24,7 @@
   let hudKey = '';
 
   function updHud() {
-    if (!G.ros) return;
+    if (!G.ros && !G.netGuest) return;
     const pcs = pcShow() && G.pc !== undefined ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, on the scoreboard before every snap
     /* A flag on the field (1.104), the way a broadcast's score bar shows it: FLAG in the down cell from the moment one
        is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has

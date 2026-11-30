@@ -341,9 +341,9 @@
   }
 
   function manual(p) {
-    const b = inp.sprint && G.stam > 0.02 ? 1.15 : 1;
-    p.dvx = inp.x * p.spd * b;
-    p.dvy = inp.y * p.spd * b;
+    const I = INP[p.team] || inp, b = I.sprint && (p.team === 1 || G.stam > 0.02) ? 1.15 : 1;
+    p.dvx = I.x * p.spd * b;
+    p.dvy = I.y * p.spd * b;
   }
 
   function lead(r, T) {
@@ -444,6 +444,7 @@
   }
 
   function startCharge(i, pid) {
+    if (G.netGuest) return netChargeStart(i, pid);  // head to head, the friend's phone: timed here, thrown on the host's
     if (!canPass() || !ps.recs[i] || ps.recs[i].down || ps.qb.pump > 0) return;
     G.chg = { i, t: 0, pid: pid === undefined ? null : pid, half: bandOf(ps.recs[i]) };
     G.pwShow = null;
@@ -451,6 +452,7 @@
   }
 
   function endCharge(i) {
+    if (G.netGuest) return netChargeEnd(i);
     const c = G.chg;
     if (!c || (i !== undefined && i !== c.i)) return;
     G.chg = null;
@@ -710,13 +712,13 @@
         qbAI(p, dt, past);
         return;
       }
-      if (inp.manual) manual(p);
+      if ((INP[p.team] || inp).manual) manual(p);
       else if (past) carrierAI(p);
       else if (ps.t < 1.5) seek(p, ps.drop.x, ps.drop.y);
       else p.dvx = p.dvy = 0;
       return;
     }
-    if (user && inp.manual) {
+    if (user && (INP[p.team] || inp).manual) {
       manual(p);
       return;
     }
@@ -728,12 +730,12 @@
     carrierAI(p);
   }
 
-  const userOnD = () => !AUTO && !G.coach && G.state === 'live' && (!G.lock || !!G.me) && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team === 1 : !!(ps.air && ps.offTeam === 1));  // a loose ball is anyone's
+  const userOnD = (t = PV) => !AUTO && (t === 0 ? !G.coach && (!G.lock || !!G.me) : t === 1 && !!G.net2) && G.state === 'live' && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team !== t : !!(ps.air && ps.offTeam !== t));  // a loose ball is anyone's; t: whose defense (1, the friend's in head to head)
   /* A forward pass is legal only from behind the line of scrimmage: once the passer's body is past it he may not
      throw, and he may not come back behind the line and throw either (the pro rule; a foot is the allowance for his
      body straddling the line). */
-  const canPass = () => {
-    if (AUTO || G.state !== 'live' || !(ps.mode === 'pass' || (ps.rpo && !ps.handoff)) || ps.thrown || ps.turnover || ps.carrier !== ps.qb || !userP(ps.qb)) return false;
+  const canPass = (t = PV) => {
+    if (AUTO || G.state !== 'live' || !(ps.mode === 'pass' || (ps.rpo && !ps.handoff)) || ps.thrown || ps.turnover || ps.carrier !== ps.qb || !userP(ps.qb) || ps.qb.team !== t) return false;
     if ((ps.qb.y - ps.los) * G.dir >= 0.3) ps.past = true;
     return !ps.past;
   };

@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.42', 'November 2026', ['Play a friend: your friend now plays too. They snap, throw, run and tackle on their own phone, looking down the field from their end']],
     ['2.41', 'November 2026', ['Play a friend: head to head, phone to phone. One phone hosts and shows a code, the other types it in', 'Each of you calls your own side every snap, offense or defense, and the players run the calls']],
     ['2.40', 'November 2026', ['Tackles: a runner getting up no longer sinks into the turf, and one taken down from behind keeps the ball on top of the grass']],
     ['2.39', 'November 2026', ['Your plays: draw your own routes on any formation, name the play and call it under Mine on the play sheet', 'Find it in Training camp, and try your plays in Free practice']],

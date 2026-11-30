@@ -74,7 +74,7 @@
       endReplay();
       return;
     }
-    if (canPass()) {
+    if (canPass() || (G.netGuest && G.pad2 === 'pass')) {
       // the nearest letter, not the first one close enough: in a bunch they sit close together
       let best = null, bd = 30;
       for (const r of ps.recs) if (r.hx !== undefined && hyp(x - r.hx, y - r.hy) < bd) {
@@ -86,7 +86,7 @@
         return;
       }
     }
-    if (G.state === 'pre' && ps.mode === 'pass' && userP(ps.qb) && !P.some(p => p.jog)) for (const r of ps.recs) if (r.hx !== undefined && hyp(x - r.hx, y - r.hy) < 26) {
+    if (G.state === 'pre' && ps.mode === 'pass' && userP(ps.qb) && ps.qb.team === 0 && !P.some(p => p.jog)) for (const r of ps.recs) if (r.hx !== undefined && hyp(x - r.hx, y - r.hy) < 26) {
       hotRoute(r);
       return;
     }

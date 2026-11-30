@@ -13,8 +13,8 @@
     if (on) {
       if (ps.mode === 'ko') {
         k = 'kick';
-        txt = ps.punt ? 'Punt return' : ps.offTeam === 0 && st === 'live' ? 'Kick return' : 'Kickoff';
-      } else if (ps.offTeam === 0) {
+        txt = ps.punt ? 'Punt return' : ps.offTeam === (G.netGuest ? 1 : 0) && st === 'live' ? 'Kick return' : 'Kickoff';
+      } else if (ps.offTeam === (G.netGuest ? 1 : 0)) {  // head to head: on the friend's phone, their own side
         k = playKind(G.op);
         txt = k === 'rpo' && st === 'live' ? ps.thrown ? 'Thrown' : ps.handoff ? 'Handed off' : 'Throw or hand off' : G.op.n;  // while the option is live, the choice matters more than the name
       } else {
@@ -85,7 +85,8 @@
         } else if (G.preT > 1.5 && !(tween() && G.preT < 6 && P.some(p => p.jog))) kickNow();
       } else {
         /* the computer snaps for itself, and for the user when their player is not the quarterback */
-        const auto = AUTO || G.coach || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
+        // head to head: the friend snaps their own (the computer does after 15 s)
+        const auto = AUTO || G.coach || (G.lock ? G.me !== ps.qb : G.poss === 1 && !(G.net2 && G.preT < 15)), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
         const set = ((!ps.mot || ps.mot.ready) && (!ps.sh || ps.sh.ph === 'done')) || G.preT > wait + 8;  // a man in motion: the snap comes when he gets there (a jet, as he passes the ball); a shift: after the second set
         const here = AUTO || G.preT > wait + 6 || !P.some(p => p.jog);  // nobody is snapped to his spot: the snap waits for the last man
         if ((auto && G.preT > wait && set && here) || (ps.mot && ps.mot.sweep && ps.mot.ready) || (auto && pcShow() && G.pc < 1.5 && !P.some(p => p.jog))) snap();  // and before its play clock runs out  // a jet sweep is snapped on his timing, whoever is the quarterback
@@ -95,7 +96,7 @@
       if (G.chg) {
         // the bar fills while the letter is held; a hold well past full throws anyway, and a sack or a dead receiver cancels it
         const r = ps.recs[G.chg.i];
-        if (!canPass() || !r || r.down) G.chg = null;
+        if (!canPass(ps.qb ? ps.qb.team : 0) || !r || r.down) G.chg = null;
         else {
           G.chg.t += dt;
           G.chg.half = lerp(G.chg.half, bandOf(r), Math.min(1, dt * 7));  // the green breathes as he comes open or is closed on
