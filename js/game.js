@@ -5334,6 +5334,10 @@
     G.wd.plays++;
     G.watch = true;
     G.op = cpuOff(G.poss);
+    /* 2.8: in a career the other side's drives are watched, but the defense is yours to call if you like (the
+       owner asked to choose the defense when the other side has the ball). Off in Settings, or with "Coach calls
+       it" on the sheet. Not when your side has the ball and you are on the bench, nor on a kick. */
+    if (!sit && G.poss === 1 && SET.calld !== false && G.op.cat !== 'special' && !G.drill) return showCall('def');
     G.dp = cpuDef();
     begin();
   }
@@ -7123,7 +7127,7 @@
       let list = all.filter(fmOk);
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div><div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       pager($('#crow'), list.length);
       scr.querySelectorAll('.card').forEach((el, i) => {
         drawArt(el.querySelector('canvas'), list[i], side === 'def');
@@ -7148,6 +7152,15 @@
         const t = scr.querySelector(`.tabs button[data-c="${cat}"]`);
         if (t && document.activeElement !== t && GP.on) gpFocus(t);  // a controller keeps its place on the tabs
       });
+      const da = $('#dauto');
+      if (da) da.onclick = () => {
+        // back to watching their drives with the coach's calls; Settings turns it on again
+        SET.calld = false;
+        save('pg.settings', SET);
+        toast('The coach calls the defense · Settings to change it');
+        G.dp = cpuDef();
+        begin();
+      };
       const tmo = $('#tmo');
       if (tmo) tmo.onclick = () => {
         timeout(0);
@@ -7418,6 +7431,7 @@
   ${chip('san','Commentary',SET.ann!==false?'On':'Off')}
   </div><h2>Rules</h2><div class="grp">
   ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
+  ${chip('sdc','Call the defense in a career',SET.calld!==false?'On':'Off')}
   <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
   </div><h2>League</h2><div class="grp">
   <div class="opt"><span>Team names and colors</span><button class="chip" id="steams">Edit teams</button></div>
@@ -7516,6 +7530,9 @@
       });
       on('srp', () => {
         SET.replay = SET.replay === false;
+      });
+      on('sdc', () => {
+        SET.calld = SET.calld === false;
       });
       on('svl', () => {
         SET.vol = ((SET.vol ?? 2) + 1) % 3;
@@ -7813,6 +7830,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.8', 'November 2026', ['In a career you now call the defense when the other team has the ball: pick a coverage or a blitz before each of their snaps, then watch it play out', 'Rather not? Tap Coach calls it, or switch it off in Settings, Rules']],
     ['2.7', 'November 2026', ['300 new plays: 260 on offense in every formation (zone, power, toss, draws, quarterback runs, RPOs and about thirty pass concepts with play action and rollouts) and 40 new defensive calls', 'A filter under the play tabs: pick a formation on offense, or zone, man or blitz on defense', "The coach's tab shows his twelve best calls for the moment"]],
     ['2.6', 'November 2026', ['The weather can turn during a game: rain or snow may come in, or blow over, at a quarter break, and the wind picks up with it']],
     ['2.5', 'November 2026', ['Wind in outdoor stadiums: an arrow by the scoreboard shows which way and how hard', 'A wind at your back adds yards to field goals, punts and kickoffs; into it they come up short, and long throws get harder', 'No more captions from the last game showing up in the next one']],

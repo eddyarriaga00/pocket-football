@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2c8456f`, before before calling the defense in a career (2026-11-30 night) (2026-11-28)
   - `711cde8`, before before the 300 new plays (2026-11-30 night) (2026-11-28)
   - `fa3e59c`, before before weather that changes during a game (2026-11-30 night) (2026-11-28)
   - `48b37d1`, before before wind (2026-11-30 night) (2026-11-28)
@@ -3965,6 +3966,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 00:32 2.7. The owner: 'keep going but something to add, i want 300 more different plays added'. js/plays.js (loaded after data.js) adds 260 offensive plays and 40 defensive calls to PG.data.OFF and DEF in place: concepts written once in slot terms (L1 L2 L3 R1 R2 R3 B B2) and put in every formation they fit, round-robin by formation per kind (run 80, rpo 20, short 85, deep 75); runs in both directions; RPOs only from shotgun sets (the computer never calls RPOs); defenses are seven shells by eleven pressures, never blitzing a deep defender out of a zone shell. tools/playcheck.js loads it: all 313 legal. Balance (H.sim, 60 games new against 48 old, computer v computer): ypc 3.9 v 4.3, completions 71 v 73, ints 3.1 v 2.9, points 38 v 35 (one run swings about 3). Runs tuned on per-concept sims: power, counter and split zone kept out of offset-back sets (they went nowhere), counter dropped, the widest runs narrowed. Call sheet: a formation (or zone/man/blitz) filter row under the tabs, chips 30 px with 44 px touch; the coach tab shows his top 12. Fingerprint re-pinned (old kept as pg.fingerprint.before-plays300): the computer now calls from the bigger book. Checked: H.exh, X.exh, IM mash, H.career clean; audit clean at 320 and 390 and the menus; screenshot of the filtered deep tab. Not on a real phone.
 
+00:36 2.8. The owner: 'also allow me to choose the defense plays for when the opposing side has the ball add that to the list'. In a career (QB or WR) the other side's drives were watched with the coach's calls; watchPlay now shows the defense sheet before each of their snaps (not on kicks, not in drills, not when your side has the ball and you sit), with the zone/man/blitz filter; the picked call is used and the play is watched as before (fast forward and skip drive unchanged). A 'Coach calls it' chip at the end of the filter row hands it back (SET.calld false, said in a toast); Settings > Rules > Call the defense in a career. Exhibition and Season already let you call it. Also: the wind tag's position rule scoped to the scoreboard (#hud .sub). Checked: fingerprint unchanged; a career QB game to the first opposing snap: sheet, blitz filter, a pick used (Zone Blitz) and watched; Coach calls it, then a whole game with no sheet. Audit: a career-hub warning (.sub 59 px on the Season tab) is older than 2.4, noted in the roadmap. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4618,3 +4621,10 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
 - [ ] 13. Tackle choices: hit, cut, dive or wrap, each with its own risk.
 - [ ] 14. Holiday games: Thanksgiving, Christmas and late-October games get their own look and lines.
 - [ ] 15. A coach mode: call the plays and the computer plays them.
+- [x] 16. (The owner, 2026-11-30: "also allow me to choose the defense plays for when the opposing side has the ball add
+  that to the list".) Done in 2.8: in a career the other side's drives are still watched, but before each of their
+  snaps the defense sheet comes up (the filter for zone, man or blitz too); "Coach calls it" on the sheet hands it
+  back, and Settings > Rules > "Call the defense in a career" turns it on or off. Exhibition and Season already had it.
+- [ ] Open, found by the audit and older than 2.4: the career hub's Season tab reports ".sub runs off the game
+  column by 59px" at the bottom of the page, and Social's like buttons can sit under the sticky tabs when scrolled
+  to the end.

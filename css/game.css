@@ -61,7 +61,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .mid b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
 .sub{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;min-height:26px;background:rgba(13,21,36,.92);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px}
 #dn{text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.sub{position:relative}
+#hud .sub{position:relative}
 #wind{position:absolute;left:33px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:2px;color:#b9c4d8;font:800 10px var(--display);letter-spacing:0;pointer-events:none}   /* the wind: an arrow the way it blows on screen, and its speed (game.js windTag) */
 #wind i{width:10px;height:10px;background:currentColor;clip-path:polygon(50% 0,100% 55%,62% 55%,62% 100%,38% 100%,38% 55%,0 55%)}
 #wind[hidden]{display:none}
@@ -204,6 +204,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .fms button{min-width:44px}
 .fms button::after{content:"";position:absolute;inset:-8px -2px}
 .fms button.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.fms .dauto{margin-left:auto;background:transparent;border-style:dashed;color:var(--mute)}   /* a career: hand the defense back to the coach (2.8) */
 .pgb{position:relative;width:32px;height:24px;border-radius:7px;background:var(--panel2);color:var(--ink);font-size:16px;line-height:1}
 .pgb::after{content:'';position:absolute;inset:-10px -6px}
 .pgb[aria-disabled=true]{visibility:hidden}  /* an arrow shows only when there is somewhere to go */
