@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.59', 'November 2026', ["What's new is half as long: the five latest versions, the rest under the topic tabs"]],
     ['2.58', 'November 2026', ['The weekly recap has an injury report from around the league']],
     ['2.57', 'November 2026', ['Tackles: at the hit the runner gives ground, so the tackler no longer sinks into his chest']],
     ['2.56', 'November 2026', ["Handoffs: the quarterback holds the ball out until the back's belly is on it, instead of it floating across the gap"]],
@@ -298,8 +299,9 @@
     const [v0, when0, items0] = NEWS[0], flat = NEWS.slice(1).flatMap(([v, , items]) => items.map(t => [v, t]));
     const row = ([v, t]) => `<div class="opt"><span>${t}</span><b class="nwv">${v}</b></div>`;
     const tabs = [['nn', 'Latest'], ['nc', 'Career'], ['np', 'Field'], ['nb', 'Sound'], ['nl', 'Look']];
+    /* Latest: the five versions before this one (2.58: ten made the page 2.4 screens); the older ones are under the other tabs */
     const body = k => k === 'nn'
-      ? NEWS.slice(1, 11).map(([v, when, items]) => `<h2>Version ${v}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')
+      ? NEWS.slice(1, 6).map(([v, when, items]) => `<h2>Version ${v}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')
       : `<div class="grp nws">${flat.filter(([, t]) => newsKind(t) === k).map(row).join('') || '<div class="opt"><span>Nothing here yet.</span></div>'}</div>`;
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${from}</button><h1 class="sm">What’s new</h1>
   <div class="wnh"><small>Now · version ${v0} · ${when0}</small><ul>${items0.map(t => `<li>${t}</li>`).join('')}</ul></div>

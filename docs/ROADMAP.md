@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f2872a3`, before 2.59 (a shorter What's new) (2026-11-30)
   - `db4802d`, before 2.58 (league injuries in the recap) (2026-11-30)
   - `72558ff`, before 2.57 (the hit) (2026-11-30)
   - `2875147`, before 2.56 (the give) (2026-11-30)
@@ -4131,6 +4132,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:35 2.58. Night loop item 7. honors.js injuries(): 2 to 4 starters of other teams a week, position, injury, weeks out, seeded by season and week (own dice; nothing in a game changes); an Injuries table at the end of recapHtml. Checked: a career's week 5 recap (four entries), audit clean at 320.
 
+18:36 2.59. Night loop item 8, and the loop's end. showNews: Latest lists NEWS 1 to 5 (was 1 to 10): 2.41 to 1.21 screens at 390x844. Social (2.11, a feed) and the season Roster (1.68, the squad) left as they are. Checked: the page, the roster audit-clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5086,6 +5089,10 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   weeks), on dice of its own seeded by the season and the week, so the report is the same each time it is opened and
   no game changes. An Injuries table under Leaders in Season's and a career's recap. Checked: a career's week 5
   recap; audit clean at 320.
-- [ ] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).
+- [x] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).
+  Measured at 390x844: What's new 2.41 screens (Latest listed the ten versions before this one in full); done in
+  2.59: the five before it, the older ones under the topic tabs: 1.21. Social 2.11: a feed, meant to scroll, left.
+  Season Roster 1.68: the whole squad, left. The night loop ends here; left only for the owner: real phones (touch,
+  frame rate, sound, pinch zoom, head to head over the real link) and the voice items, which need new recordings.
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.
