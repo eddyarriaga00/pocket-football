@@ -123,10 +123,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .pb{width:54px;height:54px;border-radius:50%;background:rgba(13,21,36,.78);border:1.5px solid rgba(255,255,255,.45);font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);line-height:1}
 .pb:active{transform:scale(.94);background:var(--panel3)}
 .pb.big{width:70px;height:70px;font-size:13px;font-weight:800;background:var(--acc);color:var(--acc-ink);border-color:rgba(255,255,255,.85)}
-.pb.big.lock{background:#4a2630;color:transparent;border-color:#ff5a6b;box-shadow:inset 0 0 0 3px rgba(255,90,107,.55)}   /* the set count: red, greyed, the seconds left; a tap now is a flag (game.js lockLeft) */
-.pb.big.lock::before{content:attr(data-lk);position:absolute;inset:0;display:grid;place-items:center;color:#ffc2c9;font-size:28px;font-weight:800;letter-spacing:0;pointer-events:none}
-.pb.big.lock.wait{color:#ffc2c9}   /* a play: no count, the word stays, red until your men are set */
-.pb.big.lock.wait::before{content:none}
+.pb.big.lock{background:#4a2630;color:#ffc2c9;font-size:28px;border-color:#ff5a6b;box-shadow:inset 0 0 0 3px rgba(255,90,107,.55)}   /* the set count: red, greyed, the seconds left; a tap now is a flag (game.js lockLeft) */
+.pb.big.lock.wait{color:#ffc2c9;font-size:13px}   /* a play: no count, the word stays, red until your men are set */
 .pb.big[data-st]::after{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:3px 7px;border-radius:8px;font-size:9px;font-weight:800;letter-spacing:.1em;line-height:1;color:#fff;pointer-events:none;box-shadow:0 0 0 2px rgba(6,10,19,.85)}   /* the word under Snap and Kick: Wait while red, Ready when it can be pressed */
 .pb.big[data-st=wait]::after{content:"WAIT";background:#e04555}
 .pb.big[data-st=ready]::after{content:"READY";background:#3ddc84;color:#06101f}
@@ -535,6 +533,9 @@ tr.me td{color:var(--acc);font-weight:700}
 .nx .riv{display:inline-block;margin-top:4px;color:var(--ink);font-style:normal}
 #meter.ko .bar{display:none}
 #dn.pc{color:#ff8a8a}  /* the last five seconds of the play clock */
+#dn.flag{justify-self:center;padding:2px 12px;border-radius:5px;background:#e8553a;color:#fff;letter-spacing:.16em;animation:dnflag .25s ease-out}   /* a flag on the field (game.js updHud) */
+@keyframes dnflag{from{transform:scale(1.25);opacity:0}}
+.rm #dn.flag{animation:none}
 
 /* ---------- the media: press conference, the reaction feed, the Social tab ---------- */
 .prh{margin:4px 0 12px}
@@ -1656,6 +1657,8 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .bigb #pad{max-width:216px;gap:9px}
 .bigb .pb{width:64px;height:64px;font-size:11.5px}
 .bigb .pb.big{width:82px;height:82px;font-size:15px}
+.bigb .pb.big.lock{font-size:32px}
+.bigb .pb.big.lock.wait{font-size:15px}
 .bigb .pb.rc{width:60px;height:60px;font-size:22px}
 .bigb .pb.aw{width:54px;height:54px}
 .bigb .pb.wt{width:auto;height:44px;padding:0 15px;border-radius:22px;font-size:12px}

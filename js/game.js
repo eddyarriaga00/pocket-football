@@ -6803,6 +6803,7 @@
 
   function banner(big, sub, ms = 1600) {
     if (QUIET) return;
+    if (big === 'Flag') G.flagT = performance.now() + ms + 600;  // the scoreboard says FLAG while the call is up (updHud)
     const b = $('#banner');
     b.innerHTML = `<b>${big}</b>${sub?`<span>${sub}</span>`:''}`;
     b.classList.add('on');
@@ -6824,7 +6825,11 @@
   function updHud() {
     if (!G.ros) return;
     const pcs = pcOn() && G.pc <= 10 ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, in its last ten seconds
-    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
+    /* A flag on the field (1.104), the way a broadcast's score bar shows it: FLAG in the down cell from the moment one
+       is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has
+       been announced */
+    const flagUp = !!ps && ((G.state === 'live' || G.state === 'dead') && !!(ps.free || ps.dhold || ps.ground || ps.callBack)) || performance.now() < (G.flagT || 0);
+    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
     if (k === hudKey) return;
     hudKey = k;
     const mine = $('#mine');
@@ -6836,8 +6841,9 @@
     $('#clk').textContent = G.drill ? Math.min(G.drill.n, G.drill.n - G.drill.left + 1) + '/' + G.drill.n : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     if (G.drill) $('#qt').textContent = 'Rep';
     G.dnTxt = ko ? (ps.punt ? 'Punt return' : 'Kickoff') : downTxt();
-    $('#dn').textContent = G.dnTxt + (pcs >= 0 ? ` · :${String(pcs).padStart(2, '0')}` : '');
-    $('#dn').classList.toggle('pc', pcs >= 0 && pcs <= 5);
+    $('#dn').textContent = flagUp ? 'Flag' : G.dnTxt + (pcs >= 0 ? ` · :${String(pcs).padStart(2, '0')}` : '');
+    $('#dn').classList.toggle('pc', !flagUp && pcs >= 0 && pcs <= 5);
+    $('#dn').classList.toggle('flag', flagUp);
     for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(3 - G.to[t]);
     $('#sd0').classList.toggle('has', G.poss === 0);
     $('#sd1').classList.toggle('has', G.poss === 1);
@@ -7753,6 +7759,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.4', 'November 2026', ['When a flag is thrown, the scoreboard shows FLAG until the call is made', 'The kick countdown is easier to read']],
     ['2.3', 'November 2026', ['25 more commentary lines recorded: 175 of the 200 new ones are in']],
     ['2.2', 'November 2026', ['25 more commentary lines recorded: 150 of the 200 new ones are in']],
     ['2.1', 'November 2026', ['25 more commentary lines recorded: 125 of the 200 new ones are in']],
@@ -8877,6 +8884,12 @@
         bb.dataset.lk = lk;
         bb.classList.toggle('lock', !!lk);
         bb.classList.toggle('wait', lk === 'set');
+        // the count is the button's own text while it runs (its word comes back after), so it reads and is announced
+        const tn = [...bb.childNodes].find(n => n.nodeType === 3);
+        if (tn) {
+          if (bb.dataset.lbl === undefined) bb.dataset.lbl = tn.nodeValue;
+          tn.nodeValue = lk && lk !== 'set' ? lk : bb.dataset.lbl;
+        }
         if (lk) bb.setAttribute('aria-disabled', 'true');
         else bb.removeAttribute('aria-disabled');
       }

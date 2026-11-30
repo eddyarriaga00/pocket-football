@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ae69dd3`, before before FLAG in the scoreboard (2026-11-30 night) (2026-11-28)
   - `368f50e`, before before the seventh batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
   - `38a96ce`, before before the sixth batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
   - `316e9df`, before before the fifth batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
@@ -3953,6 +3954,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 23:53 2.3. Commentary batch 7 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1327 clips), captions rebuilt. 175 of 200 in, 25 left. The test server had been stopped by the app again and was restarted. All 1327 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
+00:01 2.4. Madden gaps loop item 1 (the owner at 23:58: 'work non stop on the roadmap now'; the queue is the research list, added to this roadmap as 'Madden gaps loop 2026-11-29'). updHud: the down cell reads FLAG on a red-orange tag while a flag is out in a live play (free play, hold downfield, grounding, block in the back) and while any Flag banner is up (G.flagT, set in banner). Also: the kick countdown digit is now the button's own text (it was drawn over a transparent label, which the audit flagged as unreadable). Checked: false start shows FLAG and clears after the banner; screenshot at 390; fingerprint unchanged; H.exh, IM skip clean; audit clean at 390 and menus. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4569,3 +4572,32 @@ Rotate between interface polish, small details, accessibility, and customization
   polish (the reaction feed, Social), then small details (followers and hype counting, a pulse on a new high).
 - [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
   empty states (Hall of fame, Daily when all done), the legend text on the press screen.
+
+### Madden gaps loop 2026-11-29 (the owner at 23:58: "work non stop on the roadmap now", after the research report on
+### what Madden 27 has that PocketFootball does not)
+Work from the top, one item a round, shipped as its own version. Real NFL rules first; original names and look only;
+a change to how games play must keep `H.fingerprint()` unchanged (new random things roll their own dice or stay off
+in tests) or be judged with `H.sim` against the old version. Audit at 320x568 and 390x844 before every push.
+- [x] 1. A FLAG slot in the scoreboard: when a flag is thrown, the bar's last cell says FLAG in a penalty color
+  until the call is announced. Done in 2.4: the down cell turns into a red-orange FLAG tag (no yellow) from the
+  moment a flag is thrown in a live play until the call's banner is gone, and for every called flag.
+- [ ] 2. Wind: a speed and direction for outdoor games (none under a roof), shown as a small arrow; it carries field
+  goals, punts and deep balls, the way the NFL's windy games go.
+- [ ] 3. Weather that changes during a game: rain or snow that starts, builds or stops at a quarter break, said by
+  the booth; snow piling up on the field and on uniforms.
+- [ ] 4. A weekly recap in Season and career: MVP race, player of the week, stat leaders, injuries.
+- [ ] 5. A halftime report: an impact player on each side and the playoff race, on the halftime screen.
+- [ ] 6. Hot and cold players: a run of good plays warms a player up (a small boost and a mark by his name), a run
+  of bad ones cools him down.
+- [ ] 7. Special-teams fakes: a fake punt and a fake field goal in the play call on fourth down.
+- [ ] 8. Career goals by stage: backup, starter, star and veteran each get their own goals.
+- [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
+  all-time greats.
+- [ ] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the
+  practice squad.
+- [ ] 11. Abilities you can see: a small "ability on" mark when an equipped ability changes a play, and a pre-snap
+  pressure read for a quarterback with the right ability.
+- [ ] 12. Coverage calls before the snap: press or off, and a double team on the best receiver.
+- [ ] 13. Tackle choices: hit, cut, dive or wrap, each with its own risk.
+- [ ] 14. Holiday games: Thanksgiving, Christmas and late-October games get their own look and lines.
+- [ ] 15. A coach mode: call the plays and the computer plays them.
