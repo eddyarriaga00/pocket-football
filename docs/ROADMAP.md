@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `aca2d82`, before 2.34 (screens: Milestones, offers, Daily) (2026-11-30)
   - `b6f7fea`, before the sub-tab class and the audit's top-bar rule (2.33) (2026-11-30)
   - `cceb26c`, before coach mode (2.32) (2026-11-30)
   - `6e143f1`, before holiday games (2.31) (2026-11-30)
@@ -4056,6 +4057,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 06:23 2.33. Roadmap loop, the last open note in the Madden gaps list: the .sub clip and the sticky-tab overlaps were the audit misreading (the sub-tab rows shared the scoreboard row's class; content scrolled under a top-pinned bar was called blocked). Class renamed subt in career.js, season.js and the stylesheet; audit.js slidUnder handles bars pinned to the top. Checked: every career hub tab at the top and scrolled to the end, and Season mode, clean at 320 and 390; A.menus and A.play career clean; the Stats row looks as before (screenshot); fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean. Every item in the Madden gaps loop is now ticked: the loop is cancelled.
 
+13:47 2.34. Finish loop item 1 (the owner at 13:40: 'work on all this easiest to hardest and do not stop until u are done fully'; queue under 'Finish loop 2026-11-30'). Milestones > Earned: .tro.ms.got badge grid (3 a row, 4 from 370 wide; the how in a title; date only). Contract offers: grid areas name/rating, terms, bonus + small Sign / Ask more (30 px drawn, 46 to touch); shorter intro. Daily: week() row of the last seven days lit by the streak, and the next four Legacy levels (jersey, or Level up once every jersey is found; Veteran and Icon titles at 5 and 10). Measured at 390x844: Earned with all 35 2.34 to 1.41 screens, offers 2.13 to 1.29, Daily 1.0 (no longer half empty), reaction feed 0.95, awards night 1.0. Checked: audit clean at 320 and 390 on all of them; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4480,12 +4483,12 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   Team stats, Scoring, Leaders (PG.partsHtml). Like and reply touch areas 45 wide without overlap; the jersey
   pop-up no longer takes taps meant for what is under it. tools/audit.js no longer calls text scrolled out of the
   reaction feed "cut".
-- [ ] The reaction feed after a career game is 5.8 screens (Continue stays in reach at the bottom): left as a feed.
+- [x] The reaction feed after a career game is 5.8 screens (Continue stays in reach at the bottom): left as a feed.
 - [ ] Still to look at: Daily challenges and the empty Hall of fame (both half empty), Online, the saves screens,
   awards, free agency, retirement, the combine, the press screens' text legend.
 - [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
   surveyed this round.
-- [ ] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card.
+- [x] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card. (2.34)
 
 #### Added at 01:48 the same night: "also during that time add small details anywhere throughout and accessibility
 #### things and more customization / cool awards for users"
@@ -4804,8 +4807,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
 
 ### Finish loop 2026-11-30 (the owner at 13:40: "work on all this easiest to hardest and do not stop until u are done
 ### fully and fully polish the game up and ready"; one item a round, easiest first)
-- [ ] 1. Screens still long or unchecked: the post-game reactions, Milestones once all are earned, Daily challenges,
-  free agency, awards. Each under about 1.5 phone screens where it can be, audit clean at 320 and 390.
+- [x] 1. Screens still long or unchecked: the post-game reactions, Milestones once all are earned, Daily challenges,
+  free agency, awards. Each under about 1.5 phone screens where it can be, audit clean at 320 and 390. Done in 2.34:
+  at 390x844 Milestones > Earned with all 35 is a badge grid, 4 a row (2.3 to 1.4 screens); contract offers are one
+  tight card each with small Sign / Ask more beside the bonus (2.1 to 1.3); Daily's empty lower half shows your week
+  (the streak's days lit) and the next four Legacy levels with what each brings. The reaction feed opens on Top at
+  0.95 screens and awards night is 1.0 (1.1 revealed): left as they are.
 - [ ] 2. Difficulty sliders: pass coverage, computer accuracy, fatigue and the like, on top of the three levels
   (Settings; sims keep the defaults so the fingerprint holds).
 - [ ] 3. Remappable controller buttons (and keys): Settings lists each action and the button it is on; press a

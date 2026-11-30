@@ -2705,9 +2705,9 @@
     }
     const { offers, show } = faOffers;
     scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Back</button><h1 class="sm">Contract <em>offers</em></h1>
-  <p class="tag">Your team and the seven others that want you most. Weak teams pay more and play you; strong teams pay less. Ask each for more once: they may raise it, or walk away.</p>
-  <h2>Offers</h2><div class="offers">${show.map(i=>{const t=TEAMS[i],o=offers[i],inc=INCENT[o.inc];return o.gone?`<div class="ofr gone" style="--c:${t.c1}"><b>${t.city} ${t.name}</b><span>Walked away</span></div>`:`<div class="ofr${i===C.team?' on':''}" style="--c:${t.c1}"><div><b>${t.city} ${t.name}${i===C.team?' · re-sign':''}</b><span>${o.years} season${o.years>1?'s':''} at ${money(o.pay)} · +${fmt(o.xp)} XP · ${o.role}</span><span class="inc">Incentive: ${incTxt(o.inc)}, +${fmt(inc[1])} XP</span></div><u>${C.ovrs[i]}</u><div class="ofb"><button class="btn2 on" data-sign="${i}">Sign</button>${o.asked?'':`<button class="btn2" data-ask="${i}">Ask for more</button>`}</div></div>`}).join('')}</div>
-  <p class="note">The number is the team's rating. Starter, Rotation or Backup is where their coach would put you on day one.</p></div>`;
+  <p class="tag">Your team and the seven that want you most. Ask each for more once: they may raise it, or walk away.</p>
+  <div class="offers">${show.map(i=>{const t=TEAMS[i],o=offers[i],inc=INCENT[o.inc];return o.gone?`<div class="ofr gone" style="--c:${t.c1}"><b>${t.city} ${t.name}</b><span>Walked away</span></div>`:`<div class="ofr${i===C.team?' on':''}" style="--c:${t.c1}"><b>${t.city} ${t.name}${i===C.team?' · re-sign':''}</b><u aria-label="Team rating ${C.ovrs[i]}">${C.ovrs[i]}</u><span>${o.years} season${o.years>1?'s':''} · ${money(o.pay)} · +${fmt(o.xp)} XP · <em class="rl">${o.role}</em></span><span class="inc">Bonus: ${incTxt(o.inc)}, +${fmt(inc[1])} XP</span><div class="ofb"><button class="btn2 on" data-sign="${i}">Sign</button>${o.asked?'':`<button class="btn2" data-ask="${i}">Ask more</button>`}</div></div>`}).join('')}</div>
+  <p class="note">The number is the team's rating; the role is where their coach would put you on day one.</p></div>`;
     $('#bk').onclick = () => showHub('season');
     scr.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => {
       const i = +b.dataset.ask, o = offers[i], rank = show.indexOf(i);

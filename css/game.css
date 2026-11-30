@@ -1599,7 +1599,7 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .cg.on i u{background:#3ddc84}
 .chap .note{margin:6px 0 0}
 .dcl{position:relative;align-self:center;padding:6px 12px;border-radius:14px;background:#3ddc84;color:#06101f;border:0;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;animation:dclp 1.2s ease-in-out infinite alternate}   /* a finished challenge: tap to claim its XP (1.95) */
-.dcl::after{content:"";position:absolute;inset:-8px -4px}
+.dcl::after{content:"";position:absolute;inset:-9px -4px}
 .dcl:active{transform:scale(.95)}
 @keyframes dclp{to{box-shadow:0 0 0 4px rgba(61,220,132,.3)}}
 .rm .dcl{animation:none}
@@ -1771,3 +1771,38 @@ html.big .mtop .utl{font-size:11px}
 /* a holiday game's line on the matchup card (2.31) */
 .intro .hol{font:800 12px var(--display);letter-spacing:.12em;text-transform:uppercase;margin:6px 0 0}
 .intro .hol.thanks{color:#ff9a6b}.intro .hol.xmas{color:#4fd18a}.intro .hol.halloween{color:#ff8a3d}
+/* Milestones > Earned: badges, three to a row (the how is on the To earn side) */
+.tro.ms.got{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tro.ms.got div{grid-template-columns:1fr;justify-items:center;text-align:center;padding:9px 4px 8px;gap:2px}
+.tro.ms.got .msi{grid-row:auto;width:32px;height:32px;margin:0 0 3px}
+.tro.ms.got .msi svg{width:18px;height:18px}
+.tro.ms.got b{font-size:11.5px;line-height:1.2}
+.tro.ms.got span{display:none}
+.tro.ms.got small{margin-top:1px;font-size:10px;letter-spacing:.04em}
+.tro.ms.got div.new::after{top:3px;right:3px;padding:0 4px;font-size:8px}
+@media (min-width:370px){.tro.ms.got{grid-template-columns:repeat(4,minmax(0,1fr))}.tro.ms.got b{font-size:10.5px}}
+/* Daily: the week's full days and the levels ahead */
+.dwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:2px 0 4px}
+.dwk span{display:grid;justify-items:center;gap:4px}
+.dwk i{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel)}
+.dwk .on i{background:var(--acc);border-color:var(--acc);box-shadow:0 0 12px -3px var(--acc)}
+.dwk .t i{border-style:dashed;border-color:var(--mute)}
+.dwk .t.on i{border-style:solid;border-color:var(--acc)}
+.dwk small{font:700 10px var(--display);color:var(--mute)}
+.drd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 4px;position:relative}
+.drd span{display:grid;justify-items:center;gap:3px;padding:9px 4px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.drd span.nx{border-color:var(--acc)}
+.drd b{font:800 15px var(--display);font-variant-numeric:tabular-nums}
+.drd svg{width:22px;height:22px;fill:none;stroke:var(--mute);stroke-width:1.6;stroke-linejoin:round}
+.drd .nx svg{stroke:var(--acc)}
+.drd small{font:700 10px var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);text-align:center;line-height:1.2}
+/* contract offers: one tight card each, the buttons beside the bonus */
+.ofr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n r" "t t" "i b";align-items:center;gap:2px 10px;padding:9px 11px}
+.ofr>b{grid-area:n}.ofr>u{grid-area:r}.ofr>span{grid-area:t}.ofr>span.inc{grid-area:i;margin-top:4px;line-height:1.3}
+.ofr .ofb{grid-area:b;grid-column:auto;margin-top:4px}
+.ofr .ofb .btn2{flex:none;width:auto;height:30px;padding:0 11px;font-size:11px;position:relative}
+.ofr .ofb .btn2::after{content:"";position:absolute;inset:-8px -3px}
+.ofr em.rl{font-style:normal;color:var(--ink);font-weight:700}
+.ofr.gone{grid-template-areas:"n" "t"}
+.ofr>u{justify-self:end}
+.offers{margin-top:12px}
