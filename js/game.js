@@ -2220,7 +2220,7 @@
          ball, with the rush on him, and the weaker the arm; a perfect throw (tq) never does. NFL passers miss their
          man on something like one throw in eight. */
       const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
-      if (rnd() < offP) {
+      if (rnd() < offP || (mine && band !== undefined && tq0 < 1 && strictOn())) {  // 2.14: off the green, it gets away from him
         const ang = rnd(6.283), by = rnd(2.6, 4);
         offT = { ix: tx, iy: ty };
         tx = clamp(tx + Math.cos(ang) * by, 1, FW - 1);
@@ -2931,6 +2931,11 @@
      big gains, sacks and takeaways add, picks, fumbles and stops subtract. At +3 he is hot (a few points on his
      ratings and a touch of speed, and a mark by his letter), at -3 cold (the other way); it takes a turn back past
      the middle to lose either. Played games only: never in simulations or the seeded test game (PG.dbg.formOn). */
+  /* Only a perfect ball is caught (2.14, the owner: "make it so it's only a completion if it's perfect"): a throw of
+     yours from the ring that is let go outside the green gets away from him (wide, high or at his feet), and only a
+     defender can catch it. The computer's passers are not touched. Played games only (PG.dbg.strictOn for tests). */
+  let dbgStrict = false;
+  const strictOn = () => !window.PG_TEST || dbgStrict;
   let dbgForm = false;
   const formOn = () => !AUTO && !QUIET && !G.drill && (!window.PG_TEST || dbgForm);
   const FORMV = { comp: 0.8, att: -0.5, ptd: 1.5, pint: -2.5, rec: 0.6, td: 1.5, sack: 2, int: 2.5, ff: 1.5, fr: 1, tkl: 0.25 };
@@ -5887,7 +5892,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage.' };
   let tipT;
@@ -7908,6 +7913,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.14', 'November 2026', ['Only perfect throws are caught: let go in the green and it is caught, outside the green it misses your man']],
     ['2.13', 'November 2026', ['The play clock is on the scoreboard before every snap, for both teams, and turns red in its last five seconds', 'After a play that ends in bounds the game clock now keeps running with the play clock until the snap, as in the NFL; the two-minute warning stops it, and time can run out before the snap', 'After kicks and punts the play clock starts at 25, as it should']],
     ['2.12', 'November 2026', ['Hot and cold players: a run of big plays heats a player up and he plays a little better, a run of bad ones cools him down; a small orange or blue badge on a receiver shows it']],
     ['2.11', 'November 2026', ['The last 25 commentary lines are recorded: all 200 new ones are in']],
@@ -8163,7 +8169,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. Catching is automatic.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
@@ -9416,7 +9422,7 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
-      set formOn(v) { dbgForm = !!v; }, get form() { return G.form; },
+      set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
