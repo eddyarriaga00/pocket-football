@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `78e100d`, before 2.39 (your plays) (2026-11-30)
   - `b70246a`, before 2.38 (pile clearance) (2026-11-30)
   - `e233156`, before 2.37 (free practice) (2026-11-30)
   - `3e7612d`, before 2.36 (controls) (2026-11-30)
@@ -4071,6 +4072,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 14:37 2.38. Finish loop item 5. render3d.js: pushOut(f, bodies, dt, diving, speed) with closest() (segment to segment closest points) at the end of poseFor for men within 4 yd of a downed carrier; sideways clearance by the ground distance each overlap needs, summed, or back from the deepest man's pelvis when the pushes cancel; persistent f.pox/f.poz (decay 1.5/s; 3/s ease-off after the tackle; reset on a snap); step capped at 3 + 0.5 x speed yd/s on his feet, uncapped when going down. Tried and dropped: raising a man going down onto the pile (more overlaps), holding his hips at the solved height (no gain). Test hooks PG.r3d.pushOut.dbg / .stat. Checked: stagings over 10 cm 113 -> 5 of 1872 (worst 43 -> 15 cm); besideSweep worst 9.4 cm inside the tackler, nothing under the turf; rendered game 35,260 man-frames, 114 steps over 5 cm, max 14 cm on his feet, no offset pops; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not seen on screen (the pane was hidden), not on a real phone.
 
+14:43 2.39. Finish loop item 6. js/playbook.js (new, after camp in the build and dev.html): S.plays in pg.myplays.v1, register() into D.ROUTES/RNAME (u_<id>_<role>, inside-positive like the book), calls for the sheet ({n, cat short/deep by depth, f, r, mine}); library (PG.drawArt, exported from the engine), editor (canvas, pointer drag, simplify to corners, at most six points, formation switch keeps routes for men still in it, Save/Clear/Delete, name sanitized). 11-menus: Mine tab when PG.playbook.calls() has any (not on the career quarterback's sheet). camp.js: Your plays card. CSS: .pbk, .pbe, .pbc; the play sheet's tabs scroll under 340 px wide. Checked: drawn post and out saved as [[0,10],[8,18]] and [[0,6],[-5,6]]; called from Mine in a game: X at 12.4 runs up 10 and in 8, Z at 40.4 up 6 and out 5; the play ran (caught, +5); audit clean at 320 and 390 (camp, library, editor, new, the sheet on Mine); fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on a real phone (drawing with a finger untested by hand).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4857,8 +4860,14 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   back. Measured over 12 moments from 0.4 to 2 s, 156 stagings each: more than 10 cm inside another man in 113 of
   1872 before (worst 43 cm), 5 after (worst about 15, standing men next to a runner getting up). In a rendered test
   game (35,000 man-frames) 0.3% of frames step a man more than 5 cm, at most 14 cm on his feet. Left: the 5.
-- [ ] 6. Create a play: draw routes for the receivers on a card, name it, keep a book of your own plays, call
-  them in games.
+- [x] 6. Create a play: draw routes for the receivers on a card, name it, keep a book of your own plays, call
+  them in games. Done in 2.39: js/playbook.js. Training camp > Your plays: a library of cards (the book's own art),
+  New play, up to 24. The editor: a name, the nine formations, a field 8 yards behind the ball to 34 beyond; tap a
+  receiver and drag (from him or anywhere) and his route follows, kept as its corners (at most six points); tap him
+  again to clear it; the rest stay in and block. Saved routes go into PG.data.ROUTES as u_<id>_<role>, measured
+  from his spot with inside as positive, so a flipped call mirrors them; the call is short or deep by its deepest
+  point. The play sheet has a Mine tab when you have any (offense, not a career quarterback's sheet); Free practice
+  runs them. The play sheet's tabs scroll on a 320-wide phone (seven of them would be under 44 px each).
 - [ ] 7. The form tackle as one paired move for tackler and carrier.
 - [ ] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
   team 1 from the host's snapshots.

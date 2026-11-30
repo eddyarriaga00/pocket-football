@@ -7445,7 +7445,8 @@
       ranked = [...picked, ...rankOff(0).filter(p => !picked.includes(p) && p.cat !== 'special')];
     }
     const top = ranked[0], order = new Map(ranked.map((p, i) => [p, i]));
-    const cats = off ? [['coach', 'Coach'], ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
+    const mine = off && !qbSide && PG.playbook ? PG.playbook.calls() : [];  // the player's own plays (2.39)
+    const cats = off ? [['coach', 'Coach'], ...(mine.length ? [['mine', 'Mine']] : []), ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
     let cat = 'coach', fm = 'all';
     /* 2.7: three hundred plays more, so a filter under the tabs: the formation on offense, the kind of call on
        defense. The coach's tab keeps to his dozen best for the moment; the whole book is under the other tabs. */
@@ -7454,7 +7455,7 @@
     const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
     const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
     const draw = () => {
-      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      const all = !off || cat === 'coach' ? ranked : cat === 'mine' ? mine : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
       let list = all.filter(fmOk);
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
@@ -8235,6 +8236,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.39', 'November 2026', ['Your plays: draw your own routes on any formation, name the play and call it under Mine on the play sheet', 'Find it in Training camp, and try your plays in Free practice']],
     ['2.38', 'November 2026', ['Cleaner pile-ups: players beside a tackle step clear of the men on the ground instead of standing inside them']],
     ['2.37', 'November 2026', ['Free practice in Training camp: pick your side, their coverage or their kind of play, and where the ball is, then call any play as often as you like']],
     ['2.36', 'November 2026', ['Controls in Settings: put any controller button or action key where you want it', 'The buttons beside the field and How to play show your layout']],
@@ -9825,7 +9827,7 @@
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
     startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, holiday, mkRoster, kitsHtml, watchPotd, keepScroll,
-    vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn,
+    vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn, drawArt,
     get saves() {
       return PG_SAVES;
     },

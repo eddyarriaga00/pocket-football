@@ -1824,3 +1824,11 @@ html.big .mtop .utl{font-size:11px}
 .pbar i{width:10px;height:18px;border-radius:3px;background:var(--panel3)}
 .pbar i.ok{background:var(--acc)}
 .mode.cmd.prc{grid-template-columns:34px 1fr}
+/* your plays (2.39) */
+.pbk{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pbk .card.pnew{display:grid;place-items:center;align-content:center;gap:4px;border-style:dashed}
+.pbk .card.pnew i{font:300 34px var(--display);font-style:normal;color:var(--acc);line-height:1}
+.pbe .nk{width:100%;margin:2px 0 8px}
+.pbc{margin:8px 0 2px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.pbc canvas{display:block;width:100%;touch-action:none}
+@media (max-width:340px){.sheet.call .tabs{overflow-x:auto;scrollbar-width:none}.sheet.call .tabs::-webkit-scrollbar{display:none}.sheet.call .tabs button{flex:1 0 auto;min-width:46px;padding:0 7px;letter-spacing:.03em}}

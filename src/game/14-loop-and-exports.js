@@ -293,7 +293,7 @@
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
     startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, holiday, mkRoster, kitsHtml, watchPotd, keepScroll,
-    vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn,
+    vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn, drawArt,
     get saves() {
       return PG_SAVES;
     },

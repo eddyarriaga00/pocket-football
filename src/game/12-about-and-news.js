@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.39', 'November 2026', ['Your plays: draw your own routes on any formation, name the play and call it under Mine on the play sheet', 'Find it in Training camp, and try your plays in Free practice']],
     ['2.38', 'November 2026', ['Cleaner pile-ups: players beside a tackle step clear of the men on the ground instead of standing inside them']],
     ['2.37', 'November 2026', ['Free practice in Training camp: pick your side, their coverage or their kind of play, and where the ball is, then call any play as often as you like']],
     ['2.36', 'November 2026', ['Controls in Settings: put any controller button or action key where you want it', 'The buttons beside the field and How to play show your layout']],

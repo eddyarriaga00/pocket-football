@@ -65,16 +65,19 @@
   ${PG.hero ? PG.hero(TEAMS[SET.me || 0], false, 12, null, '') : ''}
   ${DRILLS.map(d=>`<button class="mode cmd" data-d="${d.id}">${dIcon(d)}<b>${d.name}</b><span>${S.best[d.id]?S.best[d.id].text:d.what}</span>${starsHtml(bestStars(d))}${marksBar(d, S.best[d.id] ? S.best[d.id].score : 0)}</button>`).join('')}
   <button class="mode cmd prc" id="cpr"><i class="dic"><svg viewBox="0 0 24 24" aria-hidden="true">${PRAC_ICON}</svg></i><b>Free practice</b><span>Any play against the coverage you pick, as often as you like.</span></button>
+  ${PG.playbook ? `<button class="mode cmd prc" id="cpb"><i class="dic"><svg viewBox="0 0 24 24" aria-hidden="true">${BOOK_ICON}</svg></i><b>Your plays</b><span>${PG.playbook.calls().length ? `${PG.playbook.calls().length} drawn · call them under Mine` : 'Draw your own routes and keep a playbook.'}</span></button>` : ''}
   <p class="note">${n===9?'Nine stars out of nine. You are ready for anything.':n?`${n} of 9 stars so far.`:'Nothing here counts against you. Repeat a drill as often as you like.'}</p></div>`;
     $('#bk').onclick = PG.showMenu;
     for (const b of scr.querySelectorAll('[data-d]')) b.onclick = () => card(DRILLS.find(d => d.id === b.dataset.d));
     $('#cpr').onclick = () => pracSetup();
+    if ($('#cpb')) $('#cpb').onclick = () => PG.playbook.open();
   }
 
   /* ---------- free practice (2.37) ----------
      Your side and the other side's call are picked here; every rep then starts from the spot picked, first and ten,
      and you call any play from the usual call sheet. No clock, no score, as many reps as you like: pause and End
      practice to see how they went. S.prac keeps the last setup. */
+  const BOOK_ICON = '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M8.5 14.5l2.5-3 2 2 3-4"/>';
   const PRAC_ICON = '<path d="M4 20V5M4 5h10l-2 3.5 2 3.5H4"/><circle cx="18" cy="17" r="2.5"/>';
   const COVS = ['Cover 2', 'Cover 3', 'Cover 1 Man', 'Cover 4', 'Tampa 2', 'Cover 6', 'Cover 2 Man', 'Man Blitz', 'Zone Blitz', 'Fire Zone'];
   const OTYPES = [['run', 'Runs'], ['short', 'Short passes'], ['deep', 'Deep passes']];
