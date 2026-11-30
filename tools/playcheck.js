@@ -6,6 +6,7 @@
 const fs = require('fs'), path = require('path');
 const window = {};
 new Function('window', fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8'))(window);
+new Function('window', fs.readFileSync(path.join(__dirname, '..', 'js', 'plays.js'), 'utf8'))(window);  // the bigger playbook (2.7)
 const { FORM, OFF, ROUTES, OLX, FNAME } = window.PG.data;
 const ON = d => d > -1;  // on the line: within a yard of the ball
 const bad = [];

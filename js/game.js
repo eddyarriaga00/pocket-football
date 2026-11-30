@@ -7111,11 +7111,19 @@
     }
     const top = ranked[0], order = new Map(ranked.map((p, i) => [p, i]));
     const cats = off ? [['coach', 'Coach'], ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
-    let cat = 'coach';
+    let cat = 'coach', fm = 'all';
+    /* 2.7: three hundred plays more, so a filter under the tabs: the formation on offense, the kind of call on
+       defense. The coach's tab keeps to his dozen best for the moment; the whole book is under the other tabs. */
+    const FMS = off ? [['all', 'All'], ...Object.keys(FNAME).map(f => [f, FNAME[f].replace(/^Gun /, '')])] : [['all', 'All'], ['zone', 'Zone'], ['man', 'Man'], ['blitz', 'Blitz']];
+    const rushOf = d => +((/rush (\d+)/.exec(d.d || '') || [])[1] || 4);
+    const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
     const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
     const draw = () => {
-      const list = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      let list = all.filter(fmOk);
+      if (off && cat === 'coach') list = list.slice(0, 12);
+      if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       pager($('#crow'), list.length);
       scr.querySelectorAll('.card').forEach((el, i) => {
         drawArt(el.querySelector('canvas'), list[i], side === 'def');
@@ -7127,6 +7135,12 @@
           else G.dp = list[i];
           begin();
         }
+      });
+      scr.querySelectorAll('.fms button').forEach(b => b.onclick = () => {
+        fm = b.dataset.fm;
+        const x = scr.querySelector('.fms').scrollLeft;
+        draw();
+        scr.querySelector('.fms').scrollLeft = x;
       });
       scr.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
         cat = b.dataset.c;
@@ -7799,6 +7813,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.7', 'November 2026', ['300 new plays: 260 on offense in every formation (zone, power, toss, draws, quarterback runs, RPOs and about thirty pass concepts with play action and rollouts) and 40 new defensive calls', 'A filter under the play tabs: pick a formation on offense, or zone, man or blitz on defense', "The coach's tab shows his twelve best calls for the moment"]],
     ['2.6', 'November 2026', ['The weather can turn during a game: rain or snow may come in, or blow over, at a quarter break, and the wind picks up with it']],
     ['2.5', 'November 2026', ['Wind in outdoor stadiums: an arrow by the scoreboard shows which way and how hard', 'A wind at your back adds yards to field goals, punts and kickoffs; into it they come up short, and long throws get harder', 'No more captions from the last game showing up in the next one']],
     ['2.4', 'November 2026', ['When a flag is thrown, the scoreboard shows FLAG until the call is made', 'The kick countdown is easier to read']],
