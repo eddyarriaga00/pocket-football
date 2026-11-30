@@ -1068,6 +1068,7 @@
       /* the week's honors: each conference's Offensive Player of the Week, and the Players of the Month when one ends */
       if (PG.honors) {
         const HN = PG.honors, hw = C.week - 1 - (C.bye ? 1 : 0), o = honOpt(), said = r => add('award', r.team, r.me ? `You are the ${PG.data.CONF[r.conf]} ${HN.KIND[r.kind]} Player of the ${r.mo ? 'Month' : 'Week'}.` : `${r.name} (${TEAMS[r.team].ab}) is the ${PG.data.CONF[r.conf]} ${HN.KIND[r.kind]} Player of the ${r.mo ? 'Month' : 'Week'}: ${r.line}.`);
+        C.recapW = hw;  // the hub shows the week's round-up next time it opens
         for (const r of HN.weekRows(C, hw, o)) if (r && r.kind === 0 && !r.me) said(r);
         const mo = HN.monthEnd(C, hw);
         if (mo >= 0) for (const r of HN.monthRows(C, mo, o)) if (r && r.conf >= 0 && r.kind < 2 && !r.me) said({ ...r, mo: 1 });
@@ -2534,6 +2535,17 @@
 
   function showHub(tab) {
     PG.rosterYear = Math.max(0, (C.season || 1) - 1);  // the league's rosters are the ones of this season
+    /* the week's round-up first, once a week (2.9): Players of the Week, the MVP race, the leaders */
+    if (C.recapW != null && C.recapW !== C.recapSeen && PG.honors && PG.honors.recapHtml) {
+      const w = C.recapW, body = PG.honors.recapHtml(C, w, honOpt());
+      C.recapSeen = w;
+      persist();
+      if (body) {
+        scr.innerHTML = `<div class="menu solid fill"><h1 class="sm">Week ${w + 1} <em>recap</em></h1>${body}<button class="go" id="rcn">Continue</button></div>`;
+        $('#rcn').onclick = () => showHub(tab);
+        return;
+      }
+    }
     recount();
     const note = C.recountNote;  // said once: on this visit to the hub, with a fanfare
     if (note) {

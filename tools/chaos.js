@@ -150,6 +150,7 @@ window.X = (() => {
           if (top[0] !== last.us || top[1] !== last.them) bad.push('final sheet shows ' + top + ' but ' + last.us + ',' + last.them + ' was recorded (' + stage + ')');
           if (g.G.score[0] === g.G.score[1] && stage.indexOf('week') < 0) hit('playoff settled off the field');
           q('#rc').click();
+          if (q('#rcn')) q('#rcn').click();  // the week's recap (2.9)
           const tab = PG.season.data.tab, sum = k => tab.reduce((t, r) => t + (r[k] || 0), 0);
           if (sum('w') !== sum('l')) bad.push('wins ' + sum('w') + ' and losses ' + sum('l') + ' differ after ' + stage);
           if (sum('pf') !== sum('pa')) bad.push('points for ' + sum('pf') + ' and against ' + sum('pa') + ' differ after ' + stage);
@@ -173,7 +174,7 @@ window.X = (() => {
           if (q('#scn')) q('#scn').click();
           let k = 0;
           while (q('.ans') && k++ < 6) pick(qa('.ans')).click();
-          for (const id of ['#prgo', '#fdgo', '#awgo']) if (q(id)) q(id).click();
+          for (const id of ['#prgo', '#fdgo', '#awgo', '#rcn']) if (q(id)) q(id).click();
           if (q('#sgo')) {  // the all-star game, when invited
             q('#sgo').click();
             out.push('all-star ' + run('all-star'));

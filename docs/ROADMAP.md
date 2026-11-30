@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c6e1114`, before before the weekly recap (2026-11-30 night) (2026-11-28)
   - `2c8456f`, before before calling the defense in a career (2026-11-30 night) (2026-11-28)
   - `711cde8`, before before the 300 new plays (2026-11-30 night) (2026-11-28)
   - `fa3e59c`, before before weather that changes during a game (2026-11-30 night) (2026-11-28)
@@ -3968,6 +3969,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 00:36 2.8. The owner: 'also allow me to choose the defense plays for when the opposing side has the ball add that to the list'. In a career (QB or WR) the other side's drives were watched with the coach's calls; watchPlay now shows the defense sheet before each of their snaps (not on kicks, not in drills, not when your side has the ball and you sit), with the zone/man/blitz filter; the picked call is used and the play is watched as before (fast forward and skip drive unchanged). A 'Coach calls it' chip at the end of the filter row hands it back (SET.calld false, said in a toast); Settings > Rules > Call the defense in a career. Exhibition and Season already let you call it. Also: the wind tag's position rule scoped to the scoreboard (#hud .sub). Checked: fingerprint unchanged; a career QB game to the first opposing snap: sheet, blitz filter, a pick used (Zone Blitz) and watched; Coach calls it, then a whole game with no sheet. Audit: a career-hub warning (.sub 59 px on the Season tab) is older than 2.4, noted in the roadmap. Not on a real phone.
 
+00:39 2.9. Madden gaps loop item 4, first part. PG.honors.recapHtml(L, w, o) builds the round-up from the honors and leaders already kept (no new dice): Players of the Week (offense and defense, both conferences), the MVP race from week 4 (passing yards/20 + TD x4, times 0.55 + 0.9 x win share; teams yet to play left out), leaders in passing, rushing, receiving and sacks. Season: after a regular-season result, before the hub (#rcn). Career: C.recapW set with the week's news; the hub shows it once (C.recapSeen). Test players tap #rcn (harness, chaos, audit, impatient). Checked: fingerprint unchanged; Season week 1 recap and a week-6 layout on screen at 390; H.career WR 2 games, H.exh, IM skip clean; audit season and career clean at 320 and 390 except the older .sub warning noted earlier. Left: injuries, the career player's own line in the race.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4605,7 +4608,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   snow to clear; the wind picks up 3 to 7 mph with it; fumble, catch and kick effects follow; the field, the
   lights, the uniforms and the sound change with it; a note says so. Left: the booth has no recorded line for it
   yet, and snow does not pile up on the turf over a game.
-- [ ] 4. A weekly recap in Season and career: MVP race, player of the week, stat leaders, injuries.
+- [x] 4. A weekly recap in Season and career: MVP race, player of the week, stat leaders, injuries. Done in 2.9
+  (first part): PG.honors.recapHtml: each conference's offensive and defensive Players of the Week, the MVP race
+  (from week 4: passing yards and TDs weighed by the team's record) and the leader in passing, rushing, receiving
+  and sacks. Season shows it after each regular-season result; a career shows it once a week as the hub opens.
+  Left: injuries (no league-wide injury data yet), and a career player's own line in the race.
 - [ ] 5. A halftime report: an impact player on each side and the playoff race, on the halftime screen.
 - [ ] 6. Hot and cold players: a run of good plays warms a player up (a small boost and a mark by his name), a run
   of bad ones cools him down.

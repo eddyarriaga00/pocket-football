@@ -7830,6 +7830,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.9', 'November 2026', ['A weekly recap in Season and career: the Players of the Week, the MVP race and the league leaders, after each week']],
     ['2.8', 'November 2026', ['In a career you now call the defense when the other team has the ball: pick a coverage or a blitz before each of their snaps, then watch it play out', 'Rather not? Tap Coach calls it, or switch it off in Settings, Rules']],
     ['2.7', 'November 2026', ['300 new plays: 260 on offense in every formation (zone, power, toss, draws, quarterback runs, RPOs and about thirty pass concepts with play action and rollouts) and 40 new defensive calls', 'A filter under the play tabs: pick a formation on offense, or zone, man or blitz on defense', "The coach's tab shows his twelve best calls for the moment"]],
     ['2.6', 'November 2026', ['The weather can turn during a game: rain or snow may come in, or blow over, at a quarter break, and the wind picks up with it']],

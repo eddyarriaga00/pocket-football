@@ -320,5 +320,28 @@
     });
   }
 
-  PG.honors = { KIND, months, monthOf, monthEnd, week, mine, mineMonth, mineRookie, mineIn, weekRows, monthRows, done, html, bind, leaders, leadersHtml, bindLeaders, confSeg };
+  /* The weekly recap (2.9), the way a broadcast's Sunday round-up runs: each conference's Players of the Week, the MVP
+     race (passing yards and touchdowns, weighed with how the team is doing), and the leader in each of four
+     categories. w: the week just played (0-based). Markup only; the screen that shows it binds its Continue. */
+  /* (the MVP race starts with week 4, when there is a race to speak of) */
+  function recapHtml(L, w, o) {
+    if (!L.tab || !L.tab.some(t => t.w + t.l + (t.t || 0) > 0)) return '';
+    const rows = weekRows(L, w, o).filter(r => r && r.kind < 2), ab = t => TEAMS[t] ? TEAMS[t].ab : '';
+    const pow = rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td><small>${esc(CONF[r.conf])} ${r.kind ? 'D' : 'O'}</small> ${esc(r.name)} <span class="rmu">${esc(ab(r.team))}</span></td><td>${esc(r.line || '')}</td></tr>`).join('');
+    const yd = leaders(L, 'Passing yards', o).rows, td = new Map(leaders(L, 'Passing TD', o).rows.map(r => [r.team, r.v]));
+    const pct = t => {
+      const T = L.tab[t], g = T.w + T.l + (T.t || 0);
+      return g ? (T.w + (T.t || 0) / 2) / g : 0.5;
+    };
+    const mvp = w < 3 ? [] : yd.filter(r => L.tab[r.team].w + L.tab[r.team].l + (L.tab[r.team].t || 0) > 0).map(r => ({ ...r, s: (r.v / 20 + (td.get(r.team) || 0) * 4) * (0.55 + pct(r.team) * 0.9) })).sort((a, b) => b.s - a.s).slice(0, 3);
+    const top = mvp.length ? mvp[0].s : 1;
+    const race = mvp.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td><i class="rk">${i + 1}</i>${esc(r.name)} <span class="rmu">${esc(r.ab)} · ${L.tab[r.team].w}-${L.tab[r.team].l}</span><i class="lbar"><i style="width:${Math.max(4, Math.round(r.s / top * 100))}%"></i></i></td><td>${half(r.v)} yds · ${td.get(r.team) || 0} TD</td></tr>`).join('');
+    const lead = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Sacks'].map(c => {
+      const b = leaders(L, c, o), r = b.rows[0];
+      return r ? `<tr class="${r.me ? 'me' : ''}"><td><small>${esc(c)}</small> ${esc(r.name)} <span class="rmu">${esc(r.ab)}</span></td><td>${half(r.v)}</td></tr>` : '';
+    }).join('');
+    return `${pow ? `<h2 class="lkh">Players of the week</h2><table class="lg rcp">${pow}</table>` : ''}${race ? `<h2 class="lkh">MVP race</h2><table class="lg ldt rcp">${race}</table>` : ''}<h2 class="lkh">Leaders</h2><table class="lg rcp">${lead}</table>`;
+  }
+
+  PG.honors = { recapHtml, KIND, months, monthOf, monthEnd, week, mine, mineMonth, mineRookie, mineIn, weekRows, monthRows, done, html, bind, leaders, leadersHtml, bindLeaders, confSeg };
 })();

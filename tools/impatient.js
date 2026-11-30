@@ -114,7 +114,7 @@ window.IM = (() => {
     if (q('#rc')) q('#rc').click();
     let k = 0;
     while (k++ < 12) {
-      const b = q('#scn') || q('.ans') || q('#prgo') || q('#fdgo') || q('#awgo');
+      const b = q('#scn') || q('.ans') || q('#prgo') || q('#fdgo') || q('#awgo') || q('#rcn');
       if (!b) break;
       b.click();
     }

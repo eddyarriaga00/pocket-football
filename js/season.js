@@ -350,6 +350,14 @@
     }
   }
 
+  /* the week's round-up between the result and the hub (2.9): Players of the Week, the MVP race, the leaders */
+  function recap(w) {
+    const body = PG.honors.recapHtml(S, w, lgOpt());
+    if (!body) return hub('table');
+    scr.innerHTML = `<div class="menu solid fill"><h1 class="sm">Week ${w + 1} <em>recap</em></h1>${body}<button class="go" id="rcn">Continue</button></div>`;
+    $('#rcn').onclick = () => hub('table');
+  }
+
   function gameEnd(r, opp) {
     let us = r.score[0], them = r.score[1];
     if (S.phase !== 'reg' && us === them) {
@@ -390,7 +398,8 @@
       PG.parts('sres', fresh);
       $('#rc').onclick = () => {
         PG.toMenu();
-        hub('table');
+        if (reg0 && PG.honors && PG.honors.recapHtml) recap(w0);
+        else hub('table');
       };
       if ($('#potd')) $('#potd').onclick = () => PG.watchPotd(() => show());
     };

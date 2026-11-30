@@ -558,6 +558,10 @@ window.A = (() => {
         layouts = watch('season game');
         check('season: result');
         click('#rc');
+        if (q('#rcn')) {
+          check('season: the week\'s recap');
+          click('#rcn');
+        }
         scanHub('season hub after a game');
       } else if (mode === 'career') {
         PG.career.open();
@@ -582,6 +586,10 @@ window.A = (() => {
         check('career: the reaction');
         click('#fdgo');
         if (q('#awgo')) click('#awgo');
+        if (q('#rcn')) {
+          check('career: the week\'s recap');
+          click('#rcn');
+        }
         for (const t of ['up', 'season', 'stats', 'social']) {
           click(`.tabs [data-t=${t}]`);
           scanHub('career hub after a game ' + t);

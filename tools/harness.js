@@ -233,6 +233,7 @@ window.H = (() => {
       if (q('#prgo')) q('#prgo').click();
       if (q('#fdgo')) q('#fdgo').click();
       if (q('#awgo')) q('#awgo').click();  // the season is over: awards night comes first
+      if (q('#rcn')) q('#rcn').click();  // the week's recap (2.9)
       if (q('#sgo')) {  // invited to the all-star game: play it too
         q('#sgo').click();
         run();
