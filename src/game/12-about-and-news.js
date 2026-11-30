@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.20', 'November 2026', ['Choose how your career starts: the combine, a top-five pick, a late first-round pick, a day-three pick, undrafted or a veteran backup', 'Pick your team, or let the league decide where you land']],
     ['2.19', 'November 2026', ['A new career is a quarterback: the wide receiver choice is gone (receiver careers you already have still play)']],
     ['2.18', 'November 2026', ['Career chapters: each season you are fighting for the job, the starter, a star or a veteran, with three season goals of its own worth 500 XP each']],
     ['2.17', 'November 2026', ['Fake punts and fake field goals: line up to kick, then the punter or the holder throws, or the holder takes off', 'Look out on fourth and short: now and then the other coach fakes it too']],

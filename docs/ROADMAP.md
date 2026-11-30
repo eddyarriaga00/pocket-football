@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `061efcf`, before before choosing how a career starts (2026-11-30 night) (2026-11-30)
   - `b8ce8ae`, before before quarterback-only careers (2026-11-30 night) (2026-11-30)
   - `c096533`, before before career chapters (2026-11-30 night) (2026-11-30)
   - `4083969`, before before special-teams fakes (2026-11-30 night) (2026-11-30)
@@ -4014,6 +4015,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 02:04 2.19. The owner: 'remove wide receiver option from the game u can only be quarterback'. career.js PLAYABLE = ['QB']; the Position row on New career is not drawn with one choice. Saved receiver careers still load and play (the positions stay in the table, as with the three dropped on 2026-11-12). tools/harness.js newCareer skips the picker when it is not there. Checked: New career shows Player, Quarterback build, Into the league; H.career QB clean; fingerprint unchanged; A.menus clean; career audit clean but for a halftime banner timing note seen before.
 
+02:07 2.20. The owner: 'add more customization to the player on the roadmap as well as more to the career mode chapters, recall i want u to be able to choose whether u are a backup qb, undrafted, or high first round pick etc'. Roadmap: 8a (the start), 8b (player make-up and look), 8c (more chapters) added ahead of the legacy score. Built 8a: a Your start row on New career (six choices, a line on each); startAs: top-five and late-first through the draft show (draft(grade, want): the team you name moves to that pick), day-three, undrafted and veteran backup straight to the hub with their trust, deal, age and bonus; the team picker reads Any team when the start is not the combine. Checked by script: each start's team, trust, pick, deal and age (top 5th pick MIA trust 70; late first 31st; day three pick 116 KC trust 34; undrafted GB trust 40; veteran backup age 27 trust 28); H.career clean; fingerprint unchanged; audit menus clean at 320 and 390, career clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4676,6 +4679,20 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   starter) with three goals each (the job, good grades, a touchdown; yards, wins, the playoffs; big yards, A grades,
   the title; a career-yards mark, steady grades, one more title), yards scaled by games and quarter length; 500 XP a
   goal, paid with a banner on the hub; shown as a card under the next game on Home.
+- [x] 8a. (The owner, 2026-11-30: "recall i want u to be able to choose whether u are a backup qb, undrafted, or high
+  first round pick etc".) Choose how a career starts on New career: the combine and the draft as now, a top-five pick,
+  a late first-round pick, a day-three pick, undrafted, or a veteran backup (older, a little better, behind a starter).
+  The team can be picked or left to the draft order; trust, role, contract, bonus and age follow from the start.
+  Done in 2.20: STARTS and startAs in career.js. Top-five and late-first go through the draft show (draft(grade,
+  team): a named team moves to that pick); day-three (a strong team, trust 34, 3 years at 0.9, +250 XP), undrafted
+  (a middle team, trust 40, the minimum) and veteran backup (age 27, +4 on every rating, a strong team, trust 28,
+  2 years at 1.8) go straight to the hub.
+- [ ] 8b. (Same message: "add more customization to the player".) More for the player's look and make-up: height and
+  build drawn on the field, eye black, a play-call wristband color, a throwing style (quick release or over the top),
+  and a nickname the booth's captions and the feed use.
+- [ ] 8c. (Same message: "more to the career mode chapters".) More chapters and more to each: a rookie camp battle, a
+  contract year, the franchise quarterback, a comeback season after a bad or injured one, and mentoring a rookie as a
+  veteran; a chapter card when the season opens and a short chapter summary when it ends.
 - [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
   all-time greats.
 - [ ] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the
