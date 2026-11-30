@@ -341,6 +341,7 @@
     G.mateLog = { att: 0, comp: 0, yds: 0, td: 0, int: 0, drop: 0 };
     G.pgr = { n: 0, sum: 0, best: null, worst: null };
     G.callout = o.callout || null;
+    G.race = o.race || null;  // the playoff picture, for the halftime report (league.js race)
     bcHide();  // a career player's callout of this opponent ('trash' or 'guarantee'): the booth knows
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
@@ -7830,6 +7831,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.10', 'November 2026', ["A halftime report: each side's impact player of the first half and, in Season and career, the playoff picture in your conference"]],
     ['2.9', 'November 2026', ['A weekly recap in Season and career: the Players of the Week, the MVP race and the league leaders, after each week']],
     ['2.8', 'November 2026', ['In a career you now call the defense when the other team has the ball: pick a coverage or a blitz before each of their snaps, then watch it play out', 'Rather not? Tap Coach calls it, or switch it off in Settings, Rules']],
     ['2.7', 'November 2026', ['300 new plays: 260 on offense in every formation (zone, power, toss, draws, quarterback runs, RPOs and about thirty pass concepts with play action and rollouts) and 40 new defensive calls', 'A filter under the play tabs: pick a formation on offense, or zone, man or blitz on defense', "The coach's tab shows his twelve best calls for the moment"]],
@@ -8293,6 +8295,15 @@
   <table class="lsc"><tr><th></th>${hd.map(h => `<th>${h}</th>`).join('')}<th>T</th></tr>${[0, 1].map(t => `<tr><td>${ab(t)}</td>${hd.map((_, q) => `<td>${by[t][q] || 0}</td>`).join('')}<td>${s[t]}</td></tr>`).join('')}</table></div>`;
   }
 
+  /* The halftime report (2.10): each side's impact player of the first half, and in Season or a career the playoff
+     picture in your conference as the week began (seeds one to seven, and the first two out) */
+  function halfReport() {
+    const imp = [0, 1].map(t => playerOfGame(t)).filter(Boolean).map(p => `<p class="potg"><small>Impact player · ${ab(p.team)}</small><b>#${p.num} ${p.first ? p.first + ' ' : ''}${p.name}</b><span>${p.line}</span></p>`).join('');
+    const R = G.race, row = r => `<tr class="${r.t === G.tm[0] ? 'me' : ''}${r.seed ? '' : ' out'}"><td><i class="rk">${r.seed || '·'}</i>${esc(TEAMS[r.t].city)} ${esc(TEAMS[r.t].name)}</td><td>${r.rec}</td></tr>`;
+    const race = R && R.length ? `<h2 class="lkh">Playoff picture</h2><table class="lg ldt rcp race">${R.map(row).join('')}</table>` : '';
+    return imp || race ? imp + race : '<p class="note">A quiet first half.</p>';
+  }
+
   function showHalf() {
     G.state = 'call';
     P = [];
@@ -8304,7 +8315,7 @@
     analyst('a.half', 0.7, { big: true, ttl: 10 });
     const fh = (G.scores || []).filter(e => e.q <= 2);
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>Halftime</b><span>${tname(G.poss)} get the ball</span></div>${finTop('Half', 2)}
-  ${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${partsHtml('hf', [['Team stats', statTable()], ['Scoring', scoringHtml(fh) || '<p class="note">No points in the first half.</p>'], ['Leaders', leadersHtml()]])}<button class="go" id="h2">Second half</button></div>`;
+  ${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${partsHtml('hf', [['Report', halfReport()], ['Team stats', statTable()], ['Scoring', scoringHtml(fh) || '<p class="note">No points in the first half.</p>'], ['Leaders', leadersHtml()]])}<button class="go" id="h2">Second half</button></div>`;
     parts('half', true);
     $('#h2').onclick = () => playScene('huddle', {}, startCall);  // the huddle breaks, then the second half
   }

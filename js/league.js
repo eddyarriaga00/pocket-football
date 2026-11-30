@@ -500,5 +500,11 @@
       <p class="note">Record, then head-to-head, division record and point difference. ${nfl(L) ? 'Seven teams of each conference make the playoffs: the four division winners, then three wild cards. The first seed has a bye.' : 'The four division winners of each conference make the playoffs.'} A division's leader is marked.</p>${around}`;
   }
 
-  PG.league = { schedule3, late, nfl, home, prime, preWeek, start, fix, record, simScore, simWinner, seeds, confSeeds, recTxt, label, short, weekNo, stage, nextOpp, advance, standingsHtml, bracketHtml, divTeams, divName, divOf, full: full2, schedule };
+  /* the playoff picture in your conference, for the halftime report (2.10): the seven in, the two just out */
+  const race = L => {
+    if (!full2(L) || L.phase !== 'reg' || !L.tab || !TEAMS[L.team]) return null;
+    const c = TEAMS[L.team].conf, ins = confSeeds7(L, c), out = TEAMS.map((_, i) => i).filter(i => TEAMS[i].conf === c && !ins.includes(i)).sort(better(L)).slice(0, 2);
+    return ins.map((t, i) => ({ t, seed: i + 1, rec: recTxt(L, t) })).concat(out.map(t => ({ t, seed: 0, rec: recTxt(L, t) })));
+  };
+  PG.league = { race, schedule3, late, nfl, home, prime, preWeek, start, fix, record, simScore, simWinner, seeds, confSeeds, recTxt, label, short, weekNo, stage, nextOpp, advance, standingsHtml, bracketHtml, divTeams, divName, divOf, full: full2, schedule };
 })();

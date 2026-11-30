@@ -395,6 +395,8 @@ td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
 th{color:var(--mute);font-family:var(--display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
 table.st td:nth-child(2){color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
 table.lg td:first-child,table.lg th:first-child{text-align:left}
+table.lg.race tr.out td{color:var(--mute)}   /* the halftime report: the first two out of the playoff picture (2.10) */
+table.lg.race tr.out:first-of-type td,table.lg.race tr:not(.out)+tr.out td{border-top:1px dashed var(--line)}
 table.lg small{display:block;color:var(--mute);font-size:11.5px}
 table.lg.wd td,table.lg.wd th{padding-left:2px;padding-right:2px;font-size:12px;font-variant-numeric:tabular-nums}
 table.lg.wd th{font-size:10px;letter-spacing:.02em}
