@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3f91b9a`, before 2.44 (player build) (2026-11-30)
   - `2cee336`, before 2.43 (franchise) (2026-11-30)
   - `95a6764`, before 2.42 (head to head, live) (2026-11-30)
   - `55b2e05`, before 2.41 (head to head, coaches) (2026-11-30)
@@ -4086,6 +4087,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 15:23 2.43. Finish loop item 9 (ticked). New js/franchise.js (after season in the build): create (the team's 53 from roster.js with contracts, brought under the cap), apply (starters and team rating before each game), the Office tab (html/bind: cap tiles, depth chart, contracts, release with dead money), offseason (age, review, re-sign, free agency, draft, cuts; once a year even if closed halfway: F.aged). Own dice for every draw. season.js: Front office choice on New season, Office tab in place of Roster, apply before play, the off-season before the next season. Expiring deals come off the books. Checked: a 17-0 season, the off-season through to season 2 (53 men, $33M room), a season-2 game; audit clean at 320 and 390 (Office, Contracts, every off-season page); plain season, fingerprint (fresh page), H.exh, X.exh, IM skip clean. Not on a real phone.
 
+15:29 2.44. Finish loop item 10, part (not ticked). render3d: ARMK 1.14 on the upper arm and forearm profiles (armP), the elbow sphere, both models' sleeve caps, sleeve bands and wristbands; gloves (hand, fingers, thumb) x1.06 on both models. Checked: studio strip before and after (front, three quarters, side, back), a game frame from the playing camera; fingerprint unchanged; H.exh clean; ball check (seed 4242, watched): handoff and pitch floats and replay cuts as before, plus 105 frames of a touchdown celebration with the ball off the receiver's hand (celebrations are drawn at random: for the final pass). The single skinned body is not done: left for the owner.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4914,6 +4917,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   17-0, the whole off-season clicked through to season 2 with 53 men and $33M room, a season-2 game; audit clean at
   320 and 390 on the Office tab and every off-season page; a plain season, fingerprint (fresh page), H.exh, X.exh,
   IM skip clean. Left: the other 31 teams' rosters stay generated (they do not trade or sign your cuts).
-- [ ] 10. A better-built body for the players (a smoother, jointed model), its own project.
+- [ ] 10. A better-built body for the players (a smoother, jointed model), its own project. Part done in 2.44: the
+  limbs were already sculpted (biceps, triceps, deltoid, quads, hamstring, calf, elbow and knee caps); what read
+  wrong was build: thin arms under the pads. Arms, sleeves, elbows and wristbands a seventh thicker (ARMK), gloves
+  6% bigger, on both models; looked at in the studio strip and from the game camera. Not done: one continuous
+  skinned body in place of the parts. It would mean a new mesh, a skeleton bound to the joints, and a check of every
+  pose and the phone frame rate; left for the owner's say, since it risks the look the game has now.
 - [ ] 11. A last full polish and bug pass over every mode; then the loop ends.
 Only the owner can do: touch feel, frame rate and sound on a real phone.

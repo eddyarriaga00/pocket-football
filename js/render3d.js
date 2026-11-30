@@ -255,11 +255,14 @@
   const mkShin = seg => sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
     v.z += 0.024 * bell((v.y + 0.14) / 0.09) * back - 0.004 * bell((v.y + 0.2) / 0.12) * front;  // the calf
   });
-  const mkUpperArm = seg => merge([sculpt([[0.01, 0.05], [0.062, 0.036], [0.075, 0], [0.078, -0.08], [0.07, -0.18], [0.061, -0.275]], seg, (v, front, back) => {
+  /* 2.44: arms built like a football player's: a seventh thicker than they were (they read as thin under the pads),
+     the sleeves, the elbow and the wristband with them */
+  const ARMK = 1.14, armP = prof => prof.map(([r, y]) => [r === 0.01 ? r : r * ARMK, y]);
+  const mkUpperArm = seg => merge([sculpt(armP([[0.01, 0.05], [0.062, 0.036], [0.075, 0], [0.078, -0.08], [0.07, -0.18], [0.061, -0.275]]), seg, (v, front, back) => {
     v.z += -0.016 * bell((v.y + 0.13) / 0.075) * front + 0.012 * bell((v.y + 0.14) / 0.085) * back;  // biceps in front, triceps behind
     v.x *= 1 + 0.07 * bell((v.y + 0.05) / 0.06);  // the deltoid, out under the sleeve
-  }), new T.SphereGeometry(0.066, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
-  const mkForeArm = seg => sculpt([[0.01, 0.04], [0.047, 0.03], [0.06, 0], [0.062, -0.06], [0.053, -0.15], [0.043, -0.23], [0.04, -0.262], [0.01, -0.275]], seg, (v, front, back) => {
+  }), new T.SphereGeometry(0.066 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
+  const mkForeArm = seg => sculpt(armP([[0.01, 0.04], [0.047, 0.03], [0.06, 0], [0.062, -0.06], [0.053, -0.15], [0.043, -0.23], [0.04, -0.262], [0.01, -0.275]]), seg, (v, front, back) => {
     v.z += 0.01 * bell((v.y + 0.07) / 0.06) * back;
     v.x *= 1 + 0.08 * bell((v.y + 0.06) / 0.06);  // the forearm is widest just below the elbow
   });
@@ -387,10 +390,10 @@
     mask: faceMask(8, 3),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
     upperArm: mkUpperArm(10),
-    sleeveCap: lathe([[0.01, 0.052], [0.072, 0.04], [0.09, 0.01], [0.088, -0.13], [0.076, -0.136]], 10),
-    sleeve: new T.TorusGeometry(0.086, 0.013, 4, 12).rotateX(Math.PI / 2).translate(0, -0.13, 0),
+    sleeveCap: lathe(armP([[0.01, 0.052], [0.072, 0.04], [0.09, 0.01], [0.088, -0.13], [0.076, -0.136]]), 10),
+    sleeve: new T.TorusGeometry(0.086 * ARMK, 0.013, 4, 12).rotateX(Math.PI / 2).translate(0, -0.13, 0),
     foreArm: mkForeArm(10),
-    wrist: new T.CylinderGeometry(0.053, 0.049, 0.055, 10).translate(0, -0.215, 0),
+    wrist: new T.CylinderGeometry(0.053 * ARMK, 0.049 * ARMK, 0.055, 10).translate(0, -0.215, 0),
     ...HAND_LO,
     chin: chinStrap(8),
     collar: collar(4, 12),
@@ -430,10 +433,10 @@
     visor: new T.SphereGeometry(0.128, 18, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(22, 6),
     upperArm: mkUpperArm(14),
-    sleeveCap: lathe([[0.01, 0.062], [0.072, 0.046], [0.092, 0.012], [0.091, -0.1], [0.087, -0.138], [0.079, -0.141]], 16),
-    sleeve: new T.TorusGeometry(0.086, 0.012, 6, 18).rotateX(Math.PI / 2).translate(0, -0.136, 0),
+    sleeveCap: lathe(armP([[0.01, 0.062], [0.072, 0.046], [0.092, 0.012], [0.091, -0.1], [0.087, -0.138], [0.079, -0.141]]), 16),
+    sleeve: new T.TorusGeometry(0.086 * ARMK, 0.012, 6, 18).rotateX(Math.PI / 2).translate(0, -0.136, 0),
     foreArm: mkForeArm(14),
-    wrist: new T.CylinderGeometry(0.053, 0.049, 0.055, 14).translate(0, -0.215, 0),
+    wrist: new T.CylinderGeometry(0.053 * ARMK, 0.049 * ARMK, 0.055, 14).translate(0, -0.215, 0),
     ...HAND_HI,
     pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.0035, y]), 5, a - 0.17, 0.34))),
     thigh: mkThigh(18, true),
@@ -441,6 +444,8 @@
     foot: cleatPart(12, true, false),
     toe: cleatPart(12, true, true),  // the studs are only on the near model: nobody sees them from the gameplay camera
   };
+
+  for (const t of [GEO, GEO_HI]) for (const k of ['hand', 'fing', 'fing2', 'thumb']) if (t[k]) t[k].scale(1.06, 1.06, 1.06);  // the gloves keep up with the thicker forearms (2.44)
 
   /* Soft contact shading, baked into the vertices of both models (the part's color is multiplied by it): darker where
      another part sits over the surface, so the jersey reads as tucked under the pads and the legs as coming out of the

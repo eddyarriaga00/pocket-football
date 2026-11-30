@@ -8258,6 +8258,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.44', 'November 2026', ['Players are built more like football players: thicker arms, sleeves and gloves']],
     ['2.43', 'November 2026', ['Franchise: start a Season as a franchise and run the front office too', 'Contracts and the salary cap, your depth chart, re-signing, free agency and a seven-round draft, season after season']],
     ['2.42', 'November 2026', ['Play a friend: your friend now plays too. They snap, throw, run and tackle on their own phone, looking down the field from their end']],
     ['2.41', 'November 2026', ['Play a friend: head to head, phone to phone. One phone hosts and shows a code, the other types it in', 'Each of you calls your own side every snap, offense or defense, and the players run the calls']],
