@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2875147`, before 2.56 (the give) (2026-11-30)
   - `89b6061`, before 2.55 (stance hands, the catch frame) (2026-11-30)
   - `4f47668`, before 2.54 (pinch zoom on menus, the holder's hands) (2026-11-30)
   - `efa5d7b`, before 2.53 (the tutorial game) (2026-11-30)
@@ -4122,6 +4123,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:24 2.55. Night loop item 4. render3d handDown: wrist at 0.07 of his height (was 0.145): fingertips 0.16 to 0.038 yards over the turf. The catch: held.T 0 for a ball caught out of the air (was a 0.05 s blink from the flight end, 0.3 to 0.6 off the hands for a frame or two). Feet measured fine (gait 2 to 9.5 yd/s). Checked: fingerprint unchanged; IM skip clean; catches in a watched game 0.14 to 0.2 off the hands on every frame.
 
+18:28 2.56. Night loop item 5. render3d giveOf: the ball drawn between the quarterback's hands (moveHandoff's reach kept on while RX.giving) until the back's belly is within 0.35 of them or 0.3 s; then held hands it over in 0.06 s. Measured on seed 4242: four frames up to 1.1 off both men's hands before, at most one frame at 0.47 now. Checked: fingerprint unchanged; IM skip clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5062,7 +5065,11 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   1.5); done in 2.54: a caught ball is in his hands on that frame (0.14 to 0.2 through every catch measured).
   Interceptions go through the same catch (ps.turnover): none came up in two watched games. Tackler's hands: 5 to
   10 cm (2.40).
-- [ ] 5. The handoff float the ball check still finds (the ball off every hand for a few frames of a give).
+- [x] 5. The handoff float the ball check still finds (the ball off every hand for a few frames of a give). The
+  engine gives at up to 1.3 yards; drawn at once, the ball crossed that air to the back's ribs: four frames over 0.42
+  from both men's hands, up to 1.1. Done in 2.56: giveOf (render3d) keeps it in the quarterback's hands, reaching to
+  the back's belly, until the belly is within 0.35 of them (0.3 s at most), then it goes into his arms in 0.06 s.
+  Pitches, tosses and jet gives as before. Measured (seed 4242, three gives): at most one frame at 0.46 to 0.47.
 - [ ] 6. The tackler's chest 8 to 15 cm into the runner at the hit (2.40's leftover).
 - [ ] 7. League-wide injuries in the weekly recap (2.9's leftover).
 - [ ] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).

@@ -4448,7 +4448,7 @@
         f.pitchY = dy / d;
       }
       // the exchange
-      if (p === ps.qb && !ps.handoff) {
+      if (p === ps.qb && (!ps.handoff || RX.giving)) {
         // both hands on the ball, out in front of his belt where the back will take it (the ball is drawn there)
         armIK(-0.25, 0.11 - f.shR.position.y, -0.31);
         setArm(tg, 1);
@@ -6902,6 +6902,32 @@
     }
   }
 
+  /* The give (2.55): the engine hands the ball off with the back up to 1.3 yards away; drawn at once, the ball crossed
+     that air to his ribs (measured: four frames over 0.42 from both men's hands, up to 1.1). Now it stays in the
+     quarterback's hands, which reach out to the back's belly, until the belly gets there (or 0.3 s at most), then
+     goes into his arms. A pitch, a toss and a jet give are drawn as before. */
+  let giveFor = null, giveAt = 0, giveDone = true;
+  const giveQ = new T.Vector3(), giveR = new T.Vector3();
+  function giveOf(G, ps, P, c) {
+    if (!(ps.mode === 'run' && ps.handoff && ps.qb && c === ps.runner && c !== ps.qb && G.state === 'live')) return (RX.giving = false);
+    if (giveFor !== ps) {
+      giveFor = ps;
+      giveAt = ps.t;
+      giveDone = Math.hypot(c.x - ps.qb.x, c.y - ps.qb.y) > 1.4 || !!(G.op && G.op.run && G.op.run.toss) || !!(ps.mot && ps.mot.sweep);
+    }
+    const qf = figs[SIDELINE + P.indexOf(ps.qb)], rf = figs[SIDELINE + P.indexOf(c)];
+    if (!giveDone && (ps.t - giveAt > 0.3 || !qf || !rf)) giveDone = true;
+    if (!giveDone) {
+      betweenHands(qf, giveQ);
+      giveR.set(0, 0.1, -0.24).applyMatrix4(rf.chest.matrixWorld);
+      if (giveQ.distanceTo(giveR) < 0.35) {
+        giveDone = true;
+        RX.gaveAt = time;  // it goes into his arms now, quickly (see held)
+      }
+    }
+    return (RX.giving = !giveDone);
+  }
+
   function frameBallAndMarkers(s, dt) {
     const { ps, G, P } = RX;
     if (ps) {
@@ -7011,6 +7037,7 @@
         ball.rotation.set(time * 9, time * 4, 0);
       } else if (c && G.state !== 'pre' && G.state !== 'kickm' && !(G.state === 'dead' && c === ps.qb && !(ps.t > 0))) {  // a whistle before the snap (a false start): the ball never left the turf
         // before the snap the ball waits on the turf
+        const gv = giveOf(G, ps, P, c), hv = gv ? ps.qb : c;  // still in the quarterback's hands as the back arrives (giveOf)
         const f = figs[SIDELINE + P.indexOf(c)];
         if (f) {
           const pocket = c === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open && !c.down;
@@ -7038,6 +7065,7 @@
               v3.lerp(betweenHands(f, v3c), Math.min(1, f.secT / 0.08) * (1 - clamp((sep - 0.42) / 0.2, 0, 1)));  // only while the hands are on it together: hit as he catches it, his arms fly apart and it stays in the one
             }
           }  // tucked at his ribs under the carrying arm (the other arm when the right hand is fending a man off); it was hung from the elbow, which left it wherever the forearm pointed
+          if (gv) betweenHands(figs[SIDELINE + P.indexOf(ps.qb)], v3);
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
           if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
@@ -7069,18 +7097,18 @@
           /* Changing hands (a give, a catch, a ball picked up): it is carried across over a tenth of a second or so,
              not gone from one place and in another on the next frame. */
           const gap = Math.hypot(held.x - RX.bx, held.y - RX.by, held.z - RX.bz);
-          if (held.who !== c && held.on && gap < 12) {
+          if (held.who !== hv && held.on && gap < 12) {
             /* a catch is already in his hands (a blink); a give hand to hand takes a tenth of a second or so; a pitch
                or a give from further away is tossed across in a low arc, longer the further it goes (a toss was
                drawn as a jump of up to four yards in one frame) */
-            held.T = held.air ? 0 : gap < 1 ? 0.14 : clamp(0.1 + gap * 0.05, 0.16, 0.45);  // a catch: in his hands on that very frame (2.54: a blink from where it flew left it 0.3 to 0.6 off his hands for a frame or two as his arms began to pull it in)
+            held.T = held.air ? 0 : RX.gaveAt === time ? 0.06 : gap < 1 ? 0.14 : clamp(0.1 + gap * 0.05, 0.16, 0.45);  // a catch: in his hands on that very frame (2.54: a blink from where it flew left it 0.3 to 0.6 off his hands for a frame or two as his arms began to pull it in)
             held.arc = held.air || gap < 1 ? 0 : Math.min(0.6, gap * 0.08);
             held.t = held.T;
             held.fx = held.x;
             held.fy = held.y;
             held.fz = held.z;
           }
-          held.who = c;
+          held.who = hv;
           if (held.t > 0) {
             const k = smooth(1 - held.t / held.T);
             RX.bx = lerp(held.fx, RX.bx, k);
