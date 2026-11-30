@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `1be2d2d`, before before the last batch of the 200 new commentary lines (2026-11-30 night) (2026-11-28)
   - `08469c8`, before before the halftime report (2026-11-30 night) (2026-11-28)
   - `c6e1114`, before before the weekly recap (2026-11-30 night) (2026-11-28)
   - `2c8456f`, before before calling the defense in a career (2026-11-30 night) (2026-11-28)
@@ -3973,6 +3974,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 00:39 2.9. Madden gaps loop item 4, first part. PG.honors.recapHtml(L, w, o) builds the round-up from the honors and leaders already kept (no new dice): Players of the Week (offense and defense, both conferences), the MVP race from week 4 (passing yards/20 + TD x4, times 0.55 + 0.9 x win share; teams yet to play left out), leaders in passing, rushing, receiving and sacks. Season: after a regular-season result, before the hub (#rcn). Career: C.recapW set with the week's news; the hub shows it once (C.recapSeen). Test players tap #rcn (harness, chaos, audit, impatient). Checked: fingerprint unchanged; Season week 1 recap and a week-6 layout on screen at 390; H.career WR 2 games, H.exh, IM skip clean; audit season and career clean at 320 and 390 except the older .sub warning noted earlier. Left: injuries, the career player's own line in the race.
 
 00:52 2.10. Madden gaps loop item 5. halfReport() is the first part of the halftime sheet: playerOfGame(0) and (1) as impact players, and G.race (PG.league.race: seeds 1 to 7 and the first two out in your conference, regular season of the full league; passed from season.js and career.js as o.race) as a table, your team marked, the two out greyed under a dashed line. Checked: fingerprint unchanged; a Season game to halftime on screen at 390 (impact players and the picture); audit exh and season clean, career clean but for the older sticky-tabs warnings (noted); H.exh, X.exh, IM skip clean. Not on a real phone.
+
+00:53 2.11. Commentary batch 8 of 8: the last 25 lines from tools/commentary-queue.json recorded with the local model (1352 clips, vo.pack about 13.2 MB on disk), captions rebuilt. All 200 in; the queue is empty and the hourly job is cancelled. All 1352 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 ## Morning hand-off
 

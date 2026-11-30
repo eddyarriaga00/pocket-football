@@ -7831,6 +7831,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.11', 'November 2026', ['The last 25 commentary lines are recorded: all 200 new ones are in']],
     ['2.10', 'November 2026', ["A halftime report: each side's impact player of the first half and, in Season and career, the playoff picture in your conference"]],
     ['2.9', 'November 2026', ['A weekly recap in Season and career: the Players of the Week, the MVP race and the league leaders, after each week']],
     ['2.8', 'November 2026', ['In a career you now call the defense when the other team has the ball: pick a coverage or a blitz before each of their snaps, then watch it play out', 'Rather not? Tap Coach calls it, or switch it off in Settings, Rules']],
