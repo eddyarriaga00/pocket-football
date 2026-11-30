@@ -11,7 +11,7 @@
     <div class="mid"><span id="qt">1st</span><b id="clk">3:00</b></div>
     <div class="side r" id="sd1"><i></i><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
-  <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+  <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><span id="wind" hidden><i></i><b></b></span><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
   <div id="mine" hidden></div><div id="pgr" hidden></div>
   <div id="rp" hidden><i></i>Replay · tap to skip</div>
 </div>
@@ -345,6 +345,7 @@
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
     G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };
+    G.wind = rollWind(G.env);
     G.alt = !AUTO && PG.locker && PG.locker.worn(o.a) ? [PG.locker.worn(o.a), ''] : null;  // your side in the alternate jersey you chose for this team (js/locker.js)
     kickoff(first);
     P = [];
@@ -391,7 +392,7 @@
       G.state = 'intro';
       const sty = i => (SCHEME[i] ? `<i>${SCHEME[i].n} offense</i>` : '');  // each team calls its own kind of game
       scr.innerHTML = `<button class="intro" id="intro"><div class="mu"><div style="--c:${t0.c1}"><b>${t0.ab}</b><span>${t0.name}</span>${sty(o.a)}</div><em>${G.home ? 'at' : 'vs'}</em><div style="--c:${t1.c1}"><b>${t1.ab}</b><span>${t1.name}</span>${sty(o.b)}</div></div>
-  ${G.prime ? '<p class="prime">Primetime · the whole league is watching</p>' : ''}<p>${when} · ${sky} · ${G.ql / 60}-minute quarters</p><p class="toss">${G.toss ? `${TEAMS[G.tm[G.toss.win]].name} won the toss · ${G.toss.choice === 'defer' ? 'deferred' : 'will receive'}` : `${TEAMS[G.tm[G.first]].name} won the toss · will receive`}</p><small>Tap to skip</small></button>`;
+  ${G.prime ? '<p class="prime">Primetime · the whole league is watching</p>' : ''}<p>${when} · ${sky}${G.wind && G.wind.mph >= 5 ? ` · Wind ${G.wind.mph} mph` : ''} · ${G.ql / 60}-minute quarters</p><p class="toss">${G.toss ? `${TEAMS[G.tm[G.toss.win]].name} won the toss · ${G.toss.choice === 'defer' ? 'deferred' : 'will receive'}` : `${TEAMS[G.tm[G.first]].name} won the toss · will receive`}</p><small>Tap to skip</small></button>`;
       $('#intro').onclick = endIntro;
       /* the coin toss was won by the side that receives: the referee says so over the speakers, then the broadcast opens
          with a welcome, who is playing, and a word from the analyst if there is time before the ball is kicked */
@@ -2202,6 +2203,7 @@
          a third of its worth at the end of his arm (NFL passers complete about one in three thrown that far) */
       const far = clamp((d - 40) / 22, 0, 1);
       tq *= 1 - far * FARQ;
+      if (d > 25 && windOf().mph >= 8) tq *= 1 - clamp((d - 25) / 30, 0, 1) * (Math.abs(across()) * 0.6 + Math.max(0, -along(Math.sign(ty - q.y) || 1))) / 60;  // a long ball into or across a real wind is harder to put on him
       if (far > 0) sure = false;  // past forty yards in the air nothing is sure
       const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (1 - 0.6 * tq) * (1 + far * FARE) * (sure ? 0.4 : 1);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
       tx = clamp(tx + (rnd() - rnd()) * err, 1, FW - 1);
@@ -4883,8 +4885,27 @@
      reads as made or missed, so the flight, the upright and the miss side work as before. (A strike drawn evenly
      from 0.55 to 1 made only about half from 50 and a third from 55.) */
   const FG_RATE = [[20, 0.995], [30, 0.97], [40, 0.9], [50, 0.78], [55, 0.68], [60, 0.5], [64, 0.3]];
+  /* Wind (2.5). Outdoors there is some: mostly a breeze, now and then a real wind, stronger with rain or snow; under a
+     roof none. It blows the same way all game, the way a stadium's wind does over three hours. It rolls its own dice
+     (Math.random), so a seeded game is drawn the same, and the simulations and the test player play without it
+     (PG.dbg.wind turns it on for a test). mph, and a: the way it blows in field terms (0 toward the far end zone,
+     y = 100). along(dir): how much of it is behind a ball going that way (+1 all of it, -1 straight into it); cross:
+     how much is across the field. */
+  let dbgWind = false;
+  function rollWind(env) {
+    if (AUTO || (window.PG_TEST && !dbgWind) || !env || env.roof) return { mph: 0, a: 0 };
+    const u = Math.random(), mph = Math.round(Math.pow(u, 1.7) * 20 + (env.weather === 'clear' ? 0 : 4));
+    return { mph, a: Math.random() * Math.PI * 2 };
+  }
+  const windOf = () => G.wind || { mph: 0, a: 0 };
+  const along = dir => Math.cos(windOf().a) * dir * windOf().mph;
+  const across = () => Math.sin(windOf().a) * windOf().mph;
+  /* a field goal of d yards plays like one of d less the help (or plus the cost) of the wind, and a crosswind makes it
+     harder to keep straight: about five yards for a 15 mph wind straight behind or into him */
+  const fgWind = (d, dir) => d - along(dir) * 0.33 + Math.abs(across()) * 0.18;
+
   function cpuFg() {
-    const d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp(0.22 + Math.max(0, d - 22) * 0.019, 0.22, 0.96) + G.wx.kick;
+    const d = fgWind(((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, G.dir), need = clamp(0.22 + Math.max(0, d - 22) * 0.019, 0.22, 0.96) + G.wx.kick;
     let p = 0.3;
     for (let i = 0; i < FG_RATE.length - 1; i++) if (d <= FG_RATE[i + 1][0]) {
       const [a, pa] = FG_RATE[i], [b, pb] = FG_RATE[i + 1];
@@ -4902,7 +4923,7 @@
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     let x1, y1, T, h;
     if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, thr = clamp(0.22 + Math.max(0, d - 22) * 0.019, 0.22, 0.96), blk = watched() && G.patKick == null && Math.random() < 0.02, good = !blk && acc >= thr + G.wx.kick && d <= 63, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = watched() && G.patKick == null && Math.random() < 0.02, good = !blk && acc >= thr + G.wx.kick && dw <= 63, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
       x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
       y1 = (off === 0 ? 110 : -10) + dir * 10;
       T = 1.5 + d * 0.014;
@@ -4930,10 +4951,11 @@
     } else {
       const toGoal = off === 0 ? 100 - los : los;
       let d = 30 + acc * 20 + rnd(-3, 3);
+      d += along(dir) * 0.3;  // the wind: about four yards for 15 mph behind him, and taken away into it
       /* from his own 38 on, the computer's punter does not kick it as far as he can: he hangs it 3 to 15 yards
          short of the goal line for the coverage to down it (the coffin corner) */
       if (aim === undefined && toGoal < 62) d = Math.max(20, Math.min(d, toGoal - rnd(3, 15)));
-      const y = los + dir * d, xr = rnd(-12, 12), x = clamp(aim === undefined ? ps.bx + xr : ps.bx + dir * aim * 30 + xr * 0.25, 4, FW - 4);
+      const y = los + dir * d, xr = rnd(-12, 12), x = clamp((aim === undefined ? ps.bx + xr : ps.bx + dir * aim * 30 + xr * 0.25) + across() * 0.25, 4, FW - 4);
       let tb = off === 0 ? y >= 99 : y <= 1, fy = clamp(y - dir * rnd(0, 9), 2, 98), how = 'ret';
       /* how it ends when nobody returns it live: the league's mix. A fair catch about a third of the time, downed or
          out of bounds about one in seven, and the rest returned for about nine yards, now and then many more; one
@@ -5159,7 +5181,7 @@
     mkP(recv, 'RB', FW / 2 - 7, own + dir * (dyn ? 8 : free ? 28 : 14));
     const ret = mkP(recv, mine ? 'X' : 'Z', FW / 2 + (dyn ? 5 : 0), own + dir * (free ? 20 : 4));
     if (mine) G.me = G.sel = ret;
-    const ly = own + dir * (free ? rnd(12, 26) : rnd(-2, 10)), lx = clamp(FW / 2 + rnd(-12, 12), 6, FW - 6);
+    const ly = clamp(own + dir * (free ? rnd(12, 26) : rnd(-2, 10)) - along(-dir) * 0.3 * dir, -9, 109), lx = clamp(FW / 2 + rnd(-12, 12) + across() * 0.3, 6, FW - 6);  // the wind on the kick (it goes toward the receivers' goal, -dir)
     ps = { t: 0, mode: 'ko', offTeam: recv, qb: null, carrier: null, thrown: false, air: null, caught: false, handoff: true, open: true, turnover: true, think: 0, scr: false, runner: null, recs: [], pa: false,
       los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir < 0, dyn, free: !!free, back } };
     if (stood) walkOn(stood);
@@ -5993,9 +6015,9 @@
      machine, so it comes down a couple of yards either side */
   function kickoffTo(deep, aim) {
     const k = ps.ko, own = 100, dir = -1;
-    deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0);  // a free kick starts fifteen yards further back, a kick after offside five
+    deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0) - along(1) * 0.3;  // a free kick starts fifteen yards further back, a kick after offside five; the wind carries it on or holds it up
     k.y = clamp(own + dir * deep, 55, 109);
-    k.x = clamp(FW / 2 + aim * 40, 6, FW - 6);
+    k.x = clamp(FW / 2 + aim * 40 + across() * 0.3, 6, FW - 6);
     k.tb = (k.y - own) * dir < 0;
     k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
     ps.land = k.y;
@@ -7759,6 +7781,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.5', 'November 2026', ['Wind in outdoor stadiums: an arrow by the scoreboard shows which way and how hard', 'A wind at your back adds yards to field goals, punts and kickoffs; into it they come up short, and long throws get harder', 'No more captions from the last game showing up in the next one']],
     ['2.4', 'November 2026', ['When a flag is thrown, the scoreboard shows FLAG until the call is made', 'The kick countdown is easier to read']],
     ['2.3', 'November 2026', ['25 more commentary lines recorded: 175 of the 200 new ones are in']],
     ['2.2', 'November 2026', ['25 more commentary lines recorded: 150 of the 200 new ones are in']],
@@ -8558,6 +8581,25 @@
      open (bandOf). A finger on the field would cover it, so there it stands above the finger with his letter inside.
      After the throw it stays a second with the word for the let-go, as the owner's basketball game does. */
   const SHOW_OPEN = false;  // 1.89: the open-man ring (field letters and pad buttons) is off while the owner tries the game without it; true brings it all back
+  /* the wind by the scoreboard: an arrow the way it blows as the camera sees the field, and its speed */
+  let windK = '';
+  function windTag() {
+    const el = $('#wind'), w = G.wind, on = !!w && w.mph >= 5 && !!ps && G.state !== 'menu';
+    let k = '';
+    if (on) {
+      const a = pj(ps.bx, ps.los), b = pj(ps.bx + Math.sin(w.a) * 6, ps.los + Math.cos(w.a) * 6);
+      if (a && b) k = Math.round(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI / 10) * 10 + '|' + w.mph;
+    }
+    if (k === windK) return;
+    windK = k;
+    el.hidden = !k;
+    if (!k) return;
+    const [deg, mph] = k.split('|');
+    el.querySelector('i').style.transform = `rotate(${+deg + 90}deg)`;
+    el.querySelector('b').textContent = mph;
+    el.setAttribute('aria-label', `Wind ${mph} miles an hour`);
+  }
+
   const RING = 33;  // 1.87: bigger and much thicker, on a dark disc, since green on turf could not be seen
   function ringArc(cx, cy, a0, a1, w, col) {
     const A = f => -Math.PI / 2 + Math.PI * 2 * clamp(f, 0, 1);
@@ -8823,6 +8865,7 @@
       }
     }
     if (ps && !AUTO) drawThrowRing();
+    windTag();
     for (let i = FX.length - 1; i >= 0; i--) {
       const f = FX[i];
       f.t += FDT;
@@ -9217,6 +9260,7 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
+      get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power

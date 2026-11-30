@@ -1345,8 +1345,14 @@
      voice, which used to stand in, sounded like a machine. */
   const VO = PG.VO || null;
   /* captions: tell the page which line is about to be said, and for how long (game.js draws it when the setting is on) */
+  let capTs = [];  // captions still to come: dropped when everybody is hushed (the menus, a pause), so none turns up in the next game
   const capSay = (call, clip, inSec, dur) => {
-    if (window.PG.caption) setTimeout(() => window.PG.caption(call, clip[0], dur), Math.max(0, inSec) * 1000);
+    if (!window.PG.caption) return;
+    const t = setTimeout(() => {
+      capTs = capTs.filter(x => x !== t);
+      window.PG.caption(call, clip[0], dur);
+    }, Math.max(0, inSec) * 1000);
+    capTs.push(t);
   };
   const booth = {
     state: VO ? 'idle' : 'none',  // none: this build has no clips; idle: not asked for yet; loading; ready; failed
@@ -1551,6 +1557,8 @@
       this.mT.forEach(clearTimeout);
       this.mT = [];
       this.mEnd = 0;
+      capTs.forEach(clearTimeout);
+      capTs = [];
     },
     /* The viewer skipped ahead (a cutscene, a replay, the intro, a drive), or the next play has started: what was
        waiting to be said about the moment before is dropped, so the booth is talking about what is on screen. A big
@@ -1834,6 +1842,7 @@
     /* which soundtrack the current screen wants */
     scene(name) {
       wantMusic = name === 'menu';
+      if (wantMusic && !ctx) booth.hush();  // no sound at all: still no captions left over from the game just left
       if (!ctx) return;
       if (wantMusic) {
         crowd.stop();

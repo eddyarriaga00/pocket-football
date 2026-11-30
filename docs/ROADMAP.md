@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `48b37d1`, before before wind (2026-11-30 night) (2026-11-28)
   - `ae69dd3`, before before FLAG in the scoreboard (2026-11-30 night) (2026-11-28)
   - `368f50e`, before before the seventh batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
   - `38a96ce`, before before the sixth batch of 25 new commentary lines (2026-11-29 night) (2026-11-28)
@@ -3956,6 +3957,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 00:01 2.4. Madden gaps loop item 1 (the owner at 23:58: 'work non stop on the roadmap now'; the queue is the research list, added to this roadmap as 'Madden gaps loop 2026-11-29'). updHud: the down cell reads FLAG on a red-orange tag while a flag is out in a live play (free play, hold downfield, grounding, block in the back) and while any Flag banner is up (G.flagT, set in banner). Also: the kick countdown digit is now the button's own text (it was drawn over a transparent label, which the audit flagged as unreadable). Checked: false start shows FLAG and clears after the banner; screenshot at 390; fingerprint unchanged; H.exh, IM skip clean; audit clean at 390 and menus. Not on a real phone.
 
+00:07 2.5. Madden gaps loop item 2, wind. G.wind from rollWind at game start (own dice, off under a roof, in sims and in tests unless PG.dbg.windOn). fgWind for the computer's and the user's field goals (range too), punt distance and drift, kickoff landing (user's and computer's), a quality cost on long balls into or across 8+ mph. #wind tag by the pause button from 5 mph, arrow drawn the way it blows on screen (pj), and 'Wind N mph' on the matchup card. Also: captions waiting to be shown are dropped when the booth is hushed (menus, pause), so none carries into the next game. Checked: fingerprint unchanged; H.exh, IM skip clean; X.exh with wind on clean (3 games); arrow and speed on screen at 390; audit clean at 320 with wind on and at 390. Kick outcome rates with wind not sim-measured (off in sims). Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4581,8 +4584,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
 - [x] 1. A FLAG slot in the scoreboard: when a flag is thrown, the bar's last cell says FLAG in a penalty color
   until the call is announced. Done in 2.4: the down cell turns into a red-orange FLAG tag (no yellow) from the
   moment a flag is thrown in a live play until the call's banner is gone, and for every called flag.
-- [ ] 2. Wind: a speed and direction for outdoor games (none under a roof), shown as a small arrow; it carries field
-  goals, punts and deep balls, the way the NFL's windy games go.
+- [x] 2. Wind: a speed and direction for outdoor games (none under a roof), shown as a small arrow; it carries field
+  goals, punts and deep balls, the way the NFL's windy games go. Done in 2.5: rollWind (own dice; median about 6 mph,
+  one game in six 15 or more, 4 more in rain or snow; none indoors, in sims or in tests unless PG.dbg.windOn). A field
+  goal plays a third of a yard longer or shorter per mph behind or into it, plus a crosswind cost; punts and kickoffs
+  carry or hold up and drift; a long ball into or across a wind of 8 or more loses a little quality. Arrow and speed
+  by the pause button (from 5 mph), and on the matchup card.
 - [ ] 3. Weather that changes during a game: rain or snow that starts, builds or stops at a quarter break, said by
   the booth; snow piling up on the field and on uniforms.
 - [ ] 4. A weekly recap in Season and career: MVP race, player of the week, stat leaders, injuries.
