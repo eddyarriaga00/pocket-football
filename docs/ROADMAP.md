@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b70246a`, before 2.38 (pile clearance) (2026-11-30)
   - `e233156`, before 2.37 (free practice) (2026-11-30)
   - `3e7612d`, before 2.36 (controls) (2026-11-30)
   - `e1751b2`, before 2.35 (sliders) (2026-11-30)
@@ -4068,6 +4069,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 14:09 2.37. Finish loop item 4. camp.js: Free practice card, pracSetup (side, coverage from ten named shells or Mix, their offense Mix/run/short/deep, spot 25/50/80/95; kept in S.prac), pracStart (startGame mode camp, drill 999, prac {dcall, otype, spot}, line and quit hooks), pracLine, pracDone (a tick a rep, the last twelve rows, Practice again / Change setup / Camp). Engine: G.drill.prac; drillSpot for the first and every rep; pracCalls() in begin() sets their coverage, or re-draws their call up to 40 times for the picked kind; tween() on in practice so players walk back; scoreboard Rep N; pause sheet says reps run with the line, End practice. Checked: offense vs Cover 1 Man from the red zone, six reps each first and ten at the 20 against Cover 1 Man, players walking; defense vs deep passes at midfield, every call a deep one; summary; audit clean at 320 and 390 (camp, setup both sides, a live rep, pause, summary); fingerprint unchanged; H.camp pass 2, H.exh, X.exh, IM skip clean. Not on a real phone.
 
+14:37 2.38. Finish loop item 5. render3d.js: pushOut(f, bodies, dt, diving, speed) with closest() (segment to segment closest points) at the end of poseFor for men within 4 yd of a downed carrier; sideways clearance by the ground distance each overlap needs, summed, or back from the deepest man's pelvis when the pushes cancel; persistent f.pox/f.poz (decay 1.5/s; 3/s ease-off after the tackle; reset on a snap); step capped at 3 + 0.5 x speed yd/s on his feet, uncapped when going down. Tried and dropped: raising a man going down onto the pile (more overlaps), holding his hips at the solved height (no gain). Test hooks PG.r3d.pushOut.dbg / .stat. Checked: stagings over 10 cm 113 -> 5 of 1872 (worst 43 -> 15 cm); besideSweep worst 9.4 cm inside the tackler, nothing under the turf; rendered game 35,260 man-frames, 114 steps over 5 cm, max 14 cm on his feet, no offset pops; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not seen on screen (the pane was hidden), not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4843,8 +4846,17 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   scoreboard says Rep N and a line of yards and completions (stops on defense); pause and End practice for the reps,
   one tick each and the last twelve listed, with Practice again or Change setup. Engine: G.drill.prac, drillSpot,
   pracCalls in begin().
-- [ ] 5. Pile-ups: no man more than about 10 cm inside another while defenders dive on and as the runner gets up
-  (measured with PG.r3d.beside over the stagings).
+- [x] 5. Pile-ups: no man more than about 10 cm inside another while defenders dive on and as the runner gets up
+  (measured with PG.r3d.beside over the stagings). Done in 2.38: pushOut() at the end of poseFor. A man within four
+  yards of a downed ball carrier (not the carrier or the tackler) is moved sideways out of the runner, the tackler and
+  the men under him on the pile, line by line (trunk, thighs, shins, neck and helmet): as far across the ground as
+  clears each overlap at the height the two lines are apart, all of them summed, or straight back from that man's
+  middle when they pull opposite ways (feet either side of a helmet); six passes. The step is kept from frame to
+  frame (f.pox, f.poz, let go at 1.5 a second and found again) and eases away over a second when the tackle is over.
+  On his feet he steps at 3 yd/s plus half his speed at most; going down or getting up off the pile he is not held
+  back. Measured over 12 moments from 0.4 to 2 s, 156 stagings each: more than 10 cm inside another man in 113 of
+  1872 before (worst 43 cm), 5 after (worst about 15, standing men next to a runner getting up). In a rendered test
+  game (35,000 man-frames) 0.3% of frames step a man more than 5 cm, at most 14 cm on his feet. Left: the 5.
 - [ ] 6. Create a play: draw routes for the receivers on a card, name it, keep a book of your own plays, call
   them in games.
 - [ ] 7. The form tackle as one paired move for tackler and carrier.

@@ -5218,8 +5218,141 @@
       f.liftY = jumped || !(dt > 0) ? want : was + (want - was) * (1 - Math.exp(-dt * (want > was ? 16 : 2.5)));
       f.root.position.y = (p.lift || 0) + f.liftY;
     } else f.liftY = 0;
+    /* Out of the men on the ground (2.38). Whatever the pose code has done, a man beside a tackle (standing, piling on,
+       getting up off the pile) ends the frame clear of the runner, the tackler and anyone under him on the pile:
+       measured line by line (trunk, thighs, shins, neck and helmet), he is moved sideways out of them, a few times
+       over (the pile solver above has already raised a man on the pile onto it). */
+    const cr = ps.carrier;
+    if (jumped) f.pox = f.poz = 0;
+    if (cr && cr.down && p !== cr && p !== ps.tackler && !p.down && s.figOf && !(s.G.state === 'scene') && Math.hypot(p.x - cr.x, p.y - cr.y) < 4) {
+      const bodies = [s.figOf(cr), ps.tackler ? s.figOf(ps.tackler) : null].concat(pileOn ? pileOf(s).slice(0, pileOf(s).indexOf(p)).map(q => s.figOf(q)) : []);
+      pushOut(f, bodies.filter(o => o && o !== f), dt, pileOn || f.fall > 0, Math.hypot(p.vx || 0, p.vy || 0));
+    } else if (f.pox || f.poz) {
+      /* the tackle is over: the step he took aside eases away over a second, so he does not pop back */
+      const k = Math.exp(-(dt || 0) * 3);
+      f.pox = Math.abs(f.pox * k) < 1e-3 ? 0 : f.pox * k;
+      f.poz = Math.abs(f.poz * k) < 1e-3 ? 0 : f.poz * k;
+      f.root.position.x += f.pox;
+      f.root.position.z += f.poz;
+      f.ox += f.pox;
+      f.oy -= f.poz;
+    }
   }
   const SINK = new T.Vector3();
+
+  /* the closest points of two segments a-b and c-d (into CPA and CPB) */
+  const CPA = new T.Vector3(), CPB = new T.Vector3(), CPU = new T.Vector3(), CPV = new T.Vector3(), CPW = new T.Vector3(), PMINE = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new T.Vector3()), PTHEIRS = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new T.Vector3()), PUSHV = new T.Vector3();
+  function closest(a, b, c, d) {
+    CPU.subVectors(b, a);
+    CPV.subVectors(d, c);
+    CPW.subVectors(a, c);
+    const A = CPU.dot(CPU), B = CPU.dot(CPV), C = CPV.dot(CPV), D = CPU.dot(CPW), E = CPV.dot(CPW), den = A * C - B * B;
+    let u = den > 1e-9 ? clamp((B * E - C * D) / den, 0, 1) : 0, v = C > 1e-9 ? (B * u + E) / C : 0;
+    if (v < 0) {
+      v = 0;
+      u = A > 1e-9 ? clamp(-D / A, 0, 1) : 0;
+    } else if (v > 1) {
+      v = 1;
+      u = A > 1e-9 ? clamp((B - D) / A, 0, 1) : 0;
+    }
+    CPA.copy(a).addScaledVector(CPU, u);
+    CPB.copy(c).addScaledVector(CPV, v);
+    return CPA.distanceTo(CPB);
+  }
+  pushOut.dbg = null;
+  pushOut.stat = null;
+  function pushOut(f, bodies, dt, diving, speed) {
+    if (!bodies.length) return;
+    const sc = f.root.scale.y, dbgP = pushOut.dbg;
+    /* where last frame's step left him (kept, so he does not flick in and out of a man frame to frame), let go a
+       little each frame and found again if it is still needed */
+    const k = Math.exp(-(dt || 0) * 1.5);
+    f.pox = (f.pox || 0) * k;
+    f.poz = (f.poz || 0) * k;
+    f.root.position.x += f.pox;
+    f.root.position.z += f.poz;
+    f.ox += f.pox;
+    f.oy -= f.poz;
+    const x0 = f.root.position.x, z0 = f.root.position.z;
+    for (let it = 0; it < 6; it++) {
+      f.root.updateMatrixWorld(true);
+      linesOf(f, PMINE);
+      let worst = 0, sum = 0, deep = null;
+      PUSHV.set(0, 0, 0);
+      for (const o of bodies) {
+        linesOf(o, PTHEIRS);
+        const so = o.root.scale.y;
+        for (const [i, k, r] of RUNSEG) for (const [i2, k2, r2] of RUNSEG) {
+          const R = r * sc + r2 * so - 0.012, d = closest(PMINE[i], PMINE[k], PTHEIRS[i2], PTHEIRS[k2]);  // a centimetre of touching is allowed
+          if (d >= R) continue;
+          /* sideways only (the pile solver lifts a man onto the pile; nobody here is lifted into the air): as far
+             across the ground as clears the two lines at the height they are apart, away from the part he is in, or
+             square to it, on his own side, when it is straight below him */
+          const vy = CPA.y - CPB.y;
+          let dx = CPA.x - CPB.x, dz = CPA.z - CPB.z, dl = Math.hypot(dx, dz);
+          const need = Math.sqrt(Math.max(0, R * R - vy * vy)) - dl;
+          if (need <= 0) continue;
+          if (need > worst) deep = o;
+          worst = Math.max(worst, need);
+          sum += need;
+          if (dl < 0.03) {
+            const ax = PTHEIRS[k2].x - PTHEIRS[i2].x, az = PTHEIRS[k2].z - PTHEIRS[i2].z, al = Math.hypot(ax, az);
+            const rx = f.root.position.x - CPB.x, rz = f.root.position.z - CPB.z;
+            if (al > 0.05) {
+              dx = -az / al;
+              dz = ax / al;
+              if (dx * rx + dz * rz < 0) {
+                dx = -dx;
+                dz = -dz;
+              }
+            } else {
+              dx = rx;
+              dz = rz;
+            }
+            dl = Math.hypot(dx, dz) || 1;
+          }
+          PUSHV.x += dx / dl * need;
+          PUSHV.z += dz / dl * need;
+        }
+      }
+      if (dbgP) dbgP.push([it, Math.round(worst * 91.44)]);
+      if (worst <= 0) break;
+      if (Math.hypot(PUSHV.x, PUSHV.z) < sum * 0.5) {
+        /* the overlaps pull different ways (his feet either side of a man's helmet): he steps back from that man's
+           middle instead, which clears them all */
+        deep.pelvis.getWorldPosition(CPB);
+        PUSHV.set(f.root.position.x - CPB.x, 0, f.root.position.z - CPB.z);
+        if (PUSHV.lengthSq() < 1e-6) PUSHV.set(1, 0, 0);
+      }
+      PUSHV.setLength(worst + 0.004);  // as far as the deepest overlap, the way they all point together
+      f.root.position.add(PUSHV);
+      f.ox += PUSHV.x;
+      f.oy -= PUSHV.z;
+      f.pox += PUSHV.x;
+      f.poz += PUSHV.z;
+    }
+    /* a quick shuffle, not a jump: a man on his feet steps aside at three yards a second, and half as fast again as
+       he is already going (the rest is found over the next frames). A man going down is moving faster than that anyway: he
+       is not held back. */
+    const mx = f.root.position.x - x0, mz = f.root.position.z - z0, ml = Math.hypot(mx, mz), cap = (3 + 0.5 * (speed || 0)) * Math.max(dt || 1 / 60, 1 / 240);
+    if (!diving && ml > cap) {
+      const back = 1 - cap / ml;
+      f.root.position.x -= mx * back;
+      f.root.position.z -= mz * back;
+      f.ox -= mx * back;
+      f.oy += mz * back;
+      f.pox -= mx * back;
+      f.poz -= mz * back;
+    }
+    const st = pushOut.stat;  // test hook: how far he was stepped in one frame (PG.r3d.pushOut.stat = { n, big, max })
+    if (st) {
+      const m = Math.hypot(f.root.position.x - x0, f.root.position.z - z0) / Math.max(dt || 1 / 60, 1 / 240) / 60;  // per sixtieth of a second
+      st.n++;
+      if (m > 0.05) st[diving ? 'bigDown' : 'big'] = (st[diving ? 'bigDown' : 'big'] || 0) + 1;
+      st[diving ? 'maxDown' : 'max'] = Math.max(st[diving ? 'maxDown' : 'max'] || 0, m);
+    }
+    f.root.updateMatrixWorld(true);
+  }
 
   /* ---------- textures ---------- */
   const PAD_X = 6, Y0 = -16, Y1 = 116, TEXW = 1792, TEXS = TEXW / (FW + 2 * PAD_X), TEXH = Math.round((Y1 - Y0) * TEXS);
@@ -7228,7 +7361,7 @@
   }
 
   PG.r3d = {
-    init, resize, render, project, portrait,
+    init, resize, render, project, portrait, pushOut,  // pushOut: test hooks .dbg and .stat (2.38)
     get ends() {
       return ends;
     },
