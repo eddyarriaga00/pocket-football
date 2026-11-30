@@ -114,7 +114,7 @@ window.IM = (() => {
     if (q('#rc')) q('#rc').click();
     let k = 0;
     while (k++ < 12) {
-      const b = q('#scn') || q('.ans') || q('#prgo') || q('#fdgo') || q('#awgo') || q('#rcn');
+      const b = q('#scn') || q('.ans') || q('#prgo') || q('#fdgo') || q('#awgo') || q('#rcn') || q('#chgo');
       if (!b) break;
       b.click();
     }
@@ -219,6 +219,7 @@ window.IM = (() => {
         PG.SET.cuts = true;
         H.newCareer(pos, String(Math.random() * PG.TEAMS.length | 0));
         for (let i = 0; i < games; i++) {
+          if (q('#chgo')) q('#chgo').click();  // a new season opens on its chapter's card (2.23)
           if (!q('#play')) {
             note('no Play button on the career screen: ' + q('#screen').textContent.trim().slice(0, 80), d().G);
             break;

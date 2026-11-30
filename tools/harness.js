@@ -203,6 +203,7 @@ window.H = (() => {
     },
     newCareer(pos, team = '2') {
       PG.career.open();
+      if (q('#chgo')) q('#chgo').click();  // a season opening on its chapter's card (2.23)
       if (q('#svNew')) q('#svNew').click();  // nothing being played, but careers saved: start a new one
       if (q('#ret')) {
         q('#ret').click();
@@ -219,6 +220,7 @@ window.H = (() => {
       q('#cgo').click();
     },
     playCareerGame() {
+      if (q('#chgo')) q('#chgo').click();  // a new season opens on its chapter's card (2.23)
       q('#play').click();
       run();
       const my = { ...d().G.my }, score = [...d().G.score];

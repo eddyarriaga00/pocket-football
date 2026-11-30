@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e12dad3`, before the five new career chapters, the chapter card and the season's chapter summary (2.23) (2026-11-30)
   - `5bcac50`, before the player's height, build, eye black, wristband, throwing motion and nickname (2.22) (2026-11-30)
   - `73971a8`, before before the new What's new and Settings layout (2026-11-30 night) (2026-11-30)
   - `061efcf`, before before choosing how a career starts (2026-11-30 night) (2026-11-30)
@@ -4023,6 +4024,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 02:32 2.22. The owner: 'Player customization: height and build shown on the field, eye black, a play-call wristband color, a throwing style, and a nickname.' Built roadmap 8b: Your look (career hub) gains a nickname box, a height stepper with weight, build, throwing motion, eye black and wristband rows; render3d bodyOf/TH_STYLE/eyeblk; booth cards and a caption-only line use the nickname (capSay waits for a gap), media.js uses it in about 40% of posts with hashtag-safe forms. Checked: default portrait identical to 2.21, heights 6'0" to 6'6" drawn shorter/taller, eye black visible under the visor, caption 'Slinger does it again.' after a touchdown pass, feed post 'Slinger gets it.'; H.career 3 and X.career 2 clean; fingerprint unchanged; audit look panel and career clean at 320, 390, 440.
 
+02:40 2.23. The owner: 'More career chapters: rookie camp battle, contract year, franchise quarterback, comeback season, and mentoring a rookie. Each season would open with a chapter card and end with a short summary.' Built roadmap 8c: chapter() picks camp, comeback, mentor, veteran, contract, backup, franchise, star or starter; the season opens on the chapter's card (#chgo) and Home shows Done/Missed, a verdict and the XP when it ends; the mentor's rookie asks for help (the 'men' effect counts toward a goal). The comeback follows a season graded under C (six games or more): the game has no season-ending injuries, so an injured season cannot be the trigger. Checked by script: each chapter forced and read back (names, lines, goals); a mentor season played through to its summary (1 of 5 mentoring weeks, Two of three, +1,000 XP) and Start season 3 opened The veteran's card; H.career 3, X.career 3, IM.career 2 clean; fingerprint unchanged on a fresh load; audit card and career clean at 320, 390 and 440 apart from the known .sub note.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4702,9 +4705,16 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   optional head parts, TH_STYLE changes the wind-up time and arm slot. The nickname goes on the broadcast cards, a
   caption-only booth line after his touchdown passes (capSay waits for a gap) and about 40% of feed posts (with
   hashtag-safe forms). All drawing and words: no play changes.
-- [ ] 8c. (Same message: "more to the career mode chapters".) More chapters and more to each: a rookie camp battle, a
+- [x] 8c. (Same message: "more to the career mode chapters".) More chapters and more to each: a rookie camp battle, a
   contract year, the franchise quarterback, a comeback season after a bad or injured one, and mentoring a rookie as a
-  veteran; a chapter card when the season opens and a short chapter summary when it ends.
+  veteran; a chapter card when the season opens and a short chapter summary when it ends. Done in 2.23: chapter()
+  tries camp (first season, under 26, not the starter: the job by week 6), comeback (after a season of six games or
+  more graded under C; the game has no season-ending injuries, so a bad season is the trigger), mentor (31 and over,
+  even ages: a named rookie asks for help most weeks, five weeks of it is a goal; the 'men' effect), veteran,
+  contract (last year of the deal as the starter), backup, franchise (85 OVR in a third season or more with one team),
+  star, starter. A new season opens on the chapter's card (#chgo; the player in the team's kit, a line, the three
+  goals); when it ends, Home shows how it went (Done or Missed for each, a verdict, the XP) and C.hist keeps the
+  chapter's name. Test tools tap #chgo.
 - [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
   all-time greats.
 - [ ] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the

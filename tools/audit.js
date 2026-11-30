@@ -565,6 +565,10 @@ window.A = (() => {
         scanHub('season hub after a game');
       } else if (mode === 'career') {
         PG.career.open();
+        if (q('#chgo')) {
+          check('career: the chapter card');
+          click('#chgo');
+        }
         if (q('#prac')) {
           click('#prac');
           layouts = watch('career practice');

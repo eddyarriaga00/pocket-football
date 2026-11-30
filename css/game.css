@@ -1742,3 +1742,12 @@ html.big .mtop .utl{font-size:11px}
 /* the nickname box on Your look (2.22) */
 .nkr{display:flex;gap:8px;align-items:center}.nkr input{flex:1;min-width:0}.nkr .btn2{flex:0 0 auto;width:auto;padding:0 16px;height:44px;margin:0}
 .seg.stp{display:grid;grid-template-columns:72px 1fr 72px;align-items:center}.seg.stp span{text-align:center;font-weight:800;font-variant-numeric:tabular-nums}.seg.stp button{font-size:18px}
+/* the chapter's card when a season opens, and its summary when it ends (2.23) */
+.cho>small{display:block;color:var(--mute);font:700 11px var(--display);letter-spacing:.1em;text-transform:uppercase;margin-top:8px}
+.cho h1.sm{margin-top:2px}
+.cho .chl{margin:10px 0 0;font-size:15px;line-height:1.4}
+.cho .chap{margin-top:12px}
+.cho .go{margin-top:14px}
+.cg.miss em{color:#ff7a6b}
+.chv{margin:6px 0 0;font-size:13px;color:var(--mute)}.chv b{color:#3ddc84;font-family:var(--display)}
+.menu.cho>:first-child{margin-top:auto}.menu.cho>:last-child{margin-bottom:auto}   /* short phones hide the picture: the card sits in the middle (auto margins never push it off the top) */

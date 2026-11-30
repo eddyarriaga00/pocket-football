@@ -7973,6 +7973,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.23', 'November 2026', ['Five new career chapters: Rookie camp battle, Contract year, The franchise quarterback, The comeback and The mentor, each with its own three goals', "Every season now opens on your chapter's card, and when it ends Home shows how the chapter went", 'As the mentor, the rookie the team drafted asks for your help most weeks']],
     ['2.22', 'November 2026', ['Your look in a career has more: a nickname, your height and build, eye black, the color of your play-call wristband and your throwing motion (standard, quick release or over the top)', 'Your height and build show on the field and on your card, with your listed height and weight', "The booth's captions and the cards on the broadcast call you by your nickname after your touchdown passes, and the feed uses it too"]],
     ['2.21', 'November 2026', ["What's new is easier to find: a note on the main menu after every update, and a card at the top of Settings, More", "What's new shows the version you are on first, then the updates sorted: Latest, Career, Field, Sound and Look", 'Settings has five tabs with icons: Game, Look, Sound, Access and More']],
     ['2.20', 'November 2026', ['Choose how your career starts: the combine, a top-five pick, a late first-round pick, a day-three pick, undrafted or a veteran backup', 'Pick your team, or let the league decide where you land']],

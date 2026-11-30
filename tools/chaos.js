@@ -167,6 +167,7 @@ window.X = (() => {
       try {
         H.newCareer(pos, String(Math.random() * PG.TEAMS.length | 0));
         for (let i = 0; i < games; i++) {
+          if (q('#chgo')) q('#chgo').click();  // a new season opens on its chapter's card (2.23)
           q('#play').click();
           out.push(run('career ' + pos));
           if (!q('#rc')) throw new Error('no results screen');
