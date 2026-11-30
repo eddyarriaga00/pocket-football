@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.30', 'November 2026', ['Two new tackles on defense: Wrap is the sure one (short reach, never jars the ball loose) and Cut goes low (beats a stiff arm or a lowered shoulder, but a hurdle or a juke beats it, and a miss leaves you on the turf)']],
     ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
     ['2.28', 'November 2026', ['When an ability you have equipped makes the difference, its name flashes over your player: Escape Artist, Wheels, Quick Release or Pinpoint', 'New quarterback ability, Blitz Reader: a red mark over every blitzer before the snap']],
     ['2.27', 'November 2026', ['A long bad stretch as a backup can get you cut: three straight games under 25 coach trust and you are released (the coach warns you first)', 'Released, you pick one of three practice squads: practice and run the scout team without dressing, and earn your way back to the active roster at 40 trust']],
@@ -356,7 +357,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],

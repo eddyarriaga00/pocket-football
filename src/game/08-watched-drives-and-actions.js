@@ -367,6 +367,29 @@
     }
   }
 
+  /* Two more ways to bring him down (2.29), each with its own risk:
+     Wrap  a form tackle: a short step in and both arms round him. The surest, and the ball never comes out, but it
+           reaches least far, so a back with room makes him miss more often.
+     Cut   low at the legs: a stiff arm or a man lowering his shoulder does not beat it, but a hurdle sails over it, a
+           juke beats it more easily, and a miss leaves the tackler on the turf. */
+  function tackleKind(k) {
+    const s = G.sel;
+    if (!s || s.dive > 0 || s.wrapT > 0 || s.cutT > 0 || s.stun > 0 || s.eng || s.down || s.dcd > 0) return;
+    diveDef();
+    if (!(s.dive > 0)) return;
+    const m = hyp(s.vx, s.vy) || 1, sp = s.spd * (k === 'wrap' ? 1.15 : 1.55);
+    s.vx *= sp / m;
+    s.vy *= sp / m;
+    // still a lunge as far as moving goes (s.dive), with its own kind of tackle at the end of it
+    s.dive = k === 'wrap' ? 0.3 : 0.34;
+    if (k === 'wrap') {
+      s.wrapT = s.dive;
+      s.wrapK = true;
+    }
+    else s.cutT = s.dive;
+    s.dcd = k === 'wrap' ? 0.8 : 1.1;
+  }
+
   /* Strip: swipe at the ball for the next half second. The tackle is less sure, the fumble far more likely. */
   function stripBall() {
     const s = G.sel;
@@ -480,6 +503,7 @@
     if (userOnD()) {
       if (k === 'switch') switchDef();
       if (k === 'dive') diveDef();
+      if (k === 'wrap' || k === 'cut') tackleKind(k);
       if (k === 'hit') hitStick();
       if (k === 'strip') stripBall();
     }
@@ -511,7 +535,7 @@
   }
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
-    def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
+    def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
@@ -594,11 +618,15 @@
       B('Switch', '', () => act('switch'), null, 'switch');
       B('Hit', '', () => act('hit'), null, 'hit');
       B('Strip', '', () => act('strip'), null, 'strip');
+      B('Wrap', '', () => act('wrap'), null, 'wrap');
+      B('Cut', '', () => act('cut'), null, 'cut');
     } else if (kind === 'deflock') {
       spr();
       B('Dive', '', () => act('dive'), null, 'dive');
       B('Hit', '', () => act('hit'), null, 'hit');
       B('Strip', '', () => act('strip'), null, 'strip');
+      B('Wrap', '', () => act('wrap'), null, 'wrap');
+      B('Cut', '', () => act('cut'), null, 'cut');
     } else if (kind === 'route') {
       spr();
       B('Call', 'hot', () => act('call'), null, 'call');
@@ -684,7 +712,8 @@
     if (e.code === 'KeyT') act('timeout');
     if (e.code === 'KeyV') act('audible');
     if (e.code === 'KeyX') act('flip');
-    if (e.code === 'KeyY') act('press');
+    if (e.code === 'KeyY') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+    if (e.code === 'KeyI') act('cut');
     if (e.code === 'KeyU') act('double');
     if (e.code === 'KeyC') act('call');
     if (e.code === 'KeyG') act('hard');

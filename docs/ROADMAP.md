@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6affef9`, before wrap and cut tackles (2.30) (2026-11-30)
   - `bb47512`, before press, off and double-team calls (2.29) (2026-11-30)
   - `1d3d5ee`, before visible abilities and Blitz Reader (2.28) (2026-11-30)
   - `d53877c`, before getting cut and the practice squad (2.27) (2026-11-30)
@@ -4044,6 +4045,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 04:30 2.29. Roadmap loop, item 12: covCall in 08 (Cushion and Double on the defpre pad, keys Y and U), G.cov read by setupPlay (corner depth 1 / 3.5 / 7, press and off flags, FS man over the best receiver), the jam and the off cushion in defAI and offAI; G.cov reset each new play; PG.dbg.covAll for tests. Checked: corners walk to 1 yard (no teleport); the double puts the FS on X, over the top; 40-game sims for none, press and off (press: 13.2 yards a catch, 6.3% sacks; off about even with more picks); fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 2 clean; audit defense pad clean at 320 and 390; screenshot of the pad.
 
+05:04 2.30. Roadmap loop, item 13: Wrap and Cut (tackleKind in 08; reach, odds, fumble and recovery in tickTackles; keys Y in play / I, pad LB / RB; how-to keys). A first build named the cut field p.cut, which receivers' route breaks already use, and moved the fingerprint; renamed wrapT/cutT and it is unchanged again. Checked: tackles placed a yard from the carrier landed 476 of 492 (wrap) and 64 of 66 (cut), no fumbles; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean; the seven-button pad clean at 320 (screenshot) and 390; the play clock's red badge darkened for contrast.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4759,7 +4762,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   safety over the top of their best receiver, leaving the deep middle. Keys Y and U, pad X and Y. G.cov is set only
   by a player (PG.dbg.covAll in tests). 40-game sims with every snap called: none 68% / 14.2 yards a catch / 5.0%
   sacks / 36 points; press 68% / 13.2 / 6.3% / 35.7; off 68% / 14.1 / 4.9% (3.4% picks) / 36.9.
-- [ ] 13. Tackle choices: hit, cut, dive or wrap, each with its own risk.
+- [x] 13. Tackle choices: hit, cut, dive or wrap, each with its own risk. Done in 2.30: Wrap and Cut join Dive and
+  Hit on the defense pad (keys Y and I, pad LB and RB). tackleKind() in 08 is a lunge (s.dive) carrying wrapT or cutT:
+  Wrap reaches 1.25 yards, +0.28 to the tackle, never a fumble, a quick recovery if missed; Cut reaches 1.5, +0.22,
+  beats stiff arms and lowered shoulders, is hurdled and stepped past (x0.75 on a juke), and a miss leaves him on the
+  turf for 1.5 s. Only a player calls them (the fields are wrapT/cutT: a receiver's route break already uses p.cut).
+  The play clock's low badge was darkened to pass contrast.
 - [ ] 14. Holiday games: Thanksgiving, Christmas and late-October games get their own look and lines.
 - [ ] 15. A coach mode: call the plays and the computer plays them.
 - [x] 16. (The owner, 2026-11-30: "also allow me to choose the defense plays for when the opposing side has the ball add

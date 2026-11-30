@@ -1223,7 +1223,7 @@
     const r = G.ros[team][role], ol = role in OLX;
     const p = { team, role, x, y, vx: 0, vy: 0, dvx: 0, dvy: 0, spd: r.spd, acc: (ol || role[0] === 'D' ? 9 : 13) * (PG.data.QUICK || 1), rt: r.rt, num: r.num, name: r.name, first: r.first || '',
       eng: null, block: null, shed: 0, immune: 0, beat: 0, stun: 0, down: false, tcd: 0, route: null, wp: 0, juke: 0, jcd: 0, dive: 0, anim: rnd(6), rd: 0, isOL: ol, asg: null, man: null,
-      callT: 0, manT: 0, bt: null, rx: rnd(0.2, 0.45), thrT: 0, spinT: 0, fell: 0, jog: 0,
+      callT: 0, manT: 0, bt: null, rx: rnd(0.2, 0.45), thrT: 0, spinT: 0, fell: 0, jog: 0, wrapT: 0, cutT: 0,
       stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
     if (r.x) Object.assign(p, r.x);
     const hc = formOf(team, role);
@@ -2715,7 +2715,12 @@
       if (p.rd > 0 && ps.open) p.rd -= dt;
       if (p.dive > 0) {
         p.dive -= dt;
-        if (p.dive <= 0) p.stun = 0.7;
+        p.wrapT -= dt;
+        p.cutT -= dt;
+        if (p.dive <= 0) {
+          p.stun = p.wrapK ? 0.35 : 0.7;  // a missed wrap is back on balance soonest
+          p.wrapK = false;
+        }
         continue;
       }
       if (p.stun > 0) {
@@ -2820,7 +2825,7 @@
       for (const o of P) {
         if (o.team === c2.team || o.down || o.stun > 0 || o.tcd > 0) continue;
         const d = dist(o, c2);
-        if (d > (o.dive > 0 ? 1.7 : o.eng ? 1.15 : 1.05)) continue;
+        if (d > (o.wrapT > 0 ? 1.25 : o.cutT > 0 ? 1.5 : o.dive > 0 ? 1.7 : o.eng ? 1.15 : 1.05)) continue;
         o.tcd = 0.8;
         let pr = 0.76 + ((o.tkl ?? o.rt) - 75) * 0.006 - ((c2.brk ?? c2.rt) - 75) * 0.005;
         /* after a catch: an open-field tackle on a receiver, who has no blockers in front of him. Measured 2026-11-16 at
@@ -2828,17 +2833,23 @@
            so it is surer; the run game, at 4.4 a carry, is left as it was. */
         if (ps.caught) pr += 0.14;
         if (o.eng) pr *= 0.42;
-        if (o.dive > 0) pr += 0.2;
+        if (o.dive > 0 && !(o.wrapT > 0) && !(o.cutT > 0)) pr += 0.2;
+        if (o.wrapT > 0) pr += 0.28;  // a form tackle (2.29)
+        if (o.cutT > 0) {
+          pr += 0.22;  // low, at the legs
+          if (c2.juke > 0) pr *= 0.75;  // a cut is easy to step past
+        }
         for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
         /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
            (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
         if (c2.juke > 0) pr *= isCtl(c2) ? 0.22 : clamp(0.45 - ((c2.jk ?? 75) - 75) * 0.01, 0.3, 0.65);
         if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
         if (c2.hurdle > 0) {
-          if (o.dive > 0 && o.hit <= 0) continue;  // sailed over the diving tackler
+          if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) continue;  // sailed over the diving (or cutting) tackler
           pr += 0.18;  // met in the air
         }
-        if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
+        if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
+        else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
         else if (c2.stiff > 0) pr *= 0.58;
         if (o.hit > 0) pr += 0.1;
         if (o.strip > 0) pr -= 0.2;
@@ -2867,6 +2878,7 @@
           if (o.hit > 0) fum += 0.085;
           if (o.strip > 0) fum += 0.13;
           if (c2.hurdle > 0) fum *= 2.5;
+          if (o.wrapT > 0) fum = 0;  // wrapped up: the ball stays in
           let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
           if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
             out = true;
@@ -2912,9 +2924,12 @@
         release(o);
         c2.shrugN = (c2.shrugN || 0) + 1;  // drawn as a stumble through the tackle (render3d.js); the game itself does not read it
         const moved = c2.truck > 0 ? 'truck' : c2.stiff > 0 ? 'stiff' : '';
-        o.stun = o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from
+        o.stun = o.cutT > 0 ? 1.5 : o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from, a missed cut longest
+        if (o.cutT > 0) o.flat = 1;  // left on the turf
         o.dive = 0;
         o.hit = 0;
+        o.wrapT = 0;
+        o.cutT = 0;
         if (moved) {
           const dx = o.x - c2.x, dy = o.y - c2.y, m = hyp(dx, dy) || 1;
           o.vx = dx / m * 5;
@@ -5859,6 +5874,29 @@
     }
   }
 
+  /* Two more ways to bring him down (2.29), each with its own risk:
+     Wrap  a form tackle: a short step in and both arms round him. The surest, and the ball never comes out, but it
+           reaches least far, so a back with room makes him miss more often.
+     Cut   low at the legs: a stiff arm or a man lowering his shoulder does not beat it, but a hurdle sails over it, a
+           juke beats it more easily, and a miss leaves the tackler on the turf. */
+  function tackleKind(k) {
+    const s = G.sel;
+    if (!s || s.dive > 0 || s.wrapT > 0 || s.cutT > 0 || s.stun > 0 || s.eng || s.down || s.dcd > 0) return;
+    diveDef();
+    if (!(s.dive > 0)) return;
+    const m = hyp(s.vx, s.vy) || 1, sp = s.spd * (k === 'wrap' ? 1.15 : 1.55);
+    s.vx *= sp / m;
+    s.vy *= sp / m;
+    // still a lunge as far as moving goes (s.dive), with its own kind of tackle at the end of it
+    s.dive = k === 'wrap' ? 0.3 : 0.34;
+    if (k === 'wrap') {
+      s.wrapT = s.dive;
+      s.wrapK = true;
+    }
+    else s.cutT = s.dive;
+    s.dcd = k === 'wrap' ? 0.8 : 1.1;
+  }
+
   /* Strip: swipe at the ball for the next half second. The tackle is less sure, the fumble far more likely. */
   function stripBall() {
     const s = G.sel;
@@ -5972,6 +6010,7 @@
     if (userOnD()) {
       if (k === 'switch') switchDef();
       if (k === 'dive') diveDef();
+      if (k === 'wrap' || k === 'cut') tackleKind(k);
       if (k === 'hit') hitStick();
       if (k === 'strip') stripBall();
     }
@@ -6003,7 +6042,7 @@
   }
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
-    def: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Dive or Hit to tackle, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
+    def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
@@ -6086,11 +6125,15 @@
       B('Switch', '', () => act('switch'), null, 'switch');
       B('Hit', '', () => act('hit'), null, 'hit');
       B('Strip', '', () => act('strip'), null, 'strip');
+      B('Wrap', '', () => act('wrap'), null, 'wrap');
+      B('Cut', '', () => act('cut'), null, 'cut');
     } else if (kind === 'deflock') {
       spr();
       B('Dive', '', () => act('dive'), null, 'dive');
       B('Hit', '', () => act('hit'), null, 'hit');
       B('Strip', '', () => act('strip'), null, 'strip');
+      B('Wrap', '', () => act('wrap'), null, 'wrap');
+      B('Cut', '', () => act('cut'), null, 'cut');
     } else if (kind === 'route') {
       spr();
       B('Call', 'hot', () => act('call'), null, 'call');
@@ -6176,7 +6219,8 @@
     if (e.code === 'KeyT') act('timeout');
     if (e.code === 'KeyV') act('audible');
     if (e.code === 'KeyX') act('flip');
-    if (e.code === 'KeyY') act('press');
+    if (e.code === 'KeyY') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+    if (e.code === 'KeyI') act('cut');
     if (e.code === 'KeyU') act('double');
     if (e.code === 'KeyC') act('call');
     if (e.code === 'KeyG') act('hard');
@@ -6369,7 +6413,7 @@
     if (e.pointerType === 'touch' || e.pointerType === 'pen') setInput('touch');
   }, { capture: true, passive: true });
   /* the key or button for each action on the pad (the receivers' buttons carry their own) */
-  const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', press: 'Y', double: 'U', call: 'C', hard: 'G',
+  const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', press: 'Y', double: 'U', wrap: 'Y', cut: 'I', call: 'C', hard: 'G',
     motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
   function hintOf(kind, k) {
     if (IN.mode === 'kb') return KEYOF[k] || '';
@@ -6381,7 +6425,7 @@
     return k === 'timeout' ? glyph('VIEW') : '';
   }
   const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
-    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
+    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
 
@@ -8046,6 +8090,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.30', 'November 2026', ['Two new tackles on defense: Wrap is the sure one (short reach, never jars the ball loose) and Cut goes low (beats a stiff arm or a lowered shoulder, but a hurdle or a juke beats it, and a miss leaves you on the turf)']],
     ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
     ['2.28', 'November 2026', ['When an ability you have equipped makes the difference, its name flashes over your player: Escape Artist, Wheels, Quick Release or Pinpoint', 'New quarterback ability, Blitz Reader: a red mark over every blitzer before the snap']],
     ['2.27', 'November 2026', ['A long bad stretch as a backup can get you cut: three straight games under 25 coach trust and you are released (the coach warns you first)', 'Released, you pick one of three practice squads: practice and run the scout team without dressing, and earn your way back to the active roster at 40 trust']],
@@ -8349,7 +8394,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -9504,6 +9549,8 @@
       p.thrT -= dt;
       p.stun -= dt;
       p.dive -= dt;
+      p.wrapT -= dt;
+      p.cutT -= dt;
       p.juke -= dt;
       p.spinT -= dt;
     }

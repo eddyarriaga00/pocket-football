@@ -196,6 +196,8 @@
       p.thrT -= dt;
       p.stun -= dt;
       p.dive -= dt;
+      p.wrapT -= dt;
+      p.cutT -= dt;
       p.juke -= dt;
       p.spinT -= dt;
     }

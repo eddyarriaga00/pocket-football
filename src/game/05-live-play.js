@@ -66,7 +66,12 @@
       if (p.rd > 0 && ps.open) p.rd -= dt;
       if (p.dive > 0) {
         p.dive -= dt;
-        if (p.dive <= 0) p.stun = 0.7;
+        p.wrapT -= dt;
+        p.cutT -= dt;
+        if (p.dive <= 0) {
+          p.stun = p.wrapK ? 0.35 : 0.7;  // a missed wrap is back on balance soonest
+          p.wrapK = false;
+        }
         continue;
       }
       if (p.stun > 0) {
@@ -171,7 +176,7 @@
       for (const o of P) {
         if (o.team === c2.team || o.down || o.stun > 0 || o.tcd > 0) continue;
         const d = dist(o, c2);
-        if (d > (o.dive > 0 ? 1.7 : o.eng ? 1.15 : 1.05)) continue;
+        if (d > (o.wrapT > 0 ? 1.25 : o.cutT > 0 ? 1.5 : o.dive > 0 ? 1.7 : o.eng ? 1.15 : 1.05)) continue;
         o.tcd = 0.8;
         let pr = 0.76 + ((o.tkl ?? o.rt) - 75) * 0.006 - ((c2.brk ?? c2.rt) - 75) * 0.005;
         /* after a catch: an open-field tackle on a receiver, who has no blockers in front of him. Measured 2026-11-16 at
@@ -179,17 +184,23 @@
            so it is surer; the run game, at 4.4 a carry, is left as it was. */
         if (ps.caught) pr += 0.14;
         if (o.eng) pr *= 0.42;
-        if (o.dive > 0) pr += 0.2;
+        if (o.dive > 0 && !(o.wrapT > 0) && !(o.cutT > 0)) pr += 0.2;
+        if (o.wrapT > 0) pr += 0.28;  // a form tackle (2.29)
+        if (o.cutT > 0) {
+          pr += 0.22;  // low, at the legs
+          if (c2.juke > 0) pr *= 0.75;  // a cut is easy to step past
+        }
         for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
         /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
            (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
         if (c2.juke > 0) pr *= isCtl(c2) ? 0.22 : clamp(0.45 - ((c2.jk ?? 75) - 75) * 0.01, 0.3, 0.65);
         if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
         if (c2.hurdle > 0) {
-          if (o.dive > 0 && o.hit <= 0) continue;  // sailed over the diving tackler
+          if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) continue;  // sailed over the diving (or cutting) tackler
           pr += 0.18;  // met in the air
         }
-        if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
+        if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
+        else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
         else if (c2.stiff > 0) pr *= 0.58;
         if (o.hit > 0) pr += 0.1;
         if (o.strip > 0) pr -= 0.2;
@@ -218,6 +229,7 @@
           if (o.hit > 0) fum += 0.085;
           if (o.strip > 0) fum += 0.13;
           if (c2.hurdle > 0) fum *= 2.5;
+          if (o.wrapT > 0) fum = 0;  // wrapped up: the ball stays in
           let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
           if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
             out = true;
@@ -263,9 +275,12 @@
         release(o);
         c2.shrugN = (c2.shrugN || 0) + 1;  // drawn as a stumble through the tackle (render3d.js); the game itself does not read it
         const moved = c2.truck > 0 ? 'truck' : c2.stiff > 0 ? 'stiff' : '';
-        o.stun = o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from
+        o.stun = o.cutT > 0 ? 1.5 : o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from, a missed cut longest
+        if (o.cutT > 0) o.flat = 1;  // left on the turf
         o.dive = 0;
         o.hit = 0;
+        o.wrapT = 0;
+        o.cutT = 0;
         if (moved) {
           const dx = o.x - c2.x, dy = o.y - c2.y, m = hyp(dx, dy) || 1;
           o.vx = dx / m * 5;
