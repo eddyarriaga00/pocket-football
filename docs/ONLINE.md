@@ -17,8 +17,12 @@ The owner's choices (2026-11-16), all on free plans:
   mode, forged ids and over-long lines refused, reports stored, deleted lines vanishing, bans blocking), then on the
   real project: anonymous sign-in, the count, a forged line, the ban list and the whole database refused, and one
   line posted ("Setup check: Chat is open. Say hi!", which the owner can delete).
-- **Head to head: next.** The game assumes one person on team 0 throughout; letting a second phone control team 1
-  is the next build (see the roadmap).
+- **Head to head: live since 2.41, as two coaches.** Online > Play a friend: one phone hosts and shows a six-letter
+  code, the other types it. The host's phone runs the game; each of you calls your own side every snap (offense,
+  defense, kicks on fourth down) and the players run the calls. The guest's phone draws the field from about twenty
+  small frames a second (about 300 bytes each, 6 KB a second). Cutscenes and replays are off in these games. A
+  player who leaves hands their side to the computer. Next: the guest running the ball carrier, the passer or a
+  defender himself.
 - The chat connects only while the Online screen is open, and lets go while the app is in the background, so a
   phone uses one of the hundred places only while someone is reading.
 
@@ -48,7 +52,7 @@ a private key or anything from **Service accounts**: those are secret.
 - **Mute** is each player's own: it hides someone on that phone only.
 - Old lines can be cleared by deleting `chat/global` as a whole; the screen only ever shows the last fifty.
 
-## Head to head (planned)
+## Head to head
 
 One phone hosts and runs the game; the other joins with a short code and is sent what happens, play by play, and
 sends back its controls. PeerJS's public server only introduces the two phones; the game itself goes between them

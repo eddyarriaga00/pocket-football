@@ -39,7 +39,10 @@ service account or a client secret in this repository.
 - No `<script>` with code in `index.html`, no `onclick="..."` in markup, no `eval` or `new Function` in the game:
   the policy refuses them. Start-up code lives in `js/boot.js`.
 - A new outside service means a new entry in the policy (`connect-src`, and `script-src` only if it must load
-  code). Head-to-head play (PeerJS) will need its signalling host added when it is built.
+  code). Head to head (2.41) added PeerJS's matchmaking host, `https://0.peerjs.com` and `wss://0.peerjs.com`;
+  the game itself then goes phone to phone over WebRTC, which the policy does not cover.
+- Everything that comes over the head-to-head link is data: a call is looked up by name in the playbook (anything
+  else is dropped), names go through `PG.online.plain` and `PG.esc`, and the field is numbers and short strings.
 - A new library: pin the version, take the hash from cdnjs, load it with `integrity` and `crossorigin="anonymous"`.
 - New text from a player or the network: `PG.esc` when writing markup, or `textContent`.
 - The test tools load as script files now (`s.src = 'tools/harness.js'`), not by `fetch` and `eval`.

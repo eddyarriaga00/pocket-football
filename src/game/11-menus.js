@@ -89,6 +89,7 @@
   const sw = (id, label, on) => `<div class="opt"><span>${label}</span><button class="tog${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${label}"><b>${on ? 'On' : 'Off'}</b><i></i></button></div>`;
 
   function openPause() {
+    if (G.netGuest && G.state !== 'over') return netLeaveAsk();
     if (!G.ros || G.state === 'over' || G.paused) return;
     G.paused = true;
     if (PG.audio) PG.audio.muffle(true);  // the stadium goes dull and distant while the game is stopped
@@ -293,6 +294,7 @@
       scr.querySelectorAll('.card').forEach((el, i) => {
         drawArt(el.querySelector('canvas'), list[i], side === 'def');
         el.onclick = () => {
+          if (G.net && NET.pick) return netPicked(list[i]);  // head to head: the other coach's call comes over the link
           if (side === 'off') {
             G.op = list[i];
             G.dp = cpuDef();

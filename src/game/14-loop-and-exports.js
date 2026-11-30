@@ -280,7 +280,11 @@
     const n = window.FAST || 3;
     try {
       if (!AUTO) pollPad(dt);
-      for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching())) step(dt);  // fast forward: three steps a frame while you are only watching
+      if (G.netGuest) netGuestTick(dt);  // head to head, the guest: the host's phone runs the game (13z-net)
+      else {
+        for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching() && !G.net)) step(dt);  // fast forward: three steps a frame while you are only watching
+        netFrame(dt);
+      }
       render();
     } catch (e) {
       console.error(e);

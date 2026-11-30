@@ -385,6 +385,7 @@
       if (G.lock === 'QB' && G.op.cat !== 'special') return showCall('qb');
       return begin();
     }
+    if (G.net && NET.role === 'host') return netCall();  // head to head: both coaches call (13z-net)
     if (G.poss === 0) showCall('off');
     else {
       G.op = cpuOff(1);

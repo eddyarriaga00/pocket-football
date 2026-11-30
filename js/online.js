@@ -322,6 +322,7 @@
     scr.innerHTML = `<div class="menu solid fill onl"><button class="back" id="bk">‹ Menu</button>
   <div class="onh"><h1 class="sm">Online</h1><span class="ost" id="ost">${stateHtml()}</span></div>
   <div class="onn"><span class="av" style="--c:${colorOf(p.id)};color:${PG.inkOn(colorOf(p.id))}" id="onAv">${esc(initials(p.name || '?'))}</span><input id="onName" maxlength="${NAME_MAX}" placeholder="Your name" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name"></div>
+  ${PG.versus ? '<button class="mode vsb" id="onVs"><b>Play a friend</b><span>Head to head, phone to phone, with a code</span><u>›</u></button>' : ''}
   <h2>Global chat</h2>
   <div class="clog" id="clog"></div>
   <div id="cmuted"></div>
@@ -330,6 +331,10 @@
     $('#bk').onclick = () => {
       stop();
       PG.showMenu();
+    };
+    if ($('#onVs')) $('#onVs').onclick = () => {
+      stop();
+      PG.versus.open();
     };
     const nm = $('#onName');
     nm.onchange = () => {

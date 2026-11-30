@@ -633,7 +633,7 @@
       p.block = null;
     }
     ps.after = 0;
-    G.rp = !QUIET && !AUTO && SET.replay !== false && (kind === 'td' || kind === 'fumble' || FIN.big === 'Interception!' || FIN.rpGain >= 28);
+    G.rp = !QUIET && !AUTO && !G.net && SET.replay !== false && (kind === 'td' || kind === 'fumble' || FIN.big === 'Interception!' || FIN.rpGain >= 28);
     /* is this the play of the game so far? Scores, takeaways, sacks and long gains count; yours count a little more. */
     if (!AUTO && !QUIET && c && !G.drill) {
       const gain = FIN.rpGain || (kind === 'td' && c.team === off && ps.mode !== 'ko' ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : 0);

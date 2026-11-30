@@ -6,7 +6,7 @@
      Never in simulations or practice, and Settings can turn them off. Every scene is in SCENES: dur, setup(o) for
      the actors and props, update(sc, dt) to move them, and cues: [time, fn] fired once. */
   const SCENE_PS = { mode: 'scene', carrier: null, air: null, loose: null, recs: [], los: 50, bx: FW / 2, offTeam: 0, fd: 60, qb: null, thrown: true };
-  const cutsOn = () => !AUTO && !QUIET && !G.drill && SET.cuts !== false && !!R3;  // the 3D view draws them; the flat fallback skips them
+  const cutsOn = () => !AUTO && !QUIET && !G.drill && !G.net && SET.cuts !== false && !!R3;  // not head to head: the other phone could not follow a scene  // the 3D view draws them; the flat fallback skips them
 
   function rosterMan(team, role, k) {
     const r = G.ros[team] && G.ros[team][role];

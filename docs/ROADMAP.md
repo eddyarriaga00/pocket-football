@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `55b2e05`, before 2.41 (head to head, coaches) (2026-11-30)
   - `1ecd751`, before 2.40 (tackle ground fixes) (2026-11-30)
   - `78e100d`, before 2.39 (your plays) (2026-11-30)
   - `b70246a`, before 2.38 (pile clearance) (2026-11-30)
@@ -4077,6 +4078,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 14:48 2.40. Finish loop item 7 (the pairing was done 2026-11-13; this round measured it and fixed what was off). poseOnTurf: settle() again after the kneel/stand blend when getting up (58 cm under the turf at 1.2 s before); the carrier's tucked hand kept at 0.07 x scale above the turf and settle() after the carry (15 to 17 cm under from behind). Tried and dropped: pushing the tackler out of the runner at the hit (the wrap came apart). Checked: PG.r3d.tackle over 7 angles x 7 moments: nothing under the turf (was up to 58 cm), hands 5 to 10 cm through the fall (one 19 cm moment at 0.3 s from the side); pile stagings over 10 cm 7 of 1872; ball check, a watched game: only pitch flights and replay cuts (as before); fingerprint unchanged. Not seen on screen, not on a real phone.
 
+14:59 2.41. Finish loop item 8, part 1. New js/versus.js (after online in the build): Play a friend screen (team, quarters, Host / Join), six-character codes, PeerJS link (pocketfb-<code>; the matchmaking host added to the page policy) or a BroadcastChannel stand-in on the test page; hello/hi handshake; the guest's final screen. New engine piece src/game/13z-net.js (must sort before 14, which closes the closure): netHost (coach mode, G.net), netCall from startCall (both sheets, netPicked from showCall's click, netGo begins when both are in), netSnap/netApply delta frames (players as indexes, numbers to 3 places, heavy G fields left out), netGuestTick (the guest keeps men moving between frames, no simulation), the guest's call sheet, netLeaveAsk, lost(). Hooks: act() ignored on the guest; frame() runs netGuestTick or step+netFrame; no cutscenes or replays when G.net. Checked: two tabs, BroadcastChannel: a whole game (50 calls, 28-7, both scoreboards agreed at the half and the final screen came over), the guest's 3D view drawn from the frames mid-play (screenshot); frames average 296 bytes, 6 KB a second of play; the real PeerJS link between two tabs: joined and six plays; leaving from the guest: the host plays on against the computer; audit clean at 320 and 390 on the new screens; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on two real phones.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4880,7 +4883,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   hands stay 5 to 10 cm from the runner through the fall. Left: at the very hit (0.15 s) the tackler's chest is 8 to
   15 cm into the runner's; pushing him clear broke the wrap (hands 20+ cm off), so it stays.
 - [ ] 8. Head to head online: phone to phone with PeerJS and a join code; the host runs the game, the guest plays
-  team 1 from the host's snapshots.
+  team 1 from the host's snapshots. Part 1 done in 2.41 (two coaches): js/versus.js (lobby, code, PeerJS or a
+  same-browser channel on the test page) and src/game/13z-net.js (netHost/netGuest, netCall: both sheets up,
+  begin() when both have called; delta frames of P, ps and G at 20 a second; the guest's sheet; leave and lost
+  link). Played whole games tab to tab, and a few plays over the real PeerJS link. Left: the guest playing team
+  1 live (its ball carrier, passer or a defender), sound on the guest's phone, the toss and halftime for the guest.
 - [ ] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
 - [ ] 10. A better-built body for the players (a smoother, jointed model), its own project.
 - [ ] 11. A last full polish and bug pass over every mode; then the loop ends.

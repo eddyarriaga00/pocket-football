@@ -399,7 +399,7 @@
   }
 
   function act(k, n) {
-    if (AUTO || G.paused) return;
+    if (AUTO || G.paused || G.netGuest) return;  // the guest of a head to head game only calls plays
     if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
