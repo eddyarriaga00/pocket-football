@@ -1381,6 +1381,62 @@
     const who = row[0] === 'coach' ? social().coachName || 'Your coach' : row[0] === 'rookie' ? C.chap.rookie || 'The rookie' : row[0];
     return [who, row[track ? 1 : 2]];
   }
+  /* ---------- released, and the practice squad (2.27) ----------
+     Cut: three teams offer a place on their practice squad (teams that play this week, the ones that need a
+     quarterback most first). On it he practices and runs the scout team but does not dress: each week is played
+     without him (practice +3 trust, the scout team +3 more). At 40 trust he is promoted to the active roster as the
+     backup. The squad deal ends with the season; then it is free agency as for anyone. */
+  function showReleased() {
+    const from = C.cut.from, wk = C.week, playing = i => C.phase !== 'reg' || (C.sched && C.sched[wk] ? C.sched[wk].some(g => g.includes(i)) : true);
+    if (!C.cut.offers) C.cut.offers = TEAMS.map((_, i) => i).filter(i => i !== from && playing(i)).sort((a, b) => C.ovrs[a] - C.ovrs[b]).slice(0, 10).sort(() => Math.random() - 0.5).slice(0, 3);
+    persist();
+    scr.innerHTML = `<div class="menu solid fill"><h1 class="sm">Released</h1><p class="tag">The ${esc(full(from))} have let you go. Three teams want you on their practice squad.</p>
+  <div class="offers">${C.cut.offers.map(i => `<div class="ofr" style="--c:${TEAMS[i].c1}"><div><b>${esc(full(i))}</b><span>Practice squad \u00b7 ${money(0.2)} \u00b7 ${recTxt(i)}</span></div><u>${C.ovrs[i]}</u><div class="ofb"><button class="btn2 on" data-ps="${i}">Sign</button></div></div>`).join('')}</div>
+  <p class="note">On a practice squad you practice and run the scout team, but you do not dress. Earn the coach's trust (40) to be promoted.</p></div>`;
+    PG.snd('tick');
+    scr.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.ps;
+      Object.assign(C, { team: i, trust: 30, lowRun: 0, ps: { weeks: 0, since: C.season }, deal: { years: 1, left: 1, pay: 0.2 }, pend: null, coach: 'You are on our practice squad. Show me in practice and you will not be there long.' });
+      C.cut.done = true;
+      setRival();
+      addNews([{ s: C.season, w: LG.short(C), k: 'you', t: i, x: `The ${TEAMS[i].name} sign ${C.name} to their practice squad.` }]);
+      persist();
+      showHub('home');
+      PG.banner('Practice squad', `${esc(C.name)} joins the ${esc(full(i))}`, 2600);
+    });
+  }
+  /* a week on the practice squad: the team's game is played without him */
+  function psWeek() {
+    const opp = nextOpp(), o = C.ovrs, pa = 1 / (1 + Math.pow(10, -(o[C.team] - o[opp]) / 10)), win = Math.random() < pa;
+    const hi = anyOf([13, 17, 20, 21, 24, 27, 31]), lo = Math.max(0, hi - anyOf([3, 3, 4, 7, 7, 10, 14])), us = win ? hi : lo, them = win ? lo : hi;
+    const wk = LG.short(C), away = !LG.home(C), playoff = C.phase !== 'reg', w0 = C.week;
+    C.log.push({ wk, opp, us, them, res: us > them ? 'W' : 'L', line: 'Practice squad', grade: '', met: 0, away, w: playoff ? undefined : w0, ps: 1 });
+    C.ps.weeks++;
+    C.trust = clamp(C.trust + 3, 5, 100);  // a week on the scout team
+    C.news = `${C.name} watches from the practice squad as the ${TEAMS[C.team].name} ${us > them ? 'beat' : 'fall to'} the ${TEAMS[opp].name}, ${Math.max(us, them)}\u2013${Math.min(us, them)}`;
+    const fin = LG.advance(C, opp, us, them);
+    let head = 'Practice squad', say = `${TEAMS[C.team].name} ${us}\u2013${them} ${TEAMS[opp].name}. Scout team all week: trust +3.`;
+    if (fin) {
+      if (fin === 'Champion') C.rings++;
+      C.ps = null;  // the squad deal ends with the season
+      closeSeason(fin);
+    } else {
+      pickGoals();
+      if (C.trust >= 40) {
+        C.ps = null;
+        C.trust = 30;
+        C.deal = { years: 1, left: 1, pay: 0.8 };
+        head = 'Promoted';
+        say = `The ${TEAMS[C.team].name} move you up to the active roster.`;
+        addNews([{ s: C.season, w: wk, k: 'you', t: C.team, x: `The ${TEAMS[C.team].name} promote ${C.name} from the practice squad.` }]);
+        C.coach = 'You earned it. You are on the roster. Now stay there.';
+      }
+    }
+    newsAfter(wk, fin, !playoff);
+    persist();
+    showHub('home');
+    PG.banner(head, say, 3000);
+  }
   /* the line on the chapter's card when the season opens */
   const chapLine = c => ({
     camp: 'Your first camp, and the job belongs to somebody else. Take it from him.',
@@ -1441,7 +1497,8 @@
   ${C.social&&C.social.callout&&C.social.callout.team===o?calloutHtml():''}
   ${C.rival&&C.rival.team===o&&C.phase!=='done'&&!(C.social&&C.social.mday===pracKey())?`<button class="btn2" id="mday" style="margin:0 0 8px">Media day \u00b7 one question about ${esc(C.rival.name)}</button>`:''}
   <ul>${goals().map(g=>`<li>${g.d} <b>+${GOAL_XP} XP</b></li>`).join('')}</ul>
-  ${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · bonus XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}</div>
+  ${C.ps?`<p class="note" style="margin:0 0 8px">Practice squad \u00b7 trust ${C.trust} of 40 to be promoted. You do not dress on game day.</p>${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice \u00b7 +3 trust</button><button class="go sm" id="psim">Sim the week</button></div>':'<button class="go sm" id="psim">Sim the week</button>'}`
+  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · bonus XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}</div>
 `;
   }
 
@@ -2783,6 +2840,7 @@
         return;
       }
     }
+    if (C.cut && !C.cut.done && C.phase === 'reg') return showReleased();
     /* a new season opens on its chapter's card (2.23), once */
     if (!C.pre && C.phase === 'reg' && !C.log.length) {
       const c = chapter();
@@ -3003,6 +3061,7 @@
       });
       const pl = $('#play');
       if (pl) pl.onclick = play;
+      if ($('#psim')) $('#psim').onclick = psWeek;
       const ns = $('#nxs');
       if (ns) ns.onclick = () => {
         C.season++;
@@ -3178,6 +3237,12 @@
     }
     const retNote = retAfter(m) + injRoll();
     const role1 = roleOf()[1], dTrust = C.trust - t0;
+    /* Getting cut (2.27): three regular-season games running as a backup with the coach's trust under 25, and he is
+       released (not a first-round pick in his first two seasons: a team does not give up on that money so soon) */
+    if (!playoff0) {
+      C.lowRun = role1 === 'Backup' && C.trust < 25 ? (C.lowRun || 0) + 1 : 0;
+      if (C.lowRun >= 3 && C.log.length >= 2 && !(C.pick && C.pick <= 32 && C.season <= 2) && !C.ps) C.cut = { from: C.team, season: C.season };
+    }
     const moved = role1 === role0 ? '' : ROLES.findIndex(r => r[1] === role1) < ROLES.findIndex(r => r[1] === role0) ? ` The coach moves you up: ${role1.toLowerCase()}.` : ` The coach moves you down: ${role1.toLowerCase()}.`;
     const wk = LG.short(C), playoff = C.phase !== 'reg';
     C.log.push({ wk, opp, us, them, res, line: line(m), grade, pts, met, away, w: playoff ? undefined : w0 });
@@ -3219,6 +3284,8 @@
     newsAfter(wk, fin, !playoff0);
     extensionCheck();
     C.coach = coachSays(m, grade, pts, won, met, role0, role1);
+    if (C.cut && !C.cut.done) C.coach = 'This is the hard part of the job. We are letting you go. Keep your phone on.';
+    else if (C.lowRun === 2) C.coach += ' One more week like that and we have a decision to make.';
     /* the media: how loud the reaction is, what it does to your following, and what the reporters will ask */
     let weak = '';
     if (C.pos === 'QB') weak = m.pint > 1 ? `${m.pint} interceptions` : m.pint === 1 ? 'an interception' : m.att >= 6 && m.comp / m.att < 0.5 ? `${m.comp} of ${m.att} passing` : '';

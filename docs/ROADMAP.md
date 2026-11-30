@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d53877c`, before getting cut and the practice squad (2.27) (2026-11-30)
   - `0a0b0a3`, before the career legacy score (2.26) (2026-11-30)
   - `8562900`, before chapter stakes, voices, dots and history (2.25) (2026-11-30)
   - `fd0ef6f`, before the ball-in-hand fixes (2.24) (2026-11-30)
@@ -4035,6 +4036,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 03:14 2.26. Roadmap loop, item 9: legacy() and legacyHtml() in career.js (skill 400, trophies 350, fame 250), forty invented greats plus this device's hall; on Stats > Season and the retire screen; retired careers keep their legacy. Checked: a new career 125 (outside the top 40); a decorated one (3 titles, 2 MVPs, 42,000 yards, 2M followers) 680, #22 all time; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 2 clean; audit clean at 320 and 390; screenshot at 390.
 
+03:25 2.27. Roadmap loop, item 10: C.lowRun/C.cut in gameEnd, showReleased, psWeek, the Practice / Sim the week card, promotion at 40 trust. Checked: three forced low-trust games cut a day-three pick (the coach's line, Released with three squads); signed, practiced and simmed: promoted after two weeks (trust 36, then 42 → roster at 30, the minimum deal, a news item); sim-week news line; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 3, X.career 2 clean; audit clean on both screens at 320 and 390; screenshots at 390 and 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4730,8 +4733,13 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   against forty invented greats (960 down to about 400, the same names every time) and every career retired to this
   device's hall (each new one keeps its legacy). Shown at the top of Stats > Season and on the retire screen, with
   the two names above and below you.
-- [ ] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the
-  practice squad.
+- [x] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the
+  practice squad. Done in 2.27: three regular-season games running as a backup under 25 trust (C.lowRun; the coach
+  warns after two; not a first-round pick in his first two seasons) releases him (C.cut). showReleased offers three
+  practice squads (teams playing that week, needier first); on the squad (C.ps) the next-game card has Practice
+  (+3 trust) and Sim the week (psWeek: the team's game is simulated without him, +3 trust on the scout team, a news
+  line). At 40 trust he is promoted to the active roster (trust 30, the minimum deal). The squad deal ends with the
+  season. Test tools sign and sim through it.
 - [ ] 11. Abilities you can see: a small "ability on" mark when an equipped ability changes a play, and a pre-snap
   pressure read for a quarterback with the right ability.
 - [ ] 12. Coverage calls before the snap: press or off, and a double team on the best receiver.

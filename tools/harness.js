@@ -221,6 +221,10 @@ window.H = (() => {
     },
     playCareerGame() {
       if (q('#chgo')) q('#chgo').click();  // a new season opens on its chapter's card (2.23)
+      if (q('[data-ps]')) q('[data-ps]').click();  // released: sign with a practice squad (2.27)
+      for (let k = 0; k < 20 && (q('#psim') || q('#rcn')) && !q('#play'); k++) q(q('#rcn') ? '#rcn' : '#psim').click();  // and sit out until promoted
+      if (q('#chgo')) q('#chgo').click();
+      if (!q('#play')) return { my: {}, score: [0, 0], squad: true };
       q('#play').click();
       run();
       const my = { ...d().G.my }, score = [...d().G.score];

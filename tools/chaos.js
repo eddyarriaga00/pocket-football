@@ -168,6 +168,12 @@ window.X = (() => {
         H.newCareer(pos, String(Math.random() * PG.TEAMS.length | 0));
         for (let i = 0; i < games; i++) {
           if (q('#chgo')) q('#chgo').click();  // a new season opens on its chapter's card (2.23)
+          if (q('[data-ps]')) {
+            q('[data-ps]').click();  // released (2.27)
+            hit('released');
+          }
+          for (let k = 0; k < 20 && (q('#psim') || q('#rcn')) && !q('#play'); k++) q(q('#rcn') ? '#rcn' : '#psim').click();
+          if (!q('#play')) continue;
           q('#play').click();
           out.push(run('career ' + pos));
           if (!q('#rc')) throw new Error('no results screen');
