@@ -2176,7 +2176,7 @@
     /* the feed in parts, picked by chips: the top five, then by who is talking, then all of it */
     const MEDIA = { press: 1, stat: 1, analyst: 1, legend: 1, trend: 1, best: 1 }, TEAM = { mate: 1, rival: 1, team: 1, coach: 1 };
     const grp = { top: posts.slice(0, 5), media: posts.filter(p => MEDIA[p.kind]), fans: posts.filter(p => !MEDIA[p.kind] && !TEAM[p.kind]), team: posts.filter(p => TEAM[p.kind]), all: posts };
-    const chips = posts.length > 6 ? `<div class="seg stab sub five" id="fdc">${[['top', 'Top'], ['media', 'Media'], ['fans', 'Fans'], ['team', 'Players'], ['all', 'All']].filter(([k]) => grp[k].length).map(([k, l], i) => `<button data-ff="${k}" class="${i ? '' : 'on'}">${l}${k === 'top' ? '' : ' \u00b7 ' + grp[k].length}</button>`).join('')}</div>` : '';
+    const chips = posts.length > 6 ? `<div class="seg stab subt five" id="fdc">${[['top', 'Top'], ['media', 'Media'], ['fans', 'Fans'], ['team', 'Players'], ['all', 'All']].filter(([k]) => grp[k].length).map(([k, l], i) => `<button data-ff="${k}" class="${i ? '' : 'on'}">${l}${k === 'top' ? '' : ' \u00b7 ' + grp[k].length}</button>`).join('')}</div>` : '';
     scr.innerHTML = `<div class="menu solid feed"><div class="fsc"><div class="prh"><small>The reaction \u00b7 ${esc(ctx.wk)}</small><h3>${fire ? 'Your mentions are on fire' : ctx.buzz >= 4 || ctx.star || ctx.callRes ? 'People are talking' : 'A quiet week online'}</h3></div>
   ${socHead(dFol)}${social().offer && social().offer.age === 0 ? offerHtml() : ''}${chips}<div id="fdl">${feedHtml(chips ? grp.top : posts)}</div></div><div class="fbar"><button class="go" id="fdgo">Continue</button></div></div>`;
     $('#fdgo').onclick = done;
@@ -2286,7 +2286,7 @@
 
   function tabSeason() {
     const chip = (k, l) => `<button data-sy="${k}" class="${seaTab === k ? 'on' : ''}">${l}</button>`, [table, scores] = LG.standingsHtml(C).split('<h2>Around the league</h2>');
-    return `<div class="seg stab sub">${chip('table', 'Standings')}${chip('scores', 'Scores')}${chip('mine', 'My season')}${chip('roster', 'Roster')}</div>`
+    return `<div class="seg stab subt">${chip('table', 'Standings')}${chip('scores', 'Scores')}${chip('mine', 'My season')}${chip('roster', 'Roster')}</div>`
       + (seaTab === 'scores' ? (scores ? '<h2>Last week around the league</h2>' + scores : '<p class="note">The other scores show here after each week.</p>')
         : seaTab === 'mine' ? contractHtml() + (schedHtml() || '<p class="note">Your games show here as you play them.</p>') : seaTab === 'roster' ? rosterHtml() : table);
   }
@@ -2370,7 +2370,7 @@
        chart of grades with a row a game under it, the league leaders with a bar a man, then the trophies and the seasons */
     const HN = PG.honors, chip = (k, l) => `<button data-sx="${k}" class="${statTab === k ? 'on' : ''}">${l}</button>`;
     const mineHtml = () => `<div class="sdn hnc"><span><b>${C.potw || 0}</b>Player of the Week</span><span><b>${C.potm || 0}</b>Player of the Month</span>${C.rotm ? `<span><b>${C.rotm}</b>Rookie of the Month</span>` : ''}</div>`;
-    return `<div class="seg stab sub five">${chip('season', 'Season')}${chip('lead', 'Leaders')}${chip('hon', 'Honors')}${chip('rec', 'Records')}${chip('tro', 'Trophies')}</div>`
+    return `<div class="seg stab subt five">${chip('season', 'Season')}${chip('lead', 'Leaders')}${chip('hon', 'Honors')}${chip('rec', 'Records')}${chip('tro', 'Trophies')}</div>`
       + (statTab === 'lead' ? leadersHtml() : statTab === 'hon' ? (HN ? mineHtml() + HN.html(C, honOpt(), honSt) : '') : statTab === 'rec' ? recordsHtml() : statTab === 'tro' ? trophiesHtml()
         : `${legacyHtml()}<h2>This season</h2><div class="stl">${cols.map(([h,k])=>`<div><small>${STAT_NAME[h]||h}</small><b>${C.stats[k]}</b><span>${C.career[k]} career</span></div>`).join('')}</div>
   ${C.pos==='WR'&&(C.career.kr||C.career.pr)?`<p class="note">Returns · this season ${retTot(C.stats)} · career ${retTot(C.career)}</p>`:''}

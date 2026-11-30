@@ -183,7 +183,7 @@
   let tbTab = 'table';
   function tabTable() {
     const [table, scores] = LG.standingsHtml(S).split('<h2>Around the league</h2>'), chip = (k, l) => `<button data-tb="${k}" class="${tbTab === k ? 'on' : ''}">${l}</button>`;
-    return `<div class="seg stab sub">${chip('table', 'Standings')}${chip('scores', 'Scores')}</div>`
+    return `<div class="seg stab subt">${chip('table', 'Standings')}${chip('scores', 'Scores')}</div>`
       + (tbTab === 'scores' ? (scores ? '<h2>Last week around the league</h2>' + scores : '<p class="note">The other scores show here after each week.</p>') : table);
   }
 
@@ -214,7 +214,7 @@
   const ldSt = { cat: null, conf: null }, honSt = { view: 'wk', i: null };
   function tabLeague() {
     const HN = PG.honors, chip = (k, l) => `<button data-lg="${k}" class="${lgTab === k ? 'on' : ''}">${l}</button>`;
-    return `<div class="seg stab sub">${chip('lead', 'Leaders')}${chip('hon', 'Honors')}</div>` + (lgTab === 'hon' ? HN.html(S, lgOpt(), honSt) : HN.leadersHtml(S, lgOpt(), ldSt));
+    return `<div class="seg stab subt">${chip('lead', 'Leaders')}${chip('hon', 'Honors')}</div>` + (lgTab === 'hon' ? HN.html(S, lgOpt(), honSt) : HN.leadersHtml(S, lgOpt(), ldSt));
   }
 
   /* a small picture for each of the hub's tabs */

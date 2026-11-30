@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b6f7fea`, before the sub-tab class and the audit's top-bar rule (2.33) (2026-11-30)
   - `cceb26c`, before coach mode (2.32) (2026-11-30)
   - `6e143f1`, before holiday games (2.31) (2026-11-30)
   - `6affef9`, before wrap and cut tackles (2.30) (2026-11-30)
@@ -4053,6 +4054,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 05:54 2.32. Roadmap loop, item 15: G.coach from startGame's coach option (Exhibition's Play / Coach row); userP, userOnD, the auto snap, koMine, the kick meter, the onside question, the selected defender and act() gated on it; padKind 'coach' (Fast fwd); watching() true for a coach (fast forward), skipDrive off. Checked: a coached 1-minute-quarter game played to the end with the bot only calling plays (the computer threw 6 and ran 5 times for your side, no kick meter); the Fast fwd pad in play (screenshot at 390); fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean; audit Exhibition screen and a coached game clean at 320 and 390.
 
+06:23 2.33. Roadmap loop, the last open note in the Madden gaps list: the .sub clip and the sticky-tab overlaps were the audit misreading (the sub-tab rows shared the scoreboard row's class; content scrolled under a top-pinned bar was called blocked). Class renamed subt in career.js, season.js and the stylesheet; audit.js slidUnder handles bars pinned to the top. Checked: every career hub tab at the top and scrolled to the end, and Season mode, clean at 320 and 390; A.menus and A.play career clean; the Stats row looks as before (screenshot); fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean. Every item in the Madden gaps loop is now ticked: the loop is cancelled.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4790,6 +4793,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   that to the list".) Done in 2.8: in a career the other side's drives are still watched, but before each of their
   snaps the defense sheet comes up (the filter for zone, man or blitz too); "Coach calls it" on the sheet hands it
   back, and Settings > Rules > "Call the defense in a career" turns it on or off. Exhibition and Season already had it.
-- [ ] Open, found by the audit and older than 2.4: the career hub's Season tab reports ".sub runs off the game
+- [x] Open, found by the audit and older than 2.4: the career hub's Season tab reports ".sub runs off the game
   column by 59px" at the bottom of the page, and Social's like buttons can sit under the sticky tabs when scrolled
-  to the end The same at 320 wide on the Upgrade tab (the sticky tabs over the last row when scrolled).
+  to the end The same at 320 wide on the Upgrade tab (the sticky tabs over the last row when scrolled). Done in
+  2.33: both were the audit misreading. The sub-tab rows (Stats, Season, Social's feed filter, Season mode) carried
+  the class "sub", the in-game scoreboard's second row, which the audit keeps inside the game column: scrolled up,
+  they "ran off" it. They are "subt" now (they look the same). And a control scrolled under the hub's sticky tabs
+  was called blocked: the audit now treats a bar pinned to the top as it did one pinned to the bottom (scrolled
+  past, while the list can still scroll back). Every hub tab, top and bottom, and Season mode: clean at 320 and 390.

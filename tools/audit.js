@@ -68,8 +68,9 @@ window.A = (() => {
 
   /* the touch area: the element's box, grown by any absolutely placed pseudo-element */
   const px = v => parseFloat(v) || 0;
-  /* a control in a scrolling list that has slid under a bar pinned to the bottom (a sticky Continue button): scrolled
-     past, not blocked, as long as the list can still scroll it out from under */
+  /* a control in a scrolling list that has slid under a bar pinned to the bottom (a sticky Continue button) or to the
+     top (the career hub's sticky tabs): scrolled past, not blocked, as long as the list can still scroll it out from
+     under (down for a bottom bar, back up for a top one) */
   const pinned = el => {
     for (let e = el; e && e.id !== 'app'; e = e.parentElement) {
       const p = getComputedStyle(e).position;
@@ -81,7 +82,11 @@ window.A = (() => {
     const pb = pinned(bar);
     if (!pb || pinned(el)) return false;
     for (let e = el.parentElement; e && e.id !== 'app'; e = e.parentElement) {
-      if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e.contains(pb) && e.scrollTop + e.clientHeight < e.scrollHeight - 1;
+      if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) {
+        if (!e.contains(pb)) return false;
+        const er = e.getBoundingClientRect(), atTop = pb.getBoundingClientRect().top < er.top + e.clientHeight / 2;
+        return atTop ? e.scrollTop > 1 : e.scrollTop + e.clientHeight < e.scrollHeight - 1;
+      }
     }
     return false;
   };

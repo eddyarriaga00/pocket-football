@@ -1612,9 +1612,9 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .tabs.stick button{position:relative}
 .tabs.six button span{font-size:10px;letter-spacing:0}
 .tabs .dotn{position:absolute;top:6px;right:calc(50% - 15px);width:7px;height:7px;border-radius:50%;background:var(--acc)}
-.seg.sub{margin-top:0}
-.seg.sub button{font-size:10px;letter-spacing:.04em}
-.seg.sub.five button{font-size:10px;letter-spacing:0}
+.seg.subt{margin-top:0}
+.seg.subt button{font-size:10px;letter-spacing:.04em}
+.seg.subt.five button{font-size:10px;letter-spacing:0}
 .seg.lcf{margin:0 0 8px}
 .xpl{margin-bottom:10px}
 .xpl b{color:var(--acc)}
