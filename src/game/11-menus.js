@@ -412,6 +412,7 @@
 
   /* small pictures for the menu: a mode's own picture, or the badge of the team a saved career or season is with */
   const MENU_ICON = {
+    tut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L1.5 8.5 12 14l10.5-5.5z"/><path d="M5.5 11.2v4.3c0 1.9 2.9 3.5 6.5 3.5s6.5-1.6 6.5-3.5v-4.3L12 14.6z"/></svg>',  // the tutorial (2.53)
     kit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3l3.500 2 3.500-2 5.500 4-2.800 3.600-2.200-1.400V21H8V9.200L5.800 10.600 3 7z"/></svg>',
     career: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.6 3.4-7.5 8-7.5s8 2.9 8 7.5z"/></svg>',
     season: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-4 4.9V16h3v3H8v-3h3v-3.1A5 5 0 017 8zM3 4.5h3V9a3.5 3.5 0 01-3-3.4zm18 0v1.1A3.5 3.5 0 0118 9V4.5z"/></svg>',
@@ -473,21 +474,30 @@
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}${SET.seen !== VERSION ? `<button class="wnp" id="mWn"><i class="ndot"></i><b>New in v${VERSION}</b><span>${esc(String(NEWS[0][2][0]).replace(/<[^>]+>/g, '').split(/[:.]/)[0])}</span><u>›</u></button>` : ''}
-  ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
+  ${tutNew()?'<div class="offer"><b>New here?</b><span>Your first game is the tutorial: every control, one at a time, in a real game.</span><div class="row2"><button class="go sm" id="oY">Play the tutorial</button><button class="btn2" id="oN">Skip it</button></div></div>':offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
   <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
-  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat with everyone') : ''}</div>
+  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat with everyone') : ''}${tile('mTu', menuBadge(null, 'tut'), 'Tutorial', SET.tut ? 'Play it again any time' : 'Start here · 4 minutes')}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
     const go = f => () => {
       if (camp) camp.seen();
       f();
     };
-    $('#mC').onclick = go(() => PG.career ? PG.career.open() : showExh());
-    $('#mSe').onclick = go(() => PG.season ? PG.season.open() : showExh());
-    $('#mE').onclick = go(showExh);
+    /* a new player's first game is the tutorial (2.53): any of these asks first, once */
+    $('#mC').onclick = go(() => tutFirst(() => PG.career ? PG.career.open() : showExh()));
+    $('#mSe').onclick = go(() => tutFirst(() => PG.season ? PG.season.open() : showExh()));
+    $('#mE').onclick = go(() => tutFirst(showExh));
+    $('#mTu').onclick = go(tutStart);
     if (camp) $('#mT').onclick = go(camp.open);
     if (PG.online) $('#mO').onclick = go(PG.online.open);
-    if (offer) {
+    if (tutNew()) {
+      $('#oY').onclick = go(tutStart);
+      $('#oN').onclick = go(() => {
+        SET.tut = 1;
+        save('pg.settings', SET);
+        showMenu();
+      });
+    } else if (offer) {
       $('#oY').onclick = go(camp.open);
       $('#oN').onclick = go(showMenu);
     }

@@ -748,7 +748,7 @@
   }
 
   /* flags can be switched off in Settings; there are none in practice or on a two-point try */
-  const flagsOn = () => SET.pen !== false && !G.drill && G.try2 == null;
+  const flagsOn = () => SET.pen !== false && !G.drill && G.try2 == null && !G.tut;  // none in the tutorial (2.53): nothing to lose while learning
 
   /* The referee gives his call to the stadium over the speakers, and the home crowd answers when it has heard which way
      it went: a boo when the flag is on its own team, a cheer when it is on the visitors. The words are spelled out

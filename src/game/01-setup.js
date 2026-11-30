@@ -406,7 +406,13 @@
     try {
       navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     } catch (_) {}
-    if (G.drill) {
+    if (o.tut) {
+      /* the tutorial (2.53): straight to your first snap at your own 25, no coin toss or matchup card */
+      G.tut = { seen: {}, card: null, over: false, offN: 0, defN: 0, ran: false, threw: false };
+      setBall(0, 25, FW / 2);
+      G.pendKO = null;
+      banner('Tutorial', 'Your first game', 1500);
+    } else if (G.drill) {
       const t = G.drill.side === 'off' ? 0 : 1;
       setBall(t, drillSpot(t), FW / 2);
       G.pendKO = null;

@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.53', 'November 2026', ["The tutorial game: a new player's first game teaches every control, one at a time, in a real game", 'Picking a play, the snap, running, passing, downs, kicks, your kickoff and defense, each in a short coach card right when you need it', 'Play it again any time from the Tutorial tile on the menu or the top of How to play']],
     ['2.52', 'November 2026', ['Franchise: players you release, let go or cut, and free agents you pass on, sign with other teams', 'They play for their new team when you meet, and Office > Moves shows where everyone went']],
     ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
     ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
@@ -392,6 +393,7 @@
     const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HOW_ICON[k]}</svg>`, caps = l => `<div class="kcs">${l.map(([k, a]) => `<span class="kc"><kbd>${k}</kbd>${a}</span>`).join('')}</div>`;
     const secs = HOW.map(([, , items], i) => `<div class="hws" data-pt="hw${i}">${items.map(([k, n, d]) => `<div class="hw"><i>${ico(k)}</i><div><b>${n}</b><p>${d}</p></div></div>`).join('')}</div>`).join('');
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">How to play</h1>
+  <button class="go sm" id="htu" style="margin:0 0 8px">Play the tutorial game</button>
   <div class="row2" style="margin:0 0 8px"><button class="btn2" id="hrl">Rule book</button><button class="btn2" id="hnw">What’s new</button></div>
   <div class="hwj">${HOW.map(([t, k], i) => `<button data-j="hw${i}">${ico(k)}<span>${t}</span></button>`).join('')}<button data-j="hwk">${ico('tag')}<span>Keys</span></button><button data-j="hwp">${ico('drag')}<span>Controller</span></button></div>
   ${secs}
@@ -404,6 +406,7 @@
   <ul class="how" style="margin-top:10px"><li>The buttons beside the field show which controller button does what (on a PlayStation controller, its shapes).</li><li>As a receiver, A calls for the ball.</li><li>On the menus and the play-call sheet the d-pad moves a ring, A picks, B goes back, LB and RB change tabs, LT and RT page through the plays, the right stick scrolls.</li></ul></div></div>`;
     $('#bk').onclick = showMenu;
     $('#hrl').onclick = () => showRules(showHow, 'How to play');
+    $('#htu').onclick = tutStart;
     $('#hnw').onclick = () => showNews(showHow, 'How to play');
     parts('how');
   }

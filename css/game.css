@@ -1862,3 +1862,35 @@ html.big .mtop .utl{font-size:11px}
 .fbt .chip::after{inset:-9px 0}
 .lg.fct .chip::after,.lg.fdc .chip::after{inset:-9px 0}
 .lg.fct,.lg.fdc{width:calc(100% - 4px)}
+/* the tutorial's coach card (2.53): at the top, under the scoreboard, so the buttons it names stay in view below; the game waits under it */
+.tutw{position:absolute;inset:0;z-index:60;background:rgba(6,10,19,.38)}
+.tutc{position:absolute;left:10px;right:10px;top:calc(74px + env(safe-area-inset-top,0px));max-width:460px;margin:0 auto;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tutw.big .tutc{top:50%;transform:translateY(-50%)}
+.tcd{display:flex;gap:12px;align-items:flex-start}
+.tcd small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tcd b{display:block;font-family:var(--display);font-weight:800;font-size:17px;margin:1px 0 4px}
+.tcd p{margin:0 0 4px;font-size:13px;line-height:1.4}
+.tcd .tky{color:var(--mute);font-size:12px}
+.tbt{display:flex;gap:8px;margin-top:8px}
+.tbt .go{flex:1.4}
+.tbt .btn2{flex:1}
+.tpic{flex:none;width:72px;height:56px}
+.tpic.sm{width:54px;height:42px}
+.tpic .tf{fill:#1f6b3a;stroke:#fff;stroke-opacity:.5}
+.tpic .te{fill:var(--acc);opacity:.7}
+.tpic .ta{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tpic .tl{stroke:#fff;stroke-dasharray:3 3;opacity:.7}
+.tpic .tt{fill:var(--mute);font-size:7px;text-anchor:middle}
+.tpic .tg{fill:#1f9d55}
+.tpic .tb{fill:#fff;font-size:8px;font-weight:800;text-anchor:middle}
+.tpic .tfi{fill:#fff;opacity:.85}
+.tpic .tr{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:4}
+.tpic .trg{fill:none;stroke:#2bd46a;stroke-width:4;stroke-linecap:round}
+.tpic .tx{fill:#e0563b}
+.tpic .tc{fill:var(--panel2);stroke:#fff;stroke-opacity:.5}
+.tpic .tc.on{stroke:var(--acc);stroke-opacity:1;stroke-width:2}
+.tutend .tre{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tutend .tre b{display:block;font-size:14px}
+.tutend .tre span{display:block;font-size:12px;color:var(--mute)}
+.tutend .go{margin-top:14px}
+#ov{z-index:70}  /* a question over the menus sits above their cards (2.53: the first-game prompt) */

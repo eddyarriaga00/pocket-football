@@ -35,6 +35,7 @@
 
   /* ---------- loop ---------- */
   function step(dt) {
+    if (G.tut && !G.paused) tutTick();  // the tutorial's coach cards (13y): one may pause the game here
     if (G.paused) return;
     SDT = dt;
     voClock += dt;
@@ -299,7 +300,7 @@
   const PG = Object.assign(window.PG, {
     hero: heroHtml,
     TEAMS, NAMES: SUR, BASE, OFFR, DEFR, SET, CELEBS, LEVELS, lvlOf, diffSlider, bindDiff, rnd, pick, clamp, load, save, scr, $,
-    startGame, showMenu, toMenu, acctChip, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, holiday, mkRoster, kitsHtml, watchPotd, keepScroll,
+    startGame, showMenu, toMenu, acctChip, tutorial: { start: tutStart, get fresh() { return tutNew(); } }, banner, toast, snd, playScene, cinema, statTable, finTop, envFor, holiday, mkRoster, kitsHtml, watchPotd, keepScroll,
     vk, teamGrid, confSeg, parts, partsHtml, showTeams, showSettings, inkOn, drawArt,
     get saves() {
       return PG_SAVES;

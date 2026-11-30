@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `efa5d7b`, before 2.53 (the tutorial game) (2026-11-30)
   - `f494562`, before 2.52 (franchise: the league signs your cuts) (2026-11-30)
   - `52cc1fb`, before 2.51 (Play a friend: sound, toss, halftime, audibles, time outs) (2026-11-30)
   - `593833b`, before 2.50 (coach in Season, your MVP line, snow piling up) (2026-11-30)
@@ -4113,6 +4114,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 17:53 2.52. Road plan loop item 6. franchise.js leave() (66 or better signs; weaker teams likelier; F.around with an end season; F.moves), rosFix (into the weakest starter's slot at his position when better), Moves view in Office, notes on release, let go and cut; free agency's three gone per signing and the best ten left at Done signing go round the league. season.js passes fix1; startGame applies it to G.ros[1]. Checked: released stars placed on other teams, one starting against you; a whole off-season to Ready for camp; Moves audit-clean at 320; fingerprint unchanged.
 
+18:07 2.53. Road plan loop item 8 (the owner: the first game ever is a tutorial game, replayable, easy to find, researched). New engine piece src/game/13y-tutorial.js (tutStart, tutTick from step(), tutCard, tutEnd, tutNew, tutFirst); startGame o.tut (own 25, no toss); flagsOn off in it; menu tile (MENU_ICON.tut), the New here card for new players, tutFirst before Career, Season and Exhibition; How to play's Play the tutorial game; PG.tutorial.start; css .tutw/.tutc/.tpic/.tutend; #ov above menu cards. Checked on the test page: each lesson in order, the field goal jump, kick and kickoff, defense, the end screen; the first-game prompt from clean storage; audit clean at 320 and 390; fingerprint unchanged; IM skip clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5006,5 +5009,25 @@ lines need new recordings.
   XP, followers and hype count up (1.63), and the press screen's tone legend sits on each answer. The loop ends here;
   left only for the owner: playing it on real phones (head to head over the real link included), and the voice
   items, which need new recordings.
+- [x] 8. (The owner, 2026-11-30: "make sure the first game ever for every player is a tutorial game, which u can play
+  over and over if u need, make sure its somewhere easy to locate and is replayable and is the first game but research
+  for it and make it very good, basically explaining all controls and set up for things etc in simple ways for new
+  players".) A tutorial game: the first thing a new player plays, replayable from the start menu, explaining every
+  control and the setup of a play in plain words. Done in 2.53, from the research on game tutorials (teach by doing, one thing
+  at a time at the moment it is needed, a short explanation then the real thing at game speed, nothing to lose,
+  skippable, replayable, a reference to go back to; Madden's Skills Trainer works the same way). src/game/13y-tutorial.js:
+  a real game on the easiest level with no flags, starting at your own 25 (no toss or intro). Coach cards, each a small
+  picture, a heading and one or two plain sentences, the game waiting underneath on a light backdrop: your first game
+  (touchdowns and downs), picking a play, the snap (red until set), a run (drag, Sprint, Juke, Spin), a pass (hold the
+  letter, the green, longer for farther), downs (2nd & 6), a jump ahead to a 37-yard field goal once you have run and
+  thrown (or after six snaps), kicking (the snap goes on its own, swipe or Kick), your kickoff, picking a defense and
+  defending (the ring, Switch, chase, Wrap, Dive); keyboard or controller keys shown when you use them. Three
+  defensive snaps later: "You're ready", the six controls in pictures, Start a career / Play it again / Menu. Found:
+  a Tutorial tile on the start menu (Start here, or Play it again any time), a button at the top of How to play, and
+  for a new player (no tutorial, career, season or drill yet) the menu's New here card and, the first time they open
+  Career, Season or Exhibition, "Your first game is the tutorial" with Play the tutorial or Skip it. Skip tutorial on
+  every card. Checked: every lesson in order by hand on the test page, a full run to the end screen, the first-game
+  prompt from clean storage, audit clean at 320 and 390 (only the modal backdrop's by-design covering), fingerprint
+  unchanged, IM skip clean. Not played by a new person.
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.
