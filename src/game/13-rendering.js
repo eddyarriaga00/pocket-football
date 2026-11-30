@@ -243,6 +243,34 @@
   const TAGS = [];
 
   function drawTags(p, x, ty, ctl) {
+    if (p.abT > 0) {
+      // an ability that counted (2.28): its name in a small violet pill over him, fading out
+      p.abT -= FDT;
+      const t = p.abN.toUpperCase();
+      ctx.font = '800 9px Archivo,Arial,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const w2 = ctx.measureText(t).width / 2 + 6;
+      ctx.globalAlpha = Math.min(1, p.abT / 0.4);
+      ctx.fillStyle = '#7c4dff';
+      rr(x - w2, ty - 34, w2 * 2, 14, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(t, x, ty - 26.5);
+      ctx.globalAlpha = 1;
+    }
+    if (G.state === 'pre' && blitzRead() && p.team !== ps.offTeam && p.asg === 'rush' && !/^(DE|DT|NT|DL)/.test(p.role)) {
+      // Blitz Reader (2.28): a red mark over each man who will rush and is not a lineman
+      ctx.fillStyle = '#ff4d4d';
+      ctx.strokeStyle = '#0b0f18';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, ty - 2);
+      ctx.lineTo(x - 7, ty - 13);
+      ctx.lineTo(x + 7, ty - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     if (ctl) {
       if (G.lock) {
         ctx.font = '800 9px Archivo,Arial,sans-serif';
@@ -317,6 +345,10 @@
       } else p.opn = 0;
     }
   }
+
+  /* the blitz read is on: the career quarterback has Blitz Reader and his side has the ball */
+  const blitzRead = () => !AUTO && G.me && G.me === ps.qb && ps.offTeam === G.me.team && !!G.me.perks && G.me.perks.includes('Blitz Reader')
+    && P.filter(o => o.team !== ps.offTeam && o.asg !== 'rush').length >= 3;  // the defense's call is in (until it is, every man stands as a rusher)
 
   /* The throw ring (1.86): while a receiver is held, a ring round his letter. A white line runs round it as the power
      builds, a green band marks the right ball for this throw (short of the top for touch on a long one, near it for

@@ -196,6 +196,7 @@
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
         if (o === G.sel && uod) pr += 0.1;
         const made = rnd() < clamp(pr, 0.08, 0.97);
+        if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
         if (window.PG_TEST && ps.caught) {  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)
           const T = window.PG_TKL = window.PG_TKL || { n: 0, made: 0, pr: 0, juke: 0, truck: 0, stiff: 0, eng: 0, first: 0, firstYds: 0, firstT: 0 };
           T.n++;
@@ -309,6 +310,10 @@
     }
     const cl = new Set();
     const c = ps.carrier;
+    if (c && c === G.me && c === ps.qb && !ps.thrown && !ps.handoff && !ps.whl && (c.y - ps.los) * G.dir >= 10) {
+      ps.whl = 1;
+      abilityOn(c, 'Wheels');  // a ten-yard run of his own
+    }
     const uod = userOnD();
     const me = AUTO ? null : G.me;
     if (c) {

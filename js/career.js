@@ -31,7 +31,7 @@
 
   /* Abilities: [name, what it does, rating boosts]. A slot opens at 74, 80 and 87 overall. */
   const PERKS = {
-    QB: [['Quick Release', 'The ball comes out faster, with more zip.', { pow: 7, thr: 2 }], ['Pinpoint', 'Tighter throws at every depth.', { thr: 7 }], ['Escape Artist', 'Harder to bring down in the pocket and on the run.', { elu: 14 }], ['Wheels', 'A step faster when the play breaks down.', { spd: 8 }]],
+    QB: [['Quick Release', 'The ball comes out faster, with more zip.', { pow: 7, thr: 2 }], ['Pinpoint', 'Tighter throws at every depth.', { thr: 7 }], ['Escape Artist', 'Harder to bring down in the pocket and on the run.', { elu: 14 }], ['Wheels', 'A step faster when the play breaks down.', { spd: 8 }], ['Blitz Reader', 'Marks the blitzers before the snap.', { thr: 2 }]],
     RB: [['Bruiser', 'Runs through arm tackles.', { pwr: 12 }], ['Ankle Breaker', 'Jukes and spins fool tacklers for longer.', { elu: 14 }], ['Soft Hands', 'A reliable target out of the backfield.', { hnd: 14 }], ['Breakaway', 'Extra top speed in the open field.', { spd: 6 }]],
     WR: [['Sure Hands', 'Holds on through contact.', { hnd: 9 }], ['Route Artist', 'Sharper cuts create separation.', { rte: 12 }], ['Burner', 'Extra top speed.', { spd: 6 }], ['After the Catch', 'Slips the first tackler.', { elu: 14 }]],
     LB: [['Enforcer', 'Tackles that stick.', { tkl: 9 }], ['Block Shedder', 'Gets off blocks sooner.', { shd: 14 }], ['Lurker', 'Reads the quarterback in coverage.', { cov: 12 }], ['Closing Speed', 'Covers ground faster.', { spd: 6 }]],
@@ -228,6 +228,7 @@
     }
     x.look = C.look || null;  // his own gear and skin tone (see LOOKS): drawing only
     if (C.nick) x.nick = C.nick;  // the booth's cards and captions use it
+    x.perks = (C.perks || []).slice(0, slots());  // the equipped abilities, for the marks that say when one counts (2.28)
     return { rt: ovr(), spd: BASE[POS[C.pos].base] * (1 + (a.spd - 80) * 0.004), num: C.num, name: C.name, celeb: C.celeb ?? -1, x };
   }
 

@@ -548,7 +548,12 @@
     }
     ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, q0: tq0, ideal, sure: sure && !!r, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
     if (r && watched() && !ps.free && Math.random() < 0.015) ps.dhold = freeSnap();  // a defender had a fistful of jersey downfield
-    ps.rel = { q, t: ps.t };  // the release: a rusher who arrives in the next half second may hit him late (see tick)
+    ps.rel = { q, t: ps.t };
+    if (q === G.me && !AUTO) {
+      let pz = 99;  // how close the nearest rusher was as it left his hand
+      for (const o of P) if (o.team !== q.team && !o.down) pz = Math.min(pz, hyp(o.x - q.x, o.y - q.y));
+      ps.press = pz;
+    }  // the release: a rusher who arrives in the next half second may hit him late (see tick)
     if (!r && watched() && Math.abs(q.x - ps.bx) < 4 && (q.y - ps.los) * G.dir < 0 && Math.random() < 0.35) ps.ground = q.y;  // thrown away from inside the pocket, nobody near it: grounding, when the officials see it  // he arrives as the ball leaves, and drives him into the turf
     if (!AUTO && !QUIET && PG.audio && d >= 24 && T >= 0.95) PG.audio.crowd.swell(T, q.team === 0 ? 0.6 : 0.42);  // a long ball: the stadium draws breath until it comes down
     if (d >= 26 && T >= 1.05) vo('deep', { every: 25 });
@@ -818,6 +823,10 @@
       ps.cy = r.y;  // where he caught it (yards after the catch are counted from here)
       ps.carrier = r;
       ps.caught = true;
+      if (ps.passer && ps.passer === G.me) {
+        if (ps.press < 2) abilityOn(ps.passer, 'Quick Release');  // out before the rush got there
+        else if (ps.thrOpen < 2) abilityOn(ps.passer, 'Pinpoint');  // into a tight window: a man within two yards
+      }
       G.stats[off].comp++;
       G.stats[off].att++;
       credit(ps.passer, 'att', 1);

@@ -151,6 +151,14 @@
   }
   window.PG.caption = caption;
 
+  /* An equipped ability that counted on this play (2.28): its name over the career player for a moment. Words only,
+     never a change to the play: the abilities work through the ratings, this just says when one did. */
+  function abilityOn(p, name) {
+    if (!p || AUTO || QUIET || !p.perks || !p.perks.includes(name) || p.abT > 0) return;
+    p.abN = name;
+    p.abT = 1.8;
+  }
+
   /* a booth line of its own, words only (the career player's nickname, 2.22): never over a caption still showing */
   function capSay(text, dur, tries = 8) {
     const el = $('#cap');

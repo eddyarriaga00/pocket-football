@@ -152,6 +152,14 @@
   }
   window.PG.caption = caption;
 
+  /* An equipped ability that counted on this play (2.28): its name over the career player for a moment. Words only,
+     never a change to the play: the abilities work through the ratings, this just says when one did. */
+  function abilityOn(p, name) {
+    if (!p || AUTO || QUIET || !p.perks || !p.perks.includes(name) || p.abT > 0) return;
+    p.abN = name;
+    p.abT = 1.8;
+  }
+
   /* a booth line of its own, words only (the career player's nickname, 2.22): never over a caption still showing */
   function capSay(text, dur, tries = 8) {
     const el = $('#cap');
@@ -2263,7 +2271,12 @@
     }
     ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, q0: tq0, ideal, sure: sure && !!r, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
     if (r && watched() && !ps.free && Math.random() < 0.015) ps.dhold = freeSnap();  // a defender had a fistful of jersey downfield
-    ps.rel = { q, t: ps.t };  // the release: a rusher who arrives in the next half second may hit him late (see tick)
+    ps.rel = { q, t: ps.t };
+    if (q === G.me && !AUTO) {
+      let pz = 99;  // how close the nearest rusher was as it left his hand
+      for (const o of P) if (o.team !== q.team && !o.down) pz = Math.min(pz, hyp(o.x - q.x, o.y - q.y));
+      ps.press = pz;
+    }  // the release: a rusher who arrives in the next half second may hit him late (see tick)
     if (!r && watched() && Math.abs(q.x - ps.bx) < 4 && (q.y - ps.los) * G.dir < 0 && Math.random() < 0.35) ps.ground = q.y;  // thrown away from inside the pocket, nobody near it: grounding, when the officials see it  // he arrives as the ball leaves, and drives him into the turf
     if (!AUTO && !QUIET && PG.audio && d >= 24 && T >= 0.95) PG.audio.crowd.swell(T, q.team === 0 ? 0.6 : 0.42);  // a long ball: the stadium draws breath until it comes down
     if (d >= 26 && T >= 1.05) vo('deep', { every: 25 });
@@ -2533,6 +2546,10 @@
       ps.cy = r.y;  // where he caught it (yards after the catch are counted from here)
       ps.carrier = r;
       ps.caught = true;
+      if (ps.passer && ps.passer === G.me) {
+        if (ps.press < 2) abilityOn(ps.passer, 'Quick Release');  // out before the rush got there
+        else if (ps.thrOpen < 2) abilityOn(ps.passer, 'Pinpoint');  // into a tight window: a man within two yards
+      }
       G.stats[off].comp++;
       G.stats[off].att++;
       credit(ps.passer, 'att', 1);
@@ -2796,6 +2813,7 @@
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
         if (o === G.sel && uod) pr += 0.1;
         const made = rnd() < clamp(pr, 0.08, 0.97);
+        if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
         if (window.PG_TEST && ps.caught) {  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)
           const T = window.PG_TKL = window.PG_TKL || { n: 0, made: 0, pr: 0, juke: 0, truck: 0, stiff: 0, eng: 0, first: 0, firstYds: 0, firstT: 0 };
           T.n++;
@@ -2909,6 +2927,10 @@
     }
     const cl = new Set();
     const c = ps.carrier;
+    if (c && c === G.me && c === ps.qb && !ps.thrown && !ps.handoff && !ps.whl && (c.y - ps.los) * G.dir >= 10) {
+      ps.whl = 1;
+      abilityOn(c, 'Wheels');  // a ten-yard run of his own
+    }
     const uod = userOnD();
     const me = AUTO ? null : G.me;
     if (c) {
@@ -7973,6 +7995,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.28', 'November 2026', ['When an ability you have equipped makes the difference, its name flashes over your player: Escape Artist, Wheels, Quick Release or Pinpoint', 'New quarterback ability, Blitz Reader: a red mark over every blitzer before the snap']],
     ['2.27', 'November 2026', ['A long bad stretch as a backup can get you cut: three straight games under 25 coach trust and you are released (the coach warns you first)', 'Released, you pick one of three practice squads: practice and run the scout team without dressing, and earn your way back to the active roster at 40 trust']],
     ['2.26', 'November 2026', ['Your career now has a legacy score out of 1,000: skill, trophies and fame in one number', "See where you rank among the league's all-time greats, with the names just above and below you, at the top of Stats and when you think about retiring"]],
     ['2.25', 'November 2026', ['Chapters now have stakes: win the camp battle and you are named the starter, each contract-year goal adds 8% to your next deal, a full comeback wins Comeback Player of the Year, a full franchise season makes you the face of the franchise, and the rookie you mentor thanks you in public', 'A voice follows your chapter through the season (your coach, your agent, the owner, the local paper or the rookie), and it changes when you fall behind', 'Dots on the chapter card show the goals met, and Season by season lists every chapter and how it went']],
@@ -8742,6 +8765,34 @@
   const TAGS = [];
 
   function drawTags(p, x, ty, ctl) {
+    if (p.abT > 0) {
+      // an ability that counted (2.28): its name in a small violet pill over him, fading out
+      p.abT -= FDT;
+      const t = p.abN.toUpperCase();
+      ctx.font = '800 9px Archivo,Arial,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const w2 = ctx.measureText(t).width / 2 + 6;
+      ctx.globalAlpha = Math.min(1, p.abT / 0.4);
+      ctx.fillStyle = '#7c4dff';
+      rr(x - w2, ty - 34, w2 * 2, 14, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(t, x, ty - 26.5);
+      ctx.globalAlpha = 1;
+    }
+    if (G.state === 'pre' && blitzRead() && p.team !== ps.offTeam && p.asg === 'rush' && !/^(DE|DT|NT|DL)/.test(p.role)) {
+      // Blitz Reader (2.28): a red mark over each man who will rush and is not a lineman
+      ctx.fillStyle = '#ff4d4d';
+      ctx.strokeStyle = '#0b0f18';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, ty - 2);
+      ctx.lineTo(x - 7, ty - 13);
+      ctx.lineTo(x + 7, ty - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     if (ctl) {
       if (G.lock) {
         ctx.font = '800 9px Archivo,Arial,sans-serif';
@@ -8816,6 +8867,10 @@
       } else p.opn = 0;
     }
   }
+
+  /* the blitz read is on: the career quarterback has Blitz Reader and his side has the ball */
+  const blitzRead = () => !AUTO && G.me && G.me === ps.qb && ps.offTeam === G.me.team && !!G.me.perks && G.me.perks.includes('Blitz Reader')
+    && P.filter(o => o.team !== ps.offTeam && o.asg !== 'rush').length >= 3;  // the defense's call is in (until it is, every man stands as a rusher)
 
   /* The throw ring (1.86): while a receiver is held, a ring round his letter. A white line runs round it as the power
      builds, a green band marks the right ball for this throw (short of the top for touch on a long one, near it for
