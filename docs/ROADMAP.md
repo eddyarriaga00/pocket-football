@@ -4727,8 +4727,8 @@ Rotate between interface polish, small details, accessibility, and customization
   with the sound off; a color-blind check of route and W/L colors).
 - [x] (done above) accessibility (larger game buttons, or captions with the sound off), then interface
   polish (the reaction feed, Social), then small details (followers and hype counting, a pulse on a new high).
-- [ ] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
-  empty states (Hall of fame, Daily when all done), the legend text on the press screen.
+- [x] Small details next: look for moments with no feedback (a tick, a pulse, a count-up on XP and followers),
+  empty states (Hall of fame, Daily when all done), the legend text on the press screen. (done: see the road plan loop of 2026-11-30, item 7)
 
 ### Madden gaps loop 2026-11-29 (the owner at 23:58: "work non stop on the roadmap now", after the research report on
 ### what Madden 27 has that PocketFootball does not)
@@ -5001,6 +5001,10 @@ lines need new recordings.
   fix1). Office > Moves lists where everyone went; a release or a cut says it in its note. Checked: twelve stars
   released, an 87 end starting at DE1 for the team that signed him; a whole off-season clicked through (20 moves, 14
   teams); the Moves list audit-clean at 320; fingerprint unchanged.
-- [ ] 7. Small details: moments with no feedback, empty screens.
+- [x] 7. Small details: moments with no feedback, empty screens. Already done when looked at (2.52): the empty Hall of
+  fame has its note and three placeholder cards, Daily when all is done shows the week and the next levels (2.34),
+  XP, followers and hype count up (1.63), and the press screen's tone legend sits on each answer. The loop ends here;
+  left only for the owner: playing it on real phones (head to head over the real link included), and the voice
+  items, which need new recordings.
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.
