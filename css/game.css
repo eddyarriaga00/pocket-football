@@ -1755,3 +1755,16 @@ html.big .mtop .utl{font-size:11px}
 .chap>b .cdots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}.cdots i{width:7px;height:7px;border-radius:50%;background:var(--panel3)}.cdots i.on{background:#3ddc84}
 .cvo{margin:0 0 6px;font-size:12.5px;line-height:1.4;color:var(--mute)}.cvo b{color:var(--ink);font-weight:700}
 .chs{margin:6px 0 2px;font-size:12.5px;color:var(--mute)}
+/* the legacy score (2.26): the number and its rank, a bar for each part, the names around you all time */
+.lgc{margin:12px 0 4px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.lgt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.lgt small{display:block;color:var(--mute);font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase}
+.lgt b{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.lgt span{font:800 13px var(--display);color:var(--acc)}
+.lgb{display:grid;gap:5px;margin:10px 0 8px}
+.lgb div{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:8px}
+.lgb small{font-size:11.5px;color:var(--mute)}.lgb em{font:700 11px var(--display);font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.lgb i{display:block;height:5px;border-radius:3px;background:var(--panel3);overflow:hidden}.lgb u{display:block;height:100%;background:var(--acc)}
+.lgl{margin:0;padding:0 0 0 26px;font-size:12.5px}
+.lgl li{padding:3px 0}.lgl li span{display:inline-block;width:calc(100% - 44px)}.lgl li b{float:right;font-family:var(--display);font-variant-numeric:tabular-nums}
+.lgl li.you{color:#3ddc84;font-weight:700}

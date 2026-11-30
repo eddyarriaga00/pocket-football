@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `0a0b0a3`, before the career legacy score (2.26) (2026-11-30)
   - `8562900`, before chapter stakes, voices, dots and history (2.25) (2026-11-30)
   - `fd0ef6f`, before the ball-in-hand fixes (2.24) (2026-11-30)
   - `e12dad3`, before the five new career chapters, the chapter card and the season's chapter summary (2.23) (2026-11-30)
@@ -4032,6 +4033,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 03:11 2.25. The owner: 'improve the career chapters more'. CHAP_STAKE and the payoffs: camp 'job' met → +8 trust, banner Named the starter, a news item; contract → offerFrom pays 8% more per goal met (C.hist chap/chapMet); comeback all three → Comeback Player of the Year (+600) in closeSeason; franchise all three → Face of the franchise (+800); mentor five weeks → +5 hype and a news quote from the rookie. CHAP_VOICE: a speaker and a line for early, mid and late season, on track or behind (progress against the share of the season played). .cdots on the card; historyHtml shows the chapter and how many of three. Checked: a camp career (voice 'Keep stacking days like that...', named the starter at trust 65, news item), a forced comeback season played out (Comeback Player of the Year in the awards and the summary, hist chap comeback 3); H.career 3, X.career 2 clean; fingerprint unchanged; audit card and hub clean at 320 and 390.
 
+03:14 2.26. Roadmap loop, item 9: legacy() and legacyHtml() in career.js (skill 400, trophies 350, fame 250), forty invented greats plus this device's hall; on Stats > Season and the retire screen; retired careers keep their legacy. Checked: a new career 125 (outside the top 40); a decorated one (3 titles, 2 MVPs, 42,000 yards, 2M followers) 680, #22 all time; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 2 clean; audit clean at 320 and 390; screenshot at 390.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4721,8 +4724,12 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   star, starter. A new season opens on the chapter's card (#chgo; the player in the team's kit, a line, the three
   goals); when it ends, Home shows how it went (Done or Missed for each, a verdict, the XP) and C.hist keeps the
   chapter's name. Test tools tap #chgo.
-- [ ] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
-  all-time greats.
+- [x] 9. A career legacy score: skill, trophies and fame as one number, with where it ranks among the league's
+  all-time greats. Done in 2.26: legacy() in career.js, out of 1,000 (skill 400: peak OVR, career yards and TDs;
+  trophies 350: titles, MVPs, other honors, trophies; fame 250: followers, records held, Players of the Week). Ranked
+  against forty invented greats (960 down to about 400, the same names every time) and every career retired to this
+  device's hall (each new one keeps its legacy). Shown at the top of Stats > Season and on the retire screen, with
+  the two names above and below you.
 - [ ] 10. Getting cut: a long bad stretch as a backup can get the player released, with a way back from the
   practice squad.
 - [ ] 11. Abilities you can see: a small "ability on" mark when an equipped ability changes a play, and a pre-snap

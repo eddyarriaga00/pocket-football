@@ -2308,7 +2308,7 @@
     const mineHtml = () => `<div class="sdn hnc"><span><b>${C.potw || 0}</b>Player of the Week</span><span><b>${C.potm || 0}</b>Player of the Month</span>${C.rotm ? `<span><b>${C.rotm}</b>Rookie of the Month</span>` : ''}</div>`;
     return `<div class="seg stab sub five">${chip('season', 'Season')}${chip('lead', 'Leaders')}${chip('hon', 'Honors')}${chip('rec', 'Records')}${chip('tro', 'Trophies')}</div>`
       + (statTab === 'lead' ? leadersHtml() : statTab === 'hon' ? (HN ? mineHtml() + HN.html(C, honOpt(), honSt) : '') : statTab === 'rec' ? recordsHtml() : statTab === 'tro' ? trophiesHtml()
-        : `<h2>This season</h2><div class="stl">${cols.map(([h,k])=>`<div><small>${STAT_NAME[h]||h}</small><b>${C.stats[k]}</b><span>${C.career[k]} career</span></div>`).join('')}</div>
+        : `${legacyHtml()}<h2>This season</h2><div class="stl">${cols.map(([h,k])=>`<div><small>${STAT_NAME[h]||h}</small><b>${C.stats[k]}</b><span>${C.career[k]} career</span></div>`).join('')}</div>
   ${C.pos==='WR'&&(C.career.kr||C.career.pr)?`<p class="note">Returns · this season ${retTot(C.stats)} · career ${retTot(C.career)}</p>`:''}
   ${gamesHtml()}${historyHtml()}`);
   }
@@ -2371,6 +2371,43 @@
     return { score, verdict, parts };
   }
 
+  /* ---------- the legacy score (2.26) ----------
+     Skill, trophies and fame as one number out of 1,000, and where it stands among the league's all-time greats.
+       skill (400)    the best overall rating he reached, and what he did: career yards and touchdowns
+       trophies (350) titles, MVPs, the other honors, the trophies on the shelf
+       fame (250)     followers, the league records he holds, Players of the Week
+     The greats are invented (the same men every time, from a hash, as the record book's holders are), forty of them
+     from 960 down to about 400, with every career retired on this device beside them. */
+  const GREAT_N = 40;
+  function greats() {
+    const out = [];
+    for (let i = 0; i < GREAT_N; i++) {
+      const h = ((i + 11) * 2654435761) >>> 0;
+      out.push({ name: `${PG.media.FIRST[h % PG.media.FIRST.length]} ${PG.NAMES[(h >>> 7) % PG.NAMES.length]}`, v: Math.round(960 - i * 13.5 - (i > 20 ? (i - 20) * 2 : 0)), team: (h >>> 13) % TEAMS.length, past: 1 });
+    }
+    for (const e of load(HOF, [])) out.push({ name: e.name, v: e.legacy != null ? e.legacy : Math.round((e.score || 0) * 8), team: e.ti != null ? e.ti : 0, hall: 1 });
+    return out.sort((a, b) => b.v - a.v);
+  }
+  function legacy() {
+    const m = C.career || {}, qb = C.pos === 'QB', aw = (C.awards || []).map(a => a.name), mvp = aw.filter(n => /MVP/.test(n)).length;
+    const peak = Math.max(ovr(), ...(C.hist || []).map(h => h.ovr || 0));
+    const book = recordBook(), held = RECS.filter(r => book[r[0]] && book[r[0]].rid && book[r[0]].rid === C.rid).length;
+    const fol = (C.social && C.social.fol) || 1000;
+    const skill = Math.min(400, Math.max(0, (peak - 60) * 5) + Math.min(150, (qb ? m.pyd || 0 : (m.recyd || 0) * 2) / 300) + Math.min(50, (qb ? m.ptd || 0 : (m.rectd || 0) * 2) * 0.8));
+    const troph = Math.min(350, (C.rings || 0) * 60 + mvp * 45 + (aw.length - mvp) * 12 + Object.keys(C.troph || {}).length * 3);
+    const fame = Math.min(250, Math.max(0, Math.log10(fol) * 30 - 60) + held * 15 + (C.potw || 0) * 2);
+    const parts = [['Skill', Math.round(skill), 400], ['Trophies', Math.round(troph), 350], ['Fame', Math.round(fame), 250]];
+    const score = parts.reduce((t, p) => t + p[1], 0), list = greats(), rank = 1 + list.filter(g => g.v > score).length;
+    return { score, parts, rank, list };
+  }
+  function legacyHtml() {
+    const L = legacy(), i = L.rank - 1, near = [...L.list.slice(Math.max(0, i - 2), i), { me: 1, name: C.name, v: L.score }, ...L.list.slice(i, i + 2)];
+    const where = L.rank <= L.list.length ? `#${L.rank} all time` : `Outside the top ${L.list.length}`;
+    return `<div class="lgc"><div class="lgt"><div><small>Legacy</small><b>${L.score}</b></div><span>${where}</span></div>
+  <div class="lgb">${L.parts.map(([l, v, mx]) => `<div><small>${l}</small><i><u style="width:${Math.round(v / mx * 100)}%"></u></i><em>${v}</em></div>`).join('')}</div>
+  <ol class="lgl" start="${Math.max(1, L.rank - Math.min(2, i))}">${near.map(g => `<li class="${g.me ? 'you' : ''}"><span>${esc(g.name)}${g.me ? ' (you)' : g.hall ? ' \u00b7 your hall' : ''}</span><b>${g.v}</b></li>`).join('')}</ol></div>`;
+  }
+
   function showRetire() {
     const m = C.career, fame = fameCase();
     scr.innerHTML = `<div class="menu solid"><h1 class="sm">Career <em>so far</em></h1>
@@ -2380,7 +2417,7 @@
   <div class="trust" style="margin:8px 0 6px"><span>Score · 100 is a first-ballot career</span><b>${fame.score}</b><div class="bar"><i style="width:${Math.min(100,fame.score)}%"></i></div></div>
   <div class="fmp">${fame.parts.map(([l,v])=>`<span><b>${v}</b>${l}</span>`).join('')}</div></div>
   ${historyHtml()}${trophiesHtml()}
-  <button class="go" id="keep">Keep playing</button><div class="stack"><button class="btn2" id="rt">Retire · put it to the hall of fame vote</button><button class="btn2 warn" id="nc">Erase and start a new career</button></div>
+  ${legacyHtml()}<button class="go" id="keep">Keep playing</button><div class="stack"><button class="btn2" id="rt">Retire · put it to the hall of fame vote</button><button class="btn2 warn" id="nc">Erase and start a new career</button></div>
   <p class="note">Either way this career ends, and it cannot be undone. Retiring keeps it in the hall of fame; erasing does not. Your other saved careers are not touched.</p></div>`;
     $('#nc').onclick = () => {
       dropSave(C.sid);
@@ -2565,7 +2602,7 @@
   function retireToHall() {
     const fame = fameCase(), hall = load(HOF, []), t = team(C.team);
     const e = { name: C.name, num: C.num, pos: POS[C.pos].label, team: `${t.city} ${t.name}`, ti: C.team, look: C.look || null, c1: t.c1, seasons: C.season, age: age(), games: C.career.g, line: line(C.career), rings: C.rings,
-      honors: (C.awards || []).map(a => a.name), score: fame.score, verdict: fame.verdict, inducted: fame.score >= 70, cls: hall.length + 1 };
+      honors: (C.awards || []).map(a => a.name), score: fame.score, verdict: fame.verdict, inducted: fame.score >= 70, cls: hall.length + 1, legacy: legacy().score };
     hall.push(e);
     save(HOF, hall);
     return e;
