@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2cee336`, before 2.43 (franchise) (2026-11-30)
   - `95a6764`, before 2.42 (head to head, live) (2026-11-30)
   - `55b2e05`, before 2.41 (head to head, coaches) (2026-11-30)
   - `1ecd751`, before 2.40 (tackle ground fixes) (2026-11-30)
@@ -4083,6 +4084,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 15:12 2.42. Finish loop item 8, part 2 (ticked). Engine: inp2/INP and PV; userP for team 1 when G.net2; userOnD(t), canPass(t), manual() by team; UOD/selU for the friend's defender; asGuest/actG/padKind2 in 13z-net; startCharge/endCharge time the throw on the friend's phone (netChargeStart/End) and send the hold; netInput sends the stick 20 a second; G.pad2 and G.bands in every frame; updHud and camUpd run on the friend's phone; isCtl marks their man; field letters for their receivers; host-only toasts, buzzes, hot routes and motion reads kept to team 0; the computer snaps the friend's play after 15 s if they do not. render3d: frameCamera mirrored for the friend's view (flipView). The play label shows each phone its own call. Checked tab to tab with the host frozen between steps: Snap from the friend snapped; a 0.8 s hold threw to their S2 at 0.75 (ideal 0.86, inside the green), caught, first down; their left stick: their defender at -6.6 yd/s; their Dive dove; screenshots of their view at the line (their side nearest, letters, Snap) and in play; fingerprint unchanged; H.exh, X.exh, IM skip, audit A.play clean. Not on two real phones; no sound on the friend's phone yet.
 
+15:23 2.43. Finish loop item 9 (ticked). New js/franchise.js (after season in the build): create (the team's 53 from roster.js with contracts, brought under the cap), apply (starters and team rating before each game), the Office tab (html/bind: cap tiles, depth chart, contracts, release with dead money), offseason (age, review, re-sign, free agency, draft, cuts; once a year even if closed halfway: F.aged). Own dice for every draw. season.js: Front office choice on New season, Office tab in place of Roster, apply before play, the off-season before the next season. Expiring deals come off the books. Checked: a 17-0 season, the off-season through to season 2 (53 men, $33M room), a season-2 game; audit clean at 320 and 390 (Office, Contracts, every off-season page); plain season, fingerprint (fresh page), H.exh, X.exh, IM skip clean. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4898,7 +4901,19 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   tab: their Snap snapped; held 0.8 s, their throw went to their receiver inside the green and was caught; their
   stick ran their defender at full speed and their Dive dove. Left: sound on the friend's phone, the toss and the
   halftime screen for them, their audibles and time outs.
-- [ ] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
+- [x] 9. Franchise mode: run a whole team for seasons: roster, contracts and cap, the draft, free agency, depth chart.
+  Done in 2.43: js/franchise.js, on top of Season mode (New season > Front office > Franchise). The 53 are saved with
+  the season (S.fr.men: rating, age, potential, number, salary, years, depth order). Cap $279.2M (the NFL's 2025).
+  Office tab: payroll, room and count; Depth chart by position (▲ to move a man up, Best men first, All positions);
+  Contracts by pay with Release (a year of dead money). Before every game the depth chart's starters are the men on
+  the field and the team's rating is theirs (apply). Off-season on "Start season N": a year older (young men grow
+  toward their potential, the old slow down), retirements, deals run down (expiring ones off the books); Re-sign
+  (Keep at his price or Let go), Free agency (36 men; each signing, three others go elsewhere), a seven-round draft in
+  reverse order of the standings with the champion last (the board best first, a position filter, Draft the rest for
+  me), Cuts to 53 (and up to each position's minimum); then the chart best men first. Checked: a season played to
+  17-0, the whole off-season clicked through to season 2 with 53 men and $33M room, a season-2 game; audit clean at
+  320 and 390 on the Office tab and every off-season page; a plain season, fingerprint (fresh page), H.exh, X.exh,
+  IM skip clean. Left: the other 31 teams' rosters stay generated (they do not trade or sign your cuts).
 - [ ] 10. A better-built body for the players (a smoother, jointed model), its own project.
 - [ ] 11. A last full polish and bug pass over every mode; then the loop ends.
 Only the owner can do: touch feel, frame rate and sound on a real phone.

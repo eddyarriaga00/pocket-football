@@ -91,7 +91,7 @@
   }
 
   function showNew() {
-    const st = { team: PG.SET.me || 0, dl: PG.lvlOf(PG.SET), ql: 180 };
+    const st = { team: PG.SET.me || 0, dl: PG.lvlOf(PG.SET), ql: 180, fr: false };
     st.conf = PG.TEAMS[st.team].conf;
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button><h1 class="sm">New <em>season</em></h1>
@@ -100,7 +100,8 @@
         <h2>Your team</h2>${PG.confSeg('scf', st.conf)}<div class="teams" id="st">${PG.teamGrid(st.team, st.conf)}</div>
         <h2>Difficulty</h2>${PG.diffSlider('sd', st.dl)}
         <h2>Quarter length</h2><div class="seg" id="sq">${[60, 120, 180, 300].map(q => `<button data-q="${q}" class="${q === st.ql ? 'on' : ''}">${q / 60} min</button>`).join('')}</div>
-        <button class="go" id="sgo">Start season</button></div>`;
+        ${PG.franchise ? `<h2>Front office</h2><div class="seg" id="sfr"><button data-f="0" class="${st.fr ? '' : 'on'}">Just the games</button><button data-f="1" class="${st.fr ? 'on' : ''}">Franchise</button></div>${st.fr ? '<p class="note">You run the team too: contracts and the cap, the depth chart, free agency and the draft, season after season.</p>' : ''}` : ''}
+        <button class="go" id="sgo">Start ${st.fr ? 'franchise' : 'season'}</button></div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('#st button').forEach(b => b.onclick = () => {
         st.team = +b.dataset.i;
@@ -116,9 +117,18 @@
         st.ql = +b.dataset.q;
         PG.keepScroll(draw);
       });
+      scr.querySelectorAll('#sfr button').forEach(b => b.onclick = () => {
+        st.fr = b.dataset.f === '1';
+        PG.snd('tick');
+        PG.keepScroll(draw);
+      });
       $('#sgo').onclick = () => {
         S = { v: 1, team: st.team, dl: st.dl, ql: st.ql, year: 1, titles: 0, log: [], stats: ZERO() };
         LG.start(S);
+        if (st.fr && PG.franchise) {
+          S.fr = PG.franchise.create(S);  // franchise (2.43): the 53 with contracts, kept with the season
+          PG.franchise.apply(S);
+        }
         ensureRoster();
         persist();
         PG.snd('whistle');
@@ -223,6 +233,7 @@
     sched: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.500h1.500V3h5V1.500H12V3h2v11H2V3h2zM3.500 6.500v6h9v-6z"/></svg>',
     team: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500l5.500 2v4.200c0 3.300-2.300 5.600-5.500 6.800-3.200-1.200-5.500-3.500-5.500-6.800V3.500z"/></svg>',
     league: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h8v3.200a4 4 0 01-3.200 3.900V11H11v2H5v-2h2.200V9.600A4 4 0 014 5.700zM2 3.500h1.500v2.700A2.200 2.200 0 012 4.300zm12 0v.800a2.200 2.200 0 01-1.500 1.900V3.500z"/></svg>',
+    fo: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h12v8.500H2zM5.500 5V3h5v2M2 8.500h12"/></svg>',
     roster: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.500" cy="5" r="2.500"/><circle cx="11.500" cy="5.500" r="2"/><path d="M1 13.500c0-2.800 2-4.500 4.500-4.500s4.500 1.700 4.500 4.500zm9.800 0c0-1.600-.5-2.900-1.400-3.800.6-.3 1.300-.4 2-.4 2.100 0 3.600 1.500 3.600 4.200z"/></svg>',
   };
 
@@ -236,9 +247,9 @@
         <div class="pc" style="--c:${t.c1}"><div><h3>${t.name}</h3><p>${t.city} · Season ${S.year} · ${LG.recTxt(S, S.team)}<br>${PG.LEVELS[PG.lvlOf(S)]} · ${S.ql / 60} min quarters${S.titles ? ` · ${S.titles} title${S.titles > 1 ? 's' : ''}` : ''}</p></div>
           <div class="ovr">${S.ovrs[S.team]}<small>OVR</small></div></div>
         ${nextCard()}
-        <div class="tabs itabs five stick">${[['table', 'Standings'], ['sched', 'Schedule'], ['league', 'League'], ['team', 'Team'], ['roster', 'Roster']].filter(([k]) => k !== 'league' || PG.honors).map(([k, l]) =>
+        <div class="tabs itabs five stick">${[['table', 'Standings'], ['sched', 'Schedule'], ['league', 'League'], ['team', 'Team'], S.fr && PG.franchise ? ['fo', 'Office'] : ['roster', 'Roster']].filter(([k]) => k !== 'league' || PG.honors).map(([k, l]) =>
           `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${TAB_ICON[k]}<span>${l}</span></button>`).join('')}</div>
-        ${tab === 'table' ? tabTable() : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tab === 'league' ? tabLeague() : tabTeam()}
+        ${tab === 'table' ? tabTable() : tab === 'sched' ? tabSchedule() : tab === 'roster' ? tabRoster() : tab === 'fo' && S.fr && PG.franchise ? PG.franchise.html(S) : tab === 'league' ? tabLeague() : tabTeam()}
         ${tab === 'team' ? `<div class="stack"><button class="btn2 warn" id="ret">${sure ? 'Tap again to erase this season' : 'Start over'}</button></div>` : ''}</div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -261,10 +272,22 @@
         PG.honors.bind(scr, honSt, () => PG.keepScroll(draw));
         PG.honors.bindLeaders(scr, ldSt, () => PG.keepScroll(draw));
       }
+      if (tab === 'fo' && S.fr && PG.franchise) PG.franchise.bind(scr, S, () => PG.keepScroll(draw), persist);
       const pl = $('#play');
       if (pl) pl.onclick = play;
       const ns = $('#nxs');
-      if (ns) ns.onclick = () => {
+      if (ns && S.fr && PG.franchise) ns.onclick = () => PG.franchise.offseason(S, persist, () => {
+        // franchise: the off-season (aging, re-signing, free agency, the draft, cuts) comes first
+        S.year++;
+        S.log = [];
+        S.stats = ZERO();
+        LG.start(S);
+        S.ps = {};
+        PG.franchise.apply(S);
+        persist();
+        hub('table');
+      });
+      else if (ns) ns.onclick = () => {
         S.year++;
         S.log = [];
         S.stats = ZERO();
@@ -292,6 +315,7 @@
   function play() {
     const opp = LG.nextOpp(S);
     PG.snd('whistle');
+    if (S.fr && PG.franchise) PG.franchise.apply(S);  // the depth chart's starters, and the team's rating from them
     ensureRoster();
     const pt = LG.prime(S), env = PG.envFor(S.year + 50, LG.weekNo(S), LG.late(S), LG.home(S) ? S.team : opp);  // the home city's weather
     const hol = S.phase === 'reg' && PG.holiday ? PG.holiday(2026 + (S.year || 1) - 1, LG.weekNo(S)) : null;  // a holiday game (2.31)
