@@ -308,6 +308,7 @@
 
   /* opt: {a,b,ql,diff,mode,lock,hero,ovr,mustWin,onEnd,onQuit} */
   function startGame(o) {
+    if (!QUIET && $('#banner')) $('#banner').classList.remove('on');  // a note from the menus does not ride over the matchup
     const lock = o.lock || null, first = o.mode && o.mode !== 'exh' && rnd() < 0.5 ? 1 : 0;  // exhibition always opens with the user receiving
     G = { state: 'dead', mode: o.mode || 'exh', tm: [o.a, o.b], ros: (r0 => [r0, mkRoster(o.b, [-6, -3, 0, 5, 9][o.diff ?? 2] ?? 0, o.ovr && o.ovr[1], namesOf(r0))])(o.ros0 || mkRoster(o.a, 0, o.ovr && o.ovr[0])),
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
@@ -7941,6 +7942,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.18', 'November 2026', ['Career chapters: each season you are fighting for the job, the starter, a star or a veteran, with three season goals of its own worth 500 XP each']],
     ['2.17', 'November 2026', ['Fake punts and fake field goals: line up to kick, then the punter or the holder throws, or the holder takes off', 'Look out on fourth and short: now and then the other coach fakes it too']],
     ['2.16', 'November 2026', ['The commentary is ready about twice as fast: half of it downloads first and the rest follows in the background']],
     ['2.15', 'November 2026', ['The game loads faster: one compressed file instead of twenty, about a third less to download']],

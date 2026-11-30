@@ -1587,6 +1587,17 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .dc small:empty{display:none}
 .dc.on{border-color:var(--acc)}
 .dc.on b{color:var(--acc)}
+.chap{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}   /* a career's chapter and its season goals (2.18) */
+.chap>small{display:block;color:var(--mute);font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase}
+.chap>b{display:block;margin:2px 0 6px;font:800 14px var(--display)}
+.cg{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:baseline;padding:5px 0}
+.cg span{font-size:12.5px}
+.cg em{font-style:normal;font:700 11px var(--display);color:var(--mute);font-variant-numeric:tabular-nums}
+.cg i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:var(--panel3);overflow:hidden}
+.cg i u{display:block;height:100%;background:var(--acc)}
+.cg.on em{color:#3ddc84}
+.cg.on i u{background:#3ddc84}
+.chap .note{margin:6px 0 0}
 .dcl{position:relative;align-self:center;padding:6px 12px;border-radius:14px;background:#3ddc84;color:#06101f;border:0;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;animation:dclp 1.2s ease-in-out infinite alternate}   /* a finished challenge: tap to claim its XP (1.95) */
 .dcl::after{content:"";position:absolute;inset:-8px -4px}
 .dcl:active{transform:scale(.95)}

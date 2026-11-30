@@ -1252,6 +1252,44 @@
   }
 
   /* ---------- hub ---------- */
+  /* Career chapters (2.18). A season is lived as a backup fighting for the job, a starter, a star or a veteran, and
+     each has its own three goals for the year, each worth 500 XP when met (said once, on the hub). The chapter is set
+     when the season starts and keeps for the year. */
+  const CHAP_XP = 500, gi = g => GRADES.indexOf(g);
+  function chapter() {
+    if (!C.chap || C.chap.season !== C.season) {
+      const stage = age() >= 31 ? 'veteran' : roleOf()[1] !== 'Starter' ? 'backup' : ovr() >= 85 ? 'star' : 'starter';
+      C.chap = { season: C.season, stage, rings0: C.rings || 0, done: [] };
+    }
+    // k: a season's yards scale with its games and its quarters, as the per-game goals do
+    const ch = C.chap, G0 = (C.sched && C.sched.length) || 17, k = G0 * (C.ql || 180) / 120, qb = C.pos === 'QB', st = C.stats, cr = C.career || {};
+    const reg = C.log.filter(g => g.w !== undefined), wins = C.log.filter(g => g.res === 'W').length, title = (C.rings || 0) > ch.rings0;
+    const td = st.ptd + st.rtd + st.rectd, yds = qb ? st.pyd : st.recyd, cyds = qb ? cr.pyd || 0 : cr.recyd || 0, r = v => Math.round(v / 50) * 50;
+    const G = (id, d, v, of) => ({ id, d, v: Math.min(v, of), of });
+    const list = {
+      backup: [G('job', 'Win the starting job', C.trust, 60), G('grade', 'Grade B or better in three games', reg.filter(g => gi(g.grade) >= gi('B')).length, 3), G('td', 'Score your first touchdown of the year', td, 1)],
+      starter: [G('yds', `${qb ? 'Throw' : 'Catch'} for ${fmt(r((qb ? 95 : 40) * k))} yards`, yds, r((qb ? 95 : 40) * k)), G('wins', `Win ${Math.ceil(G0 * 0.55)} games`, wins, Math.ceil(G0 * 0.55)), G('po', 'Make the playoffs', C.phase !== 'reg' && C.po && C.po.finish !== 'Missed the playoffs' ? 1 : 0, 1)],
+      star: [G('yds', `${qb ? 'Throw' : 'Catch'} for ${fmt(r((qb ? 125 : 55) * k))} yards`, yds, r((qb ? 125 : 55) * k)), G('agrade', 'Grade A- or better in five games', reg.filter(g => gi(g.grade) >= gi('A-')).length, 5), G('ring', 'Win the title', title ? 1 : 0, 1)],
+      veteran: [G('mile', `Reach ${fmt((Math.floor((cyds - yds) / (qb ? 2000 : 1000)) + 1) * (qb ? 2000 : 1000))} career yards`, cyds, (Math.floor((cyds - yds) / (qb ? 2000 : 1000)) + 1) * (qb ? 2000 : 1000)), G('lead', `Grade B or better in ${Math.ceil(G0 / 2)} games`, reg.filter(g => gi(g.grade) >= gi('B')).length, Math.ceil(G0 / 2)), G('ring', 'One more title', title ? 1 : 0, 1)] }[ch.stage];
+    return { stage: ch.stage, list };
+  }
+  const CHAP_NAME = { backup: 'Fighting for the job', starter: 'The starter', star: 'A star in this league', veteran: 'The veteran' };
+  /* goals met since the hub was last open: paid and said once */
+  function chapterPay() {
+    const c = chapter(), got = c.list.filter(g => g.v >= g.of && !C.chap.done.includes(g.id));
+    if (!got.length) return;
+    for (const g of got) C.chap.done.push(g.id);
+    C.xp += CHAP_XP * got.length;
+    C.xpTotal += CHAP_XP * got.length;
+    persist();
+    PG.banner('Chapter goal met', got.map(g => g.d).join(' · ') + ` · +${fmt(CHAP_XP * got.length)} XP`, 3200);
+    PG.snd('fanfare');
+  }
+  function chapterHtml() {
+    const c = chapter();
+    return `<div class="chap"><small>Season ${C.season} chapter</small><b>${CHAP_NAME[c.stage]}</b>${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ''}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : `${fmt(Math.round(g.v))} / ${fmt(g.of)}`}</em><i><u style="width:${Math.round(g.v / g.of * 100)}%"></u></i></div>`).join('')}<p class="note">${CHAP_XP} XP for each.</p></div>`;
+  }
+
   function nextCard() {
     const t = C.team;
     if (C.phase === 'done') {
@@ -2563,6 +2601,7 @@
         PG.banner(slots() > s0 ? 'New ability slot' : 'XP spent for you', slots() > s0 ? 'Pick one on the Upgrade tab' : autoTxt(got), 3000);
       }
     }
+    if (!C.pre) chapterPay();
     if (!tab || tab === 'up') tab = 'home';  // the hub opens on Home: what is next, and what needs an answer
     const t = team(C.team);
     let sure = false;  // the trade button has been tapped once
@@ -2576,7 +2615,7 @@
   ${tab==='home'?`${tilesHtml()}
   ${inboxHtml()}
   ${C.ageNote && C.week === 0 && C.phase === 'reg' ? `<p class="note">${esc(C.ageNote)}</p>` : ''}
-  ${nextCard()}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
+  ${nextCard()}${C.pre?'':chapterHtml()}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
   ${tab==='home'?`  <div class="hset${setOpen?' open':''}"><button class="hsum" id="hset" aria-expanded="${setOpen}"><b>Game settings</b><span>${PG.LEVELS[PG.lvlOf(C)]} · ${C.ql/60}-min quarters${C.pos==='WR'?` · ${C.kr===false?'offense only':'returns kicks'}`:''}</span></button>
   ${setOpen?`  <h2>Difficulty</h2>${PG.diffSlider('hd', PG.lvlOf(C))}
   <p class="note">All-Pro pays 20% more XP, Legend 30%.</p>
