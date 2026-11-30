@@ -311,7 +311,8 @@
 
   function offerFrom(i) {
     const h = C.hist && C.hist[C.hist.length - 1], g = h ? h.grade : '', form = /^A/.test(g) ? 1.15 : /^B/.test(g) ? 1 : g ? 0.88 : 1;
-    const pay = Math.max(0.8, Math.round(worth() * form * (1 + (85 - C.ovrs[i]) * 0.012) * (i === C.team ? 1.08 : 1) * 10) / 10);  // last season's form, how badly they need you, and a little loyalty
+    const cy = h && h.chap === 'contract' ? 1 + 0.08 * (h.chapMet || 0) : 1;  // a contract year's goals met: 8% each on the next deal (2.25)
+    const pay = Math.max(0.8, Math.round(worth() * form * cy * (1 + (85 - C.ovrs[i]) * 0.012) * (i === C.team ? 1.08 : 1) * 10) / 10);  // last season's form, how badly they need you, and a little loyalty
     const years = clamp((ovr() >= 85 ? 3 : ovr() >= 75 ? 2 : 1) + ((i + C.season) % 3 === 0 ? 1 : 0), 1, 3);
     const trust = i === C.team ? C.trust : clamp(Math.round(58 + (ovr() - C.ovrs[i]) * 1.5), 30, 85);  // a new coach: how you rate against his team decides where you start
     return { years, pay, xp: Math.round(pay * years * 6) * 10, trust, role: ROLES.find(r => trust >= r[0])[1] };
@@ -469,11 +470,21 @@
       bonus += 500;
       C.po.rival = `You finished ahead of ${his.name}.`;
     } else if (his) C.po.rival = `${his.name} finished ahead of you.`;
+    /* a chapter met in full can be an honor of its own (2.25) */
+    const cc = chapter(), cmet = cc.list.filter(g => g.v >= g.of).length;
+    if (cc.stage === 'comeback' && cmet === 3) {
+      aw.push('Comeback Player of the Year');
+      bonus += 600;
+    }
+    if (cc.stage === 'franchise' && cmet === 3) {
+      aw.push('Face of the franchise');
+      bonus += 800;
+    }
     C.po.awards = aw;
     C.awards = (C.awards || []).concat(aw.map(n => ({ season: C.season, name: n })));
     /* the season goes into the record book: where you played, how the team did, your line and your average grade */
     C.hist = (C.hist || []).filter(h => h.season !== C.season).concat([{ season: C.season, team: C.team, rec: recTxt(C.team), finish, line: line(C.stats), g: C.stats.g,
-      grade: reg.length ? GRADES[Math.min(10, Math.round(avg))] : '', ovr: ovr(), awards: aw, chap: C.chap && C.chap.season === C.season ? C.chap.stage : '' }]);
+      grade: reg.length ? GRADES[Math.min(10, Math.round(avg))] : '', ovr: ovr(), awards: aw, chap: cc.stage, chapMet: cmet }]);
     C.po.bonus = bonus;
     C.xp += bonus;
     C.xpTotal += bonus;
@@ -1337,7 +1348,7 @@
     const po = C.phase !== 'reg' && C.po && C.po.finish !== 'Missed the playoffs' ? 1 : 0, tdT = Math.max(5, Math.round(0.9 * k));
     const list = {
       camp: [G('job', 'Win the starting job by week 6', ch.jobWk != null && ch.jobWk <= 6 ? 60 : C.log.length > 6 ? 0 : C.trust, 60), G('grade', 'Grade B or better in two games', bGames, 2), G('td', qb ? 'Throw your first touchdown pass' : 'Score your first touchdown', qb ? st.ptd : td, 1)],
-      comeback: [G('grade', `Grade B or better in ${half} games`, bGames, half), G('yds', `${qb ? 'Throw' : 'Catch'} for ${fmt(r((qb ? 95 : 40) * k))} yards`, yds, r((qb ? 95 : 40) * k)), G('wins', `Win ${Math.min(G0, (ch.pw || 0) + 1)} games, more than last year`, wins, Math.min(G0, (ch.pw || 0) + 1))],
+      comeback: [G('grade', `Grade B or better in ${half} games`, bGames, half), G('yds', `${qb ? 'Throw' : 'Catch'} for ${fmt(r((qb ? 95 : 40) * k))} yards`, yds, r((qb ? 95 : 40) * k)), G('wins', `Win ${Math.min(G0, (ch.pw || 0) + 1)} game${Math.min(G0, (ch.pw || 0) + 1) > 1 ? 's' : ''}, more than last year`, wins, Math.min(G0, (ch.pw || 0) + 1))],
       contract: [G('yds', `${qb ? 'Throw' : 'Catch'} for ${fmt(r((qb ? 110 : 48) * k))} yards`, yds, r((qb ? 110 : 48) * k)), G('agrade', 'Grade A- or better in four games', aGames, 4), G('po', 'Make the playoffs', po, 1)],
       franchise: [G('wins', `Win ${Math.ceil(G0 * 0.65)} games`, wins, Math.ceil(G0 * 0.65)), G('ptd', `${qb ? 'Throw' : 'Score'} ${tdT} touchdown${qb ? ' passes' : 's'}`, qb ? st.ptd : td, tdT), G('ring', 'Win the title', title ? 1 : 0, 1)],
       mentor: [G('men', `Mentor ${ch.rookie || 'the rookie'} in five weeks`, ch.men || 0, 5), G('lead', `Grade B or better in ${half} games`, bGames, half), G('po', 'Make the playoffs', po, 1)],
@@ -1349,6 +1360,27 @@
   }
   const CHAP_NAME = { camp: 'Rookie camp battle', comeback: 'The comeback', contract: 'Contract year', franchise: 'The franchise quarterback', mentor: 'The mentor',
     backup: 'Fighting for the job', starter: 'The starter', star: 'A star in this league', veteran: 'The veteran' };
+  /* what a chapter is worth past its XP (2.25), said on its card */
+  const CHAP_STAKE = { camp: 'Win the job by week 6 and the coach names you the starter.', contract: 'Every goal you meet adds 8% to your next contract.',
+    comeback: 'Meet all three for Comeback Player of the Year.', franchise: 'Meet all three and the city names you the face of the franchise.', mentor: 'Five weeks of mentoring and the rookie says so in public.' };
+  /* a voice on the chapter through the season (2.25): early, at the turn and late, on track or not. [who, on track, behind] */
+  const CHAP_VOICE = {
+    camp: [['coach', 'Keep stacking days like that and the job is yours.', 'The job is still open. Show me something.'], ['coach', 'I am leaning your way. Do not give me a reason to change my mind.', 'You had your chance at the job. Keep working.'], ['A veteran on the team', 'You earned this room. Now keep it.', 'Rookie year is long. Stay ready.']],
+    comeback: [['Local paper', 'Early signs say the old form is back.', 'Same questions as last year so far.'], ['coach', 'You look like yourself again.', 'I need more from you. You know what you can do.'], ['Local paper', 'One of the stories of the season.', 'Running out of season to change the story.']],
+    contract: [['Your agent', 'Phones are already ringing. Keep it going.', 'Teams are watching. Give them a reason.'], ['Your agent', 'Every week like this adds to the number.', 'We need a strong finish before the offers.'], ['Your agent', 'You have set your price. Finish it.', 'The last weeks will decide what you are worth.']],
+    franchise: [['Team owner', 'The city is behind you. So am I.', 'We built this around you. We need more.'], ['Local paper', 'Banners are going up downtown with your number on them.', 'Talk radio is asking hard questions about the franchise player.'], ['Team owner', 'Bring it home.', 'There is still time to make this the year.']],
+    mentor: [['rookie', 'Thanks for the time this week. It is starting to click.', 'Any chance we could go over the playbook this week?'], ['coach', 'The kid is getting better because of you.', 'The rookie needs your time. So do I.'], ['rookie', 'Whatever happens, I learned it from you.', 'Still hoping we can work together before the year is out.']],
+    backup: [['coach', 'Be ready. Your chance is coming.', 'Practice is where backups earn snaps. Earn them.'], ['coach', 'You are making it hard to keep you on the bench.', 'I need to see more in practice.'], ['A veteran on the team', 'Whatever happens, they noticed you this year.', 'Next year is a fresh start.']],
+    starter: [['coach', 'Good start. Stay on it.', 'We have time. Clean it up.'], ['coach', 'Halfway, and you are right where I want you.', 'Halfway. We need a run.'], ['Team captain', 'We go as you go. Finish strong.', 'One good week can turn this around.']],
+    star: [['Local paper', 'The league is starting to talk about you.', 'Big expectations, slow start.'], ['Local paper', 'MVP talk is getting louder.', 'The bar is high for a player like you.'], ['Team captain', 'Everybody is watching. Show them.', 'Big players have big finishes.']],
+    veteran: [['coach', 'Nobody knows this offense better.', 'You have seen slow starts before. Steady.'], ['A young teammate', 'Watching you prepare taught me more than film.', 'We need the old you this week.'], ['Local paper', 'Age is just a number this season.', 'How many more of these does the veteran have?']] };
+  function chapVoice(c) {
+    const n = C.log.filter(g => g.w !== undefined).length, G0 = (C.sched && C.sched.length) || 17;
+    if (C.phase !== 'reg' || !n) return null;
+    const p = n / G0, track = c.list.reduce((t, g) => t + Math.min(1, g.v / g.of), 0) / c.list.length >= Math.min(0.85, p * 0.9), row = CHAP_VOICE[c.stage][p < 0.34 ? 0 : p < 0.67 ? 1 : 2];
+    const who = row[0] === 'coach' ? social().coachName || 'Your coach' : row[0] === 'rookie' ? C.chap.rookie || 'The rookie' : row[0];
+    return [who, row[track ? 1 : 2]];
+  }
   /* the line on the chapter's card when the season opens */
   const chapLine = c => ({
     camp: 'Your first camp, and the job belongs to somebody else. Take it from him.',
@@ -1365,19 +1397,31 @@
     const c = chapter(), got = c.list.filter(g => g.v >= g.of && !C.chap.done.includes(g.id));
     if (!got.length) return;
     for (const g of got) C.chap.done.push(g.id);
+    /* what some goals do besides their XP (2.25) */
+    const has = id => got.some(g => g.id === id);
+    if (c.stage === 'camp' && has('job')) {
+      C.trust = clamp(C.trust + 8, 5, 100);
+      addNews([{ s: C.season, w: `Week ${C.log.length}`, k: 'you', t: C.team, x: `${C.name} wins the camp battle and is named the starter.` }]);
+    }
+    if (c.stage === 'mentor' && has('men')) {
+      const so = social();
+      so.hype = clamp(so.hype + 5, 0, 100);
+      addNews([{ s: C.season, w: `Week ${C.log.length}`, k: 'you', t: C.team, x: `Rookie ${C.chap.rookie} credits ${C.name}: \u201cHe taught me how to be a pro.\u201d` }]);
+    }
     C.xp += CHAP_XP * got.length;
     C.xpTotal += CHAP_XP * got.length;
     persist();
-    PG.banner('Chapter goal met', got.map(g => g.d).join(' · ') + ` · +${fmt(CHAP_XP * got.length)} XP`, 3200);
+    PG.banner(c.stage === 'camp' && has('job') ? 'Named the starter' : 'Chapter goal met', got.map(g => g.d).join(' · ') + ` · +${fmt(CHAP_XP * got.length)} XP${c.stage === 'camp' && has('job') ? ' · +8 trust' : ''}`, 3200);
     PG.snd('fanfare');
   }
   function chapterHtml() {
     const c = chapter();
     if (C.phase === 'done') {
       const met = c.list.filter(g => g.v >= g.of).length;
-      return `<div class="chap end"><small>Season ${C.season} chapter \u00b7 how it went</small><b>${CHAP_NAME[c.stage]}</b>${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ' miss'}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : 'Missed'}</em></div>`).join('')}<p class="chv">${['A chapter to forget.', 'One of three. Something to build on.', 'Two of three. A good year.', 'All three. A chapter for the book.'][met]}${met ? ` <b>+${fmt(met * CHAP_XP)} XP</b>` : ''}</p></div>`;
+      return `<div class="chap end"><small>Season ${C.season} chapter \u00b7 how it went</small><b>${CHAP_NAME[c.stage]}</b>${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ' miss'}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : 'Missed'}</em></div>`).join('')}<p class="chv">${['A chapter to forget.', 'One of three. Something to build on.', 'Two of three. A good year.', 'All three. A chapter for the book.'][met]}${met ? ` <b>+${fmt(met * CHAP_XP)} XP</b>` : ''}${c.stage === 'contract' && met ? ` Your next offers: <b>+${met * 8}%</b>` : ''}${c.stage === 'comeback' && met === 3 ? ' <b>Comeback Player of the Year</b>' : ''}${c.stage === 'franchise' && met === 3 ? ' <b>Face of the franchise</b>' : ''}</p></div>`;
     }
-    return `<div class="chap"><small>Season ${C.season} chapter</small><b>${CHAP_NAME[c.stage]}</b>${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ''}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : `${fmt(Math.round(g.v))} / ${fmt(g.of)}`}</em><i><u style="width:${Math.round(g.v / g.of * 100)}%"></u></i></div>`).join('')}<p class="note">${CHAP_XP} XP for each.</p></div>`;
+    const met = c.list.filter(g => g.v >= g.of).length, vo = chapVoice(c);
+    return `<div class="chap"><small>Season ${C.season} chapter</small><b>${CHAP_NAME[c.stage]}<span class="cdots" aria-label="${met} of 3 met">${c.list.map(g => `<i class="${g.v >= g.of ? 'on' : ''}"></i>`).join('')}</span></b>${vo ? `<p class="cvo"><b>${esc(vo[0])}</b> \u201c${esc(vo[1])}\u201d</p>` : ''}${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ''}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : `${fmt(Math.round(g.v))} / ${fmt(g.of)}`}</em><i><u style="width:${Math.round(g.v / g.of * 100)}%"></u></i></div>`).join('')}<p class="note">${CHAP_XP} XP for each.${CHAP_STAKE[c.stage] ? ' ' + CHAP_STAKE[c.stage] : ''}</p></div>`;
   }
 
   function nextCard() {
@@ -2285,7 +2329,7 @@
   function historyHtml() {
     const h = C.hist || [];
     if (!h.length) return '';
-    return `<h2>Season by season</h2><table class="lg">${h.map(x=>`<tr><td>Season ${x.season} · ${team(x.team).name} ${x.rec} · ${x.finish||'Missed the playoffs'}<small>${x.line}${x.grade?' · average grade '+x.grade:''} · ${x.ovr} overall${x.awards&&x.awards.length?' · '+x.awards.join(', '):''}</small></td></tr>`).join('')}</table>`;
+    return `<h2>Season by season</h2><table class="lg">${h.map(x=>`<tr><td>Season ${x.season} · ${team(x.team).name} ${x.rec} · ${x.finish||'Missed the playoffs'}<small>${x.line}${x.grade?' · average grade '+x.grade:''} · ${x.ovr} overall${x.chap?` · ${CHAP_NAME[x.chap]}${x.chapMet!=null?` ${x.chapMet} of 3`:''}`:''}${x.awards&&x.awards.length?' · '+x.awards.join(', '):''}</small></td></tr>`).join('')}</table>`;
   }
 
   let ldCat = null, ldConf = null;  // the leader board on show, and the conference it is cut to (kept while the hub is open)
@@ -2710,7 +2754,7 @@
         persist();
         scr.innerHTML = `<div class="menu solid fill cho"><small>Season ${C.season} \u00b7 your chapter</small><h1 class="sm">${CHAP_NAME[c.stage]}</h1>
   ${PG.hero ? PG.hero(TEAMS[C.team], true, C.num, C.look, `<b>${esc(C.name)}</b> ${esc(full(C.team))}`) : ''}<p class="chl">${esc(chapLine(c))}</p>
-  <div class="chap">${c.list.map(g => `<div class="cg"><span>${esc(g.d)}</span><em>+${CHAP_XP} XP</em></div>`).join('')}</div>
+  <div class="chap">${c.list.map(g => `<div class="cg"><span>${esc(g.d)}</span><em>+${CHAP_XP} XP</em></div>`).join('')}${CHAP_STAKE[c.stage] ? `<p class="chs">${esc(CHAP_STAKE[c.stage])}</p>` : ''}</div>
   <button class="go" id="chgo">Start the season</button></div>`;
         PG.snd('fanfare');
         $('#chgo').onclick = () => showHub(tab);

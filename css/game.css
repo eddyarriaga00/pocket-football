@@ -1751,3 +1751,7 @@ html.big .mtop .utl{font-size:11px}
 .cg.miss em{color:#ff7a6b}
 .chv{margin:6px 0 0;font-size:13px;color:var(--mute)}.chv b{color:#3ddc84;font-family:var(--display)}
 .menu.cho>:first-child{margin-top:auto}.menu.cho>:last-child{margin-bottom:auto}   /* short phones hide the picture: the card sits in the middle (auto margins never push it off the top) */
+/* the chapter's goals as dots, its voice, and what it is worth (2.25) */
+.chap>b .cdots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}.cdots i{width:7px;height:7px;border-radius:50%;background:var(--panel3)}.cdots i.on{background:#3ddc84}
+.cvo{margin:0 0 6px;font-size:12.5px;line-height:1.4;color:var(--mute)}.cvo b{color:var(--ink);font-weight:700}
+.chs{margin:6px 0 2px;font-size:12.5px;color:var(--mute)}
