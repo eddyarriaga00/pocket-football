@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.52', 'November 2026', ['Franchise: players you release, let go or cut, and free agents you pass on, sign with other teams', 'They play for their new team when you meet, and Office > Moves shows where everyone went']],
     ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
     ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
     ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],

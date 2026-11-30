@@ -346,6 +346,11 @@
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
       sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [], prac: o.prac || null } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
       my: { att: 0, comp: 0, pyd: 0, ptd: 0, pint: 0, car: 0, ryd: 0, rtd: 0, rec: 0, recyd: 0, rectd: 0, tgt: 0, tkl: 0, sack: 0, int: 0, pbu: 0 } };
+    if (o.fix1) {
+      try {
+        o.fix1(G.ros[1]);  // a franchise's former men on the other side (2.52)
+      } catch (_) {}
+    }
     if (lock && o.hero) {
       G.bench = { ...G.ros[0][lock] };  // the man the roster had there: he plays the drives the coach sits you out for
       if (G.bench.num === o.hero.num) G.bench.num = (o.hero.num % 98) + 1;
@@ -8389,6 +8394,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.52', 'November 2026', ['Franchise: players you release, let go or cut, and free agents you pass on, sign with other teams', 'They play for their new team when you meet, and Office > Moves shows where everyone went']],
     ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
     ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
     ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],

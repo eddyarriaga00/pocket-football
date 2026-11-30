@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f494562`, before 2.52 (franchise: the league signs your cuts) (2026-11-30)
   - `52cc1fb`, before 2.51 (Play a friend: sound, toss, halftime, audibles, time outs) (2026-11-30)
   - `593833b`, before 2.50 (coach in Season, your MVP line, snow piling up) (2026-11-30)
   - `fcbc5fa`, before 2.49 (kicks go on their own after the count) (2026-11-30)
@@ -4110,6 +4111,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 17:50 2.51. Road plan loop item 5. 13z-net: netSfx/playSfx (snd and vo forwarded in the frames), netToss/netTossAns (the visitors call; T.net in tossResolve, the toss scene's cues and tossDone), netHalf/netHalfShow, audibleG, padKind2 timeout, actG timeout and audible, the call sheet's Time out; 06: cpuTimeout leaves team 1 to the friend; 08: snapG and defpreG pads gain Audible (and Flip). Checked tab to tab (BroadcastChannel): toss called and chosen on the friend's tab, the result note, 13 sounds and booth calls played there, an audible, a timeout, their halftime sheet; fingerprint unchanged; IM skip clean. Not over the real link between two phones.
 
+17:53 2.52. Road plan loop item 6. franchise.js leave() (66 or better signs; weaker teams likelier; F.around with an end season; F.moves), rosFix (into the weakest starter's slot at his position when better), Moves view in Office, notes on release, let go and cut; free agency's three gone per signing and the best ten left at Done signing go round the league. season.js passes fix1; startGame applies it to G.ros[1]. Checked: released stars placed on other teams, one starting against you; a whole off-season to Ready for camp; Moves audit-clean at 320; fingerprint unchanged.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4991,7 +4994,13 @@ lines need new recordings.
   play they called); Time out on their pad after the whistle and on their call sheet; the computer no longer calls
   team 1's timeouts in head to head. Checked tab to tab: their call (heads, won, receive), the result note, the booth
   and the sounds on their phone, an audible (Slants to HB Draw), a timeout (3 to 2), their halftime sheet.
-- [ ] 6. Franchise: the other teams sign your cuts and the free agents you pass on.
+- [x] 6. Franchise: the other teams sign your cuts and the free agents you pass on. Done in 2.52: franchise leave():
+  a man who leaves you (released, let go, cut, a free agent you passed on) is signed by another team when he is 66 or
+  better (weaker teams bid more often; own dice), for one to three seasons (F.around); rosFix puts him in that team's
+  lineup for your games against them, in the slot of its weakest starter at his position when he is better (startGame
+  fix1). Office > Moves lists where everyone went; a release or a cut says it in its note. Checked: twelve stars
+  released, an 87 end starting at DE1 for the team that signed him; a whole off-season clicked through (20 moves, 14
+  teams); the Moves list audit-clean at 320; fingerprint unchanged.
 - [ ] 7. Small details: moments with no feedback, empty screens.
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.

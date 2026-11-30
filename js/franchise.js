@@ -4,7 +4,7 @@
    ($279.2 million). Before every game your starters, as the depth chart has them, are the men on the field, and the
    team's rating is theirs. Between seasons: everyone a year older (the young get better, the old slower), some retire,
    contracts run down; then re-signing, free agency, a seven-round draft in reverse order of the standings, and cuts
-   to 53. The other 31 teams stay as the league makes them. Random draws (ages, prospects, who signs where) use their
+   to 53. The other 31 teams sign the men you let go who are good enough (2.52: leave, rosFix). Random draws (ages, prospects, who signs where) use their
    own dice: a game never plays differently because of them. */
 (() => {
   'use strict';
@@ -40,6 +40,53 @@
     for (let i = 0; i < 30 && used.has(last); i++) last = pickOf(R().LAST);
     return { first: pickOf(R().FIRST), last };
   };
+
+  /* ---------- the rest of the league (2.52) ----------
+     A man who leaves you (released, let go, cut, or a free agent you passed on) is looked at by the other 31: one good
+     enough (66 or better) is signed by a team, the weaker ones by the teams that need a starter more often. He plays
+     for them in your games against them for the years of his deal (rosFix), and the Moves list shows where everyone
+     went. */
+  const SIGN_AT = 66;
+  function leave(S, m, why) {
+    const F = S.fr;
+    if (!F || !m) return -1;
+    F.moves = F.moves || [];
+    F.around = F.around || {};
+    let to = -1;
+    if (m.ovr >= SIGN_AT) {
+      const others = TEAMS.map((_, i) => i).filter(i => i !== S.team), w = others.map(i => Math.max(1, 96 - (S.ovrs[i] || 80)));  // the weaker the team, the likelier it bids
+      let r = roll() * w.reduce((a, b) => a + b, 0);
+      to = others[others.length - 1];
+      for (let k = 0; k < others.length; k++) if ((r -= w[k]) <= 0) {
+        to = others[k];
+        break;
+      }
+      const yrs = m.age >= 32 ? 1 : rint(1, 3);
+      (F.around[to] = F.around[to] || []).push({ pos: m.pos, first: m.first, last: m.last, ovr: m.ovr, age: m.age, num: m.num, until: (S.year || 1) + yrs });
+    }
+    F.moves.unshift({ first: m.first, last: m.last, pos: m.pos, ovr: m.ovr, why, to, year: S.year || 1 });
+    F.moves.length = Math.min(F.moves.length, 40);
+    return to;
+  }
+  /* a team's roster for a game against you, with the men it signed from you in it: each takes the slot of the
+     weakest starter at his position when he is better than him */
+  function rosFix(S, team) {
+    const F = S.fr, list = F && F.around && F.around[team];
+    if (!list || !list.length) return null;
+    const live = list.filter(m => m.until >= (S.year || 1));
+    if (!live.length) return null;
+    return ros => {
+      for (const m of live) {
+        const slots = (SLOTS()[m.pos] || []).filter(r => ros[r]);
+        if (!slots.length) continue;
+        const weak = slots.reduce((a, b) => (ros[b].rt < ros[a].rt ? b : a));
+        if (ros[weak].rt >= m.ovr) continue;
+        const g = weak === 'S2' ? 'S' : weak.replace(/\d/, '');
+        ros[weak] = Object.assign({}, ros[weak], { rt: m.ovr, spd: (PG.BASE[g] || 6) * (1 + (m.ovr - 80) * 0.004), num: m.num, name: m.last, first: m.first, ex: true });
+      }
+    };
+  }
+  const toTxt = to => (to >= 0 ? `signs with ${TEAMS[to].city}` : 'nobody signs him');
 
   /* the franchise as the season starts: the team's 53 from roster.js, with contracts */
   function create(S) {
@@ -87,7 +134,11 @@
   function html(S) {
     const F = S.fr, used = payroll(F), r = room(F), st = new Set(Object.values(starters(F)).map(m => m.id));
     const bar = `<div class="fcap"><div><b>${money(used)}</b><small>of ${money(CAP)} cap</small></div><div><b class="${r < 0 ? 'neg' : ''}">${money(Math.abs(r))}</b><small>${r < 0 ? 'over' : 'room'}</small></div><div><b>${F.men.length}</b><small>of ${MAX} men</small></div></div><div class="trp" style="margin:6px 0 10px"><i style="width:${Math.min(100, used / CAP * 100)}%"></i></div>`;
-    const seg = `<div class="seg stab subt"><button data-fv="depth" class="${view === 'depth' ? 'on' : ''}">Depth chart</button><button data-fv="pay" class="${view === 'pay' ? 'on' : ''}">Contracts</button></div>`;
+    const seg = `<div class="seg stab subt"><button data-fv="depth" class="${view === 'depth' ? 'on' : ''}">Depth chart</button><button data-fv="pay" class="${view === 'pay' ? 'on' : ''}">Contracts</button><button data-fv="moves" class="${view === 'moves' ? 'on' : ''}">Moves</button></div>`;
+    if (view === 'moves') {
+      const mv = F.moves || [];
+      return bar + seg + (mv.length ? `<table class="lg fct">${mv.map(m => `<tr><td>${m.pos} · ${esc(m.first[0])}. ${esc(m.last)}<small>${esc(m.why)} · ${m.ovr} OVR · season ${m.year}</small></td><td>${m.to >= 0 ? `<b>${TEAMS[m.to].ab}</b><small>signed</small>` : '<small>unsigned</small>'}</td></tr>`).join('')}</table><p class="note">Men you let go who are good enough are signed by other teams, and play for them against you.</p>` : '<p class="note">Nobody has left yet. Men you release, let go or cut, and free agents you pass on, sign with other teams, and play for them against you.</p>');
+    }
     if (view === 'pay') {
       const list = F.men.slice().sort((a, b) => b.sal - a.sal);
       return bar + seg + `<table class="lg fct">${list.map(m => `<tr><td>${m.pos} · #${m.num} ${esc(m.first[0])}. ${esc(m.last)}<small>${m.age} · ${m.ovr} OVR${st.has(m.id) ? ' · starter' : ''}</small></td><td>${money(m.sal)}<small>${m.yrs} yr${m.yrs === 1 ? '' : 's'}</small></td><td><button class="chip" data-cut="${m.id}">Release</button></td></tr>`).join('')}</table>
@@ -146,9 +197,10 @@
       F.men = F.men.filter(x => x !== m);
       F.dead = Math.round(((F.dead || 0) + Math.min(m.sal, m.sal * (m.yrs > 1 ? 1 : 0.5))) * 10) / 10;
       renumber(F, m.pos);
+      const to = leave(S, m, 'released');
       apply(S);
       persist();
-      PG.toast(`${m.first} ${m.last} released`);
+      PG.toast(`${m.first} ${m.last} released · ${toTxt(to)}`);
       redraw();
     }));
   }
@@ -215,7 +267,10 @@
       const draw = () => {
         const left = F.men.filter(m => m.yrs <= 0);
         page('Re-sign', left.length ? 'These contracts are up. Keep a man at his price, or let him go.' : 'Every expiring deal is settled.', capLine() + (left.length ? `<table class="lg fct">${left.map(m => row(m, `${money(m.ask.sal)}<small>${m.ask.yrs} yrs</small><span class="fbt"><button class="chip" data-k="${m.id}">Keep</button><button class="chip" data-g="${m.id}">Let go</button></span>`)).join('')}</table>` : ''), () => {
-          for (const m of F.men.filter(x => x.yrs <= 0)) F.men = F.men.filter(x => x !== m);  // anyone not kept walks
+          for (const m of F.men.filter(x => x.yrs <= 0)) {
+            F.men = F.men.filter(x => x !== m);  // anyone not kept walks
+            leave(S, m, 'let go');
+          }
           next();
         }, left.length ? 'Let the rest go' : 'Continue');
         scr.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => {
@@ -226,7 +281,9 @@
           PG.keepScroll(draw);
         }));
         scr.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => {
-          F.men = F.men.filter(x => x.id !== +b.dataset.g);
+          const m = F.men.find(x => x.id === +b.dataset.g);
+          F.men = F.men.filter(x => x !== m);
+          PG.toast(`${m.first} ${m.last} · ${toTxt(leave(S, m, 'let go'))}`);
           PG.snd('tick');
           PG.keepScroll(draw);
         }));
@@ -243,7 +300,10 @@
       const draw = () => {
         const list = pool.filter(m => pos === 'all' || m.pos === pos).slice(0, 14);
         page('Free agency', 'Other teams sign men too: each signing of yours, a few others are gone.', capLine() + `<div class="fms" id="ffp">${['all', ...new Set(pool.map(m => m.pos))].map(p => `<button data-ff="${p}" class="${p === pos ? 'on' : ''}">${p === 'all' ? 'All' : p}</button>`).join('')}</div>
-          <table class="lg fct">${list.map(m => row(m, `${money(m.sal)}<small>${m.yrs} yrs</small><button class="chip" data-s="${m.id}">Sign</button>`)).join('') || '<tr><td>Nobody left here.</td></tr>'}</table>`, next, 'Done signing');
+          <table class="lg fct">${list.map(m => row(m, `${money(m.sal)}<small>${m.yrs} yrs</small><button class="chip" data-s="${m.id}">Sign</button>`)).join('') || '<tr><td>Nobody left here.</td></tr>'}</table>`, () => {
+          for (const m of pool.slice(0, 10)) leave(S, m, 'free agent');  // the best of the rest sign around the league
+          next();
+        }, 'Done signing');
         scr.querySelectorAll('[data-ff]').forEach(b => (b.onclick = () => {
           pos = b.dataset.ff;
           PG.snd('tick');
@@ -257,7 +317,11 @@
           F.men.push(Object.assign(m, { num: numFor(F, m.pos), dc: 99 }));
           renumber(F, m.pos);
           const gone = [];
-          for (let k = 0; k < 3 && pool.length; k++) gone.push(pool.splice(rint(0, pool.length - 1), 1)[0]);
+          for (let k = 0; k < 3 && pool.length; k++) {
+            const g = pool.splice(rint(0, pool.length - 1), 1)[0];
+            gone.push(g);
+            leave(S, g, 'free agent');
+          }
           PG.toast(`${m.first} ${m.last} signed · ${gone.map(g => g.last).join(', ')} went elsewhere`);
           PG.snd('chime');
           PG.keepScroll(draw);
@@ -345,6 +409,7 @@
             const m = F.men.filter(x => atPos(F, x.pos).length > NEED[x.pos]).sort((a, b) => a.ovr - b.ovr)[0];
             if (!m) break;
             F.men = F.men.filter(x => x !== m);
+            leave(S, m, 'cut');
           }
           draw();
         }, 'Cut the lowest for me');
@@ -352,6 +417,8 @@
           const m = F.men.find(x => x.id === +b.dataset.c);
           F.men = F.men.filter(x => x !== m);
           renumber(F, m.pos);
+          const to = leave(S, m, 'cut');
+          if (to >= 0) PG.toast(`${m.first} ${m.last} · ${toTxt(to)}`);
           PG.snd('tick');
           PG.keepScroll(draw);
         }));
@@ -361,5 +428,5 @@
     next();
   }
 
-  PG.franchise = { create, apply, html, bind, offseason, CAP, payroll, room, starters, test: { age, salOf } };
+  PG.franchise = { create, apply, html, bind, offseason, rosFix, CAP, payroll, room, starters, test: { age, salOf, leave } };
 })();
