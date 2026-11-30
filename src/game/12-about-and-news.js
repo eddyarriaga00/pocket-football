@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.32', 'November 2026', ['Coach mode in Exhibition: pick Coach and you call every play on offense and defense while the computer plays them out', 'Time outs, challenges and fourth-down calls are still yours, and Fast fwd speeds the plays up']],
     ['2.31', 'November 2026', ['Holiday games: Thanksgiving is played on the Thursday, Christmas on the day, and Halloween weekend gets its own look too', "On a holiday the stadium boards wear the day's colors, the matchup card says which holiday it is, and the booth has a word for it"]],
     ['2.30', 'November 2026', ['Two new tackles on defense: Wrap is the sure one (short reach, never jars the ball loose) and Cut goes low (beats a stiff arm or a lowered shoulder, but a hurdle or a juke beats it, and a miss leaves you on the turf)']],
     ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
@@ -403,7 +404,7 @@
   }
 
   function showExh() {
-    let me = SET.me, opp = SET.opp, ql = SET.ql, diff = lvlOf(SET), tod = SET.tod || 'night', wx = SET.wx || 'clear';
+    let me = SET.me, opp = SET.opp, ql = SET.ql, diff = lvlOf(SET), tod = SET.tod || 'night', wx = SET.wx || 'clear', coach = !!SET.coachX;
     if (opp === me) opp = (me + 1) % TEAMS.length;
     /* one grid picks for either side: the two chips say whose pick it is, and the conference chips halve the list */
     let side = 0, conf = TEAMS[me].conf;
@@ -415,6 +416,8 @@
   <div class="seg sds" id="sds">${[[me, 'You'], [opp, 'Opponent']].map(([t, l], i) => `<button data-s="${i}" class="${i === side ? 'on' : ''}"><i style="background:${TEAMS[t].c1}"></i>${l} · ${TEAMS[t].ab}</button>`).join('')}</div>
   ${confSeg('cfs', conf)}<div class="teams" id="tms">${teamGrid(side ? opp : me, conf)}</div>
   <button class="btn2 sm" id="xro" style="margin-top:10px">Rosters</button>
+  <h2>You</h2><div class="seg" id="rol">${[[0, 'Play'], [1, 'Coach']].map(([v, l]) => `<button data-v="${v}" class="${+coach === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${coach ? '<p class="note">Call every play; the computer runs it.</p>' : ''}
   <h2>Difficulty</h2>${diffSlider('dif', diff)}
   <h2>Quarter length</h2><div class="seg" id="qls">${[60,120,180,300].map(q=>`<button data-q="${q}" class="${q===ql?'on':''}">${q/60} min</button>`).join('')}</div>
   <h2>Kickoff time</h2><div class="seg pic" id="tod">${[['day','Day'],['dusk','Dusk'],['night','Night']].map(([k,l])=>`<button data-v="${k}" class="${k===tod?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
@@ -445,6 +448,11 @@
       });
       $('#xro').onclick = () => showRosters(side ? opp : me, draw);
       $('#bk').onclick = showMenu;
+      scr.querySelectorAll('#rol button').forEach(b => b.onclick = () => {
+        coach = b.dataset.v === '1';
+        snd('tick');
+        keepScroll(draw);
+      });
       scr.querySelectorAll('#qls button').forEach(b => b.onclick = () => {
         ql = +b.dataset.q;
         keepScroll(draw);
@@ -459,10 +467,10 @@
         keepScroll(draw);
       });
       $('#go').onclick = () => {
-        Object.assign(SET, { me, opp, ql, dl: diff, tod, wx });
+        Object.assign(SET, { me, opp, ql, dl: diff, tod, wx, coachX: coach });
         save('pg.settings', SET);
         snd('whistle');
-        startGame({ a: me, b: opp, ql, diff, env: { time: tod, weather: wx } });
+        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx } });
       };
     };
     draw();

@@ -605,7 +605,7 @@
       G.my.tgt++;
       toast('Ball is yours!');
     }
-    if (ps.offTeam === 1 && !G.lock) {
+    if (ps.offTeam === 1 && !G.lock && !G.coach) {
       let b = null, bd = 1e9;
       for (const o of P) if (o.team === 0 && !o.down) {
         const s = hyp(o.x - tx, o.y - ty);
@@ -723,7 +723,7 @@
     carrierAI(p);
   }
 
-  const userOnD = () => !AUTO && G.state === 'live' && (!G.lock || !!G.me) && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team === 1 : !!(ps.air && ps.offTeam === 1));  // a loose ball is anyone's
+  const userOnD = () => !AUTO && !G.coach && G.state === 'live' && (!G.lock || !!G.me) && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team === 1 : !!(ps.air && ps.offTeam === 1));  // a loose ball is anyone's
   /* A forward pass is legal only from behind the line of scrimmage: once the passer's body is past it he may not
      throw, and he may not come back behind the line and throw either (the pro rule; a foot is the allowance for his
      body straddling the line). */

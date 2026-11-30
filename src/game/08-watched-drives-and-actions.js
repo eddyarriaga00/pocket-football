@@ -5,7 +5,7 @@
      Two small buttons go with them: Fast forward runs everything at three times the speed until it is tapped again
      (the choice is remembered), and Skip drive works out the rest of this drive unseen, the way every such drive used
      to be, and shows the result. A punt you are back deep for, and your own team's kicks, are still yours. */
-  const watching = () => !!G.watch && !G.me && !AUTO && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka' || (G.state === 'dead' && !!G.wd && G.wd.n === G.possN && G.pendKO == null && G.pat == null));  // not once the drive is over
+  const watching = () => (!!G.watch || !!G.coach) && !G.me && !AUTO && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka' || (G.state === 'dead' && !!G.wd && G.wd.n === G.possN && G.pendKO == null && G.pat == null));  // not once the drive is over
 
   /* how far the drive being watched has come: " · play 4 · 32 yards" */
   function watchLine() {
@@ -35,7 +35,7 @@
   }
 
   function skipDrive() {
-    if (!watching()) return;
+    if (!watching() || G.coach) return;  // a coach sees every play he calls
     voSkip();
     if (ps && ps.mode === 'ko') {
       // a kickoff: your offense starts from the touchback spot, where the ball was already put
@@ -400,6 +400,7 @@
 
   function act(k, n) {
     if (AUTO || G.paused) return;
+    if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
@@ -513,6 +514,7 @@
     if (AUTO || G.paused) return 'none';
     /* right after the whistle, while the clock is running: the one moment a timeout is worth calling */
     if (G.state === 'dead' && G.runoff > 0 && !G.lock && !G.drill && G.to && G.to[0] > 0) return 'timeout';
+    if (G.coach && ps && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka')) return 'coach' + (SET.wff ? 'F' : '');  // coach mode: fast forward, nothing else
     if (watching() && !(ps && ps.mode === 'kick' && G.poss === 0)) return (ps && ps.mode === 'ko' ? 'watchK' : 'watch') + (SET.wff ? 'F' : '');
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
@@ -536,7 +538,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -639,6 +641,7 @@
       B('Double', cv.dbl ? 'on' : '', () => act('double'), null, 'double');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
+    else if (/^coach/.test(kind)) B(/F$/.test(kind) ? '3x · on' : 'Fast fwd', 'wt' + (/F$/.test(kind) ? ' on' : ''), () => act('ff'), null, 'ff').id = 'wFF';
     else if (/^watch/.test(kind)) {
       const f = /F$/.test(kind);
       B(/K/.test(kind) ? 'Skip' : 'Skip drive', 'wt', () => act('skipd'), null, 'skipd').id = 'wSkip';

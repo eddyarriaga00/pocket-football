@@ -326,7 +326,7 @@
   }
 
   /* Is this player under the user's hands right now? In career (lock) mode only the user's own player is. */
-  const userP = p => !AUTO && !!p && p.team === 0 && (!G.lock || p === G.me);
+  const userP = p => !AUTO && !G.coach && !!p && p.team === 0 && (!G.lock || p === G.me);  // coach mode (2.32): you call the plays, the computer plays them
 
   /* opt: {a,b,ql,diff,mode,lock,hero,ovr,mustWin,onEnd,onQuit} */
   function startGame(o) {
@@ -334,7 +334,7 @@
     const lock = o.lock || null, first = o.mode && o.mode !== 'exh' && rnd() < 0.5 ? 1 : 0;  // exhibition always opens with the user receiving
     G = { state: 'dead', mode: o.mode || 'exh', tm: [o.a, o.b], ros: (r0 => [r0, mkRoster(o.b, [-6, -3, 0, 5, 9][o.diff ?? 2] ?? 0, o.ovr && o.ovr[1], namesOf(r0))])(o.ros0 || mkRoster(o.a, 0, o.ovr && o.ovr[0])),
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
-      sel: null, me: null, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [] } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
+      sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [] } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
       my: { att: 0, comp: 0, pyd: 0, ptd: 0, pint: 0, car: 0, ryd: 0, rtd: 0, rec: 0, recyd: 0, rectd: 0, tgt: 0, tkl: 0, sack: 0, int: 0, pbu: 0 } };
     if (lock && o.hero) {
       G.bench = { ...G.ros[0][lock] };  // the man the roster had there: he plays the drives the coach sits you out for
@@ -1447,7 +1447,7 @@
       if (b) Object.assign(b, { spd: h.spd, rt: h.rt, num: h.num, name: h.name, look: null, capt: false }, h.x || {});  // and he is dressed like the rest of the team, not in your gear
     }
     G.me = G.lock && !kick && !(G.watch && G.wd && G.wd.own) ? (P.find(p => p.team === 0 && p.role === G.lock) || null) : ps.ret && ps.ret.hero ? ps.ret : null;
-    G.sel = G.lock ? G.me : off === 1 ? (selRole && d[selRole]) || d.MLB : null;
+    G.sel = G.lock ? G.me : off === 1 && !G.coach ? (selRole && d[selRole]) || d.MLB : null;
     for (const p of P) {
       if (!kick) p.y = clamp(p.y, -11, 111);  // a deep safety near the goal line stands where the first step of the play would put him, so he does not hop there at the snap
       p.sx = p.x;
@@ -2352,7 +2352,7 @@
       G.my.tgt++;
       toast('Ball is yours!');
     }
-    if (ps.offTeam === 1 && !G.lock) {
+    if (ps.offTeam === 1 && !G.lock && !G.coach) {
       let b = null, bd = 1e9;
       for (const o of P) if (o.team === 0 && !o.down) {
         const s = hyp(o.x - tx, o.y - ty);
@@ -2470,7 +2470,7 @@
     carrierAI(p);
   }
 
-  const userOnD = () => !AUTO && G.state === 'live' && (!G.lock || !!G.me) && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team === 1 : !!(ps.air && ps.offTeam === 1));  // a loose ball is anyone's
+  const userOnD = () => !AUTO && !G.coach && G.state === 'live' && (!G.lock || !!G.me) && (ps.fum && !ps.fum.scoop ? true : ps.carrier ? ps.carrier.team === 1 : !!(ps.air && ps.offTeam === 1));  // a loose ball is anyone's
   /* A forward pass is legal only from behind the line of scrimmage: once the passer's body is past it he may not
      throw, and he may not come back behind the line and throw either (the pro rule; a foot is the allowance for his
      body straddling the line). */
@@ -4875,7 +4875,7 @@
       G.freeK = false;
       /* your call whenever you trail, at any point of the game (the league lets a trailing side declare one);
          the computer tries only when it is late and close */
-      const yours = k === 0 && !AUTO && !G.lock;
+      const yours = k === 0 && !AUTO && !G.lock && !G.coach;
       if (!free && !G.drill && (yours ? G.score[k] < G.score[1 - k] : lateAndBehind(k))) return yours ? showOnside(k) : onside(k);
       G.pendKO = null;
       if (!AUTO && !G.drill) {
@@ -4984,7 +4984,7 @@
     G.preT = 0;
     if (G.op.cat === 'special') {
       const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17);
-      if (G.poss === 0 && !AUTO) {
+      if (G.poss === 0 && !AUTO && !G.coach) {
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
         G.meter = rnd(3);
@@ -5518,7 +5518,7 @@
      Two small buttons go with them: Fast forward runs everything at three times the speed until it is tapped again
      (the choice is remembered), and Skip drive works out the rest of this drive unseen, the way every such drive used
      to be, and shows the result. A punt you are back deep for, and your own team's kicks, are still yours. */
-  const watching = () => !!G.watch && !G.me && !AUTO && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka' || (G.state === 'dead' && !!G.wd && G.wd.n === G.possN && G.pendKO == null && G.pat == null));  // not once the drive is over
+  const watching = () => (!!G.watch || !!G.coach) && !G.me && !AUTO && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka' || (G.state === 'dead' && !!G.wd && G.wd.n === G.possN && G.pendKO == null && G.pat == null));  // not once the drive is over
 
   /* how far the drive being watched has come: " · play 4 · 32 yards" */
   function watchLine() {
@@ -5548,7 +5548,7 @@
   }
 
   function skipDrive() {
-    if (!watching()) return;
+    if (!watching() || G.coach) return;  // a coach sees every play he calls
     voSkip();
     if (ps && ps.mode === 'ko') {
       // a kickoff: your offense starts from the touchback spot, where the ball was already put
@@ -5913,6 +5913,7 @@
 
   function act(k, n) {
     if (AUTO || G.paused) return;
+    if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
@@ -6026,6 +6027,7 @@
     if (AUTO || G.paused) return 'none';
     /* right after the whistle, while the clock is running: the one moment a timeout is worth calling */
     if (G.state === 'dead' && G.runoff > 0 && !G.lock && !G.drill && G.to && G.to[0] > 0) return 'timeout';
+    if (G.coach && ps && (G.state === 'pre' || G.state === 'live' || G.state === 'kicka')) return 'coach' + (SET.wff ? 'F' : '');  // coach mode: fast forward, nothing else
     if (watching() && !(ps && ps.mode === 'kick' && G.poss === 0)) return (ps && ps.mode === 'ko' ? 'watchK' : 'watch') + (SET.wff ? 'F' : '');
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
@@ -6049,7 +6051,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -6152,6 +6154,7 @@
       B('Double', cv.dbl ? 'on' : '', () => act('double'), null, 'double');
     } else if (kind === 'timeout') B('Time out', '', () => act('timeout'), null, 'timeout');
     else if (kind === 'fair') B('Fair catch', '', () => act('fair'), null, 'fair');
+    else if (/^coach/.test(kind)) B(/F$/.test(kind) ? '3x · on' : 'Fast fwd', 'wt' + (/F$/.test(kind) ? ' on' : ''), () => act('ff'), null, 'ff').id = 'wFF';
     else if (/^watch/.test(kind)) {
       const f = /F$/.test(kind);
       B(/K/.test(kind) ? 'Skip' : 'Skip drive', 'wt', () => act('skipd'), null, 'skipd').id = 'wSkip';
@@ -6251,7 +6254,7 @@
      speed the power. The timing meter (Space, or the Kick button) still works. */
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
-  const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill;  // your team is kicking off (in a career too)
+  const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag
@@ -8096,6 +8099,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.32', 'November 2026', ['Coach mode in Exhibition: pick Coach and you call every play on offense and defense while the computer plays them out', 'Time outs, challenges and fourth-down calls are still yours, and Fast fwd speeds the plays up']],
     ['2.31', 'November 2026', ['Holiday games: Thanksgiving is played on the Thursday, Christmas on the day, and Halloween weekend gets its own look too', "On a holiday the stadium boards wear the day's colors, the matchup card says which holiday it is, and the booth has a word for it"]],
     ['2.30', 'November 2026', ['Two new tackles on defense: Wrap is the sure one (short reach, never jars the ball loose) and Cut goes low (beats a stiff arm or a lowered shoulder, but a hurdle or a juke beats it, and a miss leaves you on the turf)']],
     ['2.29', 'November 2026', ['On defense before the snap: Press walks your corners up to jam the receivers, Off backs them up seven yards (one button, it cycles)', 'Double puts your free safety over the top of their best receiver, leaving the deep middle open']],
@@ -8446,7 +8450,7 @@
   }
 
   function showExh() {
-    let me = SET.me, opp = SET.opp, ql = SET.ql, diff = lvlOf(SET), tod = SET.tod || 'night', wx = SET.wx || 'clear';
+    let me = SET.me, opp = SET.opp, ql = SET.ql, diff = lvlOf(SET), tod = SET.tod || 'night', wx = SET.wx || 'clear', coach = !!SET.coachX;
     if (opp === me) opp = (me + 1) % TEAMS.length;
     /* one grid picks for either side: the two chips say whose pick it is, and the conference chips halve the list */
     let side = 0, conf = TEAMS[me].conf;
@@ -8458,6 +8462,8 @@
   <div class="seg sds" id="sds">${[[me, 'You'], [opp, 'Opponent']].map(([t, l], i) => `<button data-s="${i}" class="${i === side ? 'on' : ''}"><i style="background:${TEAMS[t].c1}"></i>${l} · ${TEAMS[t].ab}</button>`).join('')}</div>
   ${confSeg('cfs', conf)}<div class="teams" id="tms">${teamGrid(side ? opp : me, conf)}</div>
   <button class="btn2 sm" id="xro" style="margin-top:10px">Rosters</button>
+  <h2>You</h2><div class="seg" id="rol">${[[0, 'Play'], [1, 'Coach']].map(([v, l]) => `<button data-v="${v}" class="${+coach === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${coach ? '<p class="note">Call every play; the computer runs it.</p>' : ''}
   <h2>Difficulty</h2>${diffSlider('dif', diff)}
   <h2>Quarter length</h2><div class="seg" id="qls">${[60,120,180,300].map(q=>`<button data-q="${q}" class="${q===ql?'on':''}">${q/60} min</button>`).join('')}</div>
   <h2>Kickoff time</h2><div class="seg pic" id="tod">${[['day','Day'],['dusk','Dusk'],['night','Night']].map(([k,l])=>`<button data-v="${k}" class="${k===tod?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
@@ -8488,6 +8494,11 @@
       });
       $('#xro').onclick = () => showRosters(side ? opp : me, draw);
       $('#bk').onclick = showMenu;
+      scr.querySelectorAll('#rol button').forEach(b => b.onclick = () => {
+        coach = b.dataset.v === '1';
+        snd('tick');
+        keepScroll(draw);
+      });
       scr.querySelectorAll('#qls button').forEach(b => b.onclick = () => {
         ql = +b.dataset.q;
         keepScroll(draw);
@@ -8502,10 +8513,10 @@
         keepScroll(draw);
       });
       $('#go').onclick = () => {
-        Object.assign(SET, { me, opp, ql, dl: diff, tod, wx });
+        Object.assign(SET, { me, opp, ql, dl: diff, tod, wx, coachX: coach });
         save('pg.settings', SET);
         snd('whistle');
-        startGame({ a: me, b: opp, ql, diff, env: { time: tod, weather: wx } });
+        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx } });
       };
     };
     draw();
@@ -9461,7 +9472,7 @@
         } else if (G.preT > 1.5 && !(tween() && G.preT < 6 && P.some(p => p.jog))) kickNow();
       } else {
         /* the computer snaps for itself, and for the user when their player is not the quarterback */
-        const auto = AUTO || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
+        const auto = AUTO || G.coach || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
         const set = ((!ps.mot || ps.mot.ready) && (!ps.sh || ps.sh.ph === 'done')) || G.preT > wait + 8;  // a man in motion: the snap comes when he gets there (a jet, as he passes the ball); a shift: after the second set
         const here = AUTO || G.preT > wait + 6 || !P.some(p => p.jog);  // nobody is snapped to his spot: the snap waits for the last man
         if ((auto && G.preT > wait && set && here) || (ps.mot && ps.mot.sweep && ps.mot.ready) || (auto && pcShow() && G.pc < 1.5 && !P.some(p => p.jog))) snap();  // and before its play clock runs out  // a jet sweep is snapped on his timing, whoever is the quarterback

@@ -4,7 +4,7 @@
      speed the power. The timing meter (Space, or the Kick button) still works. */
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
-  const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill;  // your team is kicking off (in a career too)
+  const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag

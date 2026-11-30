@@ -338,7 +338,7 @@
       G.freeK = false;
       /* your call whenever you trail, at any point of the game (the league lets a trailing side declare one);
          the computer tries only when it is late and close */
-      const yours = k === 0 && !AUTO && !G.lock;
+      const yours = k === 0 && !AUTO && !G.lock && !G.coach;
       if (!free && !G.drill && (yours ? G.score[k] < G.score[1 - k] : lateAndBehind(k))) return yours ? showOnside(k) : onside(k);
       G.pendKO = null;
       if (!AUTO && !G.drill) {
@@ -447,7 +447,7 @@
     G.preT = 0;
     if (G.op.cat === 'special') {
       const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17);
-      if (G.poss === 0 && !AUTO) {
+      if (G.poss === 0 && !AUTO && !G.coach) {
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
         G.meter = rnd(3);

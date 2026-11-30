@@ -85,7 +85,7 @@
         } else if (G.preT > 1.5 && !(tween() && G.preT < 6 && P.some(p => p.jog))) kickNow();
       } else {
         /* the computer snaps for itself, and for the user when their player is not the quarterback */
-        const auto = AUTO || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
+        const auto = AUTO || G.coach || (G.lock ? G.me !== ps.qb : G.poss === 1), wait = AUTO ? 0.3 : G.drill && G.drill.script ? 5 : G.watch && !G.me ? 1.7 : G.lock && ps.mode !== 'kick' ? 3.4 : 2.2;
         const set = ((!ps.mot || ps.mot.ready) && (!ps.sh || ps.sh.ph === 'done')) || G.preT > wait + 8;  // a man in motion: the snap comes when he gets there (a jet, as he passes the ball); a shift: after the second set
         const here = AUTO || G.preT > wait + 6 || !P.some(p => p.jog);  // nobody is snapped to his spot: the snap waits for the last man
         if ((auto && G.preT > wait && set && here) || (ps.mot && ps.mot.sweep && ps.mot.ready) || (auto && pcShow() && G.pc < 1.5 && !P.some(p => p.jog))) snap();  // and before its play clock runs out  // a jet sweep is snapped on his timing, whoever is the quarterback

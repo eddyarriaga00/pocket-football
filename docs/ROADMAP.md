@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `cceb26c`, before coach mode (2.32) (2026-11-30)
   - `6e143f1`, before holiday games (2.31) (2026-11-30)
   - `6affef9`, before wrap and cut tackles (2.30) (2026-11-30)
   - `bb47512`, before press, off and double-team calls (2.29) (2026-11-30)
@@ -4050,6 +4051,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 05:25 2.31. Roadmap loop, item 14: PG.holiday in 12-about (2026: Oct 25, Nov 26 Thu, Dec 25 Fri; one each a season, checked for 2026 to 2031), env.holiday from career.js gameEnv and season.js, the card's date and tag, the intro line, holNow repainting the wall boards in render3d, capSay at the kickoff. Checked: card tags for weeks 7, 12 and 16; a Christmas game's matchup card (screenshot) and caption 'Merry Christmas from the stadium...'; a red holiday board on the wall in a captured frame; fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1, H.career 2 clean; audit intro and card clean at 320 and 390.
 
+05:54 2.32. Roadmap loop, item 15: G.coach from startGame's coach option (Exhibition's Play / Coach row); userP, userOnD, the auto snap, koMine, the kick meter, the onside question, the selected defender and act() gated on it; padKind 'coach' (Fast fwd); watching() true for a coach (fast forward), skipDrive off. Checked: a coached 1-minute-quarter game played to the end with the bot only calling plays (the computer threw 6 and ran 5 times for your side, no kick meter); the Fast fwd pad in play (screenshot at 390); fingerprint unchanged; H.exh 1, X.exh 1, IM.exh skip 1 clean; audit Exhibition screen and a coached game clean at 320 and 390.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4778,7 +4781,11 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   afternoon game unless it is the primetime one. In the game: a colored line on the matchup card, every fourth
   board on the padded wall in the day's colors (rust; green and red; purple and orange), and a caption-only booth
   line after the kickoff. Left: recorded holiday commentary (the voices have none yet).
-- [ ] 15. A coach mode: call the plays and the computer plays them.
+- [x] 15. A coach mode: call the plays and the computer plays them. Done in 2.32: Exhibition's new "You" row (Play /
+  Coach, kept in SET.coachX). G.coach (never with a locked career player): userP and userOnD are false, the computer
+  snaps, throws, runs, tackles, kicks off and kicks field goals and punts (no kick meter, no onside question), the
+  defense has no selected man, and the pad is Fast fwd alone; the play sheets, fourth-down calls, time outs and
+  challenges stay yours. Skip drive is off (a coach sees every play he calls). Left: the same for Season mode.
 - [x] 16. (The owner, 2026-11-30: "also allow me to choose the defense plays for when the opposing side has the ball add
   that to the list".) Done in 2.8: in a career the other side's drives are still watched, but before each of their
   snaps the defense sheet comes up (the filter for zone, man or blitz too); "Coach calls it" on the sheet hands it

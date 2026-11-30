@@ -229,7 +229,7 @@
       if (b) Object.assign(b, { spd: h.spd, rt: h.rt, num: h.num, name: h.name, look: null, capt: false }, h.x || {});  // and he is dressed like the rest of the team, not in your gear
     }
     G.me = G.lock && !kick && !(G.watch && G.wd && G.wd.own) ? (P.find(p => p.team === 0 && p.role === G.lock) || null) : ps.ret && ps.ret.hero ? ps.ret : null;
-    G.sel = G.lock ? G.me : off === 1 ? (selRole && d[selRole]) || d.MLB : null;
+    G.sel = G.lock ? G.me : off === 1 && !G.coach ? (selRole && d[selRole]) || d.MLB : null;
     for (const p of P) {
       if (!kick) p.y = clamp(p.y, -11, 111);  // a deep safety near the goal line stands where the first step of the play would put him, so he does not hop there at the snap
       p.sx = p.x;
