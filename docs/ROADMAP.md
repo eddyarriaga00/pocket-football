@@ -4931,7 +4931,9 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   to pick since 2.19; a new career opens on its chapter card); it found the banner's small line drawn in dark ink on
   its dark tag on the career screens (now light, always). Then play checks: a career (3 games), a season with
   playoff ties to overtime, all three camp drills, the impatient player skipping, mashing and flipping, exhibitions
-  with the rough player: all clean; a rendered game with no errors. The ball check's 105 frames in one touchdown
-  celebration are a ball held in the crook of the arms (Rock the baby), not in a hand: left as it is.
+  with the rough player: all clean; a rendered game with no errors. Not settled: the ball check's 105 frames in one
+  touchdown celebration with the ball half a yard from both hands at chest height (rising 0.5 to 0.9 yd). It looks
+  like a celebration that holds or tosses the ball away from the hands, but which one was not pinned down (they are
+  drawn at random): to look at with SET.celeb fixed.
   Item 10's single skinned body is left for the owner's say; the loop ends here.
 Only the owner can do: touch feel, frame rate and sound on a real phone.
