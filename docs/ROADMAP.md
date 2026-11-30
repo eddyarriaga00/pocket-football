@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `52cc1fb`, before 2.51 (Play a friend: sound, toss, halftime, audibles, time outs) (2026-11-30)
   - `593833b`, before 2.50 (coach in Season, your MVP line, snow piling up) (2026-11-30)
   - `fcbc5fa`, before 2.49 (kicks go on their own after the count) (2026-11-30)
   - `c7d6765`, before 2.48 (hands in the pregame scenes) (2026-11-30)
@@ -4107,6 +4108,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 17:43 2.50. Road plan loop items 1 to 4 (the owner: 'continue with road plan'). 1: the fake field goal's holder already kneels (checked). 2: season.js Play / Coach on the next-game card (S.coach), startGame coach. 3: career meRace (QB yards/20 + TD x4; back or receiver yards from scrimmage/15 + TD x6; defender tackles, sacks, takeaways), honors.recapHtml puts it in the race and shows your place under the top three. 4: render3d snowStep: snowAmt 0.3 at the start of the snow to 1.0 three quarters later, in tenths; the turf canvas's cover and uSnow follow it. Checked: a coached season game to the end (week moved on); a career's week 5 recap with your line 32nd; snow at the first and fourth quarter (screenshots); fingerprint unchanged; A.menus clean at 390 (63 screens) and 320 (150).
 
+17:50 2.51. Road plan loop item 5. 13z-net: netSfx/playSfx (snd and vo forwarded in the frames), netToss/netTossAns (the visitors call; T.net in tossResolve, the toss scene's cues and tossDone), netHalf/netHalfShow, audibleG, padKind2 timeout, actG timeout and audible, the call sheet's Time out; 06: cpuTimeout leaves team 1 to the friend; 08: snapG and defpreG pads gain Audible (and Flip). Checked tab to tab (BroadcastChannel): toss called and chosen on the friend's tab, the result note, 13 sounds and booth calls played there, an audible, a timeout, their halftime sheet; fingerprint unchanged; IM skip clean. Not over the real link between two phones.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4979,8 +4982,15 @@ lines need new recordings.
 - [x] 4. Snow builds up during a game. Done in 2.50: snowStep: a dusting at the start (0.3) that thickens with the
   game clock to a full cover by the fourth quarter, in tenths (the turf is painted again only when it steps); snow
   that starts at a quarter break begins its own. uSnow follows it.
-- [ ] 5. Play a friend: sound on the friend's phone, the coin toss and the halftime screen for them, their audibles
-  and time outs.
+- [x] 5. Play a friend: sound on the friend's phone, the coin toss and the halftime screen for them, their audibles
+  and time outs. Done in 2.51: snd and vo on the host also queue the call (netSfx) and it rides the next frame (m.sfx),
+  played on the friend's phone. The friend's side is the visitors, so they call the toss, as the NFL does (T.net:
+  netToss asks them, tossAns answers; the side that wins chooses, on whichever phone that is; the result is a note on
+  theirs). Halftime: netHalf sends the stats and scoring, and their phone shows its own halftime sheet until the next
+  call sheet. Audible and Flip on their offense, Audible on their defense (audibleG, their own standby list from the
+  play they called); Time out on their pad after the whistle and on their call sheet; the computer no longer calls
+  team 1's timeouts in head to head. Checked tab to tab: their call (heads, won, receive), the result note, the booth
+  and the sounds on their phone, an audible (Slants to HB Draw), a timeout (3 to 2), their halftime sheet.
 - [ ] 6. Franchise: the other teams sign your cuts and the free agents you pass on.
 - [ ] 7. Small details: moments with no feedback, empty screens.
 

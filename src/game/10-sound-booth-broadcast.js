@@ -3,6 +3,7 @@
   /* sounds are synthesized in audio.js */
   function snd(type, opts) {
     if (AUTO || QUIET) return;
+    if (G && G.net && !G.netGuest) netSfx('s', type, opts);  // head to head: the friend's phone plays it too (2.51)
     const a = PG.audio;
     if (a) a.play(type, opts);
   }
@@ -58,6 +59,7 @@
       if (voClock - (voSaid[call] === undefined ? -1e9 : voSaid[call]) < o.every) return false;
       voSaid[call] = voClock;
     }
+    if (G && G.net && !G.netGuest) netSfx('v', call, o);
     return PG.audio.call(call, o);
   }
 

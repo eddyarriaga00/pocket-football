@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
     ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
     ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],
     ['2.48', 'November 2026', ['Anthem: the hand lies flat on the chest instead of sticking out beside it.', 'Face-off: arms really fold across the chest, and the fist goes to the heart.']],
@@ -611,6 +612,7 @@
     vo(G.score[0] > G.score[1] ? 'half.lead' : G.score[0] < G.score[1] ? 'half.trail' : 'half.tie', { pri: 2 });
     analyst('a.half', 0.7, { big: true, ttl: 10 });
     const fh = (G.scores || []).filter(e => e.q <= 2);
+    netHalf(fh);  // head to head: the friend gets the same sheet (2.51)
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>Halftime</b><span>${tname(G.poss)} get the ball</span></div>${finTop('Half', 2)}
   ${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${partsHtml('hf', [['Report', halfReport()], ['Team stats', statTable()], ['Scoring', scoringHtml(fh) || '<p class="note">No points in the first half.</p>'], ['Leaders', leadersHtml()]])}<button class="go" id="h2">Second half</button></div>`;
     parts('half', true);

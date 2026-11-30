@@ -576,6 +576,15 @@
     cues: [
       [0.6, sc => {
         // your call, before he flips it: the scene waits at midfield
+        if (G.toss && G.toss.net && !G.toss.call) {
+          // head to head (2.51): the friend's side is the visitors, and the visiting captain calls it, as in the NFL
+          sc.hold = true;
+          netToss('call', () => {
+            tossResolve();
+            sc.hold = false;
+          });
+          return;
+        }
         if (!G.toss || !G.toss.mine || G.toss.call) return;
         sc.hold = true;
         askCall(() => {
@@ -596,7 +605,15 @@
         };
         for (const p of P) if (!p.ref && p.team === win) p.act = 'cheer';
         if (PG.audio) PG.audio.crowd.cheer(win === (G.home || 0) ? 0.8 : 0.4, 2);  // louder when the home side wins it
-        if (T && T.choice == null) {
+        if (T && T.choice == null && T.net && T.win === 1) {
+          // your friend won it: their choice
+          if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Their choice</span>`;
+          sc.hold = true;
+          netToss('choice', () => {
+            said();
+            sc.hold = false;
+          });
+        } else if (T && T.choice == null) {
           // you won it: your choice, while your captains celebrate
           if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Your choice</span>`;
           sc.hold = true;
@@ -619,13 +636,14 @@
 
   function tossResolve() {
     const T = G.toss;
-    if (T.win == null) T.win = T.mine ? (T.call === T.coin ? 0 : 1) : Math.random() < 0.5 ? 0 : 1;
-    if (T.choice == null && !(T.win === 0 && T.mine)) T.choice = cpuChoice();  // the other side, or your captain
+    if (T.win == null) T.win = T.net ? (T.call === T.coin ? 1 : 0) : T.mine ? (T.call === T.coin ? 0 : 1) : Math.random() < 0.5 ? 0 : 1;  // T.net: your friend called it
+    if (T.choice == null && !(T.win === 0 && T.mine) && !T.net) T.choice = cpuChoice();  // the other side, or your captain
   }
 
   function tossApply() {
     const T = G.toss;
     G.first = T.choice === 'receive' ? T.win : 1 - T.win;  // the team that receives now; the other one gets the second half
+    if (T.net) netNote(`${COIN(T.coin)} · ${TEAMS[G.tm[T.win]].name} win the toss and ${T.choice === 'defer' ? 'defer' : 'receive'}`);
     kickoff(G.first);
   }
 
@@ -666,8 +684,10 @@
     const T = G.toss;
     if (!T) return next();
     G.state = 'toss';
-    if (T.mine && !T.call) return askCall(() => tossDone(next));
+    if (T.net && !T.call) return netToss('call', () => tossDone(next));
+    if (T.mine && !T.call && !T.net) return askCall(() => tossDone(next));
     tossResolve();
+    if (T.choice == null && T.net && T.win === 1) return netToss('choice', () => tossDone(next));
     if (T.choice == null) {
       toast(`${COIN(T.coin)} · you won the toss`);
       return askChoice(() => tossDone(next));

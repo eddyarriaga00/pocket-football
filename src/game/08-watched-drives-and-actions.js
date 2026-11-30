@@ -593,8 +593,15 @@
         if (!ps.mot) B('Motion', '', () => act('motion'), null, 'motion');
         if (ps.mode === 'pass' && !ps.rpo) B(ps.prot === 'left' ? 'Slide L' : ps.prot === 'right' ? 'Slide R' : ps.prot === 'max' ? 'Max pro' : 'Protect', 'hc', () => act('protect'), null, 'protect');
       }
-    } else if (kind === 'snapG') B('SNAP', 'big', () => act('main'), null, 'main');  // head to head, the friend's offense
-    else if (kind === 'defpreG') B('Switch', '', () => act('switch'), null, 'switch');
+    } else if (kind === 'snapG') {
+      // head to head, the friend's offense: Audible and Flip (2.51), Snap in the corner
+      B('Audible', '', () => act('audible'), null, 'audible');
+      B('Flip', '', () => act('flip'), null, 'flip');
+      B('SNAP', 'big', () => act('main'), null, 'main');
+    } else if (kind === 'defpreG') {
+      B('Audible', '', () => act('audible'), null, 'audible');
+      B('Switch', '', () => act('switch'), null, 'switch');
+    }
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
     else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
     else if (kind === 'pass') {

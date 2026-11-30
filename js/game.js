@@ -1027,6 +1027,15 @@
     cues: [
       [0.6, sc => {
         // your call, before he flips it: the scene waits at midfield
+        if (G.toss && G.toss.net && !G.toss.call) {
+          // head to head (2.51): the friend's side is the visitors, and the visiting captain calls it, as in the NFL
+          sc.hold = true;
+          netToss('call', () => {
+            tossResolve();
+            sc.hold = false;
+          });
+          return;
+        }
         if (!G.toss || !G.toss.mine || G.toss.call) return;
         sc.hold = true;
         askCall(() => {
@@ -1047,7 +1056,15 @@
         };
         for (const p of P) if (!p.ref && p.team === win) p.act = 'cheer';
         if (PG.audio) PG.audio.crowd.cheer(win === (G.home || 0) ? 0.8 : 0.4, 2);  // louder when the home side wins it
-        if (T && T.choice == null) {
+        if (T && T.choice == null && T.net && T.win === 1) {
+          // your friend won it: their choice
+          if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Their choice</span>`;
+          sc.hold = true;
+          netToss('choice', () => {
+            said();
+            sc.hold = false;
+          });
+        } else if (T && T.choice == null) {
           // you won it: your choice, while your captains celebrate
           if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Your choice</span>`;
           sc.hold = true;
@@ -1070,13 +1087,14 @@
 
   function tossResolve() {
     const T = G.toss;
-    if (T.win == null) T.win = T.mine ? (T.call === T.coin ? 0 : 1) : Math.random() < 0.5 ? 0 : 1;
-    if (T.choice == null && !(T.win === 0 && T.mine)) T.choice = cpuChoice();  // the other side, or your captain
+    if (T.win == null) T.win = T.net ? (T.call === T.coin ? 1 : 0) : T.mine ? (T.call === T.coin ? 0 : 1) : Math.random() < 0.5 ? 0 : 1;  // T.net: your friend called it
+    if (T.choice == null && !(T.win === 0 && T.mine) && !T.net) T.choice = cpuChoice();  // the other side, or your captain
   }
 
   function tossApply() {
     const T = G.toss;
     G.first = T.choice === 'receive' ? T.win : 1 - T.win;  // the team that receives now; the other one gets the second half
+    if (T.net) netNote(`${COIN(T.coin)} · ${TEAMS[G.tm[T.win]].name} win the toss and ${T.choice === 'defer' ? 'defer' : 'receive'}`);
     kickoff(G.first);
   }
 
@@ -1117,8 +1135,10 @@
     const T = G.toss;
     if (!T) return next();
     G.state = 'toss';
-    if (T.mine && !T.call) return askCall(() => tossDone(next));
+    if (T.net && !T.call) return netToss('call', () => tossDone(next));
+    if (T.mine && !T.call && !T.net) return askCall(() => tossDone(next));
     tossResolve();
+    if (T.choice == null && T.net && T.win === 1) return netToss('choice', () => tossDone(next));
     if (T.choice == null) {
       toast(`${COIN(T.coin)} · you won the toss`);
       return askChoice(() => tossDone(next));
@@ -4183,6 +4203,7 @@
     if (G.runoff <= 0 || G.drill || !(G.q === 2 || G.q >= 4) || G.clock > Math.min(120, G.ql * 0.4)) return;
     for (const t of [0, 1]) {
       if (t === 0 && !AUTO && !G.lock) continue;  // the user decides for their own team
+      if (t === 1 && G.net2) continue;  // and in head to head the friend for theirs (2.51)
       const lead = G.score[t] - G.score[1 - t], hasBall = G.poss === t, deep = hasBall && (t === 0 ? G.los > 45 : G.los < 55);
       const want = G.q === 2 ? deep : lead < 0 ? lead >= -16 : lead === 0 && deep;
       if (want && timeout(t)) return;
@@ -6152,8 +6173,15 @@
         if (!ps.mot) B('Motion', '', () => act('motion'), null, 'motion');
         if (ps.mode === 'pass' && !ps.rpo) B(ps.prot === 'left' ? 'Slide L' : ps.prot === 'right' ? 'Slide R' : ps.prot === 'max' ? 'Max pro' : 'Protect', 'hc', () => act('protect'), null, 'protect');
       }
-    } else if (kind === 'snapG') B('SNAP', 'big', () => act('main'), null, 'main');  // head to head, the friend's offense
-    else if (kind === 'defpreG') B('Switch', '', () => act('switch'), null, 'switch');
+    } else if (kind === 'snapG') {
+      // head to head, the friend's offense: Audible and Flip (2.51), Snap in the corner
+      B('Audible', '', () => act('audible'), null, 'audible');
+      B('Flip', '', () => act('flip'), null, 'flip');
+      B('SNAP', 'big', () => act('main'), null, 'main');
+    } else if (kind === 'defpreG') {
+      B('Audible', '', () => act('audible'), null, 'audible');
+      B('Switch', '', () => act('switch'), null, 'switch');
+    }
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
     else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
     else if (kind === 'pass') {
@@ -6824,6 +6852,7 @@
   /* sounds are synthesized in audio.js */
   function snd(type, opts) {
     if (AUTO || QUIET) return;
+    if (G && G.net && !G.netGuest) netSfx('s', type, opts);  // head to head: the friend's phone plays it too (2.51)
     const a = PG.audio;
     if (a) a.play(type, opts);
   }
@@ -6879,6 +6908,7 @@
       if (voClock - (voSaid[call] === undefined ? -1e9 : voSaid[call]) < o.every) return false;
       voSaid[call] = voClock;
     }
+    if (G && G.net && !G.netGuest) netSfx('v', call, o);
     return PG.audio.call(call, o);
   }
 
@@ -8359,6 +8389,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
     ['2.50', 'November 2026', ['Season: a Play or Coach switch on the next game, so you can call the plays and let the computer play them', 'Career: your own line in the weekly MVP race, with your place if you are not in the top three', 'Snow piles up as the game goes on: a dusting at kickoff, a white field by the fourth quarter']],
     ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],
     ['2.48', 'November 2026', ['Anthem: the hand lies flat on the chest instead of sticking out beside it.', 'Face-off: arms really fold across the chest, and the fist goes to the heart.']],
@@ -8916,6 +8947,7 @@
     vo(G.score[0] > G.score[1] ? 'half.lead' : G.score[0] < G.score[1] ? 'half.trail' : 'half.tie', { pri: 2 });
     analyst('a.half', 0.7, { big: true, ttl: 10 });
     const fh = (G.scores || []).filter(e => e.q <= 2);
+    netHalf(fh);  // head to head: the friend gets the same sheet (2.51)
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>Halftime</b><span>${tname(G.poss)} get the ball</span></div>${finTop('Half', 2)}
   ${G.lineFn?`<p class="note">You: ${G.lineFn(G.my)}</p>`:''}${partsHtml('hf', [['Report', halfReport()], ['Team stats', statTable()], ['Scoring', scoringHtml(fh) || '<p class="note">No points in the first half.</p>'], ['Leaders', leadersHtml()]])}<button class="go" id="h2">Second half</button></div>`;
     parts('half', true);
@@ -9756,11 +9788,69 @@
     }
     const g = delta(G, 'G', NOG);
     if (g) m.G = g;
+    if (NET.sfx && NET.sfx.length) {
+      m.sfx = NET.sfx;
+      NET.sfx = [];
+    }
     NET.send(m);
+  }
+
+  /* the host's sounds and booth calls, sent with the next frame and played on the friend's phone (2.51) */
+  function netSfx(k, a, b) {
+    if (NET.role !== 'host' || !NET.send) return;
+    let o = null;
+    try {
+      o = b == null ? null : JSON.parse(JSON.stringify(b));
+    } catch (_) {}
+    (NET.sfx || (NET.sfx = [])).push([k, a, o]);
+    if (NET.sfx.length > 24) NET.sfx.shift();
+  }
+  function playSfx(list) {
+    const A = PG.audio;
+    if (!A || !Array.isArray(list)) return;
+    for (const [k, a, b] of list) {
+      if (typeof a !== 'string') continue;
+      try {
+        if (k === 's' && A.play) A.play(a, b || undefined);
+        else if (k === 'v' && A.call) A.call(a, b || undefined);
+      } catch (_) {}
+    }
+  }
+
+  /* ---------- the coin toss and halftime on the friend's phone (2.51) ---------- */
+  /* host: ask the friend to call the toss, or to choose; done() carries on once the answer is in */
+  function netToss(ask, done) {
+    const T = G.toss;
+    NET.toss = { ask, done };
+    NET.send({ t: 'toss', ask, coin: T.coin });
+    toast(ask === 'call' ? `${NET.name} calls it` : `${NET.name} chooses`);
+  }
+  function netTossAns(v) {
+    const k = NET.toss, T = G.toss;
+    if (!k || !T) return;
+    NET.toss = null;
+    if (k.ask === 'call') T.call = v ? 'tails' : 'heads';
+    else T.choice = v ? 'defer' : 'receive';
+    k.done();
+  }
+  const netNote = s => NET.role === 'host' && NET.send && NET.send({ t: 'note', s });
+  function netHalf(fh) {
+    if (NET.role !== 'host' || !G.net || !NET.send) return;
+    NET.send({ t: 'half', stats: G.stats, scores: G.scores || [], fh, poss: G.poss });
+  }
+  /* guest: the halftime sheet, from the host's numbers; the next call sheet replaces it */
+  function netHalfShow(m) {
+    G.stats = m.stats || G.stats;
+    G.scores = m.scores || [];
+    scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>Halftime</b><span>${esc(tname(m.poss | 0))} get the ball</span></div>${finTop('Half', 2)}
+  ${partsHtml('hf', [['Team stats', statTable()], ['Scoring', scoringHtml(m.fh || []) || '<p class="note">No points in the first half.</p>']])}<p class="note">The second half starts when ${esc(NET.name)} is ready.</p></div>`;
+    parts('half', true);
+    snd('whistle', { long: true });
   }
 
   /* guest: put what came in onto the field */
   function netApply(m) {
+    if (m.sfx) playSfx(m.sfx);
     if (m.Pn != null) P = Array.from({ length: m.Pn }, () => ({}));
     if (m.P) for (const i in m.P) if (P[i]) Object.assign(P[i], dec(m.P[i]));
     if (m.psNew) ps = m.ps === null ? null : {};
@@ -9791,7 +9881,7 @@
     const mineOff = G.poss === 0;
     NET.pick = { host: null, guest: null };
     if (!mineOff) G.op = cpuOff(1);  // a stand-in while the sheets are up: the defense sheet reads the offense's look
-    NET.send({ t: 'call', side: mineOff ? 'def' : 'off', dn: downTxt(), down: G.down, togo: G.togo, two: G.try2 != null });
+    NET.send({ t: 'call', side: mineOff ? 'def' : 'off', dn: downTxt(), down: G.down, togo: G.togo, two: G.try2 != null, to: G.net2 && G.runoff > 0 && !G.drill ? G.to[1] : 0 });
     showCall(mineOff ? 'off' : 'def');
   }
   function netPicked(play) {
@@ -9813,6 +9903,7 @@
       G.dp = k.host;
     }
     NET.pick = null;
+    G.aud2 = null;  // the friend's audible list, worked out from the play they called
     NET.send({ t: 'go', op: G.op.n, dp: G.dp.n });
     begin();
   }
@@ -9824,8 +9915,14 @@
     const rushOf = d => +((/rush (\d+)/.exec(d.d || '') || [])[1] || 4);
     const draw = () => {
       const list = off ? OFF.filter(p => p.cat === cat && !p.mine && !(m.two && p.cat === 'special')) : DEF.filter(p => cat === 'all' || (cat === 'blitz' ? rushOf(p) >= 5 : cat === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || '')));
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${off ? 'Call your play' : 'Set the defense'}</b><span>${esc(m.dn || '')}</span></div><div class="tabs">${TABS.map(([k, l]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map(p => `<button class="card"><canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d || FNAME[p.f] || '')}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${off ? 'Call your play' : 'Set the defense'}</b><span>${esc(m.dn || '')}</span>${m.to > 0 ? `<button class="btn2 sm" id="ntmo">Time out · ${m.to | 0}</button>` : ''}</div><div class="tabs">${TABS.map(([k, l]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map(p => `<button class="card"><canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d || FNAME[p.f] || '')}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       pager($('#crow'), list.length);
+      const tb = $('#ntmo');
+      if (tb) tb.onclick = () => {
+        NET.send({ t: 'act', k: 'timeout' });
+        m.to = 0;
+        tb.remove();
+      };
       scr.querySelectorAll('#crow .card').forEach((el, i) => {
         drawArt(el.querySelector('canvas'), list[i], !off);
         el.onclick = () => {
@@ -9862,6 +9959,7 @@
   }
   /* the friend's buttons, as the host sees them: the same kinds as the pad's own, worked out for team 1 */
   function padKind2() {
+    if (G.net2 && G.state === 'dead' && G.runoff > 0 && !G.drill && G.to && G.to[1] > 0) return 'timeout';  // their own timeouts (2.51)
     if (!G.net2 || !ps) return 'none';
     if (G.state === 'pre') return ps.mode === 'pass' || ps.mode === 'run' ? (G.poss === 1 ? 'snapG' : 'defpreG') : 'none';
     if (G.state !== 'live') return 'none';
@@ -9872,6 +9970,11 @@
   }
   function actG(k, n, hold) {
     if (G.paused || !G.net2) return;
+    if (k === 'timeout') {
+      if ((G.state === 'dead' || G.state === 'call') && timeout(1)) NET.send({ t: 'note', s: `Timeout · ${G.to[1]} left` });
+      return;
+    }
+    if (k === 'audible' || k === 'flip') return audibleG(k === 'flip');
     asGuest(() => {
       if (k === 'main' && G.state === 'pre' && G.poss === 1 && (ps.mode === 'pass' || ps.mode === 'run') && !P.some(p => p.jog)) return snap();
       if (k === 'switch' && G.state === 'pre' && G.poss === 0) return switchDef();
@@ -9913,8 +10016,34 @@
     });
   }
 
+  /* the friend's audibles (2.51): on offense the next of their standby plays, or the play flipped; on defense the next
+     coverage. Players walk to their new spots, as on yours. */
+  function audibleG(flipIt) {
+    if (G.state !== 'pre' || !ps || ps.mode === 'kick' || ps.mode === 'ko' || P.some(p => p.jog)) return;
+    let s;
+    if (G.poss === 1) {
+      if (flipIt) G.flip = !G.flip;
+      else {
+        const L = G.aud2 || (G.aud2 = audibleList(G.op));
+        let i = L.indexOf(G.op.n), guard = 0;
+        do i = (i + 1) % L.length;
+        while (L[i] === G.op.n && guard++ < L.length);
+        G.op = OFF.find(p => p.n === L[i]) || G.op;
+        G.flip = false;
+      }
+      s = (flipIt ? 'Flipped: ' : 'Audible: ') + G.op.n;
+    } else if (!flipIt) {
+      G.dp = DEF[(DEF.indexOf(G.dp) + 1) % DEF.length];
+      s = 'Defense: ' + G.dp.n;
+    } else return;
+    setupPlay(true);
+    setBrief(briefTxt());
+    snd('audible');
+    NET.send({ t: 'note', s });
+  }
+
   /* the friend's phone: presses go to the host; a throw is timed here and its ring drawn from the host's green */
-  const NETOK = new Set(['main', 'switch', 'away', 'pump', 'juke', 'spin', 'power', 'hurdle', 'dive', 'wrap', 'cut', 'hit', 'strip', 'num']);
+  const NETOK = new Set(['main', 'switch', 'away', 'pump', 'juke', 'spin', 'power', 'hurdle', 'dive', 'wrap', 'cut', 'hit', 'strip', 'num', 'audible', 'flip', 'timeout']);
   function netAct(k, n) {
     if (k === 'num' && G.pad2 === 'pass') return netChargeStart(n, null);
     if (NETOK.has(k)) NET.send({ t: 'act', k, n: n | 0 });
@@ -9957,6 +10086,7 @@
         return;
       }
       if (m.t === 'act') return NETOK.has(m.k) || m.k === 'throw' ? actG(m.k, +m.n || 0, m.hold) : undefined;
+      if (m.t === 'tossAns') return netTossAns(+m.v ? 1 : 0);
       if (m.t === 'pick' && NET.pick && !NET.pick.guest) {
         const want = G.poss === 0 ? 'def' : 'off', list = want === 'off' ? OFF : DEF, play = list.find(p => p.n === m.n && !p.mine);
         if (!play || m.side !== want) return;
@@ -9967,6 +10097,13 @@
     }
     if (NET.role !== 'guest') return;
     if (m.t === 'snap') netApply(m);
+    else if (m.t === 'note' && typeof m.s === 'string') toast(m.s.slice(0, 80));  // textContent: no markup
+    else if (m.t === 'half') netHalfShow(m);
+    else if (m.t === 'toss') {
+      const c = COIN(m.coin === 'tails' ? 'tails' : 'heads');
+      if (m.ask === 'call') tossAsk('Coin toss', 'You are the visiting captain · call it', ['tsH', 'Heads'], ['tsT', 'Tails'], v => NET.send({ t: 'tossAns', v }));
+      else tossAsk(`${c} · you won the toss`, 'Your choice', ['tsR', 'Receive'], ['tsD', 'Defer'], v => NET.send({ t: 'tossAns', v }));
+    }
     else if (m.t === 'call') netSheet(m);
     else if (m.t === 'go') {
       if (scr.querySelector('.sheet')) scr.innerHTML = '';
@@ -10042,6 +10179,7 @@
       else showMenu();
     } });
     G.net = true;
+    if (G.toss) G.toss.net = true;  // the friend's side calls the toss (2.51)
     G.net2 = !o.coach;  // the friend steers team 1's players too (2.42); coach: both only call plays
     G.sel2 = null;
     for (const k of ['x', 'y']) inp2[k] = 0;
@@ -10073,6 +10211,7 @@
         if (NET.role === 'host') {
           const k = NET.pick;
           NET.send = () => {};
+          if (NET.toss) netTossAns(Math.random() < 0.5 ? 1 : 0);  // a toss question they never answered
           if (k) {
             k.guest = G.poss === 0 ? cpuDef() : cpuOff(1);
             if (k.host) netGo();

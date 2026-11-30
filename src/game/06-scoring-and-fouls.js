@@ -740,6 +740,7 @@
     if (G.runoff <= 0 || G.drill || !(G.q === 2 || G.q >= 4) || G.clock > Math.min(120, G.ql * 0.4)) return;
     for (const t of [0, 1]) {
       if (t === 0 && !AUTO && !G.lock) continue;  // the user decides for their own team
+      if (t === 1 && G.net2) continue;  // and in head to head the friend for theirs (2.51)
       const lead = G.score[t] - G.score[1 - t], hasBall = G.poss === t, deep = hasBall && (t === 0 ? G.los > 45 : G.los < 55);
       const want = G.q === 2 ? deep : lead < 0 ? lead >= -16 : lead === 0 && deep;
       if (want && timeout(t)) return;
