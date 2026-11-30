@@ -277,6 +277,12 @@
     if (lead !== o.first || o.b) G.final = true;
   }
 
+  /* where a drill's reps start: the camp drills from the 30, free practice (2.37) from the spot picked, for the side
+     with the ball */
+  const drillSpot = t => {
+    const y = G.drill && G.drill.prac && G.drill.prac.spot ? G.drill.prac.spot : 30;
+    return t === 0 ? y : 100 - y;
+  };
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession
@@ -333,7 +339,7 @@
     const lock = o.lock || null, first = o.mode && o.mode !== 'exh' && rnd() < 0.5 ? 1 : 0;  // exhibition always opens with the user receiving
     G = { state: 'dead', mode: o.mode || 'exh', tm: [o.a, o.b], ros: (r0 => [r0, mkRoster(o.b, [-6, -3, 0, 5, 9][o.diff ?? 2] ?? 0, o.ovr && o.ovr[1], namesOf(r0))])(o.ros0 || mkRoster(o.a, 0, o.ovr && o.ovr[0])),
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
-      sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [] } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
+      sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [], prac: o.prac || null } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
       my: { att: 0, comp: 0, pyd: 0, ptd: 0, pint: 0, car: 0, ryd: 0, rtd: 0, rec: 0, recyd: 0, rectd: 0, tgt: 0, tkl: 0, sack: 0, int: 0, pbu: 0 } };
     if (lock && o.hero) {
       G.bench = { ...G.ros[0][lock] };  // the man the roster had there: he plays the drives the coach sits you out for
@@ -393,9 +399,9 @@
     } catch (_) {}
     if (G.drill) {
       const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, t === 0 ? 30 : 70, FW / 2);
+      setBall(t, drillSpot(t), FW / 2);
       G.pendKO = null;
-      banner(G.drill.title, G.drill.n + ' reps', 1500);
+      banner(G.drill.title, G.drill.prac ? 'Call any play' : G.drill.n + ' reps', 1500);
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;

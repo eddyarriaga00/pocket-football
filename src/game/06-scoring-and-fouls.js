@@ -962,7 +962,7 @@
     if (G.drill) {
       if (--G.drill.left <= 0) return endGame();
       const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, t === 0 ? 30 : 70, FW / 2);
+      setBall(t, drillSpot(t), FW / 2);
       G.pendKO = null;
       G.score = [0, 0];
       return startCall();

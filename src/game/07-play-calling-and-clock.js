@@ -425,7 +425,16 @@
     updHud();
   }
 
+  /* free practice (2.37): the other side runs what was picked for it, every rep */
+  const OTYPE = { run: ['run'], short: ['short', 'rpo'], deep: ['deep'] };
+  function pracCalls() {
+    const pr = G.drill && G.drill.prac;
+    if (!pr || G.op.cat === 'special') return;
+    if (G.poss === 0 && pr.dcall) G.dp = DEFN(pr.dcall) || G.dp;
+    if (G.poss === 1 && OTYPE[pr.otype]) for (let k = 0; k < 40 && !OTYPE[pr.otype].includes(G.op.cat); k++) G.op = cpuOff(1);
+  }
   function begin() {
+    pracCalls();
     if (G.op.quick) return quickPlay();
     scr.innerHTML = '';
     G.flip = !!G.flipNext && G.op.cat !== 'special';  // the computer's calls come mirrored half the time

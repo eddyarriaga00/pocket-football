@@ -278,6 +278,12 @@
     if (lead !== o.first || o.b) G.final = true;
   }
 
+  /* where a drill's reps start: the camp drills from the 30, free practice (2.37) from the spot picked, for the side
+     with the ball */
+  const drillSpot = t => {
+    const y = G.drill && G.drill.prac && G.drill.prac.spot ? G.drill.prac.spot : 30;
+    return t === 0 ? y : 100 - y;
+  };
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession
@@ -334,7 +340,7 @@
     const lock = o.lock || null, first = o.mode && o.mode !== 'exh' && rnd() < 0.5 ? 1 : 0;  // exhibition always opens with the user receiving
     G = { state: 'dead', mode: o.mode || 'exh', tm: [o.a, o.b], ros: (r0 => [r0, mkRoster(o.b, [-6, -3, 0, 5, 9][o.diff ?? 2] ?? 0, o.ovr && o.ovr[1], namesOf(r0))])(o.ros0 || mkRoster(o.a, 0, o.ovr && o.ovr[0])),
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
-      sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [] } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
+      sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [], prac: o.prac || null } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
       my: { att: 0, comp: 0, pyd: 0, ptd: 0, pint: 0, car: 0, ryd: 0, rtd: 0, rec: 0, recyd: 0, rectd: 0, tgt: 0, tkl: 0, sack: 0, int: 0, pbu: 0 } };
     if (lock && o.hero) {
       G.bench = { ...G.ros[0][lock] };  // the man the roster had there: he plays the drives the coach sits you out for
@@ -394,9 +400,9 @@
     } catch (_) {}
     if (G.drill) {
       const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, t === 0 ? 30 : 70, FW / 2);
+      setBall(t, drillSpot(t), FW / 2);
       G.pendKO = null;
-      banner(G.drill.title, G.drill.n + ' reps', 1500);
+      banner(G.drill.title, G.drill.prac ? 'Call any play' : G.drill.n + ' reps', 1500);
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;
@@ -1662,7 +1668,7 @@
      When a play is over the men who were on the field stay on it: they walk (jog, when it is a long way) to where
      the next huddle forms, and the next line-up takes each man from where he then stands. A man who comes on for the
      next play (the kicking unit, a substitute) runs on from his own sideline. Not in simulations or drills. */
-  const tween = () => !AUTO && !QUIET && !G.drill;
+  const tween = () => !AUTO && !QUIET && (!G.drill || !!G.drill.prac);  // free practice walks back too
   function keepOn() {
     const old = P;
     P = [];
@@ -4378,7 +4384,7 @@
     if (G.drill) {
       if (--G.drill.left <= 0) return endGame();
       const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, t === 0 ? 30 : 70, FW / 2);
+      setBall(t, drillSpot(t), FW / 2);
       G.pendKO = null;
       G.score = [0, 0];
       return startCall();
@@ -4968,7 +4974,16 @@
     updHud();
   }
 
+  /* free practice (2.37): the other side runs what was picked for it, every rep */
+  const OTYPE = { run: ['run'], short: ['short', 'rpo'], deep: ['deep'] };
+  function pracCalls() {
+    const pr = G.drill && G.drill.prac;
+    if (!pr || G.op.cat === 'special') return;
+    if (G.poss === 0 && pr.dcall) G.dp = DEFN(pr.dcall) || G.dp;
+    if (G.poss === 1 && OTYPE[pr.otype]) for (let k = 0; k < 40 && !OTYPE[pr.otype].includes(G.op.cat); k++) G.op = cpuOff(1);
+  }
   function begin() {
+    pracCalls();
     if (G.op.quick) return quickPlay();
     scr.innerHTML = '';
     G.flip = !!G.flipNext && G.op.cat !== 'special';  // the computer's calls come mirrored half the time
@@ -7195,7 +7210,7 @@
     $('#s0').textContent = G.score[0];
     $('#s1').textContent = G.score[1];
     $('#qt').textContent = G.q > 4 ? 'OT' : ORD[G.q - 1];
-    $('#clk').textContent = G.drill ? Math.min(G.drill.n, G.drill.n - G.drill.left + 1) + '/' + G.drill.n : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    $('#clk').textContent = G.drill ? (G.drill.prac ? 'Rep ' + (G.drill.n - G.drill.left + 1) : Math.min(G.drill.n, G.drill.n - G.drill.left + 1) + '/' + G.drill.n) : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     if (G.drill) $('#qt').textContent = 'Rep';
     G.dnTxt = ko ? (ps.punt ? 'Punt return' : 'Kickoff') : downTxt();
     $('#dn').textContent = flagUp ? 'Flag' : G.dnTxt;
@@ -7235,7 +7250,7 @@
   /* the top of the pause sheet: where the game stands, as on a scoreboard (badges, score, time outs left as dots,
      the quarter and clock between them, down and distance under). A drill shows its name and the reps left. */
   function pauseTop() {
-    if (G.drill) return `<div class="pzs"><em>${esc(G.drill.title)} · ${G.drill.left} of ${G.drill.n} ${G.drill.left === 1 ? 'rep' : 'reps'} left</em></div>`;
+    if (G.drill) return `<div class="pzs"><em>${esc(G.drill.title)} · ${G.drill.prac ? `${G.drill.reps.length} rep${G.drill.reps.length === 1 ? '' : 's'} run${G.lineFn && G.drill.reps.length ? ' · ' + esc(G.lineFn(G.my, G.drill)) : ''}` : `${G.drill.left} of ${G.drill.n} ${G.drill.left === 1 ? 'rep' : 'reps'} left`}</em></div>`;
     const s = Math.max(0, Math.ceil(G.clock)), side = t => {
       const tm = TEAMS[G.tm[t]], to = G.to ? G.to[t] : 0;
       return `<div class="mt${t === 0 ? ' me' : ''}"><i style="--c:${tm.c1};color:${inkOn(tm.c1)}">${tm.ab}</i><b>${G.score[t]}</b><span class="tod" aria-label="${to} time outs left">${[0, 1, 2].map(i => `<u class="${i < to ? 'on' : ''}"></u>`).join('')}</span></div>`;
@@ -7252,8 +7267,8 @@
     ov.hidden = false;
     const draw = sure => {
       ov.innerHTML = sure
-        ? `<div class="dlg"><h3>${G.drill?'Leave drill?':'Leave game?'}</h3><p>${G.drill?'This drill will not count. You can start it again.':G.mode!=='exh'?'This game will not count. You can play it again.':'Your progress in this game will be lost.'}</p><button class="btn2 warn" id="pq2">${G.drill?'Leave drill':'Leave game'}</button><button class="btn2" id="pk">Keep playing</button></div>`
-        : `<div class="dlg"><h3>Paused</h3>${pauseTop()}${G.goalsFn?`<ul class="gl" style="margin:0 0 6px">${G.goalsFn(G.my).map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span></li>`).join('')}</ul>`:''}<button class="go sm" id="pr">Resume</button><div class="grp pzg">${sw('psn','Sound',SET.snd)}${sw('pan','Commentary',SET.ann!==false)}</div><button class="btn2 warn" id="pq">${G.drill?'Leave drill':'Leave game'}</button></div>`;
+        ? `<div class="dlg"><h3>${G.drill?(G.drill.prac?'End practice?':'Leave drill?'):'Leave game?'}</h3><p>${G.drill?(G.drill.prac?'You will see how your reps went.':'This drill will not count. You can start it again.'):G.mode!=='exh'?'This game will not count. You can play it again.':'Your progress in this game will be lost.'}</p><button class="btn2 warn" id="pq2">${G.drill?(G.drill.prac?'End practice':'Leave drill'):'Leave game'}</button><button class="btn2" id="pk">Keep playing</button></div>`
+        : `<div class="dlg"><h3>Paused</h3>${pauseTop()}${G.goalsFn?`<ul class="gl" style="margin:0 0 6px">${G.goalsFn(G.my).map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span></li>`).join('')}</ul>`:''}<button class="go sm" id="pr">Resume</button><div class="grp pzg">${sw('psn','Sound',SET.snd)}${sw('pan','Commentary',SET.ann!==false)}</div><button class="btn2 warn" id="pq">${G.drill?(G.drill.prac?'End practice':'Leave drill'):'Leave game'}</button></div>`;
       const on = (id, f) => {
         const el = $('#' + id);
         if (el) el.onclick = f;
@@ -8220,6 +8235,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.37', 'November 2026', ['Free practice in Training camp: pick your side, their coverage or their kind of play, and where the ball is, then call any play as often as you like']],
     ['2.36', 'November 2026', ['Controls in Settings: put any controller button or action key where you want it', 'The buttons beside the field and How to play show your layout']],
     ['2.35', 'November 2026', ['Sliders in Settings: their passing accuracy, their pass coverage, their tackling and your fatigue, each from 0 to 100']],
     ['2.34', 'November 2026', ['Milestones you have earned show as a grid of badges', 'Contract offers are tighter: Sign and Ask more sit beside each bonus', 'Daily challenges show your week and what the next Legacy levels bring']],

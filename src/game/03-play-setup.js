@@ -444,7 +444,7 @@
      When a play is over the men who were on the field stay on it: they walk (jog, when it is a long way) to where
      the next huddle forms, and the next line-up takes each man from where he then stands. A man who comes on for the
      next play (the kicking unit, a substitute) runs on from his own sideline. Not in simulations or drills. */
-  const tween = () => !AUTO && !QUIET && !G.drill;
+  const tween = () => !AUTO && !QUIET && (!G.drill || !!G.drill.prac);  // free practice walks back too
   function keepOn() {
     const old = P;
     P = [];

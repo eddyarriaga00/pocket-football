@@ -1819,3 +1819,8 @@ html.big .mtop .utl{font-size:11px}
 .opt.ctl{flex-wrap:nowrap}
 .opt.ctl span{flex:1;line-height:1.3}
 .opt.ctl .chip{flex:none}
+/* free practice (2.37): one tick a rep, lit when it went your way */
+.pbar{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0 4px}
+.pbar i{width:10px;height:18px;border-radius:3px;background:var(--panel3)}
+.pbar i.ok{background:var(--acc)}
+.mode.cmd.prc{grid-template-columns:34px 1fr}
