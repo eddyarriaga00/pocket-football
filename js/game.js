@@ -7753,6 +7753,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['1.99', 'November 2026', ['25 more commentary lines recorded: 75 of the 200 new ones are in']],
     ['1.98', 'November 2026', ['25 more commentary lines recorded: 50 of the 200 new ones are in']],
     ['1.97', 'November 2026', ['Commentary captions are on by default now; switch them off in Settings, Comfort']],
     ['1.96', 'November 2026', ['25 new commentary lines recorded, the first of 200 on their way: 25 more arrive every hour', '200 new social media comments after career games', 'Auto XP spender in a career: spend it all in one tap on the Upgrade tab, or switch on Spend for me after games', "Captions now show a line's words even while the voices are still downloading", 'Skip a cutscene, a replay or a drive and the announcers catch up to what is on screen']],

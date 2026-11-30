@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b307c95`, before before the third batch of 25 new commentary lines (2026-11-29 evening) (2026-11-28)
   - `bfb7960`, before before the second batch of 25 new commentary lines (2026-11-29 evening) (2026-11-28)
   - `608fa59`, before before captions were on by default (2026-11-29 evening) (2026-11-28)
   - `5f7a285`, before before the first 25 of 200 new commentary lines, 200 more social comments, the auto XP spender and the commentary catch-up (2026-11-29 evening) (2026-11-28)
@@ -3937,6 +3938,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 18:46 1.97. Owner: have captions on by default. cap: true in the settings defaults (js/game.js), so anyone who has not chosen gets captions and the words file is fetched at start; a saved Off is kept. Checked with the setting removed from a save: on, words loaded, fingerprint unchanged, H.exh clean. Not on a real phone.
 
 18:53 1.98. Commentary batch 2 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1202 clips, vo.pack about 6.8 MB), captions rebuilt. 50 of 200 in, 150 left. All 1202 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
+
+19:53 1.99. Commentary batch 3 of 8: the next 25 lines from tools/commentary-queue.json recorded with the local model (1227 clips), captions rebuilt. 75 of 200 in, 125 left. All 1227 clips have their words; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 ## Morning hand-off
 
