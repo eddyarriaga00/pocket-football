@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `53b7409`, before before the split engine and the compressed build (2026-11-30) (2026-11-30)
   - `c649483`, before before only perfect throws being caught (2026-11-30 night) (2026-11-28)
   - `824fde9`, before before the full play clock (2026-11-30 night) (2026-11-28)
   - `a83d89a`, before before hot and cold players (2026-11-30 night) (2026-11-28)
@@ -3985,6 +3986,19 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 01:27 2.13. The owner: 'add a play clock just like madden and the nfl properly working and such'. The play clock existed for your snaps only, shown in its last ten seconds. Now: #pcl beside the game clock in the scoreboard, before every snap for both sides (pcShow), red at 5 and under. Starts at 25 after stoppages and changes of possession (kick returns, touchbacks and punts now set G.adm), else 40 less the huddle already run off (up to 15). runGameClock: while the game clock is running (runoff > 0) it keeps running with the play clock at the quarter's scale (ql/900, a fifth of real time for 3-minute quarters), adding to the runoff so a timeout gives it back; the two-minute warning stops it at 2:00 (play clock 25); a clock that reaches 0 before the snap ends the period (next()). Delay of game only on your snap; the computer snaps before its clock runs out, and your thinking time on defense is not counted against it. Rule book updated. Checked: fingerprint unchanged; 27 after an in-bounds run, 25 after a touchback, delay of game at 0; forced two-minute warning and a forced run-out on screen; H.exh 2, X.exh, IM skip and mash, H.career clean; audit clean at 320 and 390. Not on a real phone.
 
 01:29 2.14. The owner: 'make it so it's only a completion if it's perfect'. throwTo: your ring throw let go outside the green (tq0 < 1) always takes the off-target branch (2.6 to 4 yards wide, high or short), so he cannot catch it and a defender near it can; the game's dice are drawn as before. Perfect throws keep 1.88's rule (caught unless a defender on him gets a hand to it). The computer's passers are untouched. Off in the seeded test game (PG.dbg.strictOn). Human test player with it on: learned 93% (27 throws), casual 23% (40, mostly over- and underthrown). H.exh, X.exh, IM skip clean with it on; fingerprint unchanged. How to play and the tip updated.
+
+### Build and source layout (2.15, the owner on 2026-11-30: "compress and bundle for faster loading and splitting game.js are my goals")
+- The engine is written in src/game/01-setup.js to 14-loop-and-exports.js, pieces of its one closure; js/game.js is
+  generated from them by `python3 tools/build.py` (never edit it). The first split was checked to be the same
+  program as the old file (AST equal).
+- The same command writes js/app.min.js (the 20 game scripts in page order, comments and spare spaces out; tools/min.js
+  checks each still parses to the same program) and css/game.min.css. index.html loads those two; dev.html loads the
+  source files one by one. `python3 tools/build.py --check` fails when the build is stale.
+- Loading: one script request instead of twenty; 384 KB of script over the wire instead of 555 KB (gzip), and 27 KB of
+  styles instead of 34 KB. The commentary pack (about 7.8 MB, already compressed audio) still loads behind the menus:
+  splitting it so the first game needs less is the next step for loading.
+
+01:45 2.15. The owner's goals: compress and bundle for faster loading, and split game.js. game.js cut at its section headings into 14 pieces in src/game/ (joined back AST-equal to the old file); tools/build.py makes js/game.js from them and js/app.min.js plus css/game.min.css (tools/min.js: token-based, keeps every line break between tokens, AST-checked per file); index.html loads the build, dev.html the sources. JS over the wire 555 KB in 20 requests to 384 KB in 1 (gzip); CSS 34 KB to 27 KB. Proof the build plays the same: stageHash equal (sources v build), H.fingerprint equal, RG.ui equal minus its own two-run noise; RG.pose is not repeatable between two loads of the same code, so it was not used. On the build: H.exh, X.exh, IM skip, H.career clean; audit menus, exh and season clean at 320 and 390. Ship helper now edits the news piece and runs the build before committing.
 
 ## Morning hand-off
 

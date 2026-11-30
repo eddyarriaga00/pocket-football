@@ -1,0 +1,938 @@
+/* src/game/11-menus.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
+  /* ---------- UI ---------- */
+  let bT, tT;
+
+  function banner(big, sub, ms = 1600) {
+    if (QUIET) return;
+    if (big === 'Flag') G.flagT = performance.now() + ms + 600;  // the scoreboard says FLAG while the call is up (updHud)
+    const b = $('#banner');
+    b.innerHTML = `<b>${big}</b>${sub?`<span>${sub}</span>`:''}`;
+    b.classList.add('on');
+    clearTimeout(bT);
+    bT = setTimeout(() => b.classList.remove('on'), ms);
+  }
+
+  function toast(t) {
+    if (QUIET || AUTO) return;
+    const b = $('#toast');
+    b.textContent = t;
+    b.classList.add('on');
+    clearTimeout(tT);
+    tT = setTimeout(() => b.classList.remove('on'), 1300);
+  }
+
+  let hudKey = '';
+
+  function updHud() {
+    if (!G.ros) return;
+    const pcs = pcShow() && G.pc !== undefined ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, on the scoreboard before every snap
+    /* A flag on the field (1.104), the way a broadcast's score bar shows it: FLAG in the down cell from the moment one
+       is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has
+       been announced */
+    const flagUp = !!ps && ((G.state === 'live' || G.state === 'dead') && !!(ps.free || ps.dhold || ps.ground || ps.callBack)) || performance.now() < (G.flagT || 0);
+    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
+    if (k === hudKey) return;
+    hudKey = k;
+    const mine = $('#mine');
+    mine.hidden = !ln || G.state === 'over' || G.state === 'replay';  // the result sheet and the replay badge take its place
+    mine.textContent = ln + (pgAvg() ? ' · ' + pgAvg() : '');
+    $('#s0').textContent = G.score[0];
+    $('#s1').textContent = G.score[1];
+    $('#qt').textContent = G.q > 4 ? 'OT' : ORD[G.q - 1];
+    $('#clk').textContent = G.drill ? Math.min(G.drill.n, G.drill.n - G.drill.left + 1) + '/' + G.drill.n : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (G.drill) $('#qt').textContent = 'Rep';
+    G.dnTxt = ko ? (ps.punt ? 'Punt return' : 'Kickoff') : downTxt();
+    $('#dn').textContent = flagUp ? 'Flag' : G.dnTxt;
+    const pcl = $('#pcl');
+    pcl.hidden = pcs < 0;
+    pcl.textContent = pcs >= 0 ? ':' + String(pcs).padStart(2, '0') : '';
+    pcl.classList.toggle('lo', pcs >= 0 && pcs <= 5);
+    $('#dn').classList.toggle('flag', flagUp);
+    for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(3 - G.to[t]);
+    $('#sd0').classList.toggle('has', G.poss === 0);
+    $('#sd1').classList.toggle('has', G.poss === 1);
+  }
+
+  function toMenu() {
+    bcHide();
+    if ($('#cap')) $('#cap').classList.remove('on');
+    if (PG.audio) PG.audio.scene('menu');
+    clearTimeout(tipT);
+    $('#tip').hidden = true;
+    G = menuState(G.tm);
+    P = [];
+    ps = null;
+    FX.length = 0;
+    $('#hud').hidden = true;
+    pad.innerHTML = '';
+    pad.style.width = '';
+    scr.innerHTML = '';
+    setBrief('');
+    $('#banner').classList.remove('on');
+    $('#toast').classList.remove('on');  // a toast from the last play does not follow you to the menu
+    $('#pgr').hidden = true;
+    $('#meter').hidden = true;
+    $('#rp').hidden = true;  // leaving in the middle of a replay used to leave its badge on the menu
+    CONF.length = 0;
+  }
+
+  /* the top of the pause sheet: where the game stands, as on a scoreboard (badges, score, time outs left as dots,
+     the quarter and clock between them, down and distance under). A drill shows its name and the reps left. */
+  function pauseTop() {
+    if (G.drill) return `<div class="pzs"><em>${esc(G.drill.title)} · ${G.drill.left} of ${G.drill.n} ${G.drill.left === 1 ? 'rep' : 'reps'} left</em></div>`;
+    const s = Math.max(0, Math.ceil(G.clock)), side = t => {
+      const tm = TEAMS[G.tm[t]], to = G.to ? G.to[t] : 0;
+      return `<div class="mt${t === 0 ? ' me' : ''}"><i style="--c:${tm.c1};color:${inkOn(tm.c1)}">${tm.ab}</i><b>${G.score[t]}</b><span class="tod" aria-label="${to} time outs left">${[0, 1, 2].map(i => `<u class="${i < to ? 'on' : ''}"></u>`).join('')}</span></div>`;
+    };
+    return `<div class="pzs"><div class="mu">${side(0)}<div class="mv">${G.ot ? 'OT' : 'Q' + Math.min(4, G.q)}<b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></div>${side(1)}</div>${G.dnTxt ? `<em>${esc(G.dnTxt)}</em>` : ''}</div>`;
+  }
+  const sw = (id, label, on) => `<div class="opt"><span>${label}</span><button class="tog${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${label}"><b>${on ? 'On' : 'Off'}</b><i></i></button></div>`;
+
+  function openPause() {
+    if (!G.ros || G.state === 'over' || G.paused) return;
+    G.paused = true;
+    if (PG.audio) PG.audio.muffle(true);  // the stadium goes dull and distant while the game is stopped
+    const ov = $('#ov');
+    ov.hidden = false;
+    const draw = sure => {
+      ov.innerHTML = sure
+        ? `<div class="dlg"><h3>${G.drill?'Leave drill?':'Leave game?'}</h3><p>${G.drill?'This drill will not count. You can start it again.':G.mode!=='exh'?'This game will not count. You can play it again.':'Your progress in this game will be lost.'}</p><button class="btn2 warn" id="pq2">${G.drill?'Leave drill':'Leave game'}</button><button class="btn2" id="pk">Keep playing</button></div>`
+        : `<div class="dlg"><h3>Paused</h3>${pauseTop()}${G.goalsFn?`<ul class="gl" style="margin:0 0 6px">${G.goalsFn(G.my).map(g=>`<li class="${g.ok?'ok':'no'}"><span>${g.d}</span></li>`).join('')}</ul>`:''}<button class="go sm" id="pr">Resume</button><div class="grp pzg">${sw('psn','Sound',SET.snd)}${sw('pan','Commentary',SET.ann!==false)}</div><button class="btn2 warn" id="pq">${G.drill?'Leave drill':'Leave game'}</button></div>`;
+      const on = (id, f) => {
+        const el = $('#' + id);
+        if (el) el.onclick = f;
+      };
+      on('pr', closePause);
+      on('pk', () => draw(false));
+      on('pq', () => draw(true));
+      on('psn', () => {
+        SET.snd = !SET.snd;
+        save('pg.settings', SET);
+        if (PG.audio) PG.audio.refresh();
+        draw(false);
+      });
+      on('pan', () => {
+        SET.ann = SET.ann === false;
+        save('pg.settings', SET);
+        if (PG.audio) PG.audio.refresh();
+        draw(false);
+      });
+      on('pq2', () => {
+        const cb = G.onQuit;
+        closePause();
+        toMenu();
+        cb ? cb() : showMenu();
+      });
+    };
+    draw(false);
+  }
+
+  function closePause() {
+    $('#ov').hidden = true;
+    $('#ov').innerHTML = '';
+    G.paused = false;
+    if (PG.audio) PG.audio.muffle(false);
+  }
+
+  $('#pz').onclick = openPause;
+
+  /* Camera zoom. 1 is the standard view, bigger is closer. Players differ, so it goes from well back to right in: the
+     two buttons under the scoreboard, the mouse wheel, or the minus and equals keys. */
+  const ZOOMS = [0.6, 0.7, 0.8, 0.9, 1, 1.12, 1.25, 1.4, 1.6, 1.8];
+  if (typeof SET.zoom !== 'number') SET.zoom = SET.camv === 'close' ? 1.25 : SET.camv === 'high' ? 0.8 : 1;  // the old three-way camera choice
+  const zoomTxt = () => Math.round(SET.zoom * 100) + '%';
+
+  function zoomBy(dir) {
+    let i = 0;
+    ZOOMS.forEach((v, k) => {
+      if (Math.abs(v - SET.zoom) < Math.abs(ZOOMS[i] - SET.zoom)) i = k;
+    });
+    SET.zoom = ZOOMS[clamp(i + dir, 0, ZOOMS.length - 1)];
+    save('pg.settings', SET);
+    toast('Zoom ' + zoomTxt());
+  }
+
+  $('#zo').onclick = () => zoomBy(-1);
+  $('#zi').onclick = () => zoomBy(1);
+  let wheelT = 0;
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (performance.now() - wheelT < 140 || G.state === 'menu') return;
+    wheelT = performance.now();
+    zoomBy(e.deltaY > 0 ? -1 : 1);
+  }, { passive: false });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.ros && G.state !== 'over' && !AUTO && !window.PG_TEST) openPause();
+  });  // PG_TEST: screenshots in the test pane hide the page
+
+  /* turning the phone redraws everything at the new size (the layout itself is the stylesheet's) */
+  addEventListener('orientationchange', () => setTimeout(() => {
+    resize();
+    G.pad = null;
+  }, 120));
+
+  function drawArt(c, pl, def) {
+    const x = c.getContext('2d'), w = c.width = 280, h = c.height = 200, sc = 7, ox = w / 2, oy = def ? h - 26 : h - 62, X = d => ox + d * sc, Y = d => oy - d * sc;
+    x.fillStyle = '#1f6e36';
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(255,255,255,.16)';
+    x.lineWidth = 2;
+    for (let y = oy - 140; y < h; y += 35) {
+      x.beginPath();
+      x.moveTo(0, y);
+      x.lineTo(w, y);
+      x.stroke();
+    }
+    x.strokeStyle = 'rgba(255,255,255,.6)';
+    x.beginPath();
+    x.moveTo(0, oy);
+    x.lineTo(w, oy);
+    x.stroke();
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    const arrow = (pts, col, lw) => {
+      x.strokeStyle = x.fillStyle = col;
+      x.lineWidth = lw;
+      x.beginPath();
+      pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
+      x.stroke();
+      const n = pts.length, a = pts[n - 2], b = pts[n - 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      x.beginPath();
+      x.moveTo(b[0] + Math.cos(an) * 9, b[1] + Math.sin(an) * 9);
+      x.lineTo(b[0] + Math.cos(an + 2.3) * 8, b[1] + Math.sin(an + 2.3) * 8);
+      x.lineTo(b[0] + Math.cos(an - 2.3) * 8, b[1] + Math.sin(an - 2.3) * 8);
+      x.fill();
+    };
+    if (def) {
+      for (const r of DEFR) {
+        const a = pl.a[r] || 'rush', [dx, dy] = DPOS[r];
+        if (a === 'rush') arrow([[X(dx), Y(dy)], [X(dx * 0.5), Y(-2)]], '#ff6b6b', 4);
+        else if (a === 'man') {
+          x.setLineDash([6, 6]);
+          arrow([[X(dx), Y(dy)], [X(dx), Y(dy > 5 ? 4 : 0.5)]], '#d59bff', 3);
+          x.setLineDash([]);
+        } else {
+          x.fillStyle = a.deep ? 'rgba(77,171,247,.5)' : 'rgba(255,255,255,.32)';
+          x.beginPath();
+          x.ellipse(X(clamp(a.z[0], -17, 17)), Y(Math.min(a.z[1], 22)), a.deep ? 38 : 30, a.deep ? 20 : 16, 0, 0, 7);
+          x.fill();
+        }
+        x.fillStyle = '#fff';
+        x.font = 'bold 17px sans-serif';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText('×', X(dx), Y(dy));
+      }
+      return;
+    }
+    if (pl.cat === 'special') {
+      x.fillStyle = '#fff';
+      x.font = '800 36px Archivo,Arial,sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText(pl.quick ? pl.quick.toUpperCase() : pl.n === 'Punt' ? 'PUNT' : 'FG', ox, h / 2);
+      return;
+    }
+    const f = FORM[pl.f];
+    for (const r in f) {
+      const [dx, dy] = f[r], nm = (pl.r || {})[r];
+      if (pl.run && pl.run.who === r) arrow([[X(dx), Y(dy)], ...pl.run.path.map(([a, b]) => [X(a), Y(b)])], '#ff9f43', 5);
+      else if (nm && ROUTES[nm]) {
+        const d = ROUTES[nm], s = d.abs ? 1 : dx < 0 ? 1 : -1;
+        arrow([[X(dx), Y(dy)], ...d.p.map(([a, b]) => [X(dx + a * s), Math.max(8, Y(dy + b))])], pl.cat === 'run' ? 'rgba(255,255,255,.35)' : '#ffffff', pl.cat === 'run' ? 3 : 4);
+      }
+    }
+    x.fillStyle = '#fff';
+    for (const r of OLR) x.fillRect(X(OLX[r]) - 5, Y(-0.6) - 5, 10, 10);
+    for (const r in f) {
+      x.beginPath();
+      x.arc(X(f[r][0]), Y(f[r][1]), 6, 0, 7);
+      x.fill();
+    }
+  }
+
+  /* The play-call sheet. side: 'off' (your offense), 'def' (your defense), 'qb' (a career quarterback: the coach sends
+     his call). Three plays show at a time, in a row you swipe (or scroll, or page with the arrows) for more: on the
+     Coach tab the first three are the coach's three likeliest calls for this down, distance and score, then the rest of
+     what he would call, in order. The other tabs hold every play of one kind, best first. */
+  function showCall(side) {
+    const off = side !== 'def', qbSide = side === 'qb';
+    let ranked;
+    if (side === 'def') ranked = rankDef();
+    else if (!qbSide) ranked = rankOff(0);
+    else {
+      // the coach's call and two others of a different kind, from other formations where he can
+      const cats = G.op.cat === 'run' ? ['short', G.togo > 6 ? 'deep' : 'short'] : G.op.cat === 'deep' ? ['run', 'short'] : ['run', 'deep'];
+      if (G.down >= 3 && G.togo > 5) cats[cats.indexOf('run') < 0 ? 0 : cats.indexOf('run')] = 'short';
+      if (G.op.cat !== 'rpo' && G.down <= 3 && G.togo >= 3 && G.togo <= 10 && Math.random() < 0.25) cats[1] = 'rpo';
+      const picked = [G.op], skip = Math.random() < 0.75 ? OFF.filter(p => p.gadget) : [];  // a trick play is offered now and then, not every series
+      for (const c of cats) {
+        const p = pickOff(0, c, Math.random, { star: G.lock, not: [...picked, ...skip], f: G.op.f });
+        if (p) picked.push(p);
+      }
+      // his call and two others first, then anything else in the book, in the order he would call it
+      ranked = [...picked, ...rankOff(0).filter(p => !picked.includes(p) && p.cat !== 'special')];
+    }
+    const top = ranked[0], order = new Map(ranked.map((p, i) => [p, i]));
+    const cats = off ? [['coach', 'Coach'], ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
+    let cat = 'coach', fm = 'all';
+    /* 2.7: three hundred plays more, so a filter under the tabs: the formation on offense, the kind of call on
+       defense. The coach's tab keeps to his dozen best for the moment; the whole book is under the other tabs. */
+    const FMS = off ? [['all', 'All'], ...Object.keys(FNAME).map(f => [f, FNAME[f].replace(/^Gun /, '')])] : [['all', 'All'], ['zone', 'Zone'], ['man', 'Man'], ['blitz', 'Blitz']];
+    const rushOf = d => +((/rush (\d+)/.exec(d.d || '') || [])[1] || 4);
+    const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
+    const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
+    const draw = () => {
+      const all = !off || cat === 'coach' ? ranked : OFF.filter(p => p.cat === cat).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      let list = all.filter(fmOk);
+      if (off && cat === 'coach') list = list.slice(0, 12);
+      if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div><div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      pager($('#crow'), list.length);
+      scr.querySelectorAll('.card').forEach((el, i) => {
+        drawArt(el.querySelector('canvas'), list[i], side === 'def');
+        el.onclick = () => {
+          if (side === 'off') {
+            G.op = list[i];
+            G.dp = cpuDef();
+          } else if (side === 'qb') G.op = list[i];
+          else G.dp = list[i];
+          begin();
+        }
+      });
+      scr.querySelectorAll('.fms button').forEach(b => b.onclick = () => {
+        fm = b.dataset.fm;
+        const x = scr.querySelector('.fms').scrollLeft;
+        draw();
+        scr.querySelector('.fms').scrollLeft = x;
+      });
+      scr.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+        cat = b.dataset.c;
+        draw();
+        const t = scr.querySelector(`.tabs button[data-c="${cat}"]`);
+        if (t && document.activeElement !== t && GP.on) gpFocus(t);  // a controller keeps its place on the tabs
+      });
+      const da = $('#dauto');
+      if (da) da.onclick = () => {
+        // back to watching their drives with the coach's calls; Settings turns it on again
+        SET.calld = false;
+        save('pg.settings', SET);
+        toast('The coach calls the defense · Settings to change it');
+        G.dp = cpuDef();
+        begin();
+      };
+      const tmo = $('#tmo');
+      if (tmo) tmo.onclick = () => {
+        timeout(0);
+        draw();
+      };
+      const ch = $('#chal');
+      if (ch) ch.onclick = () => {
+        resolveChallenge(0);
+        startCall();  // the down, the distance, even the side of the ball may have changed
+      };
+    };
+    draw();
+  }
+
+  /* A row of cards three at a time: swipe it, scroll it with a mouse wheel (up and down turn into across), or page it
+     with the arrows under it, which also say where you are ("4–6 of 49"). */
+  function pager(row, n) {
+    const L = $('#pgL'), R = $('#pgR'), N = $('#pgN');
+    const perOf = () => parseInt(getComputedStyle(row).getPropertyValue('--per'), 10) || 3;  // three on a phone held upright, five on a wide screen
+    const step = () => {
+      const c = row.querySelector('.card');
+      return c ? c.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 8) : row.clientWidth / perOf();
+    };
+    const upd = () => {
+      const per = perOf(), i = Math.round(row.scrollLeft / step()), a = Math.min(n, i + 1), b = Math.min(n, i + per);
+      N.textContent = n <= per ? `${n} play${n === 1 ? '' : 's'}` : `${a}–${b} of ${n}`;
+      L.setAttribute('aria-disabled', i <= 0 ? 'true' : 'false');
+      R.setAttribute('aria-disabled', b >= n ? 'true' : 'false');
+    };
+    /* a page along, eased over a fifth of a second; the browser's own smooth scroll did not move a snapping row at all */
+    const slide = x => {
+      x = clamp(x, 0, row.scrollWidth - row.clientWidth);
+      const x0 = row.scrollLeft, t0 = performance.now(), me = (row.sl = (row.sl || 0) + 1);
+      row.style.scrollSnapType = 'none';
+      const end = () => {
+        if (row.sl !== me) return;
+        row.sl++;
+        row.scrollLeft = x;
+        row.style.scrollSnapType = '';
+        upd();
+      };
+      const f = now => {
+        if (row.sl !== me) return;
+        const u = Math.min(1, (now - t0) / 220);
+        row.scrollLeft = x0 + (x - x0) * (1 - Math.pow(1 - u, 3));
+        if (u < 1) requestAnimationFrame(f);
+        else end();
+      };
+      requestAnimationFrame(f);
+      setTimeout(end, 400);  // where frames are not running (a background tab), it still lands
+    };
+    const go = d => slide((Math.round(row.scrollLeft / step() / perOf()) + d) * perOf() * step());
+    L.onclick = () => go(-1);
+    R.onclick = () => go(1);
+    row.addEventListener('scroll', upd, { passive: true });
+    let acc = 0, lock = 0;
+    row.addEventListener('wheel', e => {
+      // a mouse wheel or a two-finger swipe turns pages: a small nudge on a snapping row would only spring back
+      const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.preventDefault();
+      else return;  // sideways swipes scroll the row natively
+      acc += d;
+      if (performance.now() < lock || Math.abs(acc) < 30) return;
+      go(acc > 0 ? 1 : -1);
+      acc = 0;
+      lock = performance.now() + 320;
+    }, { passive: false });
+    row.pageBy = go;
+    row.pageTo = i => {
+      // the page holding card i (the controller's ring): scrolling it just into view would snap back to the page before
+      const per = perOf(), x = Math.floor(i / per) * per * step();
+      if (Math.abs(row.scrollLeft - x) > 2) slide(x);
+    };
+    row.per = perOf;
+    upd();
+  }
+
+  /* every team, grouped by conference and division, for the team pickers */
+  /* every team by conference and division; with `conf` only that conference's sixteen (the screen draws the two
+     conferences as chips) */
+  const confSeg = (id, conf) => `<div class="seg" id="${id}">${PG.data.CONF.map((c, ci) => `<button data-c="${ci}" class="${ci === conf ? 'on' : ''}">${c}</button>`).join('')}</div>`;
+  const teamGrid = (sel, conf) => PG.data.CONF.map((c, ci) => conf != null && ci !== conf ? '' : (conf != null ? '' : `<h3 class="tgh">${c} Conference</h3>`) + PG.data.DIV.map((d, di) => `<small class="tgd">${c} ${d}</small>`
+    + TEAMS.map((t, i) => [t, i]).filter(([t]) => t.conf === ci && t.div === di).map(([t, i]) => tmBtn(t, i, i === sel)).join('')).join('')).join('');
+
+  const tmBtn = (t, i, on) => `<button class="tm ${on?'on':''}" data-i="${i}" style="--c:${t.c1}"><i></i><b>${t.city}</b><span>${t.name}</span><u>${t.ovr}</u></button>`;
+
+  /* small pictures for the menu: a mode's own picture, or the badge of the team a saved career or season is with */
+  const MENU_ICON = {
+    kit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3l3.500 2 3.500-2 5.500 4-2.800 3.600-2.200-1.400V21H8V9.200L5.800 10.600 3 7z"/></svg>',
+    career: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.6 3.4-7.5 8-7.5s8 2.9 8 7.5z"/></svg>',
+    season: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-4 4.9V16h3v3H8v-3h3v-3.1A5 5 0 017 8zM3 4.5h3V9a3.5 3.5 0 01-3-3.4zm18 0v1.1A3.5 3.5 0 0118 9V4.5z"/></svg>',
+    exh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l4 12h2.4l4-12h-2.7L8.2 14.6 5.7 6zm11.6 9.4c.5 1.8 2 2.8 4 2.8 2.200 0 3.700-1.200 3.700-3.100 0-1.700-1-2.500-3.200-3.100-1.300-.4-1.700-.6-1.700-1.200 0-.5.500-.9 1.200-.9.800 0 1.300.4 1.500 1.100l2-.7c-.4-1.500-1.700-2.400-3.500-2.400-2 0-3.400 1.200-3.400 3 0 1.600 1 2.400 3 3 1.400.4 1.900.7 1.900 1.300 0 .6-.6 1-1.400 1-1 0-1.700-.5-2-1.500z"/></svg>',
+    camp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 110 14 7 7 0 010-14zm0 3a4 4 0 100 8 4 4 0 000-8zm0 2.500a1.500 1.500 0 110 3 1.500 1.500 0 010-3z"/></svg>',
+    set: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9v2H4zm13 0h3v2h-3zm-3-2h2v6h-2zM4 16h3v2H4zm7 0h9v2h-9zm-3-2h2v6H8z"/></svg>',
+    how: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1 15h2v2h-2zm1.200-11c2.100 0 3.600 1.300 3.600 3.200 0 1.400-.7 2.200-1.900 3-.9.600-1.100.9-1.100 1.800h-2c0-1.600.4-2.300 1.600-3.100.900-.6 1.300-1 1.300-1.700s-.600-1.200-1.500-1.200-1.600.5-1.800 1.500l-2-.5C8.800 7.100 10.200 6 12.200 6z"/></svg>',
+    online: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.900 9h-3a15.600 15.600 0 00-1.400-6.300A8 8 0 0118.900 11zM12 4.100c.900 1.100 1.800 3.400 2 6.900h-4c.200-3.500 1.100-5.800 2-6.900zM9.500 4.700A15.600 15.600 0 008.100 11h-3a8 8 0 014.400-6.300zM5.100 13h3a15.600 15.600 0 001.400 6.300A8 8 0 015.100 13zm6.900 6.900c-.900-1.100-1.800-3.400-2-6.900h4c-.200 3.500-1.100 5.800-2 6.900zm2.500-.600a15.600 15.600 0 001.400-6.300h3a8 8 0 01-4.400 6.300z"/></svg>',
+    mile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.900 6.300 6.800.7-5.100 4.600 1.500 6.800L12 16.900 5.900 20.400l1.500-6.800L2.300 9l6.800-.7z"/></svg>',
+    hall: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 5v2H2V7zM4 11h3v7H4zm6.500 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"/></svg>',
+  };
+  const menuBadge = (i, kind) => {
+    const t = i != null && TEAMS[i];
+    return t ? `<u class="mi tb" style="--c:${t.c1};color:${inkOn(t.c1)}">${esc(t.ab)}</u>` : `<u class="mi">${MENU_ICON[kind]}</u>`;
+  };
+
+  /* A big picture of a player for the open part of a short screen on a tall phone: he stands in a pool of light in
+     his team's color, a caption under his feet. Hidden on a short phone, where there is no room for him (css). */
+  function heroHtml(team, home, num, look, cap) {
+    const url = team && PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(team, home, num, look || null, 600) : null;
+    return url ? `<div class="mhero" style="--c:${team.c1}"><img src="${url}" alt="">${cap ? `<span class="hcap">${cap}</span>` : ''}</div>` : '';
+  }
+
+  /* The title screen (1.27): the first thing on screen when the game opens. The stadium, the name coming in a word at
+     a time, and one thing to do. The tap is also what lets a browser start the music. Not shown again after that,
+     and not at all when the page is opened for testing (?test), where the menu is wanted at once. */
+  /* the account, top right of the menu: your initials and name once signed in (a dot says whether your save is in it),
+     Sign in until then */
+  function acctChip() {
+    const u = PG.account.user(), st = PG.account.status();
+    return u ? `<button class="tacct in" id="mA" aria-label="Your account"><i data-st="${st}">${esc(PG.account.initials(u.name || u.email))}</i><span>${esc(String(u.name || 'Account').split(/\s+/)[0].slice(0, 12))}</span></button>`
+      : '<button class="tacct" id="mA"><span>Sign in</span></button>';
+  }
+
+  let titled = /[?&]test\b/.test(location.search);
+
+  function showTitle() {
+    if (titled) return showMenu();
+    toMenu();
+    scr.innerHTML = `<button class="title" id="ts" aria-label="PocketFootball. Start"><small>v${esc(PG.data.VERSION)}</small><div class="tl"><span>Pocket</span><em>Football</em><i></i></div><p>Full 11-on-11 football, built for one hand.</p><div class="tgo">Tap to start</div></button>`;
+    $('#ts').onclick = () => {
+      titled = true;
+      showMenu(true);
+    };
+  }
+
+  function showMenu(intro) {
+    PG.rosterYear = 0;  // outside a career or a season the rosters are the first year's
+    toMenu();
+    G.env = menuEnv();  // the stadium behind the menus: a clear night, or the one picked in Settings
+    const cs = PG.career && PG.career.summary(), camp = PG.camp, offer = !!camp && camp.fresh() && !cs && !(PG.season && PG.season.summary());
+    const ss = PG.season && PG.season.summary(), st = ss && PG.season.data ? PG.season.data.team : null;
+    // the hero: your career player if there is one, else your season's team, else your team in the settings
+    const cd = cs && PG.career.data, hi = cd ? cd.team : st != null ? st : SET.me || 0;
+    /* The start menu (1.27, redrawn): the wordmark over the stadium, then down where the thumb is a featured card
+       for your career with your player standing in it, the other modes as tiles two across, and a bar of small
+       things along the bottom. `intro` is the first showing after the title screen: everything rises in. */
+    const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
+    const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
+    const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
+    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
+  ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
+  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
+  <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat with everyone') : ''}</div>
+  <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
+    /* the offer is for the first look at the menu: any choice here answers it */
+    const go = f => () => {
+      if (camp) camp.seen();
+      f();
+    };
+    $('#mC').onclick = go(() => PG.career ? PG.career.open() : showExh());
+    $('#mSe').onclick = go(() => PG.season ? PG.season.open() : showExh());
+    $('#mE').onclick = go(showExh);
+    if (camp) $('#mT').onclick = go(camp.open);
+    if (PG.online) $('#mO').onclick = go(PG.online.open);
+    if (offer) {
+      $('#oY').onclick = go(camp.open);
+      $('#oN').onclick = go(showMenu);
+    }
+    $('#mS').onclick = showSettings;
+    $('#mH').onclick = showHow;
+    if (PG.milestones) $('#mM').onclick = PG.milestones.open;
+    if ($('#mU')) $('#mU').onclick = () => PG.milestones.open('ti');
+    if ($('#mJ')) $('#mJ').onclick = PG.locker.open;
+    if ($('#mD')) $('#mD').onclick = PG.daily.open;
+    if ($('#mF')) $('#mF').onclick = go(() => PG.career.hall());
+    if ($('#mA')) $('#mA').onclick = () => PG.account.open(showMenu);
+    if (PG.account) PG.account.wire(showMenu);
+  }
+
+  /* ---------- the team editor ----------
+     Any team can be renamed on this device: its city, nickname, short name and two colors. The game ships with its own
+     names; what you type is kept in this browser only (pg.teams) and goes nowhere else. A team whose nickname you
+     change loses its recorded calls (the booth would still say the old one), so the commentators leave its name out. */
+  const TEAM0 = TEAMS.map(t => ({ city: t.city, name: t.name, ab: t.ab, c1: t.c1, c2: t.c2 }));
+
+  function applyTeams() {
+    const o = load('pg.teams', {}) || {};
+    TEAMS.forEach((t, i) => {
+      Object.assign(t, TEAM0[i], o[i] || {});
+      t.custom = !!o[i] && t.name !== TEAM0[i].name;
+    });
+  }
+  applyTeams();
+
+  function showTeams(sel, back, conf = TEAMS[sel].conf) {
+    back = back || showSettings;
+    const o = load('pg.teams', {}) || {}, t = TEAMS[sel], clean = (v, n) => String(v || '').replace(/[<>&"]/g, '').trim().slice(0, n);
+    scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${back === showSettings ? 'Settings' : 'Back'}</button><h1 class="sm">Edit <em>teams</em></h1>
+  <p class="tag">Rename any team on this device: what you type stays in this browser, and every mode (your career too) uses it. Pick a team, change it, save.</p>
+  <div class="ted" style="--c:${t.c1}"><i></i><div><b>${esc(t.city)} ${esc(t.name)}</b><span>${esc(t.ab)} · ${PG.data.CONF[t.conf]} ${PG.data.DIV[t.div]}${o[sel] ? ' · renamed' : ''}</span></div></div>
+  <div class="cols"><div><label class="lbl" for="tc">City</label><input id="tc" maxlength="16" autocomplete="off" value="${esc(t.city)}"></div>
+  <div><label class="lbl" for="tn">Nickname</label><input id="tn" maxlength="14" autocomplete="off" value="${esc(t.name)}"></div></div>
+  <div class="cols" style="margin-top:8px"><div><label class="lbl" for="ta">Short name</label><input id="ta" maxlength="3" autocomplete="off" value="${esc(t.ab)}"></div>
+  <div class="cols"><div><label class="lbl" for="t1">Jersey</label><input id="t1" type="color" value="${t.c1}"></div><div><label class="lbl" for="t2">Trim</label><input id="t2" type="color" value="${t.c2}"></div></div></div>
+  <div class="row2"><button class="go sm" id="tsv">Save</button><button class="btn2" id="trs"${o[sel] ? '' : ' disabled'}>Back to ${esc(TEAM0[sel].name)}</button></div>
+  <h2>Teams</h2>${confSeg('tcf', conf)}<div class="teams" id="tlist">${teamGrid(sel, conf)}</div>
+  ${Object.keys(o).length ? '<button class="btn2 warn" id="tra" style="margin-top:12px">Put every team back</button>' : ''}</div>`;
+    $('#bk').onclick = () => back();
+    scr.querySelectorAll('#tlist .tm').forEach(b => b.onclick = () => showTeams(+b.dataset.i, back));
+    scr.querySelectorAll('#tcf button').forEach(b => b.onclick = () => {
+      snd('tick');
+      keepScroll(() => showTeams(sel, back, +b.dataset.c));
+    });
+    $('#tsv').onclick = () => {
+      const v = { city: clean($('#tc').value, 16) || TEAM0[sel].city, name: clean($('#tn').value, 14) || TEAM0[sel].name, ab: clean($('#ta').value, 3).toUpperCase() || TEAM0[sel].ab, c1: $('#t1').value, c2: $('#t2').value };
+      const same = Object.keys(v).every(k => v[k] === TEAM0[sel][k]);
+      if (same) delete o[sel];
+      else o[sel] = v;
+      save('pg.teams', o);
+      applyTeams();
+      toast(same ? 'Back to the original' : 'Saved: ' + v.city + ' ' + v.name);
+      showTeams(sel, back);
+    };
+    $('#trs').onclick = () => {
+      delete o[sel];
+      save('pg.teams', o);
+      applyTeams();
+      showTeams(sel, back);
+    };
+    if ($('#tra')) $('#tra').onclick = () => {
+      save('pg.teams', {});
+      applyTeams();
+      toast('Every team is back to its own name');
+      showTeams(sel, back);
+    };
+  }
+
+  /* The stadium behind the menus (Settings > Look): night, day or dusk for everyone; rain and snow come with the
+     Mudder milestone (a win in rain or snow). */
+  const MENV = [['night', 'Clear night', null], ['day', 'Afternoon', { time: 'day', weather: 'clear' }], ['dusk', 'Dusk', { time: 'dusk', weather: 'clear' }], ['rain', 'Rain', { time: 'night', weather: 'rain' }], ['snow', 'Snow', { time: 'dusk', weather: 'snow' }]];
+  const wxOpen = () => !!(PG.milestones && PG.milestones.data.got.wx);
+  const menvAt = () => {
+    const i = MENV.findIndex(m => m[0] === SET.menv);
+    return i > 2 && !wxOpen() ? 0 : Math.max(0, i);
+  };
+  const menuEnv = () => MENV[menvAt()][2];
+
+  function showSettings() {
+    /* an On / Off setting is drawn as a switch (the word stays, small, beside it); anything else is a chip with its value */
+    const chip = (id, label, val) => val === 'On' || val === 'Off'
+      ? `<div class="opt"><span>${label}</span><button class="tog${val === 'On' ? ' on' : ''}" id="${id}" role="switch" aria-checked="${val === 'On'}" aria-label="${label}"><b>${val}</b><i></i></button></div>`
+      : `<div class="opt"><span>${label}</span><button class="chip" id="${id}">${val}</button></div>`;
+    const draw = () => {
+      scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Settings</h1>
+  <div class="seg pts"><button data-j="s0">Look</button><button data-j="s1">Sound and more</button><button data-j="s2">Comfort</button></div>
+  <div data-pt="s0"><div class="grp">
+  <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
+  ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
+  ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
+  ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
+  ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
+  ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
+  ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
+  </div></div><div data-pt="s1"><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h2>Sound</h2><div class="grp">
+  ${chip('svl','Volume',['Low','Medium','High'][SET.vol??2])}
+  ${chip('ssn','Effects and crowd',SET.snd?'On':'Off')}
+  ${chip('smu','Music',SET.mus?'On':'Off')}
+  ${chip('san','Commentary',SET.ann!==false?'On':'Off')}
+  </div><h2>Rules</h2><div class="grp">
+  ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
+  ${chip('sdc','Call the defense in a career',SET.calld!==false?'On':'Off')}
+  <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
+  </div><h2>League</h2><div class="grp">
+  <div class="opt"><span>Team names and colors</span><button class="chip" id="steams">Edit teams</button></div>
+  <div class="opt"><span>Rosters</span><button class="chip" id="sros">53 a team</button></div>
+  </div><h2>Saves</h2><div class="grp">
+  ${PG.account ? `<div class="opt"><span>Account</span><button class="chip" id="sacc">${PG.account.user() ? 'Open' : 'Sign in'}</button></div>` : ''}<div class="opt"><span>Back up, restore, erase</span><button class="chip" id="sdat">Open</button></div>
+  </div><h2>Help</h2><div class="grp">
+  <div class="opt"><span>What’s new</span><button class="chip" id="snew">v${VERSION}</button></div>
+  <div class="opt"><span>About</span><button class="chip" id="sabt">Credits</button></div>
+  ${chip('stp','Control tips',SET.tips&&Object.keys(SET.tips).length?'Show again':'On')}
+  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div>
+  <div data-pt="s2"><div class="grp">
+  ${chip('sbg','Larger text',SET.big?'On':'Off')}
+  ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
+  ${chip('srm','Less motion',SET.rm?'On':'Off')}
+  ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
+  <div class="opt"><span>Color-blind friendly receivers</span><button class="tog${SET.cb ? ' on' : ''}" id="scb" role="switch" aria-checked="${!!SET.cb}" aria-label="Color-blind friendly receiver colors"><b>${SET.cb ? 'On' : 'Off'}</b><i></i></button></div>
+  <div class="opt lcs"><span>Receivers 1 to 5</span><div>${LCOL.map((c, i) => `<i style="background:${c}">${i + 1}</i>`).join('')}</div></div>
+  ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
+  ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
+  </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying, with the sound on or off.</p></div></div>`;
+      parts('set');
+      const on = (id, f) => {
+        const el = $('#' + id);
+        if (el) el.onclick = () => {
+          f();
+          save('pg.settings', SET);
+          keepScroll(draw);
+        }
+      };
+      $('#bk').onclick = showMenu;
+      $('#steams').onclick = () => showTeams(0);
+      $('#sros').onclick = () => showRosters(SET.me || 0);
+      $('#sdat').onclick = () => showData();
+      if ($('#sacc')) $('#sacc').onclick = () => PG.account.open(showSettings);
+      $('#sabt').onclick = showAbout;
+      $('#srul').onclick = () => showRules(showSettings, 'Settings');
+      $('#snew').onclick = () => showNews(showSettings, 'Settings');
+      for (const [id, k] of [['sbg', 'big'], ['shc', 'hc'], ['srm', 'rm'], ['scp', 'cap'], ['scb', 'cb'], ['sbb', 'bigb'], ['slh2', 'left']]) on(id, () => {
+        SET[k] = !SET[k];
+        applyTheme();
+      });
+      scr.querySelectorAll('#stc button').forEach(b => b.onclick = () => {
+        SET.celeb = +b.dataset.c;
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
+      });
+      scr.querySelectorAll('#acc button').forEach(b => b.onclick = () => {
+        if (!accOpen(b.dataset.a)) return toast(`Opens at ${ACC_EARN[b.dataset.a][1]} milestones · you have ${PG.milestones ? PG.milestones.n() : 0}`);
+        SET.acc = b.dataset.a;
+        save('pg.settings', SET);
+        applyTheme();
+        keepScroll(draw);
+      });
+      on('sgf', () => {
+        SET.gfx = R3 ? '2d' : '3d';
+        setGfx(SET.gfx !== '2d');
+      });
+      on('slk', () => {
+        // the stadium and the players are built in one style when the page starts, so a change reloads (saves are kept)
+        SET.look = SET.look !== 'classic' ? 'classic' : 'toon';
+        save('pg.settings', SET);
+        location.reload();
+      });
+      on('spx', () => {
+        SET.px = SET.px === 'bal' ? 'hi' : 'bal';
+        resize();
+      });
+      on('szo', () => zoomBy(-1));
+      on('szi', () => zoomBy(1));
+      on('smv', () => {
+        const n = wxOpen() ? MENV.length : 3, i = (menvAt() + 1) % n;
+        SET.menv = MENV[i][0];
+        if (G.state === 'menu') G.env = menuEnv();
+        if (!i && n === 3) toast('Rain and snow open with the Mudder milestone');
+      });
+      on('slh', () => {
+        SET.left = !SET.left;
+        applyTheme();
+      });
+      on('scn', () => {
+        SET.cin = SET.cin === false;
+      });
+      on('scut', () => {
+        SET.cuts = SET.cuts === false;
+      });
+      on('ssh', () => {
+        SET.shad = SET.shad === false;
+      });
+      on('sfx', () => {
+        SET.fx = SET.fx === false;
+      });
+      on('sdt', () => {
+        SET.detail = SET.detail === false;
+      });
+      on('srp', () => {
+        SET.replay = SET.replay === false;
+      });
+      on('sdc', () => {
+        SET.calld = SET.calld === false;
+      });
+      on('svl', () => {
+        SET.vol = ((SET.vol ?? 2) + 1) % 3;
+        if (PG.audio) {
+          PG.audio.refresh();
+          PG.audio.play('chime');  // so you hear the new level
+        }
+      });
+      on('ssn', () => {
+        SET.snd = !SET.snd;
+        if (PG.audio) PG.audio.refresh();
+      });
+      on('smu', () => {
+        SET.mus = !SET.mus;
+        if (PG.audio) PG.audio.refresh();
+      });
+      on('spn', () => {
+        SET.pen = SET.pen === false;
+      });
+      on('san', () => {
+        SET.ann = SET.ann === false;
+        if (PG.audio) PG.audio.refresh();
+      });
+      on('shp', () => {
+        SET.hap = SET.hap === false;
+        if (SET.hap) buzz(30);
+      });
+      on('stp', () => {
+        SET.tips = {};
+      });
+    };
+    draw();
+  }
+
+  /* ---------- rosters ----------
+     Any team's 53, as Season and Career show their own: pick the team along the top. */
+  function showRosters(sel, back) {
+    back = back || showSettings;
+    const t = TEAMS[sel], n = TEAMS.length, to = i => keepScroll(() => showRosters((i + n) % n, back));
+    scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${back === showSettings ? 'Settings' : 'Back'}</button><h1 class="sm">Rosters</h1>
+  <div class="row"><button class="nav" id="rpl" aria-label="Previous team">‹</button>${tmBtn(t, sel, false)}<button class="nav" id="rpr" aria-label="Next team">›</button></div>
+  <p class="note">${PG.data.CONF[t.conf]} ${PG.data.DIV[t.div]}</p>
+  ${PG.roster.html(sel)}</div>`;
+    $('#bk').onclick = back;
+    $('#rpl').onclick = () => to(sel - 1);
+    $('#rpr').onclick = () => to(sel + 1);
+    scr.querySelector('.row .tm').onclick = () => to(sel + 1);
+  }
+
+  /* ---------- saves: back up, restore, erase ----------
+     Everything the game keeps lives in this browser (the pg.* keys), and a browser can lose it: site data cleared, a
+     new phone, a phone that tidies up sites not opened for a while. A backup is all of those keys in one small text
+     file; restoring one puts them back, here or on another device. Nothing is sent anywhere. */
+  const saveKeys = () => {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('pg.') && !k.startsWith('pg.fingerprint') && !k.startsWith('pg.acct')) out.push(k);  // not the test baseline, and not who is signed in on this device
+      }
+    } catch (_) {}
+    return out.sort();
+  };
+
+  function backupText() {
+    const data = {};
+    for (const k of saveKeys()) data[k] = localStorage.getItem(k);
+    return JSON.stringify({ app: 'PocketFootball', v: 1, version: VERSION, at: new Date().toISOString(), data });
+  }
+
+  /* a backup's text, checked: { at, data } or null. Only this game's own keys, each one a value that reads back. */
+  function readBackup(text) {
+    try {
+      const o = JSON.parse(String(text).trim());
+      if (!o || o.app !== 'PocketFootball' || !o.data || typeof o.data !== 'object' || Array.isArray(o.data)) return null;
+      const data = {};
+      let size = 0;
+      for (const k in o.data) {
+        const v = o.data[k];
+        if (!/^pg\.[\w.-]{1,60}$/.test(k) || k.startsWith('pg.fingerprint') || typeof v !== 'string') continue;
+        JSON.parse(v);
+        size += v.length;
+        data[k] = v;
+      }
+      if (!Object.keys(data).length || size > 8e6) return null;
+      return { at: typeof o.at === 'string' ? o.at : '', data };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /* The save as an account keeps it (js/account.js): every key of the game's but the account's own bookkeeping, checked
+     coming back the way a backup file is. summary() is what a save holds, in words: its careers by name, its season. */
+  const cloudKey = k => !k.startsWith('pg.acct');
+  PG_SAVES = {
+    collect() {
+      const data = {};
+      for (const k of saveKeys()) if (cloudKey(k)) data[k] = localStorage.getItem(k);
+      return data;
+    },
+    check(o) {
+      if (!o || !o.pocketFootball || !o.data) return null;
+      const r = readBackup(JSON.stringify({ app: 'PocketFootball', data: o.data }));
+      if (!r) return null;
+      for (const k of Object.keys(r.data)) if (!cloudKey(k)) delete r.data[k];
+      return Object.keys(r.data).length ? r.data : null;
+    },
+    apply(data) {
+      try {
+        for (const k of saveKeys()) if (cloudKey(k) && !(k in data)) localStorage.removeItem(k);
+        for (const k in data) localStorage.setItem(k, data[k]);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+    summary() {
+      const names = [], rd = k => {
+        try {
+          return JSON.parse(localStorage.getItem(k) || 'null');
+        } catch (_) {
+          return null;
+        }
+      };
+      const c = rd('pg.career.v1');
+      if (c && c.name) names.push(String(c.name));
+      for (const sl of rd('pg.career.slots') || []) if (sl && sl.name && !names.includes(String(sl.name))) names.push(String(sl.name));
+      const careers = names.length, ss = PG.season && PG.season.summary();
+      if (ss) names.push(String(ss).replace(/^Continue:\s*/, '').split(' · ')[0] + ' season');
+      return { players: careers + (ss ? 1 : 0), names: names.slice(0, 4) };
+    },
+    changed() {
+      return +localStorage.getItem('pg.acct.changed') || 0;
+    },
+  };
+
+  function wipeSaves() {
+    for (const k of saveKeys()) try {
+      localStorage.removeItem(k);
+    } catch (_) {}
+    try {
+      // erased, or about to be restored from a file: the copy in an account follows, or it would come straight back down
+      localStorage.setItem('pg.acct.changed', String(Date.now()));
+      if (PG.account) PG.account.saved();
+    } catch (_) {}
+  }
+
+  /* inside another page (an embedded copy) a page may not hand over a file: there the backup is text */
+  const framed = (() => {
+    try {
+      return window.self !== window.top;
+    } catch (_) {
+      return true;
+    }
+  })();
+
+  function showData(msg, pend, sure) {
+    const keys = saveKeys(), kb = Math.max(1, Math.round(keys.reduce((a, k) => a + (localStorage.getItem(k) || '').length, 0) / 1024));
+    const cs = PG.career && PG.career.summary(), ss = PG.season && PG.season.summary(), has = keys.some(k => k !== 'pg.settings');
+    const rows = [['Career', cs], ['Season', ss], ['Milestones', PG.milestones ? PG.milestones.summary() : '']].filter(r => r[1]).map(([a, b]) => [a, b.replace(/^(Continue: |Milestones )/, '')]);
+    const when = pend && pend.at ? new Date(pend.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Settings</button><h1 class="sm">Saves</h1>
+  <p class="tag">Kept in this browser only. A backup file keeps them safe and moves them to another device.</p>
+  <div class="grp">${rows.map(([a, b]) => `<div class="opt"><span>${a}</span><b class="dv">${esc(b)}</b></div>`).join('') || '<div class="opt"><span>Nothing saved yet</span></div>'}
+  <div class="opt"><span>Size</span><b class="dv">${kb} KB</b></div></div>
+  ${msg ? `<p class="note dmsg" role="status">${esc(msg)}</p>` : ''}
+  ${pend ? `<div class="offer"><b>Restore this backup?</b><span>${when ? 'From ' + when + ' · ' : ''}${Object.keys(pend.data).length} saved items. It replaces everything saved on this device.</span><div class="row2"><button class="go sm" id="dok">Replace</button><button class="btn2" id="dno">Cancel</button></div></div>` : `
+  <h2>Back up</h2>${framed ? '<button class="go sm" id="dcp">Copy as text</button>' : '<div class="row2"><button class="go sm" id="dsv">Save file</button><button class="btn2" id="dcp">Copy as text</button></div>'}
+  <h2>Restore</h2><div class="row2"><button class="btn2" id="dfl">Choose file</button><button class="btn2" id="dps">Use pasted text</button></div>
+  <textarea id="dtx" class="dtx" rows="3" spellcheck="false" autocomplete="off" aria-label="Backup text" placeholder="Paste a backup here"></textarea>
+  <input type="file" id="din" accept=".json,.txt,application/json,text/plain" hidden>
+  <h2>Start over</h2><button class="btn2 warn" id="der"${has ? '' : ' disabled'}>${sure ? 'Sure? Everything is erased' : 'Erase everything'}</button>`}</div>`;
+    $('#bk').onclick = showSettings;
+    if (pend) {
+      $('#dno').onclick = () => showData();
+      $('#dok').onclick = () => {
+        wipeSaves();
+        try {
+          for (const k in pend.data) localStorage.setItem(k, pend.data[k]);
+        } catch (_) {
+          return showData('This device is out of room for that backup.');
+        }
+        location.reload();
+      };
+      return;
+    }
+    const take = text => {
+      const b = readBackup(text);
+      showData(b ? '' : 'That is not a PocketFootball backup.', b);
+    };
+    if (!framed) $('#dsv').onclick = async () => {
+      const text = backupText(), name = `pocketfootball-${new Date().toISOString().slice(0, 10)}.json`;
+      try {
+        const file = new File([text], name, { type: 'application/json' });
+        if (IN.mode === 'touch' && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'PocketFootball backup' });
+          return showData('Backup shared.');
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showData('Backup saved as ' + name + '.');
+      } catch (_) {
+        showData('This browser would not save a file. Use Copy as text.');
+      }
+    };
+    $('#dcp').onclick = async () => {
+      const text = backupText(), box = $('#dtx');
+      try {
+        await navigator.clipboard.writeText(text);
+        showData('Backup copied. Paste it somewhere safe.');
+      } catch (_) {
+        box.value = text;  // no clipboard here: the text goes in the box, selected, to copy by hand
+        box.focus();
+        box.select();
+      }
+    };
+    $('#dfl').onclick = () => $('#din').click();
+    $('#din').onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 9e6) return showData('That file is too big to be a backup.');
+      const r = new FileReader();
+      r.onload = () => take(r.result);
+      r.onerror = () => showData('That file could not be read.');
+      r.readAsText(f);
+    };
+    $('#dps').onclick = () => take($('#dtx').value);
+    $('#der').onclick = () => {
+      if (!sure) return keepScroll(() => showData('', null, true));
+      wipeSaves();
+      location.reload();
+    };
+  }
+

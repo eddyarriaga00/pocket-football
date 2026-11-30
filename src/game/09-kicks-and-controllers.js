@@ -1,0 +1,385 @@
+/* src/game/09-kicks-and-controllers.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
+  /* ---------- the kick swipe ----------
+     Your field goals, punts and kickoffs are kicked with a swipe up the screen: its angle is the aim, its length and
+     speed the power. The timing meter (Space, or the Kick button) still works. */
+  const swipe = { id: null, x: 0, y: 0, t: 0 };
+  const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
+  const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill;  // your team is kicking off (in a career too)
+
+  function kickBySwipe(dx, dy, ms) {
+    if (early()) return;  // swiped before the count was done: a flag
+    if (tween() && P.some(p => p.jog) && (G.state === 'kickm' || G.preT < 6)) return;  // the kick waits for the men to be set
+    const H = cv.clientHeight || 600, len = Math.hypot(dx, dy), pw = clamp(0.55 * len / (0.42 * H) + 0.45 * (len / Math.max(60, ms)) / 2.2, 0, 1.15), aim = Math.atan2(dx, -dy);
+    if (G.state === 'kickm') {
+      const fg = G.op.n === 'Field Goal', d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp((d - 12) / 52, 0.15, 1);
+      const straight = clamp(1 - Math.abs(aim) / 0.4, 0, 1), leg = clamp(1 - Math.max(0, need - pw) * 3, 0, 1) * (1 - Math.max(0, pw - 1) * 0.6);
+      doKick(fg ? straight * leg : clamp(pw, 0, 1) * (1 - Math.min(0.5, Math.abs(aim) * 0.6)), clamp(aim, -0.6, 0.6));
+      toast(`Power ${Math.round(Math.min(1, pw) * 100)} · ${Math.abs(aim) < 0.03 ? 'straight' : Math.round(Math.abs(aim) * 57.3) + '° ' + (aim > 0 ? 'right' : 'left')}`);
+      return;
+    }
+    /* a kickoff takes a bigger swing: a long, quick flick up the screen reaches the end zone, an ordinary swipe drops
+       it in the landing zone */
+    const kp = clamp(0.55 * len / (0.55 * H) + 0.45 * (len / Math.max(60, ms)) / 3.2, 0, 1.15);
+    kickoffBy(kp, aim);
+    toast(`Power ${Math.round(Math.min(1, kp) * 100)} · ${Math.abs(aim) < 0.03 ? 'straight' : Math.round(Math.abs(aim) * 57.3) + '° ' + (aim > 0 ? 'right' : 'left')}`);
+  }
+
+  /* your kickoff: the swipe decides where it comes down. Only full power reaches the end zone; less leaves a ball to
+     return. Too little, and it comes down short of the landing zone (outside their 20): under the current kickoff rules
+     that is no return at all, their ball at their own 40. Into the end zone in the air is a touchback to their 35, so
+     the kick a coach wants usually lands inside their 10 and has to be returned. */
+  function kickoffBy(pw, aim) {
+    kickoffTo(-4 + (1 - clamp(pw, 0, 1.15)) * 44, aim);
+  }
+
+  /* deep: yards from their goal line where it was aimed to come down (below 0 is in the end zone); a leg is not a
+     machine, so it comes down a couple of yards either side */
+  function kickoffTo(deep, aim) {
+    const k = ps.ko, own = 100, dir = -1;
+    deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0) - along(1) * 0.3;  // a free kick starts fifteen yards further back, a kick after offside five; the wind carries it on or holds it up
+    k.y = clamp(own + dir * deep, 55, 109);
+    k.x = clamp(FW / 2 + aim * 40 + across() * 0.3, 6, FW - 6);
+    k.tb = (k.y - own) * dir < 0;
+    k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
+    ps.land = k.y;
+    kickNow();
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (!swipeKick() || swipe.id !== null) return;
+    swipe.id = e.pointerId;
+    [swipe.x, swipe.y] = xy(e);
+    swipe.t = performance.now();
+  }, true);
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+    if (e.pointerId !== swipe.id) return;
+    swipe.id = null;
+    if (ev === 'pointercancel' || !swipeKick()) return;
+    const [x, y] = xy(e), dx = x - swipe.x, dy = y - swipe.y;
+    if (dy < -36 && Math.abs(dx) < -dy * 1.4) kickBySwipe(dx, dy, performance.now() - swipe.t);  // up the screen, not a tap or a sideways drag
+  });
+
+  /* a finger that came down on a receiver's letter throws wherever it comes up */
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+    if (G.chg && G.chg.pid !== null && G.chg.pid === e.pointerId) endCharge();
+  });
+  const xy = e => {
+    const r = cv.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  cv.addEventListener('pointerdown', e => {
+    const [x, y] = xy(e);
+    if (G.state === 'replay') {
+      voSkip();
+      endReplay();
+      return;
+    }
+    if (canPass()) {
+      // the nearest letter, not the first one close enough: in a bunch they sit close together
+      let best = null, bd = 30;
+      for (const r of ps.recs) if (r.hx !== undefined && hyp(x - r.hx, y - r.hy) < bd) {
+        bd = hyp(x - r.hx, y - r.hy);
+        best = r;
+      }
+      if (best) {
+        startCharge(ps.recs.indexOf(best), e.pointerId);
+        return;
+      }
+    }
+    if (G.state === 'pre' && ps.mode === 'pass' && userP(ps.qb) && !P.some(p => p.jog)) for (const r of ps.recs) if (r.hx !== undefined && hyp(x - r.hx, y - r.hy) < 26) {
+      hotRoute(r);
+      return;
+    }
+    if (stick.id === null && (G.state === 'live' || G.state === 'pre') && !koMine()) {
+      // on your kickoff a finger on the field is a kick swipe, not the stick
+      stick.id = e.pointerId;
+      stick.ox = x;
+      stick.oy = y;
+      stick.x = stick.y = 0;
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== stick.id) return;
+    const [x, y] = xy(e), R = 36;
+    let dx = x - stick.ox, dy = y - stick.oy;
+    const m = hyp(dx, dy);
+    if (m > R) {
+      stick.ox += dx * (m - R) / m;
+      stick.oy += dy * (m - R) / m;
+      dx = x - stick.ox;
+      dy = y - stick.oy;
+    }
+    stick.x = dx / R;
+    stick.y = -dy / R;
+  });
+  const stickUp = e => {
+    if (e.pointerId === stick.id) {
+      stick.id = null;
+      stick.x = stick.y = 0;
+    }
+  };
+  cv.addEventListener('pointerup', stickUp);
+  cv.addEventListener('pointercancel', stickUp);
+
+  function readInput() {
+    let x = stick.x, y = stick.y;
+    const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+    if (kx || ky) {
+      const m = hyp(kx, ky);
+      x = kx / m;
+      y = ky / m;
+    }
+    if (!kx && !ky && hyp(x, y) < 0.18 && (GP.x || GP.y)) {
+      x = GP.x;
+      y = GP.y;
+    }
+    inp.x = x;
+    inp.y = y;
+    inp.manual = hyp(x, y) > 0.18;
+    inp.sprint = !!(G.sprintBtn || keys.ShiftLeft || keys.ShiftRight || (keys.Space && G.state === 'live') || GP.sprint);
+  }
+
+  /* ---------- controllers ----------
+     Any controller the browser sees (Xbox, PlayStation, Switch Pro and most others report the standard layout).
+     On the field the left stick or the d-pad moves, RT (R2) sprints, the right stick zooms, Start pauses and View
+     (Select) calls a time out; the face buttons do what the buttons beside the field do:
+       before the snap  A snap (or Ready), Y hard count, LB audible, RB flip
+       passing          A, B, X, Y and RB throw to the receiver wearing that letter (hold to build power, let go to throw)
+       running          A power, B juke, X spin, Y hurdle      defense  A dive, B switch, X hit, Y strip
+       a receiver       A calls for the ball                   kicks    A kicks, A calls a fair catch
+     Off the field the d-pad or stick moves a ring between the buttons on screen, A presses, B goes back, LB and RB
+     change tabs, LT and RT jump a page along the play-call row. */
+  const GP = { on: false, prev: [], x: 0, y: 0, sprint: false, nav: { dir: '', t: 0 }, zoomT: 0, foc: null, last: null };
+  const GB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  const GLET = ['A', 'B', 'X', 'Y', 'RB'];  // the throw buttons, in the order of the receivers across the field
+  /* What the player is holding: 'touch', 'kb' (a keyboard, the default on a computer) or 'pad'. The receivers' letters
+     and the small badges on the buttons beside the field follow it, so they always name what to press. */
+  const IN = { mode: window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches ? 'kb' : 'touch', ps: false };
+  // a PlayStation controller's buttons are shapes, not letters
+  const PSG = { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', VIEW: 'Share', START: 'Options' };
+  const glyph = b => (IN.ps && PSG[b]) || b;
+  const recLet = i => (IN.mode === 'pad' ? GLET.map(glyph) : IN.mode === 'kb' ? '12345' : 'ABCDE')[i];
+  function setInput(m) {
+    if (IN.mode === m) return;
+    IN.mode = m;
+    if (ps && ps.recs) ps.recs.forEach((p, i) => (p.let = recLet(i)));
+    G.pad = null;  // the buttons are drawn again with the new labels
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') setInput('touch');
+  }, { capture: true, passive: true });
+  /* the key or button for each action on the pad (the receivers' buttons carry their own) */
+  const KEYOF = { main: 'Space', sprint: 'Shift', juke: 'J', spin: 'K', switch: 'Q', dive: 'E', power: 'L', hurdle: 'H', hit: 'F', strip: 'R', timeout: 'T', audible: 'V', flip: 'X', call: 'C', hard: 'G',
+    motion: 'M', protect: 'O', away: 'Z', pump: 'B', slide: 'N', ff: 'F', skipd: 'K', fair: 'Space' };
+  function hintOf(kind, k) {
+    if (IN.mode === 'kb') return KEYOF[k] || '';
+    if (IN.mode !== 'pad') return '';
+    if (k === 'sprint') return glyph('RT');
+    if (kind === 'pass') return k === 'away' ? glyph('LB') : k === 'pump' ? glyph('LT') : '';
+    const map = GMAP[kind] || {};
+    for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(b);
+    return k === 'timeout' ? glyph('VIEW') : '';
+  }
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip' }, deflock: { A: 'dive', X: 'hit', Y: 'strip' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
+  addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
+  addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
+
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  };
+
+  function pollPad(dt) {
+    const all = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : [], gp = all.find(p => p.mapping === 'standard') || all[0];
+    if (!gp) {
+      if (GP.on) {
+        GP.on = false;
+        GP.x = GP.y = 0;
+        GP.sprint = false;
+        GP.gp = null;
+        setInput(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches ? 'kb' : 'touch');
+      }
+      return;
+    }
+    GP.gp = gp;
+    const val = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0), now = gp.buttons.map((_, i) => val(i) > 0.5), was = GP.prev;
+    GP.prev = now;
+    const hit = i => now[i] && !was[i], rel = i => !now[i] && was[i];
+    if (!GP.on) {
+      if (!now.some(Boolean) && Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) < 0.5) return;  // it takes over from the first press, so a controller left plugged in changes nothing
+      GP.on = true;
+      IN.ps = /054c|dualsense|dualshock|playstation/i.test(gp.id || '');
+      setInput('pad');  // the field buttons are drawn again with the controller's buttons on them
+      const ui = uiLayer();
+      if (ui) return navUI(ui, 0, 0, () => false, dt);  // on a screen the first press only shows the ring: it does not pick anything yet
+    }
+    if (IN.mode !== 'pad' && (now.some((v, i) => v && !was[i]) || Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) > 0.5)) setInput('pad');  // back on the controller after the keyboard or the screen
+    let x = gp.axes[0] || 0, y = -(gp.axes[1] || 0);
+    const m = Math.hypot(x, y);
+    if (m < 0.2) x = y = 0;
+    else if (m > 1) {
+      x /= m;
+      y /= m;
+    }
+    if (now[GB.RIGHT] || now[GB.LEFT] || now[GB.UP] || now[GB.DOWN]) {
+      x = (now[GB.RIGHT] ? 1 : 0) - (now[GB.LEFT] ? 1 : 0);
+      y = (now[GB.UP] ? 1 : 0) - (now[GB.DOWN] ? 1 : 0);
+      const k = Math.hypot(x, y) || 1;
+      x /= k;
+      y /= k;
+    }
+    if (hit(GB.START)) {
+      if (G.paused) closePause();
+      else if (G.ros && G.state !== 'over' && G.state !== 'menu') openPause();
+    }
+    const ui = uiLayer();
+    if (ui) {
+      GP.x = GP.y = 0;
+      GP.sprint = false;
+      return navUI(ui, x, y, hit, dt, -(gp.axes[3] || 0));  // the right stick scrolls a long screen
+    }
+    if (GP.foc) GP.foc.classList.remove('gpf');
+    GP.foc = null;
+    GP.x = x;
+    GP.y = y;
+    GP.sprint = val(GB.RT) > 0.3;
+    const zy = -(gp.axes[3] || 0);
+    if (Math.abs(zy) > 0.6) {
+      if ((GP.zoomT -= dt) <= 0) {
+        zoomBy(zy > 0 ? 1 : -1);
+        GP.zoomT = 0.28;
+      }
+    } else GP.zoomT = 0;
+    if (hit(GB.VIEW)) act('timeout');
+    const kind = G.pad || padKind();  // the buttons are being drawn again (the controller was just picked up): the press still counts
+    if (kind === 'pass') {
+      [GB.A, GB.B, GB.X, GB.Y, GB.RB].forEach((b, i) => {
+        if (hit(b)) act('num', i);
+        if (rel(b)) endCharge(i);
+      });
+      if (hit(GB.LB)) act('away');
+      if (hit(GB.LT)) act('pump');
+      return;
+    }
+    const map = GMAP[kind] || {};
+    for (const k in map) if (hit(GB[k])) act(map[k]);
+  }
+
+  /* what a controller is pointing at when it is not playing: a dialog over the game, or the screen's own buttons */
+  function uiLayer() {
+    const ov = $('#ov');
+    if (ov && !ov.hidden && ov.querySelector('button')) return ov;
+    if (G.state !== 'pre' && G.state !== 'live' && scr.querySelector('button, input')) return scr;
+    return null;
+  }
+
+  function gpFocus(el) {
+    if (!el) return;
+    if (GP.foc && GP.foc !== el) GP.foc.classList.remove('gpf');
+    GP.foc = el;
+    el.classList.add('gpf');
+    if (el.tagName !== 'INPUT') el.focus({ preventScroll: true });
+    const row = el.closest('.grid.row');
+    if (row && row.pageTo) row.pageTo([...row.children].indexOf(el));
+    else el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function gpPress(el) {
+    GP.last = { id: el.id, text: el.textContent.trim() };  // so the ring finds its place again when the screen is redrawn
+    if (el.tagName === 'INPUT') {
+      if (el.id === 'cn' && !el.value) {
+        // no keyboard in hand: a name is picked for you (type over it if you have one)
+        el.value = pick(SUR);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      el.focus();
+      return;
+    }
+    el.click();
+  }
+
+  function navUI(root, x, y, hit, dt, sy) {
+    const els = [...root.querySelectorAll('button, input, select, a[href], summary')].filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && shown(el));
+    if (!els.length) return;
+    let cur = GP.foc && els.includes(GP.foc) ? GP.foc : null;
+    if (!cur) {
+      const L = GP.last, again = L && ((L.id && els.find(el => el.id === L.id)) || els.find(el => el.textContent.trim() === L.text));
+      cur = again || els.find(el => el.matches('.card.sug, .go, .mode.main, #intro, #scn, #pr')) || els[0];
+      gpFocus(cur);
+    }
+    const dir = Math.abs(x) > 0.5 || Math.abs(y) > 0.5 ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'R' : 'L') : y > 0 ? 'U' : 'D') : '';
+    const move = d => {
+      if (cur.tagName === 'INPUT' && cur.type === 'range' && (d === 'L' || d === 'R')) {
+        // a slider (the difficulty): left and right move it a notch
+        const v = clamp((parseFloat(cur.value) || 0) + (d === 'R' ? 1 : -1) * (parseFloat(cur.step) || 1), parseFloat(cur.min) || 0, parseFloat(cur.max) || 100);
+        if (String(v) !== cur.value) {
+          cur.value = String(v);
+          cur.dispatchEvent(new Event('input', { bubbles: true }));
+          cur.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
+      if (cur.tagName === 'INPUT' && cur.inputMode === 'numeric' && (d === 'L' || d === 'R')) {
+        cur.value = String(clamp((parseInt(cur.value, 10) || 0) + (d === 'R' ? 1 : -1), 1, 99));  // a number box: left and right change it
+        cur.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+      let best = null, bs = 1e9;
+      for (const el of els) {
+        if (el === cur) continue;
+        const r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+        const along = d === 'R' ? dx : d === 'L' ? -dx : d === 'D' ? dy : -dy, across = d === 'R' || d === 'L' ? Math.abs(dy) : Math.abs(dx);
+        if (along <= 4) continue;
+        const sc = along + across * 2.2;
+        if (sc < bs) {
+          bs = sc;
+          best = el;
+        }
+      }
+      if (best) gpFocus((cur = best));
+    };
+    if (sy && Math.abs(sy) > 0.25) {
+      // scroll the screen the ring is on (the news, the feed, a long list) without moving the ring
+      let sc = cur.parentElement;
+      while (sc && sc !== root.parentElement && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      if (sc && sc !== root.parentElement) sc.scrollTop -= sy * Math.abs(sy) * dt * 1300;
+    }
+    if (dir !== GP.nav.dir) {
+      GP.nav.dir = dir;
+      GP.nav.t = 0.38;
+      if (dir) move(dir);
+    } else if (dir && (GP.nav.t -= dt) <= 0) {
+      GP.nav.t = 0.11;
+      move(dir);
+    }
+    if (hit(GB.A)) return gpPress(cur);
+    if (hit(GB.B)) {
+      if (G.paused) return $('#pk') ? $('#pk').click() : closePause();
+      const b = [...root.querySelectorAll('.back, #pk')].find(shown);
+      if (b) gpPress(b);
+      return;
+    }
+    if (hit(GB.LB) || hit(GB.RB)) {
+      // the tabs on this screen (the group holding the ring, or the first one)
+      const groups = [...root.querySelectorAll('.tabs, .seg')].filter(shown), g = groups.find(g => g.contains(cur)) || groups[0];
+      if (g) {
+        const bs = [...g.querySelectorAll('button')].filter(shown), i = Math.max(0, bs.findIndex(b => b.classList.contains('on'))), nb = bs[clamp(i + (hit(GB.RB) ? 1 : -1), 0, bs.length - 1)];
+        if (nb && nb !== bs[i]) gpPress(nb);
+      }
+      return;
+    }
+    if (hit(GB.LT) || hit(GB.RT)) {
+      // a page along the play-call row
+      const cards = [...root.querySelectorAll('.grid.row .card')];
+      if (cards.length) {
+        const i = Math.max(0, cards.indexOf(cur)), row = cards[0].parentElement, per = row.per ? row.per() : 3;
+        gpFocus(cards[clamp(i - (i % per) + (hit(GB.RT) ? per : -per), 0, cards.length - 1)]);
+      }
+    }
+  }
+
