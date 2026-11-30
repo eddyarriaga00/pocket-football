@@ -469,9 +469,9 @@
     const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
-    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
+    scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}${SET.seen !== VERSION ? `<button class="wnp" id="mWn"><i class="ndot"></i><b>New in v${VERSION}</b><span>${esc(String(NEWS[0][2][0]).replace(/<[^>]+>/g, '').split(/[:.]/)[0])}</span><u>›</u></button>` : ''}
   ${offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
-  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback or a receiver and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
+  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ' class="long"' : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? esc(strip(cs).replace(cd.name + ' · ', '')) : 'Create a quarterback and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase())) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat with everyone') : ''}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
@@ -494,6 +494,7 @@
     if ($('#mU')) $('#mU').onclick = () => PG.milestones.open('ti');
     if ($('#mJ')) $('#mJ').onclick = PG.locker.open;
     if ($('#mD')) $('#mD').onclick = PG.daily.open;
+    if ($('#mWn')) $('#mWn').onclick = () => showNews(showMenu, 'Menu');
     if ($('#mF')) $('#mF').onclick = go(() => PG.career.hall());
     if ($('#mA')) $('#mA').onclick = () => PG.account.open(showMenu);
     if (PG.account) PG.account.wire(showMenu);
@@ -574,45 +575,47 @@
       : `<div class="opt"><span>${label}</span><button class="chip" id="${id}">${val}</button></div>`;
     const draw = () => {
       scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Menu</button><h1 class="sm">Settings</h1>
-  <div class="seg pts"><button data-j="s0">Look</button><button data-j="s1">Sound and more</button><button data-j="s2">Comfort</button></div>
-  <div data-pt="s0"><div class="grp">
+  <div class="hwj five stg"><button data-j="s0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/></svg><span>Game</span></button><button data-j="s1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span>Look</span></button><button data-j="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></svg><span>Sound</span></button><button data-j="s3"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M5 8.5h14M12 8.5v5.5M8.5 21l3.5-7 3.5 7"/></svg><span>Access</span></button><button data-j="s4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span>More</span>${SET.seen !== VERSION ? '<i class="ndot" aria-label="new"></i>' : ''}</button></div>
+  <div data-pt="s0"><h2>Rules</h2><div class="grp">
+  ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
+  ${chip('sdc','Call the defense in a career',SET.calld!==false?'On':'Off')}
+  <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
+  </div><h2>Playing</h2><div class="grp">
+  ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
+  ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
+  </div><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+  <div data-pt="s1"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
-  ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
-  ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
-  </div></div><div data-pt="s1"><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <h2>Sound</h2><div class="grp">
+  </div></div>
+  <div data-pt="s2"><div class="grp">
   ${chip('svl','Volume',['Low','Medium','High'][SET.vol??2])}
   ${chip('ssn','Effects and crowd',SET.snd?'On':'Off')}
   ${chip('smu','Music',SET.mus?'On':'Off')}
   ${chip('san','Commentary',SET.ann!==false?'On':'Off')}
-  </div><h2>Rules</h2><div class="grp">
-  ${chip('spn','Penalties',SET.pen!==false?'On':'Off')}
-  ${chip('sdc','Call the defense in a career',SET.calld!==false?'On':'Off')}
-  <div class="opt"><span>Rule book</span><button class="chip" id="srul">Read</button></div>
+  ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
+  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}
+  </div><p class="note">Captions show what the announcers, the referee and the stadium are saying, with the sound on or off.</p></div>
+  <div data-pt="s3"><div class="grp">
+  ${chip('sbg','Larger text',SET.big?'On':'Off')}
+  ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
+  ${chip('srm','Less motion',SET.rm?'On':'Off')}
+  <div class="opt"><span>Color-blind friendly receivers</span><button class="tog${SET.cb ? ' on' : ''}" id="scb" role="switch" aria-checked="${!!SET.cb}" aria-label="Color-blind friendly receiver colors"><b>${SET.cb ? 'On' : 'Off'}</b><i></i></button></div>
+  <div class="opt lcs"><span>Receivers 1 to 5</span><div>${LCOL.map((c, i) => `<i style="background:${c}">${i + 1}</i>`).join('')}</div></div>
+  ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
+  </div><p class="note">Less motion stills the menus’ slides and pulses.</p></div>
+  <div data-pt="s4"><button class="wnc" id="snew"><small>What’s new</small><b>Version ${VERSION}</b><span>${SET.seen !== VERSION ? 'New since you last looked ›' : 'See every update ›'}</span></button><h2>Help</h2><div class="grp">
+  <div class="opt"><span>About</span><button class="chip" id="sabt">Credits</button></div>
+  ${chip('stp','Control tips',SET.tips&&Object.keys(SET.tips).length?'Show again':'On')}
   </div><h2>League</h2><div class="grp">
   <div class="opt"><span>Team names and colors</span><button class="chip" id="steams">Edit teams</button></div>
   <div class="opt"><span>Rosters</span><button class="chip" id="sros">53 a team</button></div>
   </div><h2>Saves</h2><div class="grp">
   ${PG.account ? `<div class="opt"><span>Account</span><button class="chip" id="sacc">${PG.account.user() ? 'Open' : 'Sign in'}</button></div>` : ''}<div class="opt"><span>Back up, restore, erase</span><button class="chip" id="sdat">Open</button></div>
-  </div><h2>Help</h2><div class="grp">
-  <div class="opt"><span>What’s new</span><button class="chip" id="snew">v${VERSION}</button></div>
-  <div class="opt"><span>About</span><button class="chip" id="sabt">Credits</button></div>
-  ${chip('stp','Control tips',SET.tips&&Object.keys(SET.tips).length?'Show again':'On')}
-  ${navigator.vibrate?chip('shp','Vibration',SET.hap!==false?'On':'Off'):''}</div></div>
-  <div data-pt="s2"><div class="grp">
-  ${chip('sbg','Larger text',SET.big?'On':'Off')}
-  ${chip('shc','Stronger contrast',SET.hc?'On':'Off')}
-  ${chip('srm','Less motion',SET.rm?'On':'Off')}
-  ${chip('scp','Commentary captions',SET.cap?'On':'Off')}
-  <div class="opt"><span>Color-blind friendly receivers</span><button class="tog${SET.cb ? ' on' : ''}" id="scb" role="switch" aria-checked="${!!SET.cb}" aria-label="Color-blind friendly receiver colors"><b>${SET.cb ? 'On' : 'Off'}</b><i></i></button></div>
-  <div class="opt lcs"><span>Receivers 1 to 5</span><div>${LCOL.map((c, i) => `<i style="background:${c}">${i + 1}</i>`).join('')}</div></div>
-  ${chip('sbb','Game button size',SET.bigb?'Large':'Normal')}
-  ${chip('slh2','Game buttons',SET.left?'Left side':'Right side')}
-  </div><p class="note">Less motion stills the menus’ slides and pulses. Captions show what the announcers, the referee and the stadium are saying, with the sound on or off.</p></div></div>`;
+  </div></div>`;
       parts('set');
       const on = (id, f) => {
         const el = $('#' + id);

@@ -1718,3 +1718,24 @@ html.big .mbar button{font-size:11px}
 html.big .hcard .hs{font-size:14.5px}html.big .hcard .hk{font-size:12px}
 html.big .dly b,html.big .dly .dl{font-size:12.5px}
 html.big .mtop .utl{font-size:11px}
+
+/* ---------- What's new and Settings, easier to find (2.21) ---------- */
+.ndot{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px var(--bg)}
+.wnp{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;width:100%;margin:0 0 8px;padding:9px 12px 9px 24px;border-radius:12px;background:var(--panel);border:1px solid #3ddc84;color:var(--ink);text-align:left}   /* the menu's note after an update */
+.wnp .ndot{top:50%;left:10px;right:auto;transform:translateY(-50%)}
+.wnp b{grid-column:1/3;font:800 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#3ddc84}
+.wnp span{grid-column:1/3;grid-row:2;font-size:12px;color:#c9d3e6;line-height:1.35}
+.wnp u{grid-column:3;grid-row:1/3;text-decoration:none;color:var(--mute);font-size:18px}
+.wnc{display:block;width:100%;margin:2px 0 4px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--acc);color:var(--ink);text-align:left}   /* Settings > More: What's new first */
+.wnc small{display:block;color:var(--mute);font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase}
+.wnc b{display:block;margin:2px 0;font:800 16px var(--display)}
+.wnc span{font-size:12px;color:var(--acc)}
+.wnh{margin:6px 0 12px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--acc)}   /* What's new: the version you are on */
+.wnh small{display:block;color:var(--acc);font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase}
+.wnh ul{margin:6px 0 0;padding-left:18px}
+.wnh li{margin:4px 0;font-size:13px;line-height:1.4}
+.nwv{flex:none;margin-left:10px;font:700 10px var(--display);color:var(--mute);font-variant-numeric:tabular-nums}
+.hwj.stg button{flex-direction:column;gap:3px;height:52px;font-size:9.5px}
+.grp.nws{padding:0 12px;margin-bottom:6px}   /* What's new rows keep their inner margin (a career list shares the class) */
+.grp.nws .opt{flex-wrap:nowrap;align-items:baseline;padding:8px 0}
+.wnp b,.wnp span{min-width:0}

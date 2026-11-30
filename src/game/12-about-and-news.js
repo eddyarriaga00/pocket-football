@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.21', 'November 2026', ["What's new is easier to find: a note on the main menu after every update, and a card at the top of Settings, More", "What's new shows the version you are on first, then the updates sorted: Latest, Career, Field, Sound and Look", 'Settings has five tabs with icons: Game, Look, Sound, Access and More']],
     ['2.20', 'November 2026', ['Choose how your career starts: the combine, a top-five pick, a late first-round pick, a day-three pick, undrafted or a veteran backup', 'Pick your team, or let the league decide where you land']],
     ['2.19', 'November 2026', ['A new career is a quarterback: the wide receiver choice is gone (receiver careers you already have still play)']],
     ['2.18', 'November 2026', ['Career chapters: each season you are fighting for the job, the starter, a star or a veteran, with three season goals of its own worth 500 XP each']],
@@ -247,19 +248,27 @@
     parts('rules');
   }
 
+  /* What's new (2.21, the owner: "sort what's new better and add it somewhere more noticeable"). The newest version
+     on a card of its own; then the news sorted by what it is about, each line tagged with its version: Latest (the
+     last ten releases), Career, On the field, Sound and booth, Look and menus. A line goes to the first kind its
+     words fit. */
+  const NEWS_KIND = [['nb', 'Sound', /commentar|announcer|caption|booth|sound|music|crowd|voice|referee|stadium speaker/i],
+    ['nc', 'Career', /career|draft|combine|chapter|coach|contract|press|\bXP\b|legacy|season|hall of fame|award|jersey|milestone|daily|rival|social|followers|recap/i],
+    ['np', 'Field', /throw|pass|run|catch|play|kick|punt|defen|penalt|flag|clock|rule|tackle|snap|blitz|field goal|weather|wind|offense|receiver|quarterback|overtime|fumble|interception/i]];
+  const newsKind = t => (NEWS_KIND.find(k => k[2].test(t)) || ['nl'])[0];
   function showNews(back = showMenu, from = 'Menu') {
-    /* five versions to a part, the newest first: 1.45 to 1.49 is one chip */
-    const grp = [];
-    for (const n of NEWS) {
-      const k = Math.floor(+n[0].split('.')[1] / 5), last = grp[grp.length - 1];
-      if (last && last.k === k) last.push(n);
-      else grp.push(Object.assign([n], { k }));
-    }
+    const [v0, when0, items0] = NEWS[0], flat = NEWS.slice(1).flatMap(([v, , items]) => items.map(t => [v, t]));
+    const row = ([v, t]) => `<div class="opt"><span>${t}</span><b class="nwv">${v}</b></div>`;
+    const tabs = [['nn', 'Latest'], ['nc', 'Career'], ['np', 'Field'], ['nb', 'Sound'], ['nl', 'Look']];
+    const body = k => k === 'nn'
+      ? NEWS.slice(1, 11).map(([v, when, items]) => `<h2>Version ${v}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')
+      : `<div class="grp nws">${flat.filter(([, t]) => newsKind(t) === k).map(row).join('') || '<div class="opt"><span>Nothing here yet.</span></div>'}</div>`;
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ ${from}</button><h1 class="sm">What’s new</h1>
-  <div class="hwj five">${grp.map((g, i) => `<button data-j="nw${i}"><span>${g[0][0].replace(/\d$/, '')}${g[g.length - 1][0].slice(-1)}–${g[0][0].slice(-1)}</span></button>`).join('')}</div>
-  ${grp.map((g, i) => `<div data-pt="nw${i}">${g.map(([v, when, items]) => `<h2>Version ${v}${v === NEWS[0][0] ? ' · now' : ''}<small class="nwd">${when}</small></h2><div class="grp nws">${items.map(t => `<div class="opt"><span>${t}</span></div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+  <div class="wnh"><small>Now · version ${v0} · ${when0}</small><ul>${items0.map(t => `<li>${t}</li>`).join('')}</ul></div>
+  <div class="hwj five">${tabs.map(([k, l]) => `<button data-j="${k}"><span>${l}</span></button>`).join('')}</div>
+  ${tabs.map(([k]) => `<div data-pt="${k}">${body(k)}</div>`).join('')}</div>`;
     $('#bk').onclick = () => back();
-    parts('news');
+    parts('news', true);
     SET.seen = VERSION;
     save('pg.settings', SET);
   }
