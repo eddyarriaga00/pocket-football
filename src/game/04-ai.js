@@ -184,11 +184,16 @@
      hold on to a ball they get to, and how accurately the computer's quarterback throws. Training camp keeps its own
      scale (its stars were set without this). */
   const hard = () => AUTO || G.mode === 'camp' ? 0 : ((G.diff ?? 2) - 2) / 2;
+  /* The sliders (Settings > Game, 2.35): on top of the level, each from 0 to 100 with 50 as the game plays without
+     them. sld(k) is -1 to 1 (0 at 50). Not in simulations, training camp or the test runs (unless PG.dbg.sliders). */
+  const SLIDERS = [['cqa', 'Their passing accuracy'], ['ccv', 'Their pass coverage'], ['ctk', 'Their tackling'], ['fat', 'Your fatigue']];
+  let dbgSld = false;
+  const sld = k => AUTO || G.mode === 'camp' || (window.PG_TEST && !dbgSld) || !SET.sl || SET.sl[k] == null ? 0 : clamp((SET.sl[k] - 50) / 50, -1, 1);
 
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
-      if (a.t < d.rx * (d.team === 1 ? 1 - 0.2 * hard() : 1)) return;
+      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1)) return;
       /* Everybody breaks on the throw: the men near it go for the ball, the rest rally toward where it comes down
          (they used to stand still beyond nine yards, and a catch then ran for fifteen more on average). */
       /* the man on him, and anybody within four yards, plays the ball; the rest take the angle to where the receiver
@@ -493,7 +498,7 @@
     const [tx, ty, T] = aimAt(q, r, 1);
     if (hyp(tx - q.x, ty - q.y) > armMax(q)) return 0;
     let room = 99;
-    const rx = 0.32 * (q.team === 0 ? 1 - 0.2 * hard() : 1);  // their usual reaction to a throw, quicker on the harder settings (defAI)
+    const rx = 0.32 * (q.team === 0 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1);  // their usual reaction to a throw, quicker on the harder settings (defAI)
     for (const o of P) if (o.team !== q.team && !o.down && !o.eng) room = Math.min(room, Math.max(0, hyp(o.x - tx, o.y - ty) - o.spd * Math.max(0, T - rx)));
     return room;
   }
@@ -503,7 +508,7 @@
   function bandOf(r) {
     if (dbgBand) return BAND;
     const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
-    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard());
+    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
   }
   let dbgBand = false;  // tests: the band as it was before 1.86, the same for every throw
   /* what the let-go was, for the word under the ring: 0 perfect, 1 slightly off, 2 off; and which way */
@@ -541,13 +546,13 @@
       tq *= 1 - far * FARQ;
       if (d > 25 && windOf().mph >= 8) tq *= 1 - clamp((d - 25) / 30, 0, 1) * (Math.abs(across()) * 0.6 + Math.max(0, -along(Math.sign(ty - q.y) || 1))) / 60;  // a long ball into or across a real wind is harder to put on him
       if (far > 0) sure = false;  // past forty yards in the air nothing is sure
-      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (1 - 0.6 * tq) * (1 + far * FARE) * (sure ? 0.4 : 1);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
+      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? (1 - 0.25 * hard()) * (1 - 0.45 * sld('cqa')) : 1) * (1 - 0.6 * tq) * (1 + far * FARE) * (sure ? 0.4 : 1);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
       tx = clamp(tx + (rnd() - rnd()) * err, 1, FW - 1);
       ty = clamp(ty + (rnd() - rnd()) * err, -9, 109);
       /* Now and then a throw gets away from him: behind the man, at his feet, over his head. Likelier on a long
          ball, with the rush on him, and the weaker the arm; a perfect throw (tq) never does. NFL passers miss their
          man on something like one throw in eight. */
-      const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
+      const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? (1 - 0.25 * hard()) * (1 - 0.45 * sld('cqa')) : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
       if (rnd() < offP || (mine && band !== undefined && tq0 < 1 && strictOn())) {  // 2.14: off the green, it gets away from him
         const ang = rnd(6.283), by = rnd(2.6, 4);
         offT = { ix: tx, iy: ty };
@@ -810,7 +815,7 @@
     if (dr > 2.2 && ndd < 1.6) ip = 0.4;
     if (ud) ip += 0.2;
     ip *= 1 - 0.75 * tq * tq;  // put where only he can get it, it is rarely picked
-    if (off === 0) ip *= 1 + 0.2 * hard();  // your throw: the computer's hands are surer the harder the setting
+    if (off === 0) ip *= (1 + 0.2 * hard()) * (1 + 0.35 * sld('ccv'));  // your throw: the computer's hands are surer the harder the setting
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */

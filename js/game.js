@@ -1931,11 +1931,16 @@
      hold on to a ball they get to, and how accurately the computer's quarterback throws. Training camp keeps its own
      scale (its stars were set without this). */
   const hard = () => AUTO || G.mode === 'camp' ? 0 : ((G.diff ?? 2) - 2) / 2;
+  /* The sliders (Settings > Game, 2.35): on top of the level, each from 0 to 100 with 50 as the game plays without
+     them. sld(k) is -1 to 1 (0 at 50). Not in simulations, training camp or the test runs (unless PG.dbg.sliders). */
+  const SLIDERS = [['cqa', 'Their passing accuracy'], ['ccv', 'Their pass coverage'], ['ctk', 'Their tackling'], ['fat', 'Your fatigue']];
+  let dbgSld = false;
+  const sld = k => AUTO || G.mode === 'camp' || (window.PG_TEST && !dbgSld) || !SET.sl || SET.sl[k] == null ? 0 : clamp((SET.sl[k] - 50) / 50, -1, 1);
 
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
-      if (a.t < d.rx * (d.team === 1 ? 1 - 0.2 * hard() : 1)) return;
+      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1)) return;
       /* Everybody breaks on the throw: the men near it go for the ball, the rest rally toward where it comes down
          (they used to stand still beyond nine yards, and a catch then ran for fifteen more on average). */
       /* the man on him, and anybody within four yards, plays the ball; the rest take the angle to where the receiver
@@ -2240,7 +2245,7 @@
     const [tx, ty, T] = aimAt(q, r, 1);
     if (hyp(tx - q.x, ty - q.y) > armMax(q)) return 0;
     let room = 99;
-    const rx = 0.32 * (q.team === 0 ? 1 - 0.2 * hard() : 1);  // their usual reaction to a throw, quicker on the harder settings (defAI)
+    const rx = 0.32 * (q.team === 0 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1);  // their usual reaction to a throw, quicker on the harder settings (defAI)
     for (const o of P) if (o.team !== q.team && !o.down && !o.eng) room = Math.min(room, Math.max(0, hyp(o.x - tx, o.y - ty) - o.spd * Math.max(0, T - rx)));
     return room;
   }
@@ -2250,7 +2255,7 @@
   function bandOf(r) {
     if (dbgBand) return BAND;
     const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
-    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard());
+    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
   }
   let dbgBand = false;  // tests: the band as it was before 1.86, the same for every throw
   /* what the let-go was, for the word under the ring: 0 perfect, 1 slightly off, 2 off; and which way */
@@ -2288,13 +2293,13 @@
       tq *= 1 - far * FARQ;
       if (d > 25 && windOf().mph >= 8) tq *= 1 - clamp((d - 25) / 30, 0, 1) * (Math.abs(across()) * 0.6 + Math.max(0, -along(Math.sign(ty - q.y) || 1))) / 60;  // a long ball into or across a real wind is harder to put on him
       if (far > 0) sure = false;  // past forty yards in the air nothing is sure
-      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (1 - 0.6 * tq) * (1 + far * FARE) * (sure ? 0.4 : 1);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
+      const pr = pressure(q), err = d * 0.03 * (1 + (85 - (q.thr ?? q.rt)) * 0.03) * (pr ? 1.9 : 1) * (ps.rpo ? 1.6 : 1) * (q.team === 1 ? (1 - 0.25 * hard()) * (1 - 0.45 * sld('cqa')) : 1) * (1 - 0.6 * tq) * (1 + far * FARE) * (sure ? 0.4 : 1);  // an option throw comes out of the mesh, feet not set; a perfect one is tighter
       tx = clamp(tx + (rnd() - rnd()) * err, 1, FW - 1);
       ty = clamp(ty + (rnd() - rnd()) * err, -9, 109);
       /* Now and then a throw gets away from him: behind the man, at his feet, over his head. Likelier on a long
          ball, with the rush on him, and the weaker the arm; a perfect throw (tq) never does. NFL passers miss their
          man on something like one throw in eight. */
-      const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? 1 - 0.25 * hard() : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
+      const offP = (0.05 + (mine ? 0 : CPUOFF) + Math.max(0, d - 10) * 0.003 + far * FARO + (pr ? 0.12 : 0) + Math.max(0, 85 - (q.thr ?? q.rt)) * 0.003) * (1 - tq) * (q.team === 1 ? (1 - 0.25 * hard()) * (1 - 0.45 * sld('cqa')) : 1) * (mine ? [0.3, 0.45, 0.55, 0.7, 0.85][G.diff ?? 2] ?? 0.55 : 1);  // yours miss less, by the difficulty: a miss you did nothing to cause feels random
       if (rnd() < offP || (mine && band !== undefined && tq0 < 1 && strictOn())) {  // 2.14: off the green, it gets away from him
         const ang = rnd(6.283), by = rnd(2.6, 4);
         offT = { ix: tx, iy: ty };
@@ -2557,7 +2562,7 @@
     if (dr > 2.2 && ndd < 1.6) ip = 0.4;
     if (ud) ip += 0.2;
     ip *= 1 - 0.75 * tq * tq;  // put where only he can get it, it is rarely picked
-    if (off === 0) ip *= 1 + 0.2 * hard();  // your throw: the computer's hands are surer the harder the setting
+    if (off === 0) ip *= (1 + 0.2 * hard()) * (1 + 0.35 * sld('ccv'));  // your throw: the computer's hands are surer the harder the setting
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */
@@ -2861,6 +2866,7 @@
         if (o.strip > 0) pr -= 0.2;
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
         if (o === G.sel && uod) pr += 0.1;
+        if (o.team === 1) pr += 0.12 * sld('ctk');  // the slider
         const made = rnd() < clamp(pr, 0.08, 0.97);
         if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
         if (window.PG_TEST && ps.caught) {  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)
@@ -7688,7 +7694,13 @@
   </div><h2>Playing</h2><div class="grp">
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
-  </div><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+  </div><h2>Sliders</h2><div class="grp">
+  ${SLIDERS.map(([k, l]) => {
+        const v = SET.sl && SET.sl[k] != null ? SET.sl[k] : 50;
+        return `<div class="opt"><span>${l}</span><div class="step sld"><button class="chip" data-sl="${k}" data-d="-10" aria-label="${l}: less">−</button><b style="--v:${v}%">${v}</b><button class="chip" data-sl="${k}" data-d="10" aria-label="${l}: more">+</button></div></div>`;
+      }).join('')}
+  ${SET.sl && Object.values(SET.sl).some(v => v !== 50) ? '<div class="opt"><span>Back to 50</span><button class="chip" id="slr">Reset</button></div>' : ''}
+  </div><p class="note">50 plays as the game does; your difficulty level sets the rest.</p><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div></div>
   <div data-pt="s1"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
@@ -7742,6 +7754,20 @@
         SET[k] = !SET[k];
         applyTheme();
       });
+      scr.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => {
+        SET.sl = SET.sl || {};
+        const k = b.dataset.sl;
+        SET.sl[k] = clamp((SET.sl[k] ?? 50) + +b.dataset.d, 0, 100);
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
+      });
+      if ($('#slr')) $('#slr').onclick = () => {
+        SET.sl = {};
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
+      };
       scr.querySelectorAll('#stc button').forEach(b => b.onclick = () => {
         SET.celeb = +b.dataset.c;
         save('pg.settings', SET);
@@ -8099,6 +8125,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.35', 'November 2026', ['Sliders in Settings: their passing accuracy, their pass coverage, their tackling and your fatigue, each from 0 to 100']],
     ['2.34', 'November 2026', ['Milestones you have earned show as a grid of badges', 'Contract offers are tighter: Sign and Ask more sit beside each bonus', 'Daily challenges show your week and what the next Legacy levels bring']],
     ['2.33', 'November 2026', ['Tidier tab rows on the career and season pages, and the screen checker no longer cries wolf about them']],
     ['2.32', 'November 2026', ['Coach mode in Exhibition: pick Coach and you call every play on offense and defense while the computer plays them out', 'Time outs, challenges and fourth-down calls are still yours, and Fast fwd speeds the plays up']],
@@ -9494,8 +9521,8 @@
       if (G.pwShow && (G.pwShow.t -= dt) <= 0) G.pwShow = null;
       tick(dt);
       record();
-      if (inp.sprint && inp.manual) G.stam = Math.max(0, G.stam - dt / 3.2);
-      else G.stam = Math.min(1, G.stam + dt / 6);
+      if (inp.sprint && inp.manual) G.stam = Math.max(0, G.stam - dt / 3.2 * (1 + 0.5 * sld('fat')));
+      else G.stam = Math.min(1, G.stam + dt / 6 / (1 + 0.4 * sld('fat')));
     } else if (st === 'kicka') {
       kickTick(dt);
       if (ps && (ps.mode === 'ko' || ps.ret)) record();
@@ -9695,7 +9722,9 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
-      set formOn(v) { dbgForm = !!v; }, set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
+      set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it

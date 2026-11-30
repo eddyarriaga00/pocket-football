@@ -206,6 +206,7 @@
         if (o.strip > 0) pr -= 0.2;
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
         if (o === G.sel && uod) pr += 0.1;
+        if (o.team === 1) pr += 0.12 * sld('ctk');  // the slider
         const made = rnd() < clamp(pr, 0.08, 0.97);
         if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
         if (window.PG_TEST && ps.caught) {  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)

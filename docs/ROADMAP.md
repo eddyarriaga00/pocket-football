@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e1751b2`, before 2.35 (sliders) (2026-11-30)
   - `aca2d82`, before 2.34 (screens: Milestones, offers, Daily) (2026-11-30)
   - `b6f7fea`, before the sub-tab class and the audit's top-bar rule (2.33) (2026-11-30)
   - `cceb26c`, before coach mode (2.32) (2026-11-30)
@@ -4059,6 +4060,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 13:47 2.34. Finish loop item 1 (the owner at 13:40: 'work on all this easiest to hardest and do not stop until u are done fully'; queue under 'Finish loop 2026-11-30'). Milestones > Earned: .tro.ms.got badge grid (3 a row, 4 from 370 wide; the how in a title; date only). Contract offers: grid areas name/rating, terms, bonus + small Sign / Ask more (30 px drawn, 46 to touch); shorter intro. Daily: week() row of the last seven days lit by the streak, and the next four Legacy levels (jersey, or Level up once every jersey is found; Veteran and Icon titles at 5 and 10). Measured at 390x844: Earned with all 35 2.34 to 1.41 screens, offers 2.13 to 1.29, Daily 1.0 (no longer half empty), reaction feed 0.95, awards night 1.0. Checked: audit clean at 320 and 390 on all of them; fingerprint unchanged; H.exh, X.exh, IM skip clean. Not on a real phone.
 
+13:59 2.35. Finish loop item 2. SLIDERS and sld(k) beside hard() in 04-ai (-1..1, 0 at 50; 0 in AUTO, camp, and PG_TEST unless PG.dbg.sliders). cqa on the computer's aim error and off-target chance; ccv on defAI reaction, roomFor rx, bandOf and your-throw picks; ctk on tickTackles for team 1; fat on the sprint meter. Settings > Game > Sliders: steppers by tens with a filled bar (::after, so the audit reads the number on its own background), Reset when any is off 50; rows given 6 px margin so the touch areas do not overlap at 320. Also: PG.dbg.strictOn and PG.dbg.form had been swallowed by a comment in the dbg export: restored. Settings tab labels 9.5 to 10 px. Checked: fingerprint unchanged with sliders saved off 50; nine seeded games a setting (numbers under the item); H.exh, X.exh, IM skip clean; audit clean at 320 and 390. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4813,8 +4816,14 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   tight card each with small Sign / Ask more beside the bonus (2.1 to 1.3); Daily's empty lower half shows your week
   (the streak's days lit) and the next four Legacy levels with what each brings. The reaction feed opens on Top at
   0.95 screens and awards night is 1.0 (1.1 revealed): left as they are.
-- [ ] 2. Difficulty sliders: pass coverage, computer accuracy, fatigue and the like, on top of the three levels
-  (Settings; sims keep the defaults so the fingerprint holds).
+- [x] 2. Difficulty sliders: pass coverage, computer accuracy, fatigue and the like, on top of the three levels
+  (Settings; sims keep the defaults so the fingerprint holds). Done in 2.35: Settings > Game > Sliders, 0 to 100 by
+  tens, 50 as before: their passing accuracy (aim error and balls off target, x1.45 to x0.55), their pass coverage
+  (reaction to your throws x1.25 to x0.75, your green window x1.2 to x0.8, picks x0.65 to x1.35), their tackling
+  (-0.12 to +0.12 on every try), your fatigue (sprint drains x0.5 to x1.5, refills slower). sld() is 0 in sims, camp
+  and test runs unless PG.dbg.sliders. Nine seeded games each at 0 and 100: their completions 67% / 73.5% (50) /
+  75.7%; your points 20.9 / 17.7 / 15.6 for their tackling. The coverage one barely moves the test bot, which throws
+  near-perfect balls (93 to 96%); it is felt through the narrower green.
 - [ ] 3. Remappable controller buttons (and keys): Settings lists each action and the button it is on; press a
   button to move it; a reset.
 - [ ] 4. Practice mode: pick a play and a coverage, run it as often as you like on a field, no clock or score.

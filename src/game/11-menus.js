@@ -583,7 +583,13 @@
   </div><h2>Playing</h2><div class="grp">
   ${chip('srp','Instant replays',SET.replay!==false?'On':'Off')}
   ${chip('slh','Buttons',SET.left?'Left side':'Right side')}
-  </div><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+  </div><h2>Sliders</h2><div class="grp">
+  ${SLIDERS.map(([k, l]) => {
+        const v = SET.sl && SET.sl[k] != null ? SET.sl[k] : 50;
+        return `<div class="opt"><span>${l}</span><div class="step sld"><button class="chip" data-sl="${k}" data-d="-10" aria-label="${l}: less">−</button><b style="--v:${v}%">${v}</b><button class="chip" data-sl="${k}" data-d="10" aria-label="${l}: more">+</button></div></div>`;
+      }).join('')}
+  ${SET.sl && Object.values(SET.sl).some(v => v !== 50) ? '<div class="opt"><span>Back to 50</span><button class="chip" id="slr">Reset</button></div>' : ''}
+  </div><p class="note">50 plays as the game does; your difficulty level sets the rest.</p><h2>Your team’s touchdown celebration</h2><div class="seg wrap" id="stc">${['Mix it up', ...CELEBS].map((n, i) => `<button data-c="${i - 1}" class="${i - 1 === (SET.celeb ?? -1) ? 'on' : ''}">${n}</button>`).join('')}</div></div>
   <div data-pt="s1"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
@@ -637,6 +643,20 @@
         SET[k] = !SET[k];
         applyTheme();
       });
+      scr.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => {
+        SET.sl = SET.sl || {};
+        const k = b.dataset.sl;
+        SET.sl[k] = clamp((SET.sl[k] ?? 50) + +b.dataset.d, 0, 100);
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
+      });
+      if ($('#slr')) $('#slr').onclick = () => {
+        SET.sl = {};
+        save('pg.settings', SET);
+        snd('tick');
+        keepScroll(draw);
+      };
       scr.querySelectorAll('#stc button').forEach(b => b.onclick = () => {
         SET.celeb = +b.dataset.c;
         save('pg.settings', SET);

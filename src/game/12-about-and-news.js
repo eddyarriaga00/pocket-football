@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.35', 'November 2026', ['Sliders in Settings: their passing accuracy, their pass coverage, their tackling and your fatigue, each from 0 to 100']],
     ['2.34', 'November 2026', ['Milestones you have earned show as a grid of badges', 'Contract offers are tighter: Sign and Ask more sit beside each bonus', 'Daily challenges show your week and what the next Legacy levels bring']],
     ['2.33', 'November 2026', ['Tidier tab rows on the career and season pages, and the screen checker no longer cries wolf about them']],
     ['2.32', 'November 2026', ['Coach mode in Exhibition: pick Coach and you call every play on offense and defense while the computer plays them out', 'Time outs, challenges and fourth-down calls are still yours, and Fast fwd speeds the plays up']],

@@ -105,8 +105,8 @@
       if (G.pwShow && (G.pwShow.t -= dt) <= 0) G.pwShow = null;
       tick(dt);
       record();
-      if (inp.sprint && inp.manual) G.stam = Math.max(0, G.stam - dt / 3.2);
-      else G.stam = Math.min(1, G.stam + dt / 6);
+      if (inp.sprint && inp.manual) G.stam = Math.max(0, G.stam - dt / 3.2 * (1 + 0.5 * sld('fat')));
+      else G.stam = Math.min(1, G.stam + dt / 6 / (1 + 0.4 * sld('fat')));
     } else if (st === 'kicka') {
       kickTick(dt);
       if (ps && (ps.mode === 'ko' || ps.ret)) record();
@@ -306,7 +306,9 @@
     /* test hooks: tools/harness.js drives the game through these */
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
-      set formOn(v) { dbgForm = !!v; }, set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
+      set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
