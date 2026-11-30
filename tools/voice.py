@@ -263,12 +263,16 @@ def main():
 
     # One pack for the lines every game uses (audio/vo.pack) and one for each team's own lines (audio/vo/NE.pack: a call
     # whose key ends in a team's letters), so a game fetches the common pack and two small ones instead of all 32 teams.
-    # A clip in a team's pack carries the pack's name as a fifth entry.
+    # A clip in a team's pack carries the pack's name as a fifth entry. Since 2.16 the common lines are split too: the
+    # first two takes of every call in audio/vo.pack, the rest in audio/vo/more.pack, so a phone needs less before the
+    # booth can speak.
     packs, clips, text = {}, {}, {}
     for call, cid, words, ln in todo:
         data = lean(open(os.path.join(CLIPS, cid + '.m4a'), 'rb').read())
         m = re.search(r'\.([A-Z]{2,3})$', call)
         name = m.group(1) if m else ''
+        if not name and len(clips.get(call, [])) >= 2:
+            name = 'more'  # a call's third take and on wait in audio/vo/more.pack, fetched after the first game is under way
         pack = packs.setdefault(name, bytearray())
         clips.setdefault(call, []).append([cid, len(pack), len(data), memo[cid]['secs']] + ([name] if name else []))
         text[cid] = words

@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.16', 'November 2026', ['The commentary is ready about twice as fast: half of it downloads first and the rest follows in the background']],
     ['2.15', 'November 2026', ['The game loads faster: one compressed file instead of twenty, about a third less to download']],
     ['2.14', 'November 2026', ['Only perfect throws are caught: let go in the green and it is caught, outside the green it misses your man']],
     ['2.13', 'November 2026', ['The play clock is on the scoreboard before every snap, for both teams, and turns red in its last five seconds', 'After a play that ends in bounds the game clock now keeps running with the play clock until the snap, as in the NFL; the two-minute warning stops it, and time can run out before the snap', 'After kicks and punts the play clock starts at 25, as it should']],

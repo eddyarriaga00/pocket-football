@@ -1390,6 +1390,7 @@
       this.state = 'loading';
       this.got = this.loadPack('').then(ab => {
         this.state = ab ? 'ready' : 'failed';
+        if (ab && VO.packs.more) setTimeout(() => this.loadPack('more'), 4000);  // the other takes (2.16), once the first pack is in and the game has its start
         return ab;
       });
       return this.got;
@@ -1437,12 +1438,27 @@
       return p;
     },
     /* the next take of a call: every take once, in a shuffled order, before any comes round again */
-    take(call) {
-      const all = VO && VO.clips[call];
+    take(call, any) {
+      let all = VO && VO.clips[call];
       if (!all) return null;
+      if (!any) {
+        /* only the takes whose pack is here (2.16: a call's later takes come in a second pack); a bag made before more
+           came in is made again */
+        const here = all.filter(c => {
+          const e = this.packs[c[4] || ''];
+          return e && e.ab;
+        });
+        if (!here.length) return null;
+        if (here.length < all.length) {
+          for (const c of all) if (!here.includes(c)) this.loadPack(c[4] || '');
+          all = here;
+        }
+        if (this.bags[call] && this.bags[call].n !== all.length) this.bags[call] = null;
+      }
       let bag = this.bags[call];
       if (!bag || !bag.length) {
         bag = this.bags[call] = all.slice().sort(() => Math.random() - 0.5);
+        bag.n = all.length;
         if (bag.length > 1 && bag[bag.length - 1] === this.last[call]) bag.reverse();  // not the same one twice running
       }
       return (this.last[call] = bag.pop());
@@ -1500,7 +1516,7 @@
         wait = this.mEnd - now + 0.15;
         if (wait > (o.ttl || (pri ? 3.5 : 2))) return false;  // its moment would have passed
       }
-      const clip = this.take(call);
+      const clip = this.take(call, true);  // captions need only the words
       if (!clip) return false;
       this.mEnd = now + wait + clip[3];
       this.mPri = pri;
@@ -1588,7 +1604,7 @@
     if (!S.cap || !VO || !keys) return;
     let at = wait || 0;
     for (const k of keys) {
-      const c = booth.take(k);
+      const c = booth.take(k, true);
       if (!c) continue;
       capSay(k, c, at, c[3]);
       at += c[3] + 0.12;

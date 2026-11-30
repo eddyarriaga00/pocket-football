@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `79ead22`, before before the split commentary download (2026-11-30) (2026-11-30)
   - `53b7409`, before before the split engine and the compressed build (2026-11-30) (2026-11-30)
   - `c649483`, before before only perfect throws being caught (2026-11-30 night) (2026-11-28)
   - `824fde9`, before before the full play clock (2026-11-30 night) (2026-11-28)
@@ -3996,9 +3997,13 @@ The owner: "make sure controller is fully good and keyboard and mouse".
   source files one by one. `python3 tools/build.py --check` fails when the build is stale.
 - Loading: one script request instead of twenty; 384 KB of script over the wire instead of 555 KB (gzip), and 27 KB of
   styles instead of 34 KB. The commentary pack (about 7.8 MB, already compressed audio) still loads behind the menus:
-  splitting it so the first game needs less is the next step for loading.
+  splitting it so the first game needs less is the next step for loading. Done in 2.16: audio/vo.pack holds the first
+  two takes of every call (4.3 MB), audio/vo/more.pack the rest (4.0 MB), fetched 4 s after the first; the booth
+  only picks takes whose pack is in (booth.take; captions with no sound use any take).
 
 01:45 2.15. The owner's goals: compress and bundle for faster loading, and split game.js. game.js cut at its section headings into 14 pieces in src/game/ (joined back AST-equal to the old file); tools/build.py makes js/game.js from them and js/app.min.js plus css/game.min.css (tools/min.js: token-based, keeps every line break between tokens, AST-checked per file); index.html loads the build, dev.html the sources. JS over the wire 555 KB in 20 requests to 384 KB in 1 (gzip); CSS 34 KB to 27 KB. Proof the build plays the same: stageHash equal (sources v build), H.fingerprint equal, RG.ui equal minus its own two-run noise; RG.pose is not repeatable between two loads of the same code, so it was not used. On the build: H.exh, X.exh, IM skip, H.career clean; audit menus, exh and season clean at 320 and 390. Ship helper now edits the news piece and runs the build before committing.
+
+01:50 2.16. The owner said yes to splitting the commentary download. tools/voice.py: a call's third take and later go to audio/vo/more.pack (fifth index entry 'more'); audio/vo.pack is now 4.3 MB (was 8.3), more.pack 4.0 MB. audio.js: booth.load fetches more.pack 4 s after the common pack; booth.take(call) uses only takes whose pack is here (a bag is made again when more arrive); captions with no sound use any take (take(call, true)). Checked: in the test page vo.pack and the team pack load first, more.pack 4 s later; all 1352 clips have their words (407 in more.pack); a sound-off caption shows; fingerprint unchanged; H.exh clean. Not heard by ear.
 
 ## Morning hand-off
 
