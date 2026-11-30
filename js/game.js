@@ -7753,6 +7753,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.0', 'November 2026', ['25 more commentary lines recorded: 100 of the 200 new ones are in']],
     ['1.99', 'November 2026', ['25 more commentary lines recorded: 75 of the 200 new ones are in']],
     ['1.98', 'November 2026', ['25 more commentary lines recorded: 50 of the 200 new ones are in']],
     ['1.97', 'November 2026', ['Commentary captions are on by default now; switch them off in Settings, Comfort']],
