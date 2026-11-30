@@ -53,6 +53,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.46', 'November 2026', ['Throwing makes sense now: the farther the throw, the longer you hold. A tap for a short one, about a second for a deep ball', 'Let go in the green and every throw is a proper spiral: deep balls no longer float']],
     ['2.45', 'November 2026', ['The small line under a banner is readable on every screen']],
     ['2.44', 'November 2026', ['Players are built more like football players: thicker arms, sleeves and gloves']],
     ['2.43', 'November 2026', ['Franchise: start a Season as a franchise and run the front office too', 'Contracts and the salary cap, your depth chart, re-signing, free agency and a seven-round draft, season after season']],
@@ -348,7 +349,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. Catching is automatic.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. It is wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],

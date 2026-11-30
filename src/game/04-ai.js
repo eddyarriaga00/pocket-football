@@ -481,13 +481,15 @@
     return [tx, ty, T];
   }
 
-  /* The right ball for a throw, 0 to 1 round the throw ring: zip on a short one, touch on a long one (a bullet at six
-     yards, about two-thirds at twenty-five, a third at forty-five). Let go within a tenth of it and the throw is
-     perfect (quality 1), fading to 0 a quarter of the bar away. A perfect ball is placed where only he can get it:
-     tighter, almost never picked, and catchable even with a man on him (resolvePass). */
+  /* The right ball for a throw, 0 to 1 round the throw ring (2.46: the owner found the old way backwards). The
+     farther the throw, the longer the hold: a quick tap for a five-yard out, about half the ring at twenty yards, most
+     of it at forty-five (held for about a second). It used to run the other way (a bullet short, a tap deep), so a
+     long hold on a deep ball always missed and the deep ball you were meant to throw was a slow, floating lob. Let go
+     in the green and the throw is perfect, fading to nothing a quarter of the ring away. A perfect ball is placed
+     where only he can get it: tighter, almost never picked, catchable with a man on him (resolvePass). */
   function idealPow(q, r) {
     const [tx, ty] = aimAt(q, r, 1);
-    return clamp(0.95 - (hyp(tx - q.x, ty - q.y) - 6) * 0.017, 0.3, 0.9);
+    return clamp(0.3 + (hyp(tx - q.x, ty - q.y) - 5) * 0.0145, 0.3, 0.92);
   }
   const BAND = 0.12;  // half the perfect band, when nothing says otherwise (the computer's throws, the test player's)
   const throwQ = (dev, half) => clamp(1 - (Math.abs(dev) - (half ?? BAND)) / 0.23, 0, 1);
@@ -531,7 +533,11 @@
     const tq0 = !r ? 0 : mine ? throwQ(pw - ideal, band) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
     let tq = tq0;
     let sure = mine && band !== undefined && tq0 >= 1;  // let go in the ring's green: see resolvePass
-    const sf = pw < 0.5 ? lerp(0.9, 1, pw * 2) : lerp(1, 1.22, pw * 2 - 1), hf = pw < 0.5 ? lerp(1.35, 1, pw * 2) : lerp(1, 0.55, pw * 2 - 1);
+    /* the ball's pace and height: the computer's from its kind of throw; yours from how far off the right ball the hold
+       was (2.46): the right one is an ordinary spiral at any distance, too little floats it high and slow, too much
+       drives it flat and hot */
+    const k = mine ? clamp((pw - ideal) / 0.35, -1, 1) : pw * 2 - 1;
+    const sf = k < 0 ? lerp(1, 0.9, -k) : lerp(1, 1.22, k), hf = k < 0 ? lerp(1, 1.35, -k) : lerp(1, 0.55, k);
     if (r) {
       const range = armMax(q);
       [tx, ty, T] = aimAt(q, r, sf);

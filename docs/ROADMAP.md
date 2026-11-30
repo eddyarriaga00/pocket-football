@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `8f489cc`, before 2.46 (hold longer, throw farther) (2026-11-30)
   - `244eb88`, before 2.45 (final pass) (2026-11-30)
   - `3f91b9a`, before 2.44 (player build) (2026-11-30)
   - `2cee336`, before 2.43 (franchise) (2026-11-30)
@@ -4091,6 +4092,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 15:29 2.44. Finish loop item 10, part (not ticked). render3d: ARMK 1.14 on the upper arm and forearm profiles (armP), the elbow sphere, both models' sleeve caps, sleeve bands and wristbands; gloves (hand, fingers, thumb) x1.06 on both models. Checked: studio strip before and after (front, three quarters, side, back), a game frame from the playing camera; fingerprint unchanged; H.exh clean; ball check (seed 4242, watched): handoff and pitch floats and replay cuts as before, plus 105 frames of a touchdown celebration with the ball off the receiver's hand (celebrations are drawn at random: for the final pass). The single skinned body is not done: left for the owner.
 
 15:33 2.45. Finish loop item 11 (ticked). #banner span has its own light text color (it took the screen's ink, dark on the career screens' light theme). tools/audit.js: the receiver step is optional, a new career's chapter card is tapped, the menu title (which carries its own dark edge) is skipped like the banner's. Checked: A.menus clean at 390 (61 screens) and 320 (85); X.career 3 games, X.season with playoff ties, H.camp pass/run/tackle, IM skip/mash/flip, X.exh 2, a rendered game with no console errors. The finish loop ends: every item but 10's skinned body is done.
+
+15:37 2.46. The owner: lobs too weak, deep balls missed because you would hold long. idealPow now rises with distance (0.3 + (d - 5) x 0.0145, 0.3 to 0.92): 5 yd a 0.17 s tap, 20 yd 0.43 s, 40 yd 0.91 s, 50 yd 1.13 s. It ran the other way (a bullet short, a third of the ring deep), so a long hold on a deep ball always missed and the right deep ball was the slowest, highest float. Your throw's pace and height now come from how far off the right power the hold was (k = (pw - ideal) / 0.35): right is an ordinary spiral at any distance, short floats it, long drives it flat; the computer's throws are as before. Text: How to play, the pass tip, the camp drill's steps. Checked: fingerprint unchanged; eight seeded games with the test player (it aims for the green): short 49/54, mid 7/8, deep 3/4, deep balls 2.1 s in the air; H.exh, X.exh, H.career, H.camp pass (3 stars), IM skip clean. Not felt by hand.
 
 ## Morning hand-off
 

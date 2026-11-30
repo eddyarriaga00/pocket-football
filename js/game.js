@@ -2238,13 +2238,15 @@
     return [tx, ty, T];
   }
 
-  /* The right ball for a throw, 0 to 1 round the throw ring: zip on a short one, touch on a long one (a bullet at six
-     yards, about two-thirds at twenty-five, a third at forty-five). Let go within a tenth of it and the throw is
-     perfect (quality 1), fading to 0 a quarter of the bar away. A perfect ball is placed where only he can get it:
-     tighter, almost never picked, and catchable even with a man on him (resolvePass). */
+  /* The right ball for a throw, 0 to 1 round the throw ring (2.46: the owner found the old way backwards). The
+     farther the throw, the longer the hold: a quick tap for a five-yard out, about half the ring at twenty yards, most
+     of it at forty-five (held for about a second). It used to run the other way (a bullet short, a tap deep), so a
+     long hold on a deep ball always missed and the deep ball you were meant to throw was a slow, floating lob. Let go
+     in the green and the throw is perfect, fading to nothing a quarter of the ring away. A perfect ball is placed
+     where only he can get it: tighter, almost never picked, catchable with a man on him (resolvePass). */
   function idealPow(q, r) {
     const [tx, ty] = aimAt(q, r, 1);
-    return clamp(0.95 - (hyp(tx - q.x, ty - q.y) - 6) * 0.017, 0.3, 0.9);
+    return clamp(0.3 + (hyp(tx - q.x, ty - q.y) - 5) * 0.0145, 0.3, 0.92);
   }
   const BAND = 0.12;  // half the perfect band, when nothing says otherwise (the computer's throws, the test player's)
   const throwQ = (dev, half) => clamp(1 - (Math.abs(dev) - (half ?? BAND)) / 0.23, 0, 1);
@@ -2288,7 +2290,11 @@
     const tq0 = !r ? 0 : mine ? throwQ(pw - ideal, band) : throwQ((rnd() - rnd()) * (2 + (85 - (q.thr ?? q.rt)) * 0.015));
     let tq = tq0;
     let sure = mine && band !== undefined && tq0 >= 1;  // let go in the ring's green: see resolvePass
-    const sf = pw < 0.5 ? lerp(0.9, 1, pw * 2) : lerp(1, 1.22, pw * 2 - 1), hf = pw < 0.5 ? lerp(1.35, 1, pw * 2) : lerp(1, 0.55, pw * 2 - 1);
+    /* the ball's pace and height: the computer's from its kind of throw; yours from how far off the right ball the hold
+       was (2.46): the right one is an ordinary spiral at any distance, too little floats it high and slow, too much
+       drives it flat and hot */
+    const k = mine ? clamp((pw - ideal) / 0.35, -1, 1) : pw * 2 - 1;
+    const sf = k < 0 ? lerp(1, 0.9, -k) : lerp(1, 1.22, k), hf = k < 0 ? lerp(1, 1.35, -k) : lerp(1, 0.55, k);
     if (r) {
       const range = armMax(q);
       [tx, ty, T] = aimAt(q, r, sf);
@@ -6088,7 +6094,7 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. The farther he is, the longer you hold. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball, Switch changes player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Switch picks the defender you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
@@ -8258,6 +8264,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.46', 'November 2026', ['Throwing makes sense now: the farther the throw, the longer you hold. A tap for a short one, about a second for a deep ball', 'Let go in the green and every throw is a proper spiral: deep balls no longer float']],
     ['2.45', 'November 2026', ['The small line under a banner is readable on every screen']],
     ['2.44', 'November 2026', ['Players are built more like football players: thicker arms, sleeves and gloves']],
     ['2.43', 'November 2026', ['Franchise: start a Season as a franchise and run the front office too', 'Contracts and the salary cap, your depth chart, re-signing, free agency and a seven-round draft, season after season']],
@@ -8553,7 +8560,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The green sits late for a short throw (zip) and early for a long one (touch), and it is wider the more open he is. Catching is automatic.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. It is wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
