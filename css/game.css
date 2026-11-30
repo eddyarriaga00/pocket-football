@@ -1739,3 +1739,6 @@ html.big .mtop .utl{font-size:11px}
 .grp.nws{padding:0 12px;margin-bottom:6px}   /* What's new rows keep their inner margin (a career list shares the class) */
 .grp.nws .opt{flex-wrap:nowrap;align-items:baseline;padding:8px 0}
 .wnp b,.wnp span{min-width:0}
+/* the nickname box on Your look (2.22) */
+.nkr{display:flex;gap:8px;align-items:center}.nkr input{flex:1;min-width:0}.nkr .btn2{flex:0 0 auto;width:auto;padding:0 16px;height:44px;margin:0}
+.seg.stp{display:grid;grid-template-columns:72px 1fr 72px;align-items:center}.seg.stp span{text-align:center;font-weight:800;font-variant-numeric:tabular-nums}.seg.stp button{font-size:18px}

@@ -19,15 +19,16 @@
   const short = n => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
   const esc = window.PG.esc;
   const lastOf = n => String(n || 'Rookie').trim().split(/\s+/).pop();
+  let NICK = '';  // the career player's nickname (career.js sets it): the feed uses it now and then in place of his name
   const cap = s => s.replace(/\b[a-z]/g, ch => ch.toUpperCase()).replace(/\b(Til|I|Die)\b/g, w => w.toLowerCase() === 'i' ? 'I' : w.toLowerCase());
   const fill = (s, x) => s.replace(/\{(\w+)\}/g, (_, k) => (x[k] === undefined ? '' : x[k]));
 
   /* the words the templates use, from a game's context (see career.js gameEnd) */
   function words(c) {
-    const T = TEAMS[c.team], O = TEAMS[c.opp], m = c.m, L = lastOf(c.name);
+    const T = TEAMS[c.team], O = TEAMS[c.opp], m = c.m, L = NICK && Math.random() < 0.4 ? NICK : lastOf(c.name);
     const S = c.pos === 'QB' ? `${m.comp}/${m.att}, ${m.pyd} yards, ${m.ptd} TD${m.pint ? `, ${m.pint} INT` : ''}` : `${m.rec} catch${m.rec === 1 ? '' : 'es'}, ${m.recyd} yards${m.rectd ? `, ${m.rectd} TD` : ''}`;
     const nx = c.next != null ? TEAMS[c.next] : null, qb = mate(c, 'QB');
-    return { N: c.name, L, LU: L.toUpperCase(), T: T.name, C: T.city, AB: T.ab, O: O.name, OC: O.city, OAB: O.ab, S, us: c.us, them: c.them, R: c.rival ? rivalName(c.rival) : '', RL: c.rival ? c.rival.name : '',
+    return { N: c.name, L, LU: L.toUpperCase(), LH: L.replace(/[^A-Za-z0-9]/g, ""), LUH: L.replace(/[^A-Za-z0-9]/g, "").toUpperCase(), T: T.name, C: T.city, AB: T.ab, O: O.name, OC: O.city, OAB: O.ab, S, us: c.us, them: c.them, R: c.rival ? rivalName(c.rival) : '', RL: c.rival ? c.rival.name : '',
       pos: c.pos === 'QB' ? 'quarterback' : 'receiver', NX: nx ? nx.name : '', NXC: nx ? nx.city : '', unit: c.pos === 'QB' ? 'secondary' : 'corners', help: c.pos === 'QB' ? 'the guys up front' : qb ? `${qb.first} ${qb.last}` : 'our quarterback',
       coach: c.coachName || 'Coach', Q: c.quote || '', SC: `${c.us}–${c.them}`, YD: c.pos === 'QB' ? m.pyd : m.recyd, TDS: c.pos === 'QB' ? m.ptd : m.rectd };
   }
@@ -401,7 +402,7 @@
     if (ch && L) {
       if (L.td > 0 || L.comp >= 4) {
         P(fan(c.team), F2(['The {L} to {PL} connection is REAL 🔥', '{L} and {PL} on the same page all day. That’s chemistry.', '{PL} and {L} are going to be a problem for years.', 'Every time {L} and {PL} hook up I lose my voice']), 1.2);
-        P(partnerBy(c), F2(c.pos === 'QB' ? ['When #{L} throws it, I’m going to go get it. Simple.', 'Same page every week with my QB. Love you {L}.'] : ['Throw it up and {L} goes and gets it. Easiest job in the league.', 'Me and {L} been working all week. You saw it today.']), 1.5);
+        P(partnerBy(c), F2(c.pos === 'QB' ? ['When #{LH} throws it, I’m going to go get it. Simple.', 'Same page every week with my QB. Love you {L}.'] : ['Throw it up and {L} goes and gets it. Easiest job in the league.', 'Me and {L} been working all week. You saw it today.']), 1.5);
         if (L.td > 0) P(legend(), F2(['That {L} and {PL} chemistry is something you can’t teach. They just see it the same way.', 'Watch the timing between {L} and {PL}. That comes from reps nobody films.']), 1.4);
       } else if (L.int + L.drop >= 2) {
         P(fan(c.team), F2(['{L} and {PL} are NOT on the same page right now.', 'Somebody get {L} and {PL} in a room together this week.', 'The {L}–{PL} thing isn’t clicking yet.']), 1);
@@ -509,7 +510,7 @@
     if (c.champ) {
       out.push({ kind: 'trend', text: `#${x.T.replace(/\s/g, '')}Champions`, sub: `Trending everywhere · ${short(Math.round(c.fol * 3 + 50000))} posts` });
       titlePosts(c, x).forEach(p => out.push(p));
-    } else if (c.trending) out.push({ kind: 'trend', text: F(any(['#{LU}SZN', '#{T}Rising', '#{L}Effect', '#{AB}vs{OAB}'])), sub: `Trending in football · ${short(Math.round(c.fol * (0.6 + b / 6)))} posts` });
+    } else if (c.trending) out.push({ kind: 'trend', text: F(any(['#{LUH}SZN', '#{T}Rising', '#{LH}Effect', '#{AB}vs{OAB}'])), sub: `Trending in football · ${short(Math.round(c.fol * (0.6 + b / 6)))} posts` });
     // how many voices: a quiet day draws a handful, a great one floods the mentions
     const n = Math.round(4 + b * 1.4), pool = [];
     for (let i = 0; i < n; i++) {
@@ -1168,5 +1169,5 @@
     return stamp(out);
   }
 
-  const media = PG.media = { tagMem, dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST };
+  const media = PG.media = { nick: n => (NICK = String(n || "").trim()), tagMem, dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST };
 })();

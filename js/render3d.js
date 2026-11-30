@@ -396,6 +396,10 @@
     collar: collar(4, 12),
     tape: ankleTape(12),
     playband: new T.CylinderGeometry(0.064, 0.062, 0.115, 10).translate(0, -0.125, 0),
+    /* eye black under each eye, on the cheekbone below the visor: a thin stripe, or a bold smear (a career player's
+       own choice: optional) */
+    eyeblk: merge([-1, 1].map(s => new T.BoxGeometry(0.036, 0.009, 0.006).rotateY(-s * 0.4).translate(s * 0.046, -0.055, -0.186))),
+    eyewide: merge([-1, 1].map(s => new T.BoxGeometry(0.044, 0.017, 0.008).rotateY(-s * 0.4).translate(s * 0.047, -0.058, -0.185))),
     /* a towel tucked into the front of the belt, hanging over one thigh (a career player's own choice: optional) */
     towel: merge([new T.BoxGeometry(0.1, 0.05, 0.05).translate(0.08, -0.03, -0.2), new T.BoxGeometry(0.09, 0.22, 0.016).translate(0.08, -0.15, -0.222)]),
     /* a stripe down both sides of the thigh, following its taper */
@@ -525,6 +529,7 @@
     ['upperArm', ['shL', 'shR'], 'arm', 'limb', 1], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['faL', 'faR'], 'arm', 'limb', 1], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
+    ['eyeblk', ['head'], 'eyeblk', '', 0, 1], ['eyewide', ['head'], 'eyeblk', '', 0, 1],
     ['thigh', ['hipL', 'hipR'], 'pants', 'limb', 1], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
     ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
   ];
@@ -544,6 +549,14 @@
     if (role === 'RB') return BUILD.back;
     if (/^(CB|FS|SS)/.test(role)) return BUILD.db;
     return BUILD.slim;
+  }
+
+  /* a career player's own frame (C.look in career.js): height in inches (75 is 6'3", the position's own size) and a
+     lean or strong build over his position's body type. Drawing only. */
+  function bodyOf(b, look) {
+    if (!look || (!look.ht && !look.bd)) return b;
+    const k = look.bd === 'lean' ? [0.95, 0.94, 0.94] : look.bd === 'thick' ? [1.06, 1.07, 1.07] : [1, 1, 1];
+    return [b[0] * k[0], b[1] * k[1], b[2] * (1 + ((+look.ht || 75) - 75) * 0.011), b[3] * k[2]];
   }
 
   function setBuild(f, b) {
@@ -897,10 +910,21 @@
      visor, facemask and bands over the team's kit. 'kit' (or nothing) leaves a piece as the team wears it; 'team' and
      'team2' are the team's two colors. Bands 'none' takes the sleeve and wrist bands off. No yellow in the list. */
   const LOOK_HEX = { white: '#f1f1f1', black: '#17191e', grey: '#aeb6c2', silver: '#d3dae4', clear: '#9db3c7', dark: '#14161c', red: '#c2362f', blue: '#2d6cdf', green: '#1f9d6b', orange: '#e8742a', pink: '#e0569a', purple: '#7c3aed' };
-  const LOOK_HIDE = new Set(['sleeve', 'wrist']), EXTRAS = { t: new Set(['towel']), b: new Set(['playband']), tb: new Set(['towel', 'playband']) };
+  const LOOK_HIDE = new Set(['sleeve', 'wrist']), EXTRAS = new Map();
 
-  /* the optional gear a player wears: a towel if he chose one, and every quarterback has a play-call wristband */
-  const gearOf = p => EXTRAS[(p.look && p.look.towel && p.look.towel !== 'kit' ? 't' : '') + (p.role === 'QB' ? 'b' : '')] || null;
+  /* the optional gear a player wears: a towel and eye black if he chose them, and every quarterback has a play-call
+     wristband */
+  function gearOf(p) {
+    const l = p.look || {}, want = [];
+    if (l.towel && l.towel !== 'kit') want.push('towel');
+    if (p.role === 'QB') want.push('playband');
+    if (l.eye === 'stripe') want.push('eyeblk');
+    if (l.eye === 'wide') want.push('eyewide');
+    if (!want.length) return null;
+    const key = want.join();
+    if (!EXTRAS.has(key)) EXTRAS.set(key, new Set(want));
+    return EXTRAS.get(key);
+  }
 
   function lookColors(c, look, t) {
     if (!look) return c;
@@ -909,6 +933,8 @@
     for (const k of ['glove', 'shoe', 'sock', 'visor', 'mask', 'trim', 'arm']) if (look[k] && look[k] !== 'kit' && hex(look[k])) o[k] = hex(look[k]);
     if (look.glove === 'bare') o.glove = o.skin;
     o.towel = hex(look.towel) || '#f1f1f1';
+    if (hex(look.band)) o.band = hex(look.band);
+    o.eyeblk = '#0d0e11';
     return o;
   }
 
@@ -1937,12 +1963,12 @@
     if (a && !a.kick && (a.x1 !== p.x || a.y1 !== p.y)) {
       f.thx = a.x1 - p.x;
       f.thy = a.y1 - p.y;
-      f.thRel = throwRel(f.wind || 0, a.T);
+      f.thRel = throwRel(f.wind || 0, a.T, f.thS);
     }
     if (f.thx === undefined || !(f.thRel > 0)) {
       f.thx = -Math.sin(f.heading);
       f.thy = Math.cos(f.heading);
-      f.thRel = throwRel(f.wind || 0, 9);
+      f.thRel = throwRel(f.wind || 0, 9, f.thS);
     }
   }
 
@@ -1995,7 +2021,9 @@
     if (age < rel) return 1 + Math.pow((age - cock) / (rel - cock), 1.25);
     return 2 + (1 - Math.pow(1 - Math.min(1, (age - rel) / TH_FIN), 2));
   }
-  const throwRel = (wind, T) => Math.min(TH_COCK * (1 - wind) + TH_WHIP, 0.4 * (T || 9));
+  /* a quick release cuts the wind-up short; over the top takes a longer, higher one */
+  const TH_STYLE = { quick: [0.55, 0.07, -0.06], over: [1.25, -0.06, 0.06] };
+  const throwRel = (wind, T, style) => Math.min(TH_COCK * (TH_STYLE[style] ? TH_STYLE[style][0] : 1) * (1 - wind) + TH_WHIP, 0.4 * (T || 9));
 
   /* The pose at moment x into tg. With `legs`, the hips and feet too (a set throw); without, the chest and arms over
      whatever the legs are doing (a throw on the run). Returns how far his hips are turned to his right of the target;
@@ -2004,7 +2032,12 @@
 
   function throwBody(f, tg, x, legs) {
     throwAt(x);
-    const v = THV, psi = v[1];
+    const v = THV, psi = v[1], sty = f.thS && TH_STYLE[f.thS];
+    if (sty) {
+      const k = Math.sin(Math.PI * clamp((x - 0.6) / 2, 0, 1));  // from the cock through the release: the arm's slot, out wide (three-quarters) or straight up
+      v[15] += sty[1] * k;
+      v[16] += sty[2] * k;
+    }
     tg[CHRX] = v[12];
     tg[CHRY] = v[13];
     tg[CHRZ] = v[14];
@@ -6401,7 +6434,8 @@
       if (fresh) {
         f.hide = p.suit || p.hoodie ? BARE_HIDE : p.ref ? REF_HIDE : p.look && p.look.trim === 'none' ? LOOK_HIDE : null;
         f.extra = p.hoodie ? CAP_ON : p.suit ? HAIR_ON : gearOf(p);  // a cutscene's referee is dressed like the officials, the commissioner in a suit
-        setBuild(f, p.ref || p.suit ? BUILD.ref : p.hoodie ? BUILD.qb : buildOf(p.role));
+        setBuild(f, p.ref || p.suit ? BUILD.ref : p.hoodie ? BUILD.qb : bodyOf(buildOf(p.role), p.look));
+        f.thS = (p.look && p.look.thr) || '';  // his throwing motion
         const home = p.team === 0, kit = p.team === (G.home || 0), c = p.hoodie ? HOOD(p.team === 1 ? t1 : t0) : p.suit ? SUIT : p.ref ? { ...REF_COLORS, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] } : lookColors(teamColors(home ? t0 : t1, kit, SKIN[(p.num * 7 + i) % SKIN.length]), p.look, home ? t0 : t1);  // kit: home colors for the home side, white for the visitors
         if (envSnow && !p.ref && !p.suit && !p.hoodie && !p.look && (p.num * 13 + i) % 5 < 3) c.arm = p.num % 2 ? '#f1f1f1' : '#17191e';  // in the snow most of them wear long sleeves under the jersey, white or black
         if (dirtGame !== G) {
@@ -6978,10 +7012,11 @@
       sc.add(key1);
       sc.add(f.root);
       const meshes = {};
-      for (const [name, joints, color,,, opt] of PART_DEFS) {
+      for (const [name, joints, color, fit,, opt] of PART_DEFS) {
         meshes[name] = joints.map(j => {
           const m = new T.Mesh(GEO_HI[name] || GEO[name], partMat(name));
           m.userData.color = color;
+          m.userData.fit = fit;
           if (opt) m.visible = false;  // the studio figure keeps his helmet on
           f[j].add(m);
           return m;
@@ -7014,9 +7049,15 @@
   /* dress the studio figure in a kit */
   function dress(st, team, home, num, look) {
     const c = lookColors(teamColors(team, home, SKIN[(num * 3) % SKIN.length]), look, team);
+    const bb = bodyOf([1, 1, 1, 1], look);
+    setBuild(st.f, bb);
+    st.f.root.scale.setScalar(bb[2]);  // the studio figure stands at full size, not the field's
+    applyPose(st.f);  // the shoulders sit where his build puts them
     for (const name in st.meshes) for (const m of st.meshes[name]) {
       m.material.color.set(c[m.userData.color] || (m.userData.color === 'arm' ? c.skin : '#f1f1f1'));
       if (name === 'playband') m.visible = false;
+      if (m.userData.fit) m.scale.copy(m.userData.fit === 'body' ? st.f.bodyS : st.f.limbS);  // his build, as on the field
+      if (name === 'eyeblk' || name === 'eyewide') m.visible = !!(look && look.eye === (name === 'eyeblk' ? 'stripe' : 'wide'));
       if (LOOK_HIDE.has(name)) m.visible = !(look && look.trim === 'none');
       if (name === 'towel') m.visible = !!(look && look.towel && look.towel !== 'kit');
     }

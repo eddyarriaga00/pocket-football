@@ -561,7 +561,10 @@
     if (ps.caught) {
       if (ps.passer === me) {
         my.pyd += g;
-        if (td) my.ptd++;
+        if (td) {
+          my.ptd++;
+          nickCall(me);
+        }
       }
       if (c === me) {
         my.recyd += g;

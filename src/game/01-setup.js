@@ -151,6 +151,20 @@
   }
   window.PG.caption = caption;
 
+  /* a booth line of its own, words only (the career player's nickname, 2.22): never over a caption still showing */
+  function capSay(text, dur, tries = 8) {
+    const el = $('#cap');
+    if (!el || !SET.cap || G.state === 'menu' || AUTO) return;
+    if (el.classList.contains('on')) {
+      if (tries > 0) setTimeout(() => capSay(text, dur, tries - 1), 1500);
+      return;
+    }
+    el.innerHTML = `<small>Booth</small>${esc(text)}`;
+    el.classList.add('on');
+    clearTimeout(capT);
+    capT = setTimeout(() => el.classList.remove('on'), (dur || 2.6) * 1000);
+  }
+
   const LCOL_0 = window.PG.data.LCOL.slice(), LCOL_CB = ['#ffffff', '#ff7a3d', '#56c8ff', '#3f7fe8', '#ff8fd0'];
   /* four more to earn: each opens at a count of milestones (js/milestones.js draws the same track) */
   const ACC_EARN = { rose: ['#ff7eb6', 5], lime: ['#8be36b', 10], ice: ['#7fd4ff', 15], magenta: ['#e36bff', 20] };

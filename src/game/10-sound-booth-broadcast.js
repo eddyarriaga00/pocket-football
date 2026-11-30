@@ -194,12 +194,23 @@
     return out.join(' · ');
   }
 
+  /* the name on a card: with the career player's nickname, when he has one */
+  const shownName = p => (p.nick ? `\u201c${p.nick}\u201d ${p.name}` : p.name);
+
+  /* the booth calls the career player by his nickname after a touchdown of his (captions only: the recorded voices
+     never say a name). Its own dice: a line must never change a game. */
+  function nickCall(p) {
+    if (!p || !p.nick || AUTO || QUIET) return;
+    const n = p.nick, l = [`${n} with the touchdown strike.`, `That is why they call him ${n}.`, `${n} does it again.`, `Another one from ${n}.`];
+    setTimeout(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
+  }
+
   function playerCard(p, tag) {
     if (!bcLive()) return;
     const b = p && G.box && G.box[p.team + p.role], line = b && boxLine(b);
     if (!line) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(p.name)}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
+    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
   }
 
   /* one tracking number for a player: big on the left in his team's color, what it is, and the play it came from */
@@ -269,7 +280,7 @@
   function statCard(p, big, what, play) {
     if (!bcLive() || !p) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(p.name)} #${p.num}</strong><span>${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
+    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(shownName(p))} #${p.num}</strong><span>${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
   }
 
   /* Around the league at a quarter break: the other games this week, as far as they have got. Their finals were played

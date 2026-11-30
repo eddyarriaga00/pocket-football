@@ -152,6 +152,20 @@
   }
   window.PG.caption = caption;
 
+  /* a booth line of its own, words only (the career player's nickname, 2.22): never over a caption still showing */
+  function capSay(text, dur, tries = 8) {
+    const el = $('#cap');
+    if (!el || !SET.cap || G.state === 'menu' || AUTO) return;
+    if (el.classList.contains('on')) {
+      if (tries > 0) setTimeout(() => capSay(text, dur, tries - 1), 1500);
+      return;
+    }
+    el.innerHTML = `<small>Booth</small>${esc(text)}`;
+    el.classList.add('on');
+    clearTimeout(capT);
+    capT = setTimeout(() => el.classList.remove('on'), (dur || 2.6) * 1000);
+  }
+
   const LCOL_0 = window.PG.data.LCOL.slice(), LCOL_CB = ['#ffffff', '#ff7a3d', '#56c8ff', '#3f7fe8', '#ff8fd0'];
   /* four more to earn: each opens at a count of milestones (js/milestones.js draws the same track) */
   const ACC_EARN = { rose: ['#ff7eb6', 5], lime: ['#8be36b', 10], ice: ['#7fd4ff', 15], magenta: ['#e36bff', 20] };
@@ -3147,7 +3161,10 @@
     if (ps.caught) {
       if (ps.passer === me) {
         my.pyd += g;
-        if (td) my.ptd++;
+        if (td) {
+          my.ptd++;
+          nickCall(me);
+        }
       }
       if (c === me) {
         my.recyd += g;
@@ -6686,12 +6703,23 @@
     return out.join(' · ');
   }
 
+  /* the name on a card: with the career player's nickname, when he has one */
+  const shownName = p => (p.nick ? `\u201c${p.nick}\u201d ${p.name}` : p.name);
+
+  /* the booth calls the career player by his nickname after a touchdown of his (captions only: the recorded voices
+     never say a name). Its own dice: a line must never change a game. */
+  function nickCall(p) {
+    if (!p || !p.nick || AUTO || QUIET) return;
+    const n = p.nick, l = [`${n} with the touchdown strike.`, `That is why they call him ${n}.`, `${n} does it again.`, `Another one from ${n}.`];
+    setTimeout(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
+  }
+
   function playerCard(p, tag) {
     if (!bcLive()) return;
     const b = p && G.box && G.box[p.team + p.role], line = b && boxLine(b);
     if (!line) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(p.name)}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
+    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
   }
 
   /* one tracking number for a player: big on the left in his team's color, what it is, and the play it came from */
@@ -6761,7 +6789,7 @@
   function statCard(p, big, what, play) {
     if (!bcLive() || !p) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(p.name)} #${p.num}</strong><span>${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
+    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(shownName(p))} #${p.num}</strong><span>${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
   }
 
   /* Around the league at a quarter break: the other games this week, as far as they have got. Their finals were played
@@ -7945,6 +7973,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.22', 'November 2026', ['Your look in a career has more: a nickname, your height and build, eye black, the color of your play-call wristband and your throwing motion (standard, quick release or over the top)', 'Your height and build show on the field and on your card, with your listed height and weight', "The booth's captions and the cards on the broadcast call you by your nickname after your touchdown passes, and the feed uses it too"]],
     ['2.21', 'November 2026', ["What's new is easier to find: a note on the main menu after every update, and a card at the top of Settings, More", "What's new shows the version you are on first, then the updates sorted: Latest, Career, Field, Sound and Look", 'Settings has five tabs with icons: Game, Look, Sound, Access and More']],
     ['2.20', 'November 2026', ['Choose how your career starts: the combine, a top-five pick, a late first-round pick, a day-three pick, undrafted or a veteran backup', 'Pick your team, or let the league decide where you land']],
     ['2.19', 'November 2026', ['A new career is a quarterback: the wide receiver choice is gone (receiver careers you already have still play)']],

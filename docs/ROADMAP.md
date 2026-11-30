@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `5bcac50`, before the player's height, build, eye black, wristband, throwing motion and nickname (2.22) (2026-11-30)
   - `73971a8`, before before the new What's new and Settings layout (2026-11-30 night) (2026-11-30)
   - `061efcf`, before before choosing how a career starts (2026-11-30 night) (2026-11-30)
   - `b8ce8ae`, before before quarterback-only careers (2026-11-30 night) (2026-11-30)
@@ -4020,6 +4021,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 02:12 2.21. The owner: 'sort what's new better and add it somewhere more noticeable make the settings better organized and noticeable'. What's new: the current version on its own card, then tabs Latest (the ten releases before it, by version) and Career, Field, Sound, Look (every older line sorted by its words, tagged with its version); opening it marks it seen. Main menu: a green 'New in vX' note under the daily strip until What's new is opened; Settings > More starts with a What's new card, and the More tab carries a dot while unseen. Settings: five icon tabs (hwj): Game (rules, call the defense, rule book, replays, button side, celebration), Look (accent and graphics), Sound (volume, effects, music, commentary, captions, vibration), Access (text, contrast, motion, color-blind, button size), More (What's new, about, tips, teams, rosters, account, saves); the duplicate button-side switch is gone. Career card text no longer mentions receivers. Checked: every setting is still on a tab; screenshots of the menu note, What's new and Settings More at 390; audit menus clean at 320 and 390; fingerprint unchanged.
 
+02:32 2.22. The owner: 'Player customization: height and build shown on the field, eye black, a play-call wristband color, a throwing style, and a nickname.' Built roadmap 8b: Your look (career hub) gains a nickname box, a height stepper with weight, build, throwing motion, eye black and wristband rows; render3d bodyOf/TH_STYLE/eyeblk; booth cards and a caption-only line use the nickname (capSay waits for a gap), media.js uses it in about 40% of posts with hashtag-safe forms. Checked: default portrait identical to 2.21, heights 6'0" to 6'6" drawn shorter/taller, eye black visible under the visor, caption 'Slinger does it again.' after a touchdown pass, feed post 'Slinger gets it.'; H.career 3 and X.career 2 clean; fingerprint unchanged; audit look panel and career clean at 320, 390, 440.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4690,9 +4693,15 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   team): a named team moves to that pick); day-three (a strong team, trust 34, 3 years at 0.9, +250 XP), undrafted
   (a middle team, trust 40, the minimum) and veteran backup (age 27, +4 on every rating, a strong team, trust 28,
   2 years at 1.8) go straight to the hub.
-- [ ] 8b. (Same message: "add more customization to the player".) More for the player's look and make-up: height and
+- [x] 8b. (Same message: "add more customization to the player".) More for the player's look and make-up: height and
   build drawn on the field, eye black, a play-call wristband color, a throwing style (quick release or over the top),
-  and a nickname the booth's captions and the feed use.
+  and a nickname the booth's captions and the feed use. Done in 2.22: Your look on the career hub opens with a
+  nickname box, a height stepper (6'0" to 6'6", with the weight it gives), build (lean, standard, strong) and the
+  throwing motion; eye black (stripe or bold) and the wristband color join the gear rows. render3d.js bodyOf scales
+  the figure (field and portraits; the default portrait is byte-for-byte the 2.21 one), eyeblk/eyewide are new
+  optional head parts, TH_STYLE changes the wind-up time and arm slot. The nickname goes on the broadcast cards, a
+  caption-only booth line after his touchdown passes (capSay waits for a gap) and about 40% of feed posts (with
+  hashtag-safe forms). All drawing and words: no play changes.
 - [ ] 8c. (Same message: "more to the career mode chapters".) More chapters and more to each: a rookie camp battle, a
   contract year, the franchise quarterback, a comeback season after a bad or injured one, and mentoring a rookie as a
   veteran; a chapter card when the season opens and a short chapter summary when it ends.

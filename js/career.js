@@ -227,6 +227,7 @@
       x.tkl = a.tkl;
     }
     x.look = C.look || null;  // his own gear and skin tone (see LOOKS): drawing only
+    if (C.nick) x.nick = C.nick;  // the booth's cards and captions use it
     return { rt: ovr(), spd: BASE[POS[C.pos].base] * (1 + (a.spd - 80) * 0.004), num: C.num, name: C.name, celeb: C.celeb ?? -1, x };
   }
 
@@ -1530,13 +1531,41 @@
     ['trim', 'Arm bands', [['kit', 'Kit'], ['white', 'White'], ['black', 'Black'], ['team', 'Team'], ['none', 'None']]],
     ['arm', 'Sleeves', [['kit', 'None'], ['white', 'White'], ['black', 'Black'], ['team', 'Team'], ['team2', 'Second']]],
     ['towel', 'Towel', [['kit', 'None'], ['white', 'White'], ['black', 'Black'], ['team', 'Team'], ['team2', 'Second'], ['red', 'Red'], ['blue', 'Blue'], ['pink', 'Pink']]],
+    ['eye', 'Eye black', [['kit', 'None'], ['stripe', 'Stripe'], ['wide', 'Bold']]],
+    ['band', 'Play-call wristband', [['kit', 'White'], ['black', 'Black'], ['team', 'Team'], ['team2', 'Second'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green'], ['orange', 'Orange'], ['purple', 'Purple']]],
   ];
+  /* his frame and his motion (2.22): height and build are drawn on the field and on his card; the throwing motion is
+     how his arm comes through (a quick release lets the ball go sooner in the motion, over the top winds up longer and
+     higher). Drawing only: none of them changes a play. [key, label, options, the default] */
+  const BODY = [
+    ['ht', 'Height', [72, 73, 74, 75, 76, 77, 78].map(n => [n, `${Math.floor(n / 12)}\u2032${n % 12}\u2033`]), 75],
+    ['bd', 'Build', [['lean', 'Lean'], ['std', 'Standard'], ['thick', 'Strong']], 'std'],
+    ['thr', 'Throwing motion', [['std', 'Standard'], ['quick', 'Quick release'], ['over', 'Over the top']], 'std'],
+  ];
+  const bodyOf = k => {
+    const d = BODY.find(b => b[0] === k);
+    return C.look && C.look[k] != null ? C.look[k] : d[3];
+  };
+  /* height and weight as a roster lists them: 6'3" 215 */
+  const htWt = () => {
+    const h = +bodyOf('ht'), b = bodyOf('bd');
+    return `${Math.floor(h / 12)}\u2032${h % 12}\u2033 ${215 + (h - 75) * 7 + (b === 'lean' ? -15 : b === 'thick' ? 18 : 0)}`;
+  };
+  /* height: a step shorter or taller, the roster line between */
+  const htStep = () => {
+    const h = +bodyOf('ht');
+    return `<div class="seg stp" data-lk="ht"><button data-v="${Math.max(72, h - 1)}" aria-label="Shorter (6 foot 0 is the shortest)">\u2212</button><span>${htWt()} lb</span><button data-v="${Math.min(78, h + 1)}" aria-label="Taller (6 foot 6 is the tallest)">+</button></div>`;
+  };
+  const NICK_OK = /[^A-Za-z0-9 .'\-]/g;
   const lookOf = k => (C.look && C.look[k]) || 'kit';
   const lookSum = () => {
-    const bits = LOOKS.filter(([k]) => lookOf(k) !== 'kit').map(([k, l, o]) => `${l.toLowerCase()} ${(o.find(x => x[0] === lookOf(k)) || ['', ''])[1].toLowerCase()}`);
+    const bits = (C.nick ? [`\u201c${C.nick}\u201d`] : []).concat(BODY.filter(([k, , , d]) => bodyOf(k) !== d).map(([k, , o]) => o.find(x => x[0] === bodyOf(k))[1].toLowerCase()), LOOKS.filter(([k]) => lookOf(k) !== 'kit').map(([k, l, o]) => `${l.toLowerCase()} ${(o.find(x => x[0] === lookOf(k)) || ['', ''])[1].toLowerCase()}`));
     return bits.length ? bits.slice(0, 3).join(' · ') + (bits.length > 3 ? ` · +${bits.length - 3}` : '') : 'Team kit';
   };
-  const lookHtml = () => `<h2>Skin tone</h2><div class="seg wrap" data-lk="skin">${SKINS.map((c, i) => `<button data-v="${i}" class="${C.look && C.look.skin === i ? 'on' : ''}" aria-label="Skin tone ${i + 1}"><i class="dot" style="--c:${c}"></i>${i + 1}</button>`).join('')}</div>`
+  const lookHtml = () => `<h2>Nickname</h2><div class="nkr"><input id="nick" maxlength="14" autocomplete="off" placeholder="None" value="${esc(C.nick || '')}" aria-label="Nickname"><button class="btn2" id="nkgo">Save</button></div>
+  <p class="note">The booth\u2019s captions and the feed call you by it now and then.</p>`
+    + BODY.map(([k, l, o]) => `<h2>${l}</h2>${k === 'ht' ? htStep() : `<div class="seg wrap" data-lk="${k}">${o.map(([v, n]) => `<button data-v="${v}" class="${bodyOf(k) === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`}`).join('')
+    + `<h2>Skin tone</h2><div class="seg wrap" data-lk="skin">${SKINS.map((c, i) => `<button data-v="${i}" class="${C.look && C.look.skin === i ? 'on' : ''}" aria-label="Skin tone ${i + 1}"><i class="dot" style="--c:${c}"></i>${i + 1}</button>`).join('')}</div>`
     + LOOKS.map(([k, l, o]) => `<h2>${l}</h2><div class="seg wrap" data-lk="${k}">${o.map(([v, n]) => `<button data-v="${v}" class="${lookOf(k) === v ? 'on' : ''}">${n}</button>`).join('')}</div>`).join('')
     + '<p class="note">Your own gear over the team\u2019s kit. It shows on the field and on your card.</p>';
 
@@ -2648,6 +2677,7 @@
       }
     }
     if (!C.pre) chapterPay();
+    if (PG.media && PG.media.nick) PG.media.nick(C.nick);  // the feed's name for him
     if (!tab || tab === 'up') tab = 'home';  // the hub opens on Home: what is next, and what needs an answer
     const t = team(C.team);
     let sure = false;  // the trade button has been tapped once
@@ -2655,7 +2685,7 @@
     let lookOpen = false;  // and so is the player's look
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button>
-  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
+  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · ${htWt()} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
   <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
   ${tab==='home'?`${tilesHtml()}
@@ -2799,11 +2829,21 @@
       };
       scr.querySelectorAll('[data-lk] button').forEach(b => b.onclick = () => {
         const k = b.parentNode.dataset.lk;
-        C.look = Object.assign({}, C.look, { [k]: k === 'skin' ? +b.dataset.v : b.dataset.v });
+        C.look = Object.assign({}, C.look, { [k]: k === 'skin' || k === 'ht' ? +b.dataset.v : b.dataset.v });
         persist();
         PG.snd('tick');
         keepScroll(draw);
       });
+      const nk = $('#nkgo');
+      if (nk) nk.onclick = () => {
+        const v = $('#nick').value.replace(NICK_OK, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+        if (v) C.nick = v;
+        else delete C.nick;
+        persist();
+        if (PG.media && PG.media.nick) PG.media.nick(C.nick);
+        PG.snd('tick');
+        keepScroll(draw);
+      };
       scr.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
         socTab = b.dataset.st;
         socAll = false;
