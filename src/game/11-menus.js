@@ -53,7 +53,17 @@
     $('#sd1').classList.toggle('has', G.poss === 1);
   }
 
+  /* Pinch zoom (2.54): allowed on the menus, for anyone who needs the text bigger; blocked in a game, where two
+     fingers are steering and throwing (the viewport tag's scale, and touch-action on #app and .menu, via html.zm).
+     Going back to max scale 1 also puts a zoomed page back to size as a game starts. */
+  function zoomable(on) {
+    document.documentElement.classList.toggle('zm', !!on);
+    const m = document.querySelector('meta[name="viewport"]');
+    if (m) m.setAttribute('content', on ? 'width=device-width,initial-scale=1,viewport-fit=cover' : 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no');
+  }
+
   function toMenu() {
+    zoomable(true);
     bcHide();
     if ($('#cap')) $('#cap').classList.remove('on');
     if (PG.audio) PG.audio.scene('menu');

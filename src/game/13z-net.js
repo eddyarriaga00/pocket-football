@@ -415,6 +415,7 @@
     NET.name = o.name || 'Your friend';
     NET.onEnd = o.onEnd || null;
     toMenu();
+    zoomable(false);
     G = Object.assign(menuState(), { state: 'dead', mode: 'net', net: true, netGuest: true, pad2: 'none', tm: [o.a, o.b], env: o.env || { time: 'night', weather: 'clear' }, score: [0, 0], q: 1, ql: o.ql || 120, clock: o.ql || 120, to: [3, 3], poss: 0, down: 1, togo: 10, los: 25, dir: 1, bx: FW / 2, coach: true });
     P = [];
     ps = null;

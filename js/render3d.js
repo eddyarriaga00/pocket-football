@@ -2612,12 +2612,12 @@
      the arm to get there: he bends further at the waist, a little more each frame, until the straight arm reaches
      (1.78). Measured before: linemen's hands hung 36 cm over the turf on average and the center's was half a yard
      from the ball, because the hips end up higher than the stance asks for. f.bend is kept while he is set. */
-  function bendToReach(f, tg, k, world) {
+  function bendToReach(f, tg, k, world, most) {
     const sh = k ? f.shR : f.shL;
     inv4.copy(f.chest.matrixWorld).invert();
     HAND.copy(world).applyMatrix4(inv4);
     const over = Math.hypot(HAND.x - sh.position.x, HAND.y - sh.position.y, HAND.z - sh.position.z) - (UPPER + FORE - 0.02);
-    f.bend = clamp((f.bend || 0) + clamp(over, -0.03, 0.12) * 0.5, 0, 0.75);
+    f.bend = clamp((f.bend || 0) + clamp(over, -0.03, 0.12) * 0.5, 0, most || 0.75);  // most: how far over he may go (a holder on one knee, 1.3)
     tg[CHRX] -= f.bend;
   }
 
@@ -4211,6 +4211,7 @@
        until it is kicked out from under it */
     const d = s.dir;
     tg.set(KNEEL);
+    tg[PELY] = 0.5;  // sat back on his heel (2.54: kneeling up he could not reach the ball, measured 0.24 yards over it)
     tg[CHRX] = -0.3;
     tg[HEADRX] = 0.25;
     PX.eyes = false;
@@ -4228,7 +4229,8 @@
     if (near) HAND.copy(ball.position);
     else HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.75, -(p.y + d * 0.5));
     if (near && ps.air && ps.air.t > s.kickHit) HAND.set(p.x + (ps.bx - p.x) * 0.85, 0.5, -p.y);  // it has gone: the hand stays where it was
-    HAND.y += near ? 0.16 : 0;
+    const catching = near && ps.air && ps.air.t < (s.kickSnap || 0.3) + 0.05;  // the snap on its way: both hands out to the ball itself
+    HAND.y += near && !catching ? 0.2 : 0;  // then the wrist over it: his fingertip, a hand's length below, rests on top of the ball (2.54: it was 0.16)
     HAND.applyMatrix4(inv4);
     for (let k = 0; k < 2; k++) {
       const sh = k ? f.shR : f.shL;
@@ -4238,8 +4240,8 @@
     /* and he leans over until his hand is on the ball (1.79: kneeling upright, his hand hung 0.57 yards above it) */
     if (near && !(ps.air && ps.air.t > s.kickHit)) {
       DOWNAT.copy(ball.position);
-      DOWNAT.y += 0.16;
-      bendToReach(f, tg, 0, DOWNAT);
+      DOWNAT.y += catching ? 0 : 0.2;
+      bendToReach(f, tg, 0, DOWNAT, 1.3);
     } else if (!near) f.bend = 0;
     else tg[CHRX] -= f.bend || 0;
     PX.armRate = 30;
@@ -6849,7 +6851,7 @@
         if (a.t >= 0.05 && lastKicker && P.indexOf(lastKicker) >= 0) RX.kicker = lastKicker;
         if (RX.kicker) {
           RX.kickHit = 0.45;
-          RX.kickAt = [a.x0 - ux * 0.6 - uy * 0.18, a.y0 - uy * 0.6 + ux * 0.18, ux, uy];  // further back than a place kick: the ball is up on a tee and the foot meets it later in the swing (measured: at 0.35 the toe was 0.3 past it as it left)
+          RX.kickAt = [a.x0 - ux * 0.6 - uy * 0.18, a.y0 - uy * 0.6 + ux * 0.18, ux, uy];  // checked again 2.54: the kicking foot's line passes 0.19 from the ball's middle as it leaves the tee, the shoe's width and the ball's girth between them  // further back than a place kick: the ball is up on a tee and the foot meets it later in the swing (measured: at 0.35 the toe was 0.3 past it as it left)
         }
       }
       lastKicker = RX.kicker;

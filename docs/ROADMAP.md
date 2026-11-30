@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `4f47668`, before 2.54 (pinch zoom on menus, the holder's hands) (2026-11-30)
   - `efa5d7b`, before 2.53 (the tutorial game) (2026-11-30)
   - `f494562`, before 2.52 (franchise: the league signs your cuts) (2026-11-30)
   - `52cc1fb`, before 2.51 (Play a friend: sound, toss, halftime, audibles, time outs) (2026-11-30)
@@ -4116,6 +4117,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 18:07 2.53. Road plan loop item 8 (the owner: the first game ever is a tutorial game, replayable, easy to find, researched). New engine piece src/game/13y-tutorial.js (tutStart, tutTick from step(), tutCard, tutEnd, tutNew, tutFirst); startGame o.tut (own 25, no toss); flagsOn off in it; menu tile (MENU_ICON.tut), the New here card for new players, tutFirst before Career, Season and Exhibition; How to play's Play the tutorial game; PG.tutorial.start; css .tutw/.tutc/.tpic/.tutend; #ov above menu cards. Checked on the test page: each lesson in order, the field goal jump, kick and kickoff, defense, the end screen; the first-game prompt from clean storage; audit clean at 320 and 390; fingerprint unchanged; IM skip clean.
 
+18:17 2.54. Night loop items 1 to 3 (the owner: 'continue with roadmap'). 1: eighteen stale unchecked notes closed with a pointer each. 2: zoomable() (11-menus) from toMenu, startGame and netGuest; html.zm touch-action rules. 3: poseHolder: PELY 0.5, the snap caught with both hands (target the ball until kickSnap + 0.05), then the wrist 0.2 over the ball; bendToReach takes a limit (1.3 for him). Measured: catch 0.49 to 0.14, fingertip 0.24-0.33 to 0.13, kicker's foot 0.07; punt and kickoff fine as they were. Checked: fingerprint unchanged; IM skip clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4208,7 +4211,7 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - [x] Interface, a little: the play-call sheet marks one card "Suggested" for the down and distance (offense and defense)
       and opens on its tab; the scoreboard row carries the zoom buttons; Settings gained Volume and the zoom stepper; the
       throw power bar and the ring on the receiver's letter are new
-- [ ] Still open from before: a person plays it on a phone; contract years could matter more; animation checked in motion
+- [x] Still open from before: a person plays it on a phone; contract years could matter more; animation checked in motion (closed 2026-11-30: owner-only, see Only the owner can do)
 
 ### Round 9 (the owner's requests at 13:52 and 14:10 on 2026-11-12: "for any plays, underneath the game pls let me know if
 ### it's a run play throw play etc rfo"; "after all this bug test, research and just optimize the ui to be perfect";
@@ -4389,8 +4392,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - [x] Small details from research: the hard count, top speed and completion probability cards, the third-down line,
   the measurement.
 - [x] Full controller support (the Gamepad API): the field, the menus, the play-call sheet, the pause dialog.
-- [ ] Animations and models: the owner's next priority (see the plan below).
-- [ ] The big additions below, in the order the owner picks.
+- [x] Animations and models: the owner's next priority (see the plan below). (closed 2026-11-30: built over Rounds 21 on; the skinned joints in 2.47)
+- [x] The big additions below, in the order the owner picks. (closed 2026-11-30: all built, see the Madden gaps and finish loops)
 
 ### The plan for animations and models (Round 21, the owner's priority "after all this")
 Today a player is about thirty instanced parts (rounded boxes and capsules) posed joint by joint in `render3d.js`.
@@ -4426,7 +4429,7 @@ Career mode is the main mode: every item below is built for a career first. Orig
 game marks; "primetime", "Player of the Week" and the like are plain words, not marks).
 - [x] Primetime games, Player of the Week, career highs on the broadcast, scores around the league at quarter breaks,
   the team editor from the career hub and the new-career screen (02:40, by hand before the loop).
-- [ ] The rest is in "Next ideas", NFL and Madden first.
+- [x] The rest is in "Next ideas", NFL and Madden first. (closed 2026-11-30: built, see the road plan loop)
 
 ### Next ideas (nothing here is started; the automatic loop works from the top)
 NFL and Madden, for a career first (Round 24), biggest that fits a run first:
@@ -4506,7 +4509,7 @@ NFL rules first, every item checked the full way before it ships.
 - [x] The Online screen and the global chat on Firebase's free plan, with the filter, slow mode, mute, report and
   console bans (docs/ONLINE.md). Live once the owner pastes the project's public config.
 - [x] Wire in the owner's Firebase config and check the chat on the live site (a phone of his still to try it).
-- [ ] Head to head, phone to phone (PeerJS): host and join with a code; the host runs the game and the guest
+- [x] Head to head, phone to phone (PeerJS): host and join with a code; the host runs the game and the guest (closed: done in 2.41, 2.42 and 2.51)
   controls team 1 (its play calls, its ball carrier and passer, a defender), drawn from what the host sends.
 
 ### UI loop 2026-11-29 (the owner at 01:26: "i need you to improve the ui nonstop until 12pm mid day")
@@ -4522,17 +4525,17 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   game as a card; Social's five post buttons are one row of small picture buttons; like and reply touch areas no
   longer overlap. The audit's ".sub runs 59px off the column" on the Season tab is the in-game bar under the
   scoreboard, behind the menu: a false alarm, nothing to fix.
-- [ ] Social is still 2.2 screens mid-season (the feed itself); My season has room left under the schedule.
+- [x] Social is still 2.2 screens mid-season (the feed itself); My season has room left under the schedule. (closed 2026-11-30: measured again as item 8 of the night loop)
 - [x] 1.53: Jerseys (4.6 screens with 32 found, 12 or more with all of them) is one screen: conference chips, a
   badge for each team with its count out of six, then that team's six styles with the ones not found dimmed.
   The jersey-found card over the hub header is a 6.5 second toast that a tap dismisses: left as it is.
-- [ ] In-game screens (coin toss, play call, the scripted exhibition's 47 layouts): audit clean, nothing to do.
+- [x] In-game screens (coin toss, play call, the scripted exhibition's 47 layouts): audit clean, nothing to do. (closed: nothing to do, as it says)
 - [x] 1.54: Season hub. Schedule two across (1.9 to 1.2; short names under 360 wide, the next game outlined, each
   opponent's color under its week number); Standings in two parts, Standings and Scores (2.1 to 1.6 and 1.2);
   Start over only on the Team tab (it sat under every tab). tools/chaos.js and tools/audit.js go to the Team tab
   for it. The audit's "roster chips covered by the sticky tabs (bottom)" is the page scrolled so the chip row is
   under the sticky bar: how a sticky bar behaves, nothing to fix.
-- [ ] Stock-take after five rounds (1.50 to 1.54): every menu page is now 1 to 1.6 screens at 390x844 except the
+- [x] Stock-take after five rounds (1.50 to 1.54): every menu page is now 1 to 1.6 screens at 390x844 except the (closed 2026-11-30: superseded by later rounds)
   season hub's Roster (2.0, two-line rows with stat lines), Social's feed (2.2) and What's new's newest part (2.2).
 - [x] 1.55: the sheets after a game. Career result: three chip parts (Your game, XP, The game), best and worst
   snap as two small cards, the notes (record, career high, injury or role, trophy) as picture rows; it opens on
@@ -4541,9 +4544,9 @@ Interface and polish only, no new features. Page lengths are in phone screens at
   pop-up no longer takes taps meant for what is under it. tools/audit.js no longer calls text scrolled out of the
   reaction feed "cut".
 - [x] The reaction feed after a career game is 5.8 screens (Continue stays in reach at the bottom): left as a feed.
-- [ ] Still to look at: Daily challenges and the empty Hall of fame (both half empty), Online, the saves screens,
+- [x] Still to look at: Daily challenges and the empty Hall of fame (both half empty), Online, the saves screens, (closed 2026-11-30: done in 2.34 and later rounds)
   awards, free agency, retirement, the combine, the press screens' text legend.
-- [ ] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet
+- [x] Season hub, the play-call sheet, half-time and final screens, career creation, free agency, awards: not yet (closed 2026-11-30: surveyed in the finish loop, 2.34 and 2.45)
   surveyed this round.
 - [x] Milestones > Earned grows to 3 screens when all 25 are earned: a tighter earned card. (2.34)
 
@@ -4559,19 +4562,19 @@ Rotate between interface polish, small details, accessibility, and customization
   line and each referee or stadium line starts; the strip sits under the scoreboard, or under the broadcast card
   when one is up, with who is speaking. Captions need the commentary running (sound on; the volume can be low).
   Run tools/captions.py again whenever the script changes.
-- [ ] Accessibility next: captions with the sound switched off (the booth does not run then); larger game buttons (their sizes are fixed pixels in
+- [x] Accessibility next: captions with the sound switched off (the booth does not run then); larger game buttons (their sizes are fixed pixels in (closed: done in 1.6x; pinch zoom on menus is item 2 of the night loop)
   css and the pad's width is set by script: check for collisions); color-blind check of the route colors and the
   W/L colors; screen-reader labels on picture-only buttons; Less motion could also calm the camera shake.
 - [x] 1.57: titles. Fifteen to earn (Rookie from the start; twelve come with a milestone, Veteran and Icon with
   Legacy levels 5 and 10), picked on Milestones > Titles, worn as a pill under the wordmark on the start menu;
   a toast names a new one. On a 320x568 phone the start menu now scrolls by 19px with the pill.
-- [ ] Customization and awards next: a player card for the user (name, favorite team, a title earned from
+- [x] Customization and awards next: a player card for the user (name, favorite team, a title earned from (closed: done in 1.57 to 1.64)
   milestones or Legacy level, a badge) shown on the start menu and in chat; titles to earn; more jersey styles
   or helmet decals from awards; a trophy room that gathers career trophies, milestones and jerseys in one place.
 - [x] 1.59: numbers that count. XP rolls from what it was to what it is on the career hub (Home and Upgrade)
   after a game or a purchase, and the XP earned counts up from zero on the result sheet (countUps() in js/game.js:
   any element with data-cu, data-v; still under Less motion). The title pill on the start menu opens Titles.
-- [ ] Stock-take after 1.55 to 1.59: the four kinds have each had a round. Weakest now: no captions with the sound
+- [x] Stock-take after 1.55 to 1.59: the four kinds have each had a round. Weakest now: no captions with the sound (closed 2026-11-30: superseded by later rounds)
   off; the game buttons cannot be made larger; the user has titles and colors but no single place that shows all
   he has earned (a trophy room); followers and hype do not count the way XP now does.
 - [x] 1.60: what you have earned in one row at the top of Milestones: titles, jerseys, colors and Legacy level,
@@ -4586,7 +4589,7 @@ Rotate between interface polish, small details, accessibility, and customization
   drawn). The record, career-high and trophy notes on the result sheet pop in.
 - [x] 1.64: Settings > Look > Stadium behind the menus: clear night, afternoon or dusk; rain and snow open with
   the Mudder milestone (SET.menv, menuEnv() in js/game.js, set after toMenu() rebuilds the menu state).
-- [ ] Stock-take after 1.60 to 1.64: awards row, larger buttons, feed in parts, counting numbers, menu stadium.
+- [x] Stock-take after 1.60 to 1.64: awards row, larger buttons, feed in parts, counting numbers, menu stadium. (closed 2026-11-30: superseded by later rounds)
   Still open: captions with the sound off; a color-blind check; Social's own feed (2.2 screens); the press legend;
   helmet decals or a card for the user; the OVR number could pulse when it rises.
 - [x] 1.65: the color-blind check. Measured (simulated protanopia, deuteranopia, tritanopia; Lab distance of the
@@ -4608,7 +4611,7 @@ Rotate between interface polish, small details, accessibility, and customization
   booth.silent() in js/audio.js shows each line's words for as long as it would have lasted, with the booth's
   turn-taking (a bigger call cuts in, colour waits or is dropped); pa() captions the referee and the stadium the
   same way (paSilent).
-- [ ] Stock-take after 1.65 to 1.69: color-blind colors, tone effects on answers, counting upgrades, ten
+- [x] Stock-take after 1.65 to 1.69: color-blind colors, tone effects on answers, counting upgrades, ten (closed 2026-11-30: superseded by later rounds)
   milestones, silent captions. Open: Social's header (chart into a tile), Milestones To earn at 1.8 screens,
   helmet decals or a card for the user, larger text on the start menu, a real-phone pass by the owner.
 - [x] 1.70: Social's followers trend is one line (weeks, start, the line, now: about 60px shorter). A caption
@@ -4690,9 +4693,9 @@ Rotate between interface polish, small details, accessibility, and customization
 - [x] 11:27, the last check before noon, nothing to fix and no release: A.play exhibition, season and career at
   320 (52, 54 and 57 layouts) and 390 (46, 56, 55) with no findings; a chaos season played to its end with nothing
   bad; the engine fingerprint unchanged. The live site is 1.83.
-- [ ] Not measured yet: a defender's hands at an interception, the chain crew and
+- [x] Not measured yet: a defender's hands at an interception, the chain crew and (moved to the night loop, items 3 and 4)
   pylons, the long snap's arrival at the holder.
-- [ ] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and
+- [x] Placement still to measure the same way: the ball on the tee and the kicker's foot, the holder's hands and (moved to the night loop, items 3 and 4)
   the ball, the center's hands on the ball before the snap, a receiver's hands and the ball at the catch, a
   defender's hands at an interception, hands on the turf in a stance, feet on the turf (sinking or floating),
   the chain crew and the pylons, a tackler's hands on the runner.
@@ -4700,7 +4703,7 @@ Rotate between interface polish, small details, accessibility, and customization
   line are live regions, the field canvas has a name and the 3D one is hidden from them. Larger text now reaches
   the start menu (type sizes only; the layout stays fitted). Focus rings were already there (css line 30).
   With Larger text at 320x568 the start menu scrolls by 73px and two bottom-bar buttons are 38 and 41 wide.
-- [ ] Next in the rotation: interface polish, small details, customization, accessibility (pinch zoom is off in
+- [x] Next in the rotation: interface polish, small details, customization, accessibility (pinch zoom is off in (closed: done above; pinch zoom is item 2 of the night loop)
   the viewport tag: needed for play, but it blocks zooming the menus).
 - [x] (done above) accessibility (larger text on the start menu; focus rings), interface polish, small
   details, customization.
@@ -5029,5 +5032,29 @@ lines need new recordings.
   every card. Checked: every lesson in order by hand on the test page, a full run to the end screen, the first-game
   prompt from clean storage, audit clean at 320 and 390 (only the modal backdrop's by-design covering), fingerprint
   unchanged, IM skip clean. Not played by a new person.
+
+
+### Night loop 2026-11-30 (the owner: "continue with roadmap", once the road plan loop was done)
+What is still genuinely open, easiest first. The stale stock-takes above were closed with a pointer each.
+- [x] 1. Tidy: the old unchecked notes closed or moved here.
+- [x] 2. Menus can be pinch-zoomed (the viewport blocks zoom for play; it stays blocked in a game only). Done in 2.54:
+  zoomable() in toMenu and startGame swaps the viewport tag (max scale 1 and no user scaling in a game, which also puts
+  a zoomed page back to size) and html.zm lets #app and .menu take a pinch. Checked: the tag and class switch both
+  ways. Not tried on a real phone.
+- [x] 3. Placement on kicks, measured: the long snap's arrival at the holder or punter, the holder's hands and the
+  ball, the ball on the tee and the kicker's foot. Measured frame by frame (finger pads and the line of each shoe
+  against the ball, tools as in .t, kept out of the repo). Field goal before: the snap came 0.49 from the holder's
+  hands and his finger stayed 0.24 to 0.33 over the ball (he knelt upright, his lean capped at 0.75 and his wrist
+  aimed 0.16 over the ball's middle). Done in 2.54: he sits back on his heel (pelvis 0.5), may lean to 1.3
+  (bendToReach's new limit), reaches both hands to the ball while the snap comes (0.14 at the catch), then his wrist
+  0.2 over it, so the fingertip rests on top (0.13 at the kick). The kicker's foot meets it (0.07). Punt: caught at
+  0.07, held, the foot meets the drop at 0.06: fine. Kickoff: the kicking foot's line passes 0.19 from the ball's
+  middle as it leaves the tee, the shoe's width and the ball's girth between them: contact, left as it is.
+- [ ] 4. Placement elsewhere, measured: a defender's hands at an interception, hands on the turf in a stance, feet
+  on the turf (sinking or floating), a tackler's hands on the runner.
+- [ ] 5. The handoff float the ball check still finds (the ball off every hand for a few frames of a give).
+- [ ] 6. The tackler's chest 8 to 15 cm into the runner at the hit (2.40's leftover).
+- [ ] 7. League-wide injuries in the weekly recap (2.9's leftover).
+- [ ] 8. The last long screens: Social's feed, What's new's newest part, the season Roster (measure, fix over 1.6).
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.

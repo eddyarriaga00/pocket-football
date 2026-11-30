@@ -1894,3 +1894,6 @@ html.big .mtop .utl{font-size:11px}
 .tutend .tre span{display:block;font-size:12px;color:var(--mute)}
 .tutend .go{margin-top:14px}
 #ov{z-index:70}  /* a question over the menus sits above their cards (2.53: the first-game prompt) */
+/* pinch zoom on the menus (2.54): html.zm is set by toMenu and taken off as a game starts */
+html.zm #app{touch-action:pan-x pan-y pinch-zoom}
+html.zm .menu{touch-action:pan-y pinch-zoom}

@@ -340,6 +340,7 @@
 
   /* opt: {a,b,ql,diff,mode,lock,hero,ovr,mustWin,onEnd,onQuit} */
   function startGame(o) {
+    zoomable(false);  // no pinch zoom while playing (2.54)
     if (!QUIET && $('#banner')) $('#banner').classList.remove('on');  // a note from the menus does not ride over the matchup
     const lock = o.lock || null, first = o.mode && o.mode !== 'exh' && rnd() < 0.5 ? 1 : 0;  // exhibition always opens with the user receiving
     G = { state: 'dead', mode: o.mode || 'exh', tm: [o.a, o.b], ros: (r0 => [r0, mkRoster(o.b, [-6, -3, 0, 5, 9][o.diff ?? 2] ?? 0, o.ovr && o.ovr[1], namesOf(r0))])(o.ros0 || mkRoster(o.a, 0, o.ovr && o.ovr[0])),
@@ -7385,7 +7386,17 @@
     $('#sd1').classList.toggle('has', G.poss === 1);
   }
 
+  /* Pinch zoom (2.54): allowed on the menus, for anyone who needs the text bigger; blocked in a game, where two
+     fingers are steering and throwing (the viewport tag's scale, and touch-action on #app and .menu, via html.zm).
+     Going back to max scale 1 also puts a zoomed page back to size as a game starts. */
+  function zoomable(on) {
+    document.documentElement.classList.toggle('zm', !!on);
+    const m = document.querySelector('meta[name="viewport"]');
+    if (m) m.setAttribute('content', on ? 'width=device-width,initial-scale=1,viewport-fit=cover' : 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no');
+  }
+
   function toMenu() {
+    zoomable(true);
     bcHide();
     if ($('#cap')) $('#cap').classList.remove('on');
     if (PG.audio) PG.audio.scene('menu');
@@ -8410,6 +8421,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.54', 'November 2026', ['Pinch to zoom on the menus, if you need the text bigger (still off in a game)', 'Field goals: the holder catches the snap and keeps his finger on top of the ball until it is kicked']],
     ['2.53', 'November 2026', ["The tutorial game: a new player's first game teaches every control, one at a time, in a real game", 'Picking a play, the snap, running, passing, downs, kicks, your kickoff and defense, each in a short coach card right when you need it', 'Play it again any time from the Tutorial tile on the menu or the top of How to play']],
     ['2.52', 'November 2026', ['Franchise: players you release, let go or cut, and free agents you pass on, sign with other teams', 'They play for their new team when you meet, and Office > Moves shows where everyone went']],
     ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
@@ -10315,6 +10327,7 @@
     NET.name = o.name || 'Your friend';
     NET.onEnd = o.onEnd || null;
     toMenu();
+    zoomable(false);
     G = Object.assign(menuState(), { state: 'dead', mode: 'net', net: true, netGuest: true, pad2: 'none', tm: [o.a, o.b], env: o.env || { time: 'night', weather: 'clear' }, score: [0, 0], q: 1, ql: o.ql || 120, clock: o.ql || 120, to: [3, 3], poss: 0, down: 1, togo: 10, los: 25, dir: 1, bx: FW / 2, coach: true });
     P = [];
     ps = null;

@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.54', 'November 2026', ['Pinch to zoom on the menus, if you need the text bigger (still off in a game)', 'Field goals: the holder catches the snap and keeps his finger on top of the ball until it is kicked']],
     ['2.53', 'November 2026', ["The tutorial game: a new player's first game teaches every control, one at a time, in a real game", 'Picking a play, the snap, running, passing, downs, kicks, your kickoff and defense, each in a short coach card right when you need it', 'Play it again any time from the Tutorial tile on the menu or the top of How to play']],
     ['2.52', 'November 2026', ['Franchise: players you release, let go or cut, and free agents you pass on, sign with other teams', 'They play for their new team when you meet, and Office > Moves shows where everyone went']],
     ['2.51', 'November 2026', ['Play a friend: your friend hears the game (sounds and the booth) on their own phone', 'They are the visitors, so they call the coin toss, and whoever wins chooses', 'Their own halftime screen, and their own audibles, flips and time outs']],
