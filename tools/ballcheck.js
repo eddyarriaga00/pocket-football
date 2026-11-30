@@ -60,7 +60,7 @@ window.BC = (() => {
     (s.ring = s.ring || []).push(row);
     if (s.ring.length > 10) s.ring.shift();
     if (s.tail && s.tail.n-- > 0) s.tail.rows.push(row);
-    const flying = !!a || ps.loose || b[2] < 0.42 || (d().G.state === 'live' && ps.t < 0.17 && !ps.thrown && !ps.handoff);  // the snap is a throw of its own
+    const flying = !!a || ps.loose || b[2] < 0.42 || R.spiked || (d().G.state === 'live' && ps.t < 0.17 && !ps.thrown && !ps.handoff);  // the snap is a throw of its own; a spiked ball bounces away by design
     const jump = s.last && !flying && Math.hypot(b[0] - s.last[0], b[1] - s.last[1], b[2] - s.last[2]) > 0.8;
     s.last = b;
     if ((!flying && near > 0.42) || jump) {  // the ball is 0.3 from tip to middle: two hands on it sit about that far from its centre

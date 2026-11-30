@@ -343,6 +343,7 @@
     for (const [name, joints, color] of PART_DEFS) {
       meshes[name] = joints.map(j => {
         const m = new T.Mesh(GEO_HI[name] || GEO[name], partMat(name));
+        if (K.skinPlain) K.skinPlain(f, m, name, joints.indexOf(j));
         m.userData.color = color;
         f[j].add(m);
         return m;

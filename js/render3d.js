@@ -64,16 +64,18 @@
     const flat = list.map(g => g.index ? g.toNonIndexed() : g);
     let n = 0;
     for (const g of flat) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), sw = flat.some(g => g.attributes.pgSW) ? new Float32Array(n * 2) : null;
     let o = 0;
     for (const g of flat) {
       pos.set(g.attributes.position.array, o);
       nor.set(g.attributes.normal.array, o);
+      if (sw && g.attributes.pgSW) sw.set(g.attributes.pgSW.array, o / 3 * 2);  // skin weights (a piece without them stays on its own joint)
       o += g.attributes.position.count * 3;
     }
     const out = new T.BufferGeometry();
     out.setAttribute('position', new T.BufferAttribute(pos, 3));
     out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    if (sw) out.setAttribute('pgSW', new T.BufferAttribute(sw, 2));
     return out;
   }
 
@@ -248,24 +250,44 @@
   /* The limbs: one recipe each, built at two finenesses, so the gameplay model has the same muscle as the close one
      (until 2026-11-13 it was plain tapered tubes). Thigh with quadriceps and hamstring, a calf that swells behind the
      shin, biceps and triceps, a forearm that narrows to the wrist. */
+  /* 2.47: one skin over the joints. The elbow, the knee and the top of the thigh used to be two stiff pieces meeting
+     at a ball; now the skin near each of them is shared between the two bones (two-bone blending in the players'
+     vertex shader, see SKIN_GLSL), so a bent arm or leg is one smooth surface. skinW writes each vertex's share of
+     the other bone(s) (pgSW: [the next bone along the limb, the pelvis]); the balls at the joints keep none, so they
+     stay round and fill the inside of the bend. */
+  const HE = 0.12, HK = 0.15, HIPW = 0.75;  // how far either side of the elbow and the knee the skin is shared; how much of the top of the thigh goes with the pelvis
+  const sstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  function skinW(g, fa, fb) {
+    const p = g.attributes.position, w = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      w[i * 2] = fa ? fa(p.getY(i)) : 0;
+      w[i * 2 + 1] = fb ? fb(p.getY(i)) : 0;
+    }
+    g.setAttribute('pgSW', new T.BufferAttribute(w, 2));
+    return g;
+  }
+  const thighW = g => skinW(g, y => sstep(-L1 + HK, -L1 - HK, y), y => HIPW * sstep(-0.28, 0.05, y));  // the knee below, the pelvis above
   const THIGH = [[0.123, 0], [0.128, -0.07], [0.122, -0.17], [0.107, -0.29], [0.093, -0.4], [0.087, -0.47]];
-  const mkThigh = (seg, pad) => merge([sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, (v, front, back) => {
+  const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, (v, front, back) => {
     v.z += -0.024 * bell((v.y + 0.17) / 0.14) * front + 0.014 * bell((v.y + 0.2) / 0.15) * back;  // quadriceps (and the thigh pad over them) and hamstring
-  }), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0), ...(pad ? [new T.SphereGeometry(0.05, 10, 6).scale(1.15, 1.35, 0.3).translate(0, -0.485, -0.076)] : [])]);  // the knee, and the pad over it
-  const mkShin = seg => sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
+  })), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0), ...(pad ? [new T.SphereGeometry(0.05, 10, 6).scale(1.15, 1.35, 0.3).translate(0, -0.485, -0.076)] : [])]);  // the knee, and the pad over it
+  const mkShin = seg => skinW(sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
     v.z += 0.024 * bell((v.y + 0.14) / 0.09) * back - 0.004 * bell((v.y + 0.2) / 0.12) * front;  // the calf
-  });
+  }), y => sstep(-HK, HK, y));  // its top goes with the thigh
   /* 2.44: arms built like a football player's: a seventh thicker than they were (they read as thin under the pads),
      the sleeves, the elbow and the wristband with them */
   const ARMK = 1.14, armP = prof => prof.map(([r, y]) => [r === 0.01 ? r : r * ARMK, y]);
-  const mkUpperArm = seg => merge([sculpt(armP([[0.01, 0.05], [0.062, 0.036], [0.075, 0], [0.078, -0.08], [0.07, -0.18], [0.061, -0.275]]), seg, (v, front, back) => {
+  const mkUpperArm = seg => merge([skinW(sculpt(armP([[0.01, 0.05], [0.062, 0.036], [0.075, 0], [0.078, -0.08], [0.07, -0.18], [0.061, -0.275]]), seg, (v, front, back) => {
     v.z += -0.016 * bell((v.y + 0.13) / 0.075) * front + 0.012 * bell((v.y + 0.14) / 0.085) * back;  // biceps in front, triceps behind
     v.x *= 1 + 0.07 * bell((v.y + 0.05) / 0.06);  // the deltoid, out under the sleeve
-  }), new T.SphereGeometry(0.066 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
-  const mkForeArm = seg => sculpt(armP([[0.01, 0.04], [0.047, 0.03], [0.06, 0], [0.062, -0.06], [0.053, -0.15], [0.043, -0.23], [0.04, -0.262], [0.01, -0.275]]), seg, (v, front, back) => {
+  }), y => sstep(-0.3 + HE, -0.3 - HE, y)), new T.SphereGeometry(0.066 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
+  const mkForeArm = seg => skinW(sculpt(armP([[0.01, 0.04], [0.047, 0.03], [0.06, 0], [0.062, -0.06], [0.053, -0.15], [0.043, -0.23], [0.04, -0.262], [0.01, -0.275]]), seg, (v, front, back) => {
     v.z += 0.01 * bell((v.y + 0.07) / 0.06) * back;
     v.x *= 1 + 0.08 * bell((v.y + 0.06) / 0.06);  // the forearm is widest just below the elbow
-  });
+  }), y => sstep(-HE, HE, y));  // its top goes with the upper arm
 
   /* The hips, as football pants sit: a yoke wider than it is deep that wraps over the tops of both thighs, so the legs
      come out of the pants instead of hanging under a ball (it was a near-sphere, and read as one from behind a lineman).
@@ -406,7 +428,7 @@
     /* a towel tucked into the front of the belt, hanging over one thigh (a career player's own choice: optional) */
     towel: merge([new T.BoxGeometry(0.1, 0.05, 0.05).translate(0.08, -0.03, -0.2), new T.BoxGeometry(0.09, 0.22, 0.016).translate(0.08, -0.15, -0.222)]),
     /* a stripe down both sides of the thigh, following its taper */
-    pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.004, y]), 3, a - 0.2, 0.4))),
+    pantStripe: thighW(merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.004, y]), 3, a - 0.2, 0.4)))),
     thigh: mkThigh(12, true),
     shin: mkShin(12),
     foot: cleatPart(8, false, false),
@@ -438,7 +460,7 @@
     foreArm: mkForeArm(14),
     wrist: new T.CylinderGeometry(0.053 * ARMK, 0.049 * ARMK, 0.055, 14).translate(0, -0.215, 0),
     ...HAND_HI,
-    pantStripe: merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.0035, y]), 5, a - 0.17, 0.34))),
+    pantStripe: thighW(merge([Math.PI / 2, Math.PI * 1.5].map(a => lathe(THIGH.map(([r, y]) => [r + 0.0035, y]), 5, a - 0.17, 0.34)))),
     thigh: mkThigh(18, true),
     shin: mkShin(18),
     foot: cleatPart(12, true, false),
@@ -495,6 +517,10 @@
   const FINISH = { torso: 'cloth', belly: 'cloth', pads: 'cloth', sleeveCap: 'cloth', helmet: 'gloss', stripe: 'gloss', mask: 'metal', hips: 'satin', thigh: 'satin' };
   let toonRamp = null;
   function partMat(name, rimmed = true) {
+    const m = partMat0(name, rimmed);
+    return BONES[name] ? skinMat(m, BONES[name]) : m;
+  }
+  function partMat0(name, rimmed) {
     const k = FINISH[name];
     if (SH.toonOn && SH.toonOn()) {
       // the stylized look: three flat bands of light (see SH.rim for the colored shadows and the painted highlight)
@@ -514,16 +540,138 @@
     return rimmed ? SH.rim(m, k) : m;
   }
 
+  function partMat0(name, rimmed) {
+    const k = FINISH[name];
+    if (SH.toonOn && SH.toonOn()) {
+      // the stylized look: three flat bands of light (see SH.rim for the colored shadows and the painted highlight)
+      if (!toonRamp) {
+        toonRamp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat);
+        toonRamp.minFilter = toonRamp.magFilter = T.NearestFilter;
+        toonRamp.needsUpdate = true;
+      }
+      const t = new T.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonRamp });
+      return rimmed ? SH.rim(t, k) : t;
+    }
+    const m = k === 'gloss' ? new T.MeshPhongMaterial({ color: 0xffffff, shininess: 120, specular: 0x9aa0aa, vertexColors: true })
+      : k === 'metal' ? new T.MeshPhongMaterial({ color: 0xffffff, shininess: 70, specular: 0xb8bec8, vertexColors: true })
+      : k === 'satin' ? new T.MeshPhongMaterial({ color: 0xffffff, shininess: 22, specular: 0x262a30, vertexColors: true })
+      : new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+    if (k === 'cloth') m.extensions = { derivatives: true };  // the mesh fades by pixel size (fwidth); WebGL 1 needs asking
+    return rimmed ? SH.rim(m, k) : m;
+  }
+
+  /* ---------- the skin over the joints (2.47) ----------
+     A skinned part is drawn by its own joint, as every part is, and each vertex is also pulled toward where another
+     bone would carry it, by its share in pgSW. The other bone's pull is handed over as a matrix in the part's own
+     space (rel: from the part's joint to the other bone, so with the limb straight it is the identity): per figure
+     as instanced attributes in the game, as uniforms on the studio figure. Rows of three vec4s, not a mat4, to keep
+     the attribute count down. A: the next bone along the limb; B (the thigh only): the pelvis. */
+  const BONES = {
+    upperArm: { A: ['faL', 'faR'], offA: (f, k) => v3.copy((k ? f.elR : f.elL).position).negate(), pA: [0, -0.3, 0] },
+    foreArm: { A: ['shL', 'shR'], offA: (f, k) => v3.copy((k ? f.elR : f.elL).position), pA: [0, 0, 0] },
+    thigh: { A: ['kneeL', 'kneeR'], offA: (f, k) => v3.copy((k ? f.kneeR : f.kneeL).position).negate(), pA: [0, -L1, 0], B: ['pelvis', 'pelvis'], offB: (f, k) => v3.copy((k ? f.hipR : f.hipL).position), pB: [0, 0, 0] },
+    shin: { A: ['hipL', 'hipR'], offA: (f, k) => v3.copy((k ? f.kneeR : f.kneeL).position), pA: [0, 0, 0] },
+  };
+  BONES.pantStripe = BONES.thigh;
+  const SKIN_PARS = `
+    #ifdef PG_SKIN
+      attribute vec2 pgSW;
+      #ifdef USE_INSTANCING
+        attribute vec4 pgA0; attribute vec4 pgA1; attribute vec4 pgA2;
+        #ifdef PG_SKIN_B
+          attribute vec4 pgB0; attribute vec4 pgB1; attribute vec4 pgB2;
+        #endif
+      #else
+        uniform vec4 pgA0; uniform vec4 pgA1; uniform vec4 pgA2;
+        #ifdef PG_SKIN_B
+          uniform vec4 pgB0; uniform vec4 pgB1; uniform vec4 pgB2;
+        #endif
+      #endif
+      mat4 pgRows(vec4 a, vec4 b, vec4 c) { return mat4(a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0); }
+    #endif`;
+  const SKIN_MAIN = `
+    #ifdef PG_SKIN
+      mat4 pgSkin = mat4(1.0) * (1.0 - pgSW.x - pgSW.y) + pgRows(pgA0, pgA1, pgA2) * pgSW.x;
+      #ifdef PG_SKIN_B
+        pgSkin += pgRows(pgB0, pgB1, pgB2) * pgSW.y;
+      #endif
+    #endif`;
+  /* A straight blend of two turns cuts the corner: a vertex half way round a 90 degree bend lands on the chord, 0.7
+     of the way out, and the joint pinches. The two bones turn about the joint between them, so the blended point is
+     put back out to its own distance from that joint (onto the arc). */
+  const SKIN_POS = `
+    {
+      vec3 pgP = (pgSkin * vec4(transformed, 1.0)).xyz;
+      vec3 pgC = PG_PA;
+      #ifdef PG_SKIN_B
+        if (pgSW.y > pgSW.x) pgC = PG_PB;
+      #endif
+      float pgD0 = length(transformed - pgC), pgD1 = length(pgP - pgC);
+      transformed = pgD1 > 1e-5 ? pgC + (pgP - pgC) * (pgD0 / pgD1) : pgP;
+    }
+`;
+  const IDROWS = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]];
+  /* outline: the stylized look's ink edge, which must bend with the skin it outlines */
+  function skinMat(m, sk, outline) {
+    const vec = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
+    m.defines = Object.assign({}, m.defines, { PG_SKIN: '', PG_PA: vec(sk.pA) }, sk.B ? { PG_SKIN_B: '', PG_PB: vec(sk.pB) } : {});
+    const U = m.userData.pgU = {};
+    for (const b of sk.B ? 'AB' : 'A') for (let r = 0; r < 3; r++) U['pg' + b + r] = { value: new T.Vector4(...IDROWS[r]) };
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(m, sh, r);
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n' + SKIN_PARS)
+        .replace('void main() {', 'void main() {\n' + SKIN_MAIN)
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef PG_SKIN\nobjectNormal = mat3(pgSkin) * objectNormal;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef PG_SKIN\n' + SKIN_POS + (outline ? 'transformed += normalize(mat3(pgSkin) * normal) * 0.018;\n' : '') + '#endif');
+    };
+    const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+    m.customProgramCacheKey = () => key() + '-skin' + (sk.B ? 'B' : '') + (outline ? 'O' : '');
+    return m;
+  }
+  /* the other bone's pull, in the part's space: (M_joint S)^-1 x M_bone x T(off) x S, as three rows into out at o */
+  const skI = new T.Matrix4(), skM = new T.Matrix4(), skT = new T.Matrix4();
+  let skinOn = true;  // test hook (PG.r3d.skin): off draws every part stiff on its own joint, as before 2.47
+  function skinRel(out, o, mjs, mb, off, sc) {
+    if (!skinOn) {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = r === c ? 1 : 0;
+      return;
+    }
+    skI.copy(mjs).invert();
+    skM.copy(mb).multiply(skT.makeTranslation(off.x, off.y, off.z));
+    if (sc) skM.scale(sc);
+    skM.premultiply(skI);
+    const e = skM.elements;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = e[c * 4 + r];
+  }
+  /* a figure built of plain meshes (the studio, the test arenas): each skinned mesh works its pull out as it is drawn */
+  const skRow = new Float32Array(12);
+  function skinPlain(f, m, name, k) {
+    const sk = BONES[name];
+    if (!sk || !m.material.userData.pgU) return;
+    const U = m.material.userData.pgU;
+    m.onBeforeRender = () => {
+      for (const b of sk.B ? 'AB' : 'A') {
+        skinRel(skRow, 0, m.matrixWorld, f[sk[b][k]].matrixWorld, sk['off' + b](f, k), m.scale);
+        for (let r = 0; r < 3; r++) U['pg' + b + r].value.set(skRow[r * 4], skRow[r * 4 + 1], skRow[r * 4 + 2], skRow[r * 4 + 3]);
+      }
+    };
+  }
+
   const OUTLINED = new Set(['torso', 'belly', 'pads', 'helmet', 'upperArm', 'foreArm', 'hand', 'fing', 'fing2', 'hips', 'thigh', 'shin', 'foot', 'toe', 'sleeveCap']);
-  let outlineM = null;
-  function outlineMat() {
-    if (outlineM) return outlineM;
-    outlineM = new T.MeshBasicMaterial({ color: 0x0a0e18, side: T.BackSide });
-    outlineM.onBeforeCompile = sh => {
+  const outlineMs = {};
+  function outlineMat(name) {
+    const sk = BONES[name], key = sk ? name : '';
+    if (outlineMs[key]) return outlineMs[key];
+    const m = outlineMs[key] = new T.MeshBasicMaterial({ color: 0x0a0e18, side: T.BackSide });
+    if (sk) return skinMat(m, sk, true);  // pushed out along the skinned normal
+    m.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.018;');
     };
-    outlineM.customProgramCacheKey = () => 'pg-outline';
-    return outlineM;
+    m.customProgramCacheKey = () => 'pg-outline';
+    return m;
   }
 
   /* [name, joints it follows, color key, what body type scales it ('body', 'limb' or nothing), casts a shadow] */
@@ -883,8 +1031,18 @@
     for (const p of parts) {
       const n = p.joints.length, sc = p.fit === 'body' ? f.bodyS : p.fit === 'limb' ? f.limbS : null, gone = (f.hide && f.hide.has(p.name)) || (p.opt && !(f.extra && f.extra.has(p.name)));
       for (let k = 0; k < n; k++) {
-        const jm = f[p.joints[k]].matrixWorld;
-        p.mesh.setMatrixAt(i * n + k, gone ? ZERO4 : sc ? fit4.copy(jm).scale(sc) : jm);
+        const jm = f[p.joints[k]].matrixWorld, m = gone ? ZERO4 : sc ? fit4.copy(jm).scale(sc) : jm;
+        p.mesh.setMatrixAt(i * n + k, m);
+        if (p.sk && !gone) {
+          const o = (i * n + k) * 12, tw = p.twin;
+          if (tw) {  // the pants' stripe rides the thigh: the same pulls
+            p.skA.set(tw.skA.subarray(o, o + 12), o);
+            p.skB.set(tw.skB.subarray(o, o + 12), o);
+            continue;
+          }
+          skinRel(p.skA, o, m, f[p.sk.A[k]].matrixWorld, p.sk.offA(f, k), sc);
+          if (p.skB) skinRel(p.skB, o, m, f[p.sk.B[k]].matrixWorld, p.sk.offB(f, k), sc);
+        }
       }
     }
   }
@@ -6150,8 +6308,25 @@
     scene.add(contact);
     /* body parts */
     parts = PART_DEFS.map(([name, joints, color, fit, shadow, opt]) => {
-      const mat = partMat(name);
-      const mesh = new T.InstancedMesh(GEO[name], mat, CAP * joints.length);
+      const mat = partMat(name), sk = BONES[name], n = joints.length;
+      /* a skinned part's per-figure pulls (three rows each for A and B) ride on a geometry of its own that shares the
+         shape's attributes */
+      const skA = sk ? new Float32Array(CAP * n * 12) : null, skB = sk && sk.B ? new Float32Array(CAP * n * 12) : null, skBufs = [];
+      const skinned = (src, from) => {
+        if (!sk) return src;
+        const g = new T.BufferGeometry();
+        for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
+        if (src.index) g.setIndex(src.index);
+        for (const [b, arr] of [['A', skA], ['B', skB]]) if (arr) {
+          const ib = new T.InstancedInterleavedBuffer(arr.subarray(from * n * 12), 12, 1).setUsage(T.DynamicDrawUsage);
+          for (let r = 0; r < 3; r++) g.setAttribute('pg' + b + r, new T.InterleavedBufferAttribute(ib, 4, r * 4));
+          skBufs.push(ib);
+        }
+        return g;
+      };
+      if (sk) for (let i = 0; i < CAP * n; i++) for (const arr of [skA, skB]) if (arr) for (let r = 0; r < 3; r++) arr[i * 12 + r * 5] = 1;  // the identity until he is drawn
+      const geo = skinned(GEO[name], 0);
+      const mesh = new T.InstancedMesh(geo, mat, CAP * joints.length);
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -6161,7 +6336,7 @@
          slot after the last bench figure, so the benches stay on the light model when the camera comes in */
       let hi = null;
       if (GEO_HI[name]) {
-        hi = new T.InstancedMesh(GEO_HI[name], mat, (CAP - SIDELINE) * joints.length);
+        hi = new T.InstancedMesh(skinned(GEO_HI[name], SIDELINE), mat, (CAP - SIDELINE) * joints.length);
         hi.instanceMatrix = new T.InstancedBufferAttribute(mesh.instanceMatrix.array.subarray(SIDELINE * joints.length * 16), 16);
         hi.instanceMatrix.setUsage(T.DynamicDrawUsage);
         hi.instanceColor = new T.InstancedBufferAttribute(mesh.instanceColor.array.subarray(SIDELINE * joints.length * 3), 3);
@@ -6174,14 +6349,16 @@
          pushed out along their normals, in near-black */
       let ol = null;
       if (SH.toonOn && SH.toonOn() && OUTLINED.has(name)) {
-        ol = new T.InstancedMesh(GEO[name], outlineMat(), CAP * joints.length);
+        ol = new T.InstancedMesh(geo, outlineMat(name), CAP * joints.length);
         ol.instanceMatrix = mesh.instanceMatrix;
         ol.frustumCulled = false;
         ol.count = 0;
         scene.add(ol);
       }
-      return { name, mesh, hi, ol, joints, color, fit, shadow, opt: !!opt };
+      return { name, mesh, hi, ol, joints, color, fit, shadow, opt: !!opt, sk, skA, skB, skBufs };
     });
+    const thighP = parts.find(p => p.name === 'thigh'), stripeP = parts.find(p => p.name === 'pantStripe');
+    if (thighP && stripeP && stripeP.sk === thighP.sk && thighP.joints.join() === stripeP.joints.join()) stripeP.twin = thighP;
     const holder = new T.Group();
     scene.add(holder);
     for (let i = 0; i < CAP; i++) {
@@ -7140,6 +7317,7 @@
       p.mesh.count = close ? SIDELINE * n : active * n;
       if (p.ol) p.ol.count = active * n;
       p.mesh.instanceMatrix.needsUpdate = true;
+      for (const b of p.skBufs || []) b.needsUpdate = true;
       if (fresh) p.mesh.instanceColor.needsUpdate = true;
       if (p.hi) {
         p.hi.visible = close;
@@ -7292,6 +7470,7 @@
       for (const [name, joints, color, fit,, opt] of PART_DEFS) {
         meshes[name] = joints.map(j => {
           const m = new T.Mesh(GEO_HI[name] || GEO[name], partMat(name));
+          skinPlain(f, m, name, joints.indexOf(j));
           m.userData.color = color;
           m.userData.fit = fit;
           if (opt) m.visible = false;  // the studio figure keeps his helmet on
@@ -7391,13 +7570,17 @@
 
   PG.r3d = {
     init, resize, render, project, portrait, pushOut,  // pushOut: test hooks .dbg and .stat (2.38)
+    skin: v => (skinOn = v !== false),  // test hook: the joints' shared skin on or off (2.47)
+    get spiked() {
+      return celebBall === 5 && celebT >= 0.62;  // test hook: the scorer's spiked ball is bouncing away (tools/ballcheck.js counts it as in the air)
+    },
     get ends() {
       return ends;
     },
     /* the staged test scenes (a tackle, a catch, a block, the model from four sides and the rest) are in
        tools/stage.js, which only a test page loads; this hands it the parts of the renderer they are built from */
     kit: () => ({
-      BUILD, CELEB_N, CHRX, CHRY, EL, ER, GEO, GEO_HI, HEADRY, HEELB, HIP, KL, KR, PART_DEFS, PELRX, PELRZ, PELY, PH, PSCALE, PW, SLX, SOLE, SRX, T, TG, TOE, applyPose, buildOf, celebrate, clamp, dress, footballParts, lerp, makeFigure, partMat, passZ, poseCrew, poseFor, poseRef, setBuild, settle, shoot, sideStepOf, stepOf, studioOf, throwBody, figs, NPOSE,
+      BUILD, CELEB_N, CHRX, CHRY, EL, ER, GEO, GEO_HI, HEADRY, HEELB, HIP, KL, KR, PART_DEFS, PELRX, PELRZ, PELY, PH, PSCALE, PW, SLX, SOLE, SRX, T, TG, TOE, applyPose, buildOf, celebrate, clamp, dress, footballParts, lerp, makeFigure, partMat, skinPlain, passZ, poseCrew, poseFor, poseRef, setBuild, settle, shoot, sideStepOf, stepOf, studioOf, throwBody, figs, NPOSE,
       get time() { return time; }, set time(v) { time = v; },
       get celebT() { return celebT; }, set celebT(v) { celebT = v; },
       get renderer() { return renderer; },

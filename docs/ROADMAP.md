@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `8a2cd2d`, before 2.47 (one skin over the elbows, knees and hips) (2026-11-30)
   - `8f489cc`, before 2.46 (hold longer, throw farther) (2026-11-30)
   - `244eb88`, before 2.45 (final pass) (2026-11-30)
   - `3f91b9a`, before 2.44 (player build) (2026-11-30)
@@ -4095,6 +4096,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 15:37 2.46. The owner: lobs too weak, deep balls missed because you would hold long. idealPow now rises with distance (0.3 + (d - 5) x 0.0145, 0.3 to 0.92): 5 yd a 0.17 s tap, 20 yd 0.43 s, 40 yd 0.91 s, 50 yd 1.13 s. It ran the other way (a bullet short, a third of the ring deep), so a long hold on a deep ball always missed and the right deep ball was the slowest, highest float. Your throw's pace and height now come from how far off the right power the hold was (k = (pw - ideal) / 0.35): right is an ordinary spiral at any distance, short floats it, long drives it flat; the computer's throws are as before. Text: How to play, the pass tip, the camp drill's steps. Checked: fingerprint unchanged; eight seeded games with the test player (it aims for the green): short 49/54, mid 7/8, deep 3/4, deep balls 2.1 s in the air; H.exh, X.exh, H.career, H.camp pass (3 stars), IM skip clean. Not felt by hand.
 
+17:03 2.47. Finish loop item 10 (ticked; the owner at 16:41: 'continue with list'). render3d: BONES (upperArm, foreArm, thigh, pantStripe, shin), skinW weights in a pgSW attribute (HE 0.12 at the elbow, HK 0.15 at the knee, HIPW 0.75 of the thigh top to the pelvis; the joint balls none), skinMat (SKIN_PARS, SKIN_MAIN, SKIN_POS: two-bone blend, then back out to the distance from the joint), skinRel (the other bone's pull in the part's space), instanced rows on a shared-attribute geometry for the lo and hi meshes, uniforms for plain meshes (skinPlain: the studio and tools/stage.js arenas), outline per skinned part, the stripe copies the thigh's rows; PG.r3d.skin test switch. Also the item 11 leftover: from a real touchdown every celebration was run for 3.5 s; only the Spike's bounce leaves the hands, by design; ballcheck counts it as in the air (PG.r3d.spiked). Checked: studio strips and stills off/on in toon and classic; watched-game frames (near model, outlines); 4,500 drawn frames, no console errors; render time the same within noise; fingerprint unchanged. Not on a real phone.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -4923,12 +4926,22 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   17-0, the whole off-season clicked through to season 2 with 53 men and $33M room, a season-2 game; audit clean at
   320 and 390 on the Office tab and every off-season page; a plain season, fingerprint (fresh page), H.exh, X.exh,
   IM skip clean. Left: the other 31 teams' rosters stay generated (they do not trade or sign your cuts).
-- [ ] 10. A better-built body for the players (a smoother, jointed model), its own project. Part done in 2.44: the
+- [x] 10. A better-built body for the players (a smoother, jointed model), its own project. Part done in 2.44: the
   limbs were already sculpted (biceps, triceps, deltoid, quads, hamstring, calf, elbow and knee caps); what read
   wrong was build: thin arms under the pads. Arms, sleeves, elbows and wristbands a seventh thicker (ARMK), gloves
   6% bigger, on both models; looked at in the studio strip and from the game camera. Not done: one continuous
   skinned body in place of the parts. It would mean a new mesh, a skeleton bound to the joints, and a check of every
   pose and the phone frame rate; left for the owner's say, since it risks the look the game has now.
+  The owner said to go on with the list (16:41). Done in 2.47 as one skin over the joints rather than a new mesh:
+  the elbow, the knee and the top of the thigh are shared between the two bones either side (two-bone blending in
+  the players' vertex shader: each vertex's share in a new pgSW attribute, the other bone's pull handed over per
+  figure as three rows of instanced attributes in the game and as uniforms on the studio figure), with the blended
+  point put back out to its own distance from the joint so a bend does not pinch. The balls at the joints keep no
+  share, so they stay round on the outside of a bend. Upper arm, forearm, thigh, the pants' stripe and shin; the
+  ink outline bends with them. A bent knee or elbow is now one curve instead of two tubes into a ball. Checked:
+  studio strips and kneel/crouch stills with the skin off and on (PG.r3d.skin), in both looks; game frames from a
+  watched game (near model, outlines); 4,500 drawn frames with no console errors; render time the same within
+  the noise of a hidden pane; fingerprint unchanged. Not on a real phone.
 - [x] 11. A last full polish and bug pass over every mode; then the loop ends. Done in 2.45: the screen checker over
   every menu (61 screens at 390x844, 85 at 320x568) after two stale steps in it were fixed (careers have no position
   to pick since 2.19; a new career opens on its chapter card); it found the banner's small line drawn in dark ink on
@@ -4937,6 +4950,9 @@ in tests) or be judged with `H.sim` against the old version. Audit at 320x568 an
   with the rough player: all clean; a rendered game with no errors. Not settled: the ball check's 105 frames in one
   touchdown celebration with the ball half a yard from both hands at chest height (rising 0.5 to 0.9 yd). It looks
   like a celebration that holds or tosses the ball away from the hands, but which one was not pinned down (they are
-  drawn at random): to look at with SET.celeb fixed.
+  drawn at random): to look at with SET.celeb fixed. Settled in 2.47: from a real touchdown, all eighteen celebrations
+  were run on the scorer for 3.5 s each; only the Spike has the ball off every hand, from 0.62 s on, when it has
+  been slammed into the turf and bounces up and away (as designed). tools/ballcheck.js now counts that ball as in
+  the air (PG.r3d.spiked).
   Item 10's single skinned body is left for the owner's say; the loop ends here.
 Only the owner can do: touch feel, frame rate and sound on a real phone.
