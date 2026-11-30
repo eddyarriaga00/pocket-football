@@ -24,6 +24,93 @@
     toast(`Power ${Math.round(Math.min(1, kp) * 100)} · ${Math.abs(aim) < 0.03 ? 'straight' : Math.round(Math.abs(aim) * 57.3) + '° ' + (aim > 0 ? 'right' : 'left')}`);
   }
 
+  /* ---------- the kick goes on its own (2.49) ----------
+     When the red count is done on your field goal, extra point or punt, the ball is snapped without waiting for you,
+     and on your kickoff the kicker starts his run-up. You still kick it: the Kick button on the timing bar, or a swipe,
+     while the holder has it down or the punter has it in his hands (the play animation waits for you there), or as the
+     kicker runs up to the ball (kick on the way and his foot meets it when he gets there). Wait too long and the rush
+     gets there: the kick is blocked. A kickoff has no rush: the kicker gets to the ball, hesitates, and mis-hits it
+     short. KGO: when the hold is down (the renderer's kickHit less 0.12 s); KLATE: how long after that the rush
+     arrives, or how long the kicker stands over the ball. Off in sims, for the computer's kicks and in head to head
+     (G.net). */
+  const KGO = { fg: 0.48, punt: 0.68 }, KLATE = { fg: 1.1, punt: 1.3, ko: 0.5 }, KO_RUN = 3.2;  // KO_RUN: the kicker's run-up, yards a second
+  const kKind = () => (ps.mode === 'ko' ? 'ko' : G.op && G.op.n === 'Punt' ? 'punt' : 'fg');
+  function kickGoOn() {
+    return !AUTO && !G.net && !G.coach && !G.paused && (G.state === 'kickm' || koMine());
+  }
+  function kickGoTick(dt) {
+    if (!kickGoOn()) return;
+    if (G.kGo == null) {
+      if (G.preT < SETT || P.some(p => p.jog) || lockLeft() > 0) return;
+      G.kGo = 0;
+      G.kArr = -1;
+      G.kQ = null;
+      const k = kKind(), dir = G.dir || 1, kicker = ps.qb;
+      toast('Kick!');
+      if (k === 'ko') return;  // the kicker sets off for the ball (below)
+      /* the play has started: a stand-in flight for the renderer, which draws the snap and the hold (or the run-up)
+         from it and holds them just before the foot meets the ball; the real flight replaces it when you kick */
+      const x0 = kicker ? kicker.x : ps.bx, y0 = kicker ? kicker.y : ps.los;
+      ps.air = { x0, y0, x1: k === 'fg' ? FW / 2 : x0, y1: k === 'fg' ? (G.poss === 0 ? 110 : -10) : ps.los + dir * 40, t: 0, T: 9, h: 0, kick: true, x: x0, y: y0, z: 0, pend: k };
+      snd('snap');
+      return;
+    }
+    G.kGo += dt;
+    if (kKind() === 'ko') {
+      /* the run-up: he jogs from where he stood to the ball; kicked on the way, it goes when he gets there */
+      const kp = P.find(p => p.bk === 'K' && p.team !== ps.offTeam), bx = FW / 2, by = ps.los;
+      if (kp && G.kArr < 0) {
+        const dx = bx - kp.x, dy = by - kp.y, dd = hyp(dx, dy), stp = Math.min(KO_RUN * dt, Math.max(0, dd - 0.7));
+        kp.vx = dd > 0.01 ? dx / dd * KO_RUN : 0;
+        kp.vy = dd > 0.01 ? dy / dd * KO_RUN : 0;
+        if (dd > 0.01) {
+          kp.x += dx / dd * stp;
+          kp.y += dy / dd * stp;
+        }
+        if (dd - stp <= 0.71) {
+          G.kArr = G.kGo;
+          kp.vx = kp.vy = 0;
+        }
+      } else if (!kp && G.kArr < 0) G.kArr = G.kGo;
+      if (G.kArr >= 0 && G.kQ) {
+        const q = G.kQ;
+        G.kQ = null;
+        kickoffTo(q[0], q[1]);
+        return;
+      }
+      if (G.kArr >= 0 && G.kGo > G.kArr + KLATE.ko) {
+        kickoffTo(26, (Math.random() - 0.5) * 0.3);  // short of the landing zone: their ball at their 40
+        toast('Late · short kick');
+      }
+      return;
+    }
+    if (ps.air && ps.air.pend) ps.air.t = Math.min(G.kGo, KGO[ps.air.pend]);
+    if (kKind() !== 'ko' && ps.qb && G.kGo > 0.15) {
+      /* the snap is back: their front comes after the kicker, held up by the line, which gives ground a step at a time */
+      const dir = G.dir || 1, kq = ps.qb;
+      for (const p of P) {
+        p.dvx = p.dvy = 0;
+        if (p === kq || (p.role === 'FB' && p.team === G.poss && kKind() === 'fg')) continue;  // the kicker, and the holder (the renderer's too)
+        const atLine = Math.abs(p.y - ps.los) < 3.5 && Math.abs(p.x - ps.bx) < 9;
+        if (p.team !== G.poss && atLine) seek(p, kq.x, kq.y + dir * 1.2, 0.32);
+        else if (p.team === G.poss && atLine) seek(p, p.x, ps.los - dir * 1.6, 0.25);
+      }
+      integrate(dt);
+    }
+    if (G.kGo > KGO[kKind()] + KLATE[kKind()]) {
+      // too late: the rush is on him
+      doKick(0, undefined, true);
+      toast('Too late · blocked');
+    }
+  }
+  /* the real flight takes over the stand-in where it stood, so the snap carries on into the kick */
+  function kickGoTake() {
+    if (G.kGo == null) return;
+    const t = ps.air && ps.air.pend ? Math.min(G.kGo, KGO[ps.air.pend]) : 0;  // a kickoff has no stand-in: he is at the ball
+    G.kGo = null;
+    return t;
+  }
+
   /* your kickoff: the swipe decides where it comes down. Only full power reaches the end zone; less leaves a ball to
      return. Too little, and it comes down short of the landing zone (outside their 20): under the current kickoff rules
      that is no return at all, their ball at their own 40. Into the end zone in the air is a touchback to their 35, so
@@ -35,6 +122,10 @@
   /* deep: yards from their goal line where it was aimed to come down (below 0 is in the end zone); a leg is not a
      machine, so it comes down a couple of yards either side */
   function kickoffTo(deep, aim) {
+    if (G.kGo != null && G.kArr < 0) {
+      G.kQ = [deep, aim];  // kicked on the run-up: it goes when his foot gets to the ball
+      return;
+    }
     const k = ps.ko, own = 100, dir = -1;
     deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0) - along(1) * 0.3;  // a free kick starts fifteen yards further back, a kick after offside five; the wind carries it on or holds it up
     k.y = clamp(own + dir * deep, 55, 109);

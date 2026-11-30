@@ -6801,7 +6801,7 @@
     const { ps, G, P } = RX;
     if (ps && ps.air && ps.air.kick && ps.air.t < 1.6) {
       const a = ps.air, far = Math.hypot(a.x1 - a.x0, a.y1 - a.y0) || 1, ux = (a.x1 - a.x0) / far, uy = (a.y1 - a.y0) / far;
-      RX.kickPunt = !!(ps.kick && ps.kick.type === 'punt');
+      RX.kickPunt = !!(ps.kick ? ps.kick.type === 'punt' : a.pend === 'punt');  // a.pend: the snap went on its own and the kick is not in yet (2.49)
       if (ps.mode === 'kick' && ps.qb) {
         /* a punt or a field goal. The snap goes back first (0.4 s to a punter, 0.3 s to the holder, who puts it
            down), the kicker takes his steps, and his foot gets there at 0.8 s or 0.6 s. A kick that is blocked has

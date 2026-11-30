@@ -460,6 +460,7 @@
       if (G.poss === 0 && !AUTO && !G.coach) {
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
+        G.kGo = null;
         G.meter = rnd(3);
         kickHint(G.patKick != null ? 'Extra point' : fg ? `${d} yards` : 'Punt');  // one line on the narrowest phone; the tag below names the kick
         voPre();
@@ -605,12 +606,12 @@
 
   /* acc: 0 to 1, how well it was struck. aim (from a swipe, radians, + to the right of the kicker): which way a field
      goal misses, and where a punt goes; without it, as before. The game's generator is drawn the same either way. */
-  function doKick(acc, aim) {
-    const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb;
+  function doKick(acc, aim, late) {
+    const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     let x1, y1, T, h;
     if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = watched() && G.patKick == null && Math.random() < 0.02, good = !blk && acc >= thr + G.wx.kick && dw <= 63, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && G.patKick == null && Math.random() < 0.02), good = !blk && acc >= thr + G.wx.kick && dw <= 63, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
       x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
       y1 = (off === 0 ? 110 : -10) + dir * 10;
       T = 1.5 + d * 0.014;
@@ -664,7 +665,7 @@
       T = 2.4 + d * 0.02 + (ps.ret ? HANG : 0);  // a punt you can return hangs longer, so the coverage gets there and a fair catch is a real choice
       h = 13;
       ps.kick = { type: 'punt', arg: { y: fy, x, d: Math.round(d), tb, fair: how === 'fair', down: how === 'down' } };
-      if (watched() && Math.random() < 0.008) {
+      if (late || (watched() && Math.random() < 0.008)) {
         /* a blocked punt (about one in 125, watched games only): the ball dies behind the line and the other side
            has it there */
         const by = clamp(los - dir * (4 + Math.random() * 6), 2, 98);
@@ -676,7 +677,7 @@
         ps.kick = { type: 'punt', arg: { y: by, x: x1, d: 0, tb: false, fair: false, down: true, blocked: true } };
       }
     }
-    ps.air = { x0: k.x, y0: k.y, x1, y1, t: 0, T, h, kick: true, x: k.x, y: k.y, z: 0 };
+    ps.air = { x0: k.x, y0: k.y, x1, y1, t: t0, T: T + t0, h, kick: true, x: k.x, y: k.y, z: 0 };
     ps.carrier = null;
     G.state = 'kicka';
     snd('kick');
@@ -874,6 +875,7 @@
     if (stood) walkOn(stood);
     G.state = 'pre';
     G.preT = 0;
+    G.kGo = null;
     camUpd(0, true);
     toast(mine ? 'Kickoff · you are back deep' : free ? 'Free kick from the 20' : 'Kickoff');
     snd('roll', { dur: 1.42 });  // the drum line builds to the kick, which comes a second and a half after the teams line up
@@ -886,7 +888,8 @@
     if (!AUTO && !QUIET) clearCards(true);
     const k = ps.ko, d = Math.abs(k.y - ps.los);
     REC.length = 0;
-    ps.air = { x0: FW / 2, y0: ps.los, x1: k.x, y1: k.y, t: 0, T: 2.6 + d * 0.016, h: 15, kick: true, x: FW / 2, y: ps.los, z: 0 };
+    const t0 = kickGoTake() || 0;  // the run-up had started on its own (2.49): the kick carries on from there
+    ps.air = { x0: FW / 2, y0: ps.los, x1: k.x, y1: k.y, t: t0, T: 2.6 + d * 0.016 + t0, h: 15, kick: true, x: FW / 2, y: ps.los, z: 0 };
     G.state = 'kicka';
     snd('kick');
     if (PG.audio && !AUTO && !QUIET) PG.audio.crowd.cheer(0.45, 1.6);

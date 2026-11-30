@@ -60,11 +60,13 @@
       if (st === 'kickm') {
         G.meter += dt;  // the kick's aiming line keeps swinging
         G.preT += dt;  // and the set count runs (lockLeft)
+        kickGoTick(dt);  // then the snap goes on its own (2.49)
       }
     }
     else if (st === 'pre') {
       G.preT += dt;
       jogIn(dt);
+      if (koMine()) kickGoTick(dt);  // your kickoff: the run-up starts on its own after the count (2.49)
       if (ps.mot && !ps.mot.go && G.cadence && G.preT > 0.9 && !P.some(p => p.jog)) ps.mot.go = true;
       motionStep(dt);
       shiftStep(dt);

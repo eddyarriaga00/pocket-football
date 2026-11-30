@@ -23,6 +23,7 @@
       ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40; the receivers stand on their 35 with two men back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
       ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35.'],
       ['loose', 'Onside kick', 'A side that is behind may try one before any kickoff. It must say so first, and about one in eight is won back.'],
+      ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. The other side takes over there.'],
       ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20.']]],
@@ -53,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.49', 'November 2026', ['Your kicks go on their own: when the red count is done the ball is snapped (or the kicker starts his run-up), and you still have to kick it', 'Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short']],
     ['2.48', 'November 2026', ['Anthem: the hand lies flat on the chest instead of sticking out beside it.', 'Face-off: arms really fold across the chest, and the fist goes to the heart.']],
     ['2.47', 'November 2026', ['Smoother players: elbows, knees and hips now bend as one piece of skin instead of stiff parts meeting at a ball.', 'Works in both looks, close up and from the game camera.']],
     ['2.46', 'November 2026', ['Throwing makes sense now: the farther the throw, the longer you hold. A tap for a short one, about a second for a deep ball', 'Let go in the green and every throw is a proper spiral: deep balls no longer float']],
