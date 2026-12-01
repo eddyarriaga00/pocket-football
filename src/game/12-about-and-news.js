@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
     ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],
     ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
     ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
@@ -376,6 +377,7 @@
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
+      ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
       ['post', 'Special', 'The Special tab has punts, field goals (stop the marker in the green), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],

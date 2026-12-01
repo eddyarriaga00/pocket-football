@@ -166,11 +166,45 @@
     if (G.togo > 12 && rnd() < 0.35) return DEFN('Prevent');
     if (G.togo > 10.5 && rnd() < 0.3) return DEFN('Cover 4');
     if (G.drill) return DEF[Math.floor(rnd(5))];  // training camp: the five base calls its star marks were set against
-    const hist = (G.dcalled && G.dcalled[1 - G.poss]) || [], recent = hist.slice(-2);
-    const ws = DBASE.map(([n, w]) => w * (recent.includes(n) ? 0.25 : 1)), tot = ws.reduce((a, b) => a + b, 0);
+    const hist = (G.dcalled && G.dcalled[1 - G.poss]) || [], recent = hist.slice(-2), lean = adaptOn() ? readYou() : 0;
+    const ws = DBASE.map(([n, w]) => w * (recent.includes(n) ? 0.25 : 1) * leanW(n, lean)), tot = ws.reduce((a, b) => a + b, 0);
     let x = rnd(tot);
     for (let i = 0; i < DBASE.length; i++) if ((x -= ws[i]) <= 0) return DEFN(DBASE[i][0]);
     return DEFN('Cover 2');
+  }
+
+  /* The coach across the field adapts (2.64, the owner, from the Madden list: "computer coaches that adapt during a
+     game"). Against your offense he keeps a book on you from the calls you have already made (never the one you just
+     picked): lean the run way and he calls the single-high and pressure looks that put eight men near the line; lean
+     the pass way and he plays two deep and drops more men; and a play you keep coming back to (three of your last
+     eight, in any formation) he keys on: the next time you call it his men read it a beat sooner, and on a run his
+     linebackers come downhill at the snap. A mixed game plan is left alone.
+     Played games against you only: not in simulations, training camp, the tutorial, head to head or the tests
+     (PG.dbg.adaptOn). */
+  let dbgAdapt = false;
+  /* a play's concept, whatever the formation or side: the playbook names its many versions "Gun Inside Zone Right",
+     "Bunch Inside Zone Left" and so on, and a coach keys on the concept */
+  const conceptOf = n => String(n).replace(/^(Ace|Gun|I|Trips|Empty|Pistol|Bunch|Jumbo|Slot) /, '').replace(/ (Right|Left)$/, '');
+  const adaptOn = () => !AUTO && !QUIET && !G.drill && !G.tut && !G.net && G.poss === 0 && (!window.PG_TEST || dbgAdapt);
+  const RUNSTOP = ['Cover 3', 'Cover 1 Man', 'Fire Zone', 'Zone Blitz', 'Overload', 'Man Blitz'], PASSD = ['Cover 2', 'Tampa 2', 'Cover 6', 'Cover 2 Man'];
+  const leanW = (n, l) => (!l ? 1 : l > 0 ? (RUNSTOP.includes(n) ? 1 + 1.3 * l : 1 - 0.6 * l) : PASSD.includes(n) ? 1 - 1.3 * l : 1 + 0.6 * l);
+  function readYou() {
+    const L = ((G.called && G.called[0]) || []).slice(-10);
+    let lean = 0, key = null;
+    if (L.length >= 4) {
+      const cat = n => (OFF.find(p => p.n === n) || {}).cat, runs = L.filter(n => cat(n) === 'run').length + L.filter(n => cat(n) === 'rpo').length * 0.5;
+      lean = clamp((runs / L.length - 0.5) / 0.3, -1, 1);
+      const all = (G.called[0] || []).filter(n => cat(n) === 'run').length, ypc = all >= 4 ? G.stats[0].rush / all : 0;
+      if (lean > 0 && ypc >= 5) lean = Math.min(1, lean + 0.25);  // and it is working: all the more reason
+      const last8 = L.slice(-8).map(conceptOf), cnt = {};
+      for (const n of last8) cnt[n] = (cnt[n] || 0) + 1;
+      for (const n in cnt) if (cnt[n] >= 3 && (!key || cnt[n] > cnt[key])) key = n;
+    }
+    const was = G.book || {}, look = lean >= 0.6 ? 'run' : lean <= -0.6 ? 'pass' : null;
+    if (key && key !== was.key) G.bookNote = `They are keying on ${key}`;
+    else if (look && look !== was.look) G.bookNote = look === 'run' ? 'They are loading the box' : 'They are playing two deep';
+    G.book = { key, look };
+    return lean;
   }
 
   /* ---------- touchdown celebrations ----------

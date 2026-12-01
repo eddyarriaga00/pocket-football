@@ -1365,6 +1365,11 @@
     const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
     ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
       think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
+    ps.keyed = adaptOn() && !!G.book && G.book.key === conceptOf(op.n) && op.cat !== 'special';  // 2.64: the play the other coach has keyed on: his men read it sooner
+    if (!shift && G.bookNote && adaptOn()) {
+      toast(G.bookNote);  // what the other coach has picked up on, once, as he changes his plan
+      G.bookNote = null;
+    }
     if (look) {
       const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
       if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
@@ -1440,6 +1445,8 @@
       }
       d[r] = p;
     }
+    /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
+    if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
        the read. (Only when such a play is called, which the computer never does, so seeded runs are not disturbed.) */
     if (ps.rpo) for (const r of DEFR) if (d[r].asg === 'zone' && !d[r].deep && /LB/.test(r)) d[r].bite = rnd() < 0.4 ? 0.55 : 0.08;
@@ -2010,7 +2017,7 @@
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
-      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1)) return;
+      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) * (ps.keyed ? 0.7 : 1) : 1)) return;  // a keyed pass (2.64): they break on it sooner
       /* Everybody breaks on the throw: the men near it go for the ball, the rest rally toward where it comes down
          (they used to stand still beyond nine yards, and a catch then ran for fifteen more on average). */
       /* the man on him, and anybody within four yards, plays the ball; the rest take the angle to where the receiver
@@ -3130,7 +3137,7 @@
         // a toss is pitched at once, so the defense sees it sooner
         ps.handoff = true;
         ps.carrier = rn;
-        openField(0.24, 0.62);
+        openField(ps.keyed ? 0.08 : 0.24, ps.keyed ? 0.3 : 0.62);  // a keyed run (2.64) is read at once
       }
     }
     const cl = new Set();
@@ -4869,11 +4876,45 @@
     if (G.togo > 12 && rnd() < 0.35) return DEFN('Prevent');
     if (G.togo > 10.5 && rnd() < 0.3) return DEFN('Cover 4');
     if (G.drill) return DEF[Math.floor(rnd(5))];  // training camp: the five base calls its star marks were set against
-    const hist = (G.dcalled && G.dcalled[1 - G.poss]) || [], recent = hist.slice(-2);
-    const ws = DBASE.map(([n, w]) => w * (recent.includes(n) ? 0.25 : 1)), tot = ws.reduce((a, b) => a + b, 0);
+    const hist = (G.dcalled && G.dcalled[1 - G.poss]) || [], recent = hist.slice(-2), lean = adaptOn() ? readYou() : 0;
+    const ws = DBASE.map(([n, w]) => w * (recent.includes(n) ? 0.25 : 1) * leanW(n, lean)), tot = ws.reduce((a, b) => a + b, 0);
     let x = rnd(tot);
     for (let i = 0; i < DBASE.length; i++) if ((x -= ws[i]) <= 0) return DEFN(DBASE[i][0]);
     return DEFN('Cover 2');
+  }
+
+  /* The coach across the field adapts (2.64, the owner, from the Madden list: "computer coaches that adapt during a
+     game"). Against your offense he keeps a book on you from the calls you have already made (never the one you just
+     picked): lean the run way and he calls the single-high and pressure looks that put eight men near the line; lean
+     the pass way and he plays two deep and drops more men; and a play you keep coming back to (three of your last
+     eight, in any formation) he keys on: the next time you call it his men read it a beat sooner, and on a run his
+     linebackers come downhill at the snap. A mixed game plan is left alone.
+     Played games against you only: not in simulations, training camp, the tutorial, head to head or the tests
+     (PG.dbg.adaptOn). */
+  let dbgAdapt = false;
+  /* a play's concept, whatever the formation or side: the playbook names its many versions "Gun Inside Zone Right",
+     "Bunch Inside Zone Left" and so on, and a coach keys on the concept */
+  const conceptOf = n => String(n).replace(/^(Ace|Gun|I|Trips|Empty|Pistol|Bunch|Jumbo|Slot) /, '').replace(/ (Right|Left)$/, '');
+  const adaptOn = () => !AUTO && !QUIET && !G.drill && !G.tut && !G.net && G.poss === 0 && (!window.PG_TEST || dbgAdapt);
+  const RUNSTOP = ['Cover 3', 'Cover 1 Man', 'Fire Zone', 'Zone Blitz', 'Overload', 'Man Blitz'], PASSD = ['Cover 2', 'Tampa 2', 'Cover 6', 'Cover 2 Man'];
+  const leanW = (n, l) => (!l ? 1 : l > 0 ? (RUNSTOP.includes(n) ? 1 + 1.3 * l : 1 - 0.6 * l) : PASSD.includes(n) ? 1 - 1.3 * l : 1 + 0.6 * l);
+  function readYou() {
+    const L = ((G.called && G.called[0]) || []).slice(-10);
+    let lean = 0, key = null;
+    if (L.length >= 4) {
+      const cat = n => (OFF.find(p => p.n === n) || {}).cat, runs = L.filter(n => cat(n) === 'run').length + L.filter(n => cat(n) === 'rpo').length * 0.5;
+      lean = clamp((runs / L.length - 0.5) / 0.3, -1, 1);
+      const all = (G.called[0] || []).filter(n => cat(n) === 'run').length, ypc = all >= 4 ? G.stats[0].rush / all : 0;
+      if (lean > 0 && ypc >= 5) lean = Math.min(1, lean + 0.25);  // and it is working: all the more reason
+      const last8 = L.slice(-8).map(conceptOf), cnt = {};
+      for (const n of last8) cnt[n] = (cnt[n] || 0) + 1;
+      for (const n in cnt) if (cnt[n] >= 3 && (!key || cnt[n] > cnt[key])) key = n;
+    }
+    const was = G.book || {}, look = lean >= 0.6 ? 'run' : lean <= -0.6 ? 'pass' : null;
+    if (key && key !== was.key) G.bookNote = `They are keying on ${key}`;
+    else if (look && look !== was.look) G.bookNote = look === 'run' ? 'They are loading the box' : 'They are playing two deep';
+    G.book = { key, look };
+    return lean;
   }
 
   /* ---------- touchdown celebrations ----------
@@ -8559,6 +8600,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
     ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],
     ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
     ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
@@ -8881,6 +8923,7 @@
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
+      ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
       ['post', 'Special', 'The Special tab has punts, field goals (stop the marker in the green), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
@@ -10906,6 +10949,7 @@
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
       set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set adaptOn(v) { dbgAdapt = !!v; }, get book() { return G.book; },  // the other coach's book on you (2.64), in tests only when switched on
       set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
       set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn

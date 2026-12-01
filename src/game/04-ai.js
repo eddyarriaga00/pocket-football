@@ -206,7 +206,7 @@
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
-      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) : 1)) return;
+      if (a.t < d.rx * (d.team === 1 ? (1 - 0.2 * hard()) * (1 - 0.25 * sld('ccv')) * (ps.keyed ? 0.7 : 1) : 1)) return;  // a keyed pass (2.64): they break on it sooner
       /* Everybody breaks on the throw: the men near it go for the ball, the rest rally toward where it comes down
          (they used to stand still beyond nine yards, and a catch then ran for fifteen more on average). */
       /* the man on him, and anybody within four yards, plays the ball; the rest take the angle to where the receiver

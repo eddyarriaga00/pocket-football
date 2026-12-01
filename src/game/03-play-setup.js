@@ -90,6 +90,11 @@
     const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
     ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
       think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
+    ps.keyed = adaptOn() && !!G.book && G.book.key === conceptOf(op.n) && op.cat !== 'special';  // 2.64: the play the other coach has keyed on: his men read it sooner
+    if (!shift && G.bookNote && adaptOn()) {
+      toast(G.bookNote);  // what the other coach has picked up on, once, as he changes his plan
+      G.bookNote = null;
+    }
     if (look) {
       const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
       if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
@@ -165,6 +170,8 @@
       }
       d[r] = p;
     }
+    /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
+    if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
        the read. (Only when such a play is called, which the computer never does, so seeded runs are not disturbed.) */
     if (ps.rpo) for (const r of DEFR) if (d[r].asg === 'zone' && !d[r].deep && /LB/.test(r)) d[r].bite = rnd() < 0.4 ? 0.55 : 0.08;

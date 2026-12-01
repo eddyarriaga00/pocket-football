@@ -336,7 +336,7 @@
         // a toss is pitched at once, so the defense sees it sooner
         ps.handoff = true;
         ps.carrier = rn;
-        openField(0.24, 0.62);
+        openField(ps.keyed ? 0.08 : 0.24, ps.keyed ? 0.3 : 0.62);  // a keyed run (2.64) is read at once
       }
     }
     const cl = new Set();

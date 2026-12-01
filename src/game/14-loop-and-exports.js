@@ -315,6 +315,7 @@
     dbg: {
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
       set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
+      set adaptOn(v) { dbgAdapt = !!v; }, get book() { return G.book; },  // the other coach's book on you (2.64), in tests only when switched on
       set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
       set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
