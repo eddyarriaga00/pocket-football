@@ -1339,6 +1339,37 @@
     }
   }
 
+  /* 2.67: lining the defense up to the offense it sees, as real defenses do, and the quarterback following the play
+     (offAI). Only in games someone plays (the simulations and the test page keep the old ways unless a test turns it
+     on), so seeded results are unchanged. */
+  let dbgAlign = false;
+  const alignOn = () => dbgAlign || (!AUTO && !QUIET && !G.drill && !G.tut && !window.PG_TEST);
+
+  /* which way the defense sets its strength: toward the tight end on the line, else toward more receivers, else
+     toward the wide side of the field. +1 keeps the spots as written (strong to larger x), -1 mirrors them. */
+  function strength(el, bx, los, dir) {
+    const te = el.find(p => p.role === 'TE' && Math.abs(p.y - los) < 1 && Math.abs(p.x - bx) > 2);
+    if (te) return Math.sign(te.x - bx) || 1;
+    const n = s => el.filter(p => (p.x - bx) * s > 3.5).length, k = n(1) - n(-1);
+    if (k) return Math.sign(k);
+    return bx < FW / 2 ? 1 : -1;
+  }
+
+  /* a linebacker or safety in man on a slot or a split end walks out to him before the snap, with inside leverage
+     (two and a half yards inside him, where the slant and the dig go), a linebacker 4.5 yards off, a safety 6. He
+     used to stay where the call put him, as much as fourteen yards across the field from his man. (One yard inside
+     looked tidier but let the slot win nine snaps in a hundred more.) One on a tight end or a back is already
+     across from him in the box. A safety doubling over the top stays deep. */
+  function manLeverage(d, bx, los, dir) {
+    for (const r of ['OLB1', 'MLB', 'OLB2', 'SS', 'FS']) {
+      const p = d[r], t = p && p.asg === 'man' && !p.over ? p.man : null;
+      if (!t || Math.abs(t.x - bx) < 6.5) continue;
+      const side = Math.sign(t.x - bx);
+      p.x = clamp(t.x - side * 2.5, 1, FW - 1);
+      p.y = los + dir * (/LB/.test(r) ? 4.5 : 6);
+    }
+  }
+
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
@@ -1417,14 +1448,17 @@
       p.col = LCOL[i];
     });
     const el = P.filter(p => !p.isOL && p !== o.QB), byx = [...el].sort((a, b) => a.x - b.x), d = {};
+    const lineUp = !kick && alignOn(), ds = lineUp ? strength(el, bx, los, dir) : 1;  // 2.67: the defense sets its strength to the tight end's side
     for (const r of DEFR) {
       let [dx, dy] = DPOS[r];
-      const a = kick ? 'rush' : (dp.a[r] || 'rush'), al = !kick && !G.drill && dp.al && dp.al[r];  // training camp keeps the plain spots it was tuned on
+      const ar = ds < 0 && /^CB/.test(r) ? (r === 'CB1' ? 'CB2' : 'CB1') : r;  // mirrored, each corner plays the other's part (he lines up on his own side)
+      const a = kick ? 'rush' : (dp.a[ar] || 'rush'), al = !kick && !G.drill && dp.al && dp.al[ar];  // training camp keeps the plain spots it was tuned on
       if (al) {
         // the call's own look before the snap: a safety down in the box, a blitzer walked up
         dx += al[0];
         dy += al[1];
       }
+      dx *= ds;
       /* a corner in man: 3.5 yards off as called, on the line to jam him (press), or 7 back (off) */
       const cush = G.cov && G.cov.k === 'press' ? 1 : G.cov && G.cov.k === 'off' ? 7 : 3.5;
       if (r === 'CB1') {
@@ -1439,7 +1473,7 @@
       p.asg = typeof a === 'string' ? a : 'zone';
       if (p.asg === 'zone') {
         // a couple of yards either way each snap, so the holes are not in the same places every time (not in camp)
-        p.zx = clamp(bx + a.z[0] + (G.drill ? 0 : rnd(-2.5, 2.5)), 3, FW - 3);
+        p.zx = clamp(bx + a.z[0] * ds + (G.drill ? 0 : rnd(-2.5, 2.5)), 3, FW - 3);
         p.zy = los + dir * (a.z[1] + (G.drill ? 0 : rnd(-1.5, 1.5)));
         p.deep = !!a.deep;
       }
@@ -1490,6 +1524,7 @@
         }
       }
     }
+    if (lineUp) manLeverage(d, bx, los, dir);
     lineCalls(off, los, bx, 0);
     ps.third = G.down === 3 && !kick ? off : null;  // counted when it ends: third downs tried and made
     ps.down0 = G.down;
@@ -2090,7 +2125,14 @@
       return;
     }
     if (p === ps.qb) {
-      p.dvx = p.dvy = 0;
+      /* 2.67: once the ball is out of his hands he follows the play at a jog, eight yards behind it (he used to stand
+         frozen where he let it go). Too far back to touch anything, and only in games someone plays. */
+      const c = ps.carrier;
+      if (c && c !== p && ps.t > 0.7 && (ps.mode === 'pass' || ps.mode === 'run') && alignOn()) {
+        const ty = c.y - G.dir * 8;
+        seek(p, p.x + (c.x - p.x) * 0.4, (ty - p.y) * G.dir > 0 ? ty : p.y, 0.45);  // never back the way he came
+      }
+      else p.dvx = p.dvy = 0;
       return;
     }
     if (ps.mode === 'run' && !ps.handoff && p === ps.runner) {
@@ -8647,6 +8689,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.67', 'November 2026', ['The defense lines up to what it sees: it sets its strength to your tight end, and a linebacker or safety covering a slot man walks out to him before the snap instead of staying in the box', 'After the throw or the handoff the quarterback follows the play at a jog instead of standing frozen']],
     ['2.66', 'November 2026', ['Pass-rush moves: when the defender you play is locked in a block, tap Swim or Spin to get past him, or Bull to drive him back', 'Ends are better at swim and spin, tackles at the bull rush; your rating against his decides it']],
     ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
     ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],
@@ -10999,7 +11042,8 @@
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
       set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
       set adaptOn(v) { dbgAdapt = !!v; }, get book() { return G.book; },  // the other coach's book on you (2.64), in tests only when switched on
-      set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
+      set covAll(v) { dbgCov = v || null; },
+      set align(v) { dbgAlign = !!v; },  // align: the 2.67 defensive lineup in tests and the play lab  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
       set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
@@ -11047,6 +11091,7 @@
             setupPlay();
             if (o.prot) setProt(o.prot);  // a protection call to measure: 'left', 'right' or 'max'
             G.state = 'pre';
+            if (o.peek) o.peek(P, ps, -1);  // o.peek: a test's look at every man, lined up and then each step of the play
             snap();
             let k = 0;
             let held = 0, air = 0;
@@ -11068,6 +11113,7 @@
                 if (q.block) (q.didBlock = (q.didBlock || 0) + 1);
               }
               tick(0.02);
+              if (o.peek) o.peek(P, ps, k);
             }
             const s1 = G.stats[0];
             const tg = ps && ps.tgt;

@@ -64,6 +64,37 @@
     }
   }
 
+  /* 2.67: lining the defense up to the offense it sees, as real defenses do, and the quarterback following the play
+     (offAI). Only in games someone plays (the simulations and the test page keep the old ways unless a test turns it
+     on), so seeded results are unchanged. */
+  let dbgAlign = false;
+  const alignOn = () => dbgAlign || (!AUTO && !QUIET && !G.drill && !G.tut && !window.PG_TEST);
+
+  /* which way the defense sets its strength: toward the tight end on the line, else toward more receivers, else
+     toward the wide side of the field. +1 keeps the spots as written (strong to larger x), -1 mirrors them. */
+  function strength(el, bx, los, dir) {
+    const te = el.find(p => p.role === 'TE' && Math.abs(p.y - los) < 1 && Math.abs(p.x - bx) > 2);
+    if (te) return Math.sign(te.x - bx) || 1;
+    const n = s => el.filter(p => (p.x - bx) * s > 3.5).length, k = n(1) - n(-1);
+    if (k) return Math.sign(k);
+    return bx < FW / 2 ? 1 : -1;
+  }
+
+  /* a linebacker or safety in man on a slot or a split end walks out to him before the snap, with inside leverage
+     (two and a half yards inside him, where the slant and the dig go), a linebacker 4.5 yards off, a safety 6. He
+     used to stay where the call put him, as much as fourteen yards across the field from his man. (One yard inside
+     looked tidier but let the slot win nine snaps in a hundred more.) One on a tight end or a back is already
+     across from him in the box. A safety doubling over the top stays deep. */
+  function manLeverage(d, bx, los, dir) {
+    for (const r of ['OLB1', 'MLB', 'OLB2', 'SS', 'FS']) {
+      const p = d[r], t = p && p.asg === 'man' && !p.over ? p.man : null;
+      if (!t || Math.abs(t.x - bx) < 6.5) continue;
+      const side = Math.sign(t.x - bx);
+      p.x = clamp(t.x - side * 2.5, 1, FW - 1);
+      p.y = los + dir * (/LB/.test(r) ? 4.5 : 6);
+    }
+  }
+
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
@@ -142,14 +173,17 @@
       p.col = LCOL[i];
     });
     const el = P.filter(p => !p.isOL && p !== o.QB), byx = [...el].sort((a, b) => a.x - b.x), d = {};
+    const lineUp = !kick && alignOn(), ds = lineUp ? strength(el, bx, los, dir) : 1;  // 2.67: the defense sets its strength to the tight end's side
     for (const r of DEFR) {
       let [dx, dy] = DPOS[r];
-      const a = kick ? 'rush' : (dp.a[r] || 'rush'), al = !kick && !G.drill && dp.al && dp.al[r];  // training camp keeps the plain spots it was tuned on
+      const ar = ds < 0 && /^CB/.test(r) ? (r === 'CB1' ? 'CB2' : 'CB1') : r;  // mirrored, each corner plays the other's part (he lines up on his own side)
+      const a = kick ? 'rush' : (dp.a[ar] || 'rush'), al = !kick && !G.drill && dp.al && dp.al[ar];  // training camp keeps the plain spots it was tuned on
       if (al) {
         // the call's own look before the snap: a safety down in the box, a blitzer walked up
         dx += al[0];
         dy += al[1];
       }
+      dx *= ds;
       /* a corner in man: 3.5 yards off as called, on the line to jam him (press), or 7 back (off) */
       const cush = G.cov && G.cov.k === 'press' ? 1 : G.cov && G.cov.k === 'off' ? 7 : 3.5;
       if (r === 'CB1') {
@@ -164,7 +198,7 @@
       p.asg = typeof a === 'string' ? a : 'zone';
       if (p.asg === 'zone') {
         // a couple of yards either way each snap, so the holes are not in the same places every time (not in camp)
-        p.zx = clamp(bx + a.z[0] + (G.drill ? 0 : rnd(-2.5, 2.5)), 3, FW - 3);
+        p.zx = clamp(bx + a.z[0] * ds + (G.drill ? 0 : rnd(-2.5, 2.5)), 3, FW - 3);
         p.zy = los + dir * (a.z[1] + (G.drill ? 0 : rnd(-1.5, 1.5)));
         p.deep = !!a.deep;
       }
@@ -215,6 +249,7 @@
         }
       }
     }
+    if (lineUp) manLeverage(d, bx, los, dir);
     lineCalls(off, los, bx, 0);
     ps.third = G.down === 3 && !kick ? off : null;  // counted when it ends: third downs tried and made
     ps.down0 = G.down;

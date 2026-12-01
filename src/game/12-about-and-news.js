@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.67', 'November 2026', ['The defense lines up to what it sees: it sets its strength to your tight end, and a linebacker or safety covering a slot man walks out to him before the snap instead of staying in the box', 'After the throw or the handoff the quarterback follows the play at a jog instead of standing frozen']],
     ['2.66', 'November 2026', ['Pass-rush moves: when the defender you play is locked in a block, tap Swim or Spin to get past him, or Bull to drive him back', 'Ends are better at swim and spin, tackles at the bull rush; your rating against his decides it']],
     ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
     ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],

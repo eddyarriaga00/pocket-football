@@ -316,7 +316,8 @@
       lockLeft,  // seconds until Snap or Kick may be pressed without a flag (the test players wait for it)
       set formOn(v) { dbgForm = !!v; }, set strictOn(v) { dbgStrict = !!v; }, get form() { return G.form; },
       set adaptOn(v) { dbgAdapt = !!v; }, get book() { return G.book; },  // the other coach's book on you (2.64), in tests only when switched on
-      set covAll(v) { dbgCov = v || null; },  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
+      set covAll(v) { dbgCov = v || null; },
+      set align(v) { dbgAlign = !!v; },  // align: the 2.67 defensive lineup in tests and the play lab  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
       set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
       get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
@@ -364,6 +365,7 @@
             setupPlay();
             if (o.prot) setProt(o.prot);  // a protection call to measure: 'left', 'right' or 'max'
             G.state = 'pre';
+            if (o.peek) o.peek(P, ps, -1);  // o.peek: a test's look at every man, lined up and then each step of the play
             snap();
             let k = 0;
             let held = 0, air = 0;
@@ -385,6 +387,7 @@
                 if (q.block) (q.didBlock = (q.didBlock || 0) + 1);
               }
               tick(0.02);
+              if (o.peek) o.peek(P, ps, k);
             }
             const s1 = G.stats[0];
             const tg = ps && ps.tgt;

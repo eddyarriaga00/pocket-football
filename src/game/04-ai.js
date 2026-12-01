@@ -279,7 +279,14 @@
       return;
     }
     if (p === ps.qb) {
-      p.dvx = p.dvy = 0;
+      /* 2.67: once the ball is out of his hands he follows the play at a jog, eight yards behind it (he used to stand
+         frozen where he let it go). Too far back to touch anything, and only in games someone plays. */
+      const c = ps.carrier;
+      if (c && c !== p && ps.t > 0.7 && (ps.mode === 'pass' || ps.mode === 'run') && alignOn()) {
+        const ty = c.y - G.dir * 8;
+        seek(p, p.x + (c.x - p.x) * 0.4, (ty - p.y) * G.dir > 0 ? ty : p.y, 0.45);  // never back the way he came
+      }
+      else p.dvx = p.dvy = 0;
       return;
     }
     if (ps.mode === 'run' && !ps.handoff && p === ps.runner) {
