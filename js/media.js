@@ -1067,7 +1067,7 @@
   function avHtml(p) {
     const url = picUrl(p.pic);
     if (url) return `<span class="av pic" style="--c:${esc(p.col)}"><img src="${url}" alt=""></span>`;
-    return `<span class="av" style="--c:${esc(p.col)};color:${inkOn(p.col)}${inkOn(p.col) === '#fff' ? '' : ';text-shadow:none'}">${esc(initials(p.who))}</span>`;
+    return `<span class="av" style="--c:${esc(p.col)};color:${inkOn(p.col)}">${esc(initials(p.who))}</span>`;
   }
 
   /* pictures a post can carry (p.card): a final score, a player of the game, a stat line, a fan poll, a follower

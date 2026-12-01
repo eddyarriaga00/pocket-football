@@ -346,7 +346,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 Any controller the browser reports works (Xbox, PlayStation, Switch Pro and most others); it takes over from its first
 press, so one left plugged in changes nothing until you use it.
 
-Settings has the accent color, 2D or 3D graphics, sharpness, camera zoom, shadows, the glow pass, close-up model detail,
+Settings has the accent color, 2D or 3D graphics, sharpness, camera zoom, the glow pass, close-up model detail,
 replays, penalties, the button side, volume, sound, music, the commentary, vibration and the control tips.
 
 ## How it is built
@@ -358,7 +358,7 @@ js/data.js              teams, formations, routes, both playbooks and each team'
 js/game.js              the engine: plays, AI, rules, controls, menus, the 2D overlay and 2D fallback renderer
 js/shaders.js           GLSL: turf, sky dome, crowd, rim light on players, glow and vignette pass
 js/render3d.js          three.js renderer: stadium, instanced player models (a far and a near level of detail),
-                        shadows, weather, cameras
+                        lighting, weather, cameras
 js/audio.js             the sound engine: synthesized effects, a crowd built from rendered voices, a voice on the
                         stadium speakers, a marching band, music, weather, and the booth that plays the recorded
                         commentators (the device's speech voice is only their stand-in when the clips cannot be had)

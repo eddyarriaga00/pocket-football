@@ -234,7 +234,7 @@
 
   /* Nobody can test every phone, so the game watches its own frame rate. If play stays under about 40 frames a
      second for a few seconds it gives up the most expensive effect that is still on: first the glow pass, then
-     the sharpness, then the shadows; a replay that drags gives up the detailed close-up models first. A step lasts
+     the sharpness; a replay that drags gives up the detailed close-up models first. A step lasts
      for this visit only (LOW). And a step that does not buy at least a tenth of the frame time back is undone, and
      nothing more is tried: the phone is being held to that rate (low power mode), not struggling to draw. */
   let slowSum = 0, slowN = 0, tried = null;
@@ -269,7 +269,6 @@
     if (G.state === 'replay' && SET.detail !== false && !LOW.detail) what = 'detail';
     else if (SET.fx !== false && !LOW.fx) what = 'fx';
     else if (SET.px !== 'bal' && !LOW.px) what = 'px';
-    else if (SET.shad !== false && !LOW.shad) what = 'shad';
     if (!what) return;
     LOW[what] = true;
     if (what === 'px') resize();

@@ -74,10 +74,10 @@
      1.14 each step was written into the settings for good, so one slow minute (or a phone in its low power mode,
      which is held to 30 frames a second whatever is drawn) left the players plain from then on. Settings saved
      before 1.14 get the full look back once. */
-  const LOW = { detail: false, fx: false, px: false, shad: false, stop: false };
+  const LOW = { detail: false, fx: false, px: false, stop: false };
+  delete SET.shad;  // discard the retired graphics preference from older saves
   if (!SET.q14) {
     delete SET.fx;
-    delete SET.shad;
     delete SET.detail;
     delete SET.px;
     SET.q14 = 1;

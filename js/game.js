@@ -75,10 +75,10 @@
      1.14 each step was written into the settings for good, so one slow minute (or a phone in its low power mode,
      which is held to 30 frames a second whatever is drawn) left the players plain from then on. Settings saved
      before 1.14 get the full look back once. */
-  const LOW = { detail: false, fx: false, px: false, shad: false, stop: false };
+  const LOW = { detail: false, fx: false, px: false, stop: false };
+  delete SET.shad;  // discard the retired graphics preference from older saves
   if (!SET.q14) {
     delete SET.fx;
-    delete SET.shad;
     delete SET.detail;
     delete SET.px;
     SET.q14 = 1;
@@ -8734,7 +8734,7 @@
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
-  ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('ssh','Player shadows',SET.shad!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
+  ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
   ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
   </div></div>
   <div data-pt="s2"><div class="grp">
@@ -8842,9 +8842,6 @@
       });
       on('scut', () => {
         SET.cuts = SET.cuts === false;
-      });
-      on('ssh', () => {
-        SET.shad = SET.shad === false;
       });
       on('sfx', () => {
         SET.fx = SET.fx === false;
@@ -9940,10 +9937,6 @@
     if (!q || q.y < -40 || q.y > H + 60) return;
     const k = q.s * PS, t = TEAMS[G.tm[p.team]], home = p.team === 0;
     const jer = home ? t.c1 : '#f1f1f1', hel = home ? t.c2 : t.c1, pants = home ? t.c2 : t.c1, x = q.x, y = q.y, ctl = isCtl(p);
-    ctx.fillStyle = 'rgba(0,0,0,.3)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, k * 0.55, k * 0.24, 0, 0, 7);
-    ctx.fill();
     if (ctl) {
       ctx.strokeStyle = ACC;
       ctx.lineWidth = 2.5;
@@ -10341,7 +10334,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {
@@ -10385,12 +10378,8 @@
         }
       }
       if (a) {
-        const g = pj(a.x, a.y), b = pj(a.x, a.y, a.z);
-        if (g && b) {
-          ctx.fillStyle = 'rgba(0,0,0,.35)';
-          ctx.beginPath();
-          ctx.ellipse(g.x, g.y, g.s * 0.5, g.s * 0.22, 0, 0, 7);
-          ctx.fill();
+        const b = pj(a.x, a.y, a.z);
+        if (b) {
           ctx.fillStyle = '#8a5326';
           ctx.strokeStyle = '#fff';
           ctx.lineWidth = 1;
@@ -11441,7 +11430,7 @@
 
   /* Nobody can test every phone, so the game watches its own frame rate. If play stays under about 40 frames a
      second for a few seconds it gives up the most expensive effect that is still on: first the glow pass, then
-     the sharpness, then the shadows; a replay that drags gives up the detailed close-up models first. A step lasts
+     the sharpness; a replay that drags gives up the detailed close-up models first. A step lasts
      for this visit only (LOW). And a step that does not buy at least a tenth of the frame time back is undone, and
      nothing more is tried: the phone is being held to that rate (low power mode), not struggling to draw. */
   let slowSum = 0, slowN = 0, tried = null;
@@ -11476,7 +11465,6 @@
     if (G.state === 'replay' && SET.detail !== false && !LOW.detail) what = 'detail';
     else if (SET.fx !== false && !LOW.fx) what = 'fx';
     else if (SET.px !== 'bal' && !LOW.px) what = 'px';
-    else if (SET.shad !== false && !LOW.shad) what = 'shad';
     if (!what) return;
     LOW[what] = true;
     if (what === 'px') resize();

@@ -23,7 +23,7 @@
   let fieldTex, fieldCanvas, crowdMat, skyMat, skyDome, ribbonTex, ribbonCanvas, boardTex, boardCanvas, boardKey = '';
   let tee = null, rimMat = null, padsMat = null, padsCanvas = null, padsTex = null, holNow = '';  // the padded wall round the field, and what is painted on it
   const postPads = [];  // the goal post pads' materials (painted the home color in paintField)
-  let parts = [], figs = [], contact, ball, ballShadow, ring, targetRing, losLine, fdLine, sticks, sticks2, chain, downBox;
+  let parts = [], figs = [], ball, ring, targetRing, losLine, fdLine, sticks, sticks2, chain, downBox;
   const crew = [], downMats = [];
   let hemiLight, sunLight, fillLight, fieldMat, groundMat, wallMat, rainPts, snowPts, envKey = '', envSnow = false, crowdBase = 1, celebT = 0;
 
@@ -32,10 +32,11 @@
      the sun goes to the other side. The rest of the bowl is the same from either end. ends is which way round it
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
-  const shadowSets = [], towerGlow = [], towerPanels = [], towerPoles = [], refs = [];
+  const towerGlow = [], towerPanels = [], towerPoles = [], refs = [];
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
   const FLASHES = 48, flashLife = new Float32Array(FLASHES);
+  const TOWER_H = 80;
   const TOWERS = [[-70, -78], [FW + 70, -78], [-70, 178], [FW + 70, 178]];  // the four light towers, as field [x, y]
   const posts = [], sideNets = [];
   let nearBoard = [];
@@ -470,48 +471,19 @@
 
   for (const t of [GEO, GEO_HI]) for (const k of ['hand', 'fing', 'fing2', 'thumb']) if (t[k]) t[k].scale(1.06, 1.06, 1.06);  // the gloves keep up with the thicker forearms (2.44)
 
-  /* Soft contact shading, baked into the vertices of both models (the part's color is multiplied by it): darker where
-     another part sits over the surface, so the jersey reads as tucked under the pads and the legs as coming out of the
-     pants. Each rule gets a point (x, y, z) and its normal's y, in the space of the joint the part hangs from. */
-  const ease = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-  const SHADE = {
-    torso: (x, y) => lerp(0.6, 1, ease(0.57, 0.4, y)) * lerp(0.7, 1, ease(-0.06, 0.03, y)) * (y > 0.2 ? lerp(0.78, 1, ease(0.21, 0.15, Math.abs(x))) : 1),  // under the pads, at the hem, under the arms
-    belly: (x, y) => lerp(0.6, 1, ease(0.57, 0.4, y)) * lerp(0.7, 1, ease(-0.06, 0.03, y)) * (y > 0.2 ? lerp(0.78, 1, ease(0.21, 0.15, Math.abs(x))) : 1),  // the same jersey, below the waist
-    pads: (x, y, z, ny) => lerp(0.66, 1, ease(-0.55, 0.1, ny)),  // the underside
-    neck: () => 0.68,
-    hips: (x, y) => (y > 0.098 && y < 0.134 ? 0.42 : 1) * (y > 0.14 ? 0.6 : 1) * lerp(0.86, 1, ease(0.12, 0.02, y)),  // the belt, the waistband's lip, a shade under it
-    helmet: (x, y, z, ny) => lerp(0.7, 1, ease(-0.8, -0.25, ny)),  // the rim
-    upperArm: (x, y) => lerp(0.68, 1, ease(-0.02, -0.17, y)),  // in the sleeve
-    foreArm: (x, y) => lerp(0.84, 1, ease(0.03, -0.06, y)),
-    thigh: (x, y) => lerp(0.84, 1, ease(0.04, -0.09, y)),  // where the leg leaves the hips (lightly: pants are one garment, and a hard line there drew a pair of briefs on him)
-    tape: (x, y) => lerp(0.8, 1, ease(-0.3, -0.33, y)) * (Math.abs(y + 0.37) < 0.006 || Math.abs(y + 0.41) < 0.006 ? 0.86 : 1),  // under its top edge, and two turns of the tape
-    chin: (x, y, z, ny) => lerp(0.8, 1, ease(-0.9, 0, ny)),
-    shin: (x, y) => lerp(0.8, 1, ease(0.04, -0.05, y)) * (Math.abs(y + 0.075) < 0.012 || Math.abs(y + 0.105) < 0.012 ? 0.5 : 1),  // out of the pants; two bands round the top of the sock
-    foot: (x, y) => (y < -0.0505 ? 3.2 : 1),
-    toe: (x, y) => (y < -0.0505 - TOE_AT[1] ? 3.2 : 1),  // the sole plate: a pale edge round a dark shoe, the studs under it
+  /* Painted kit details shared by the regular and close-up models. */
+  const kitDetail = {
+    hips: y => (y > 0.098 && y < 0.134 ? 0.42 : 1) * (y > 0.14 ? 0.6 : 1),  // belt and waistband
+    tape: y => (Math.abs(y + 0.37) < 0.006 || Math.abs(y + 0.41) < 0.006 ? 0.86 : 1),
+    shin: y => (Math.abs(y + 0.075) < 0.012 || Math.abs(y + 0.105) < 0.012 ? 0.5 : 1),  // sock stripes
+    foot: y => (y < -0.0505 ? 3.2 : 1),
+    toe: y => (y < -0.0505 - TOE_AT[1] ? 3.2 : 1),  // the sole plate: a pale edge round a dark shoe, the studs under it
   };
   for (const table of [GEO, GEO_HI]) for (const name in table) {
-    const g = table[name], p = g.attributes.position, n = g.attributes.normal, f = SHADE[name], c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = f ? f(p.getX(i), p.getY(i), p.getZ(i), n.getY(i), table === GEO_HI) : 1;
+    const g = table[name], p = g.attributes.position, f = kitDetail[name], c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = f ? f(p.getY(i)) : 1;
     g.setAttribute('color', new T.BufferAttribute(c, 3));
   }
-
-  /* Low-polygon stand-ins, used only to cast shadows: a flattened silhouette does not need the detail, and at night
-     every one of these is drawn four times. Open tubes are fine, the ends never show. */
-  const SHADOW_GEO = {
-    torso: lathe([[0.178, -0.04], [0.215, 0.32], [0.235, 0.47], [0.2, 0.6], [0.09, 0.67]], 6).scale(1, 1, 0.74),
-    pads: new T.SphereGeometry(0.22, 6, 4).scale(1.58, 0.6, 0.98).translate(0, 0.565, 0),
-    hips: lathe([[0.11, -0.215], [0.166, -0.11], [0.17, 0.13]], 6).scale(1.1, 1, 0.78),
-    helmet: new T.SphereGeometry(0.17, 8, 5).scale(1, 1.02, 1.12),
-    upperArm: lathe([[0.07, 0], [0.06, -0.3]], 5),
-    foreArm: lathe([[0.054, 0], [0.056, -0.08], [0.058, -0.34]], 5),  // long enough to stand in for the hand
-    thigh: lathe([[0.108, 0], [0.086, -0.5]], 6),
-    shin: lathe([[0.07, 0], [0.084, -0.13], [0.052, -0.46]], 6),
-    foot: new T.BoxGeometry(0.12, 0.08, 0.26).translate(0, -0.465 + ANKLE, -0.07),
-  };
 
   /* What each part is made of (see SH.rim): jersey cloth, a helmet's clear coat, the metal of a facemask, the satin of
      the pants; the rest (skin, socks, gloves, shoes) a plain matte. One material per part, shared by every figure. */
@@ -524,7 +496,7 @@
   function partMat0(name, rimmed) {
     const k = FINISH[name];
     if (SH.toonOn && SH.toonOn()) {
-      // the stylized look: three flat bands of light (see SH.rim for the colored shadows and the painted highlight)
+      // the stylized look: three flat bands of light (see SH.rim for the rim light and the painted highlight)
       if (!toonRamp) {
         toonRamp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat);
         toonRamp.minFilter = toonRamp.magFilter = T.NearestFilter;
@@ -544,7 +516,7 @@
   function partMat0(name, rimmed) {
     const k = FINISH[name];
     if (SH.toonOn && SH.toonOn()) {
-      // the stylized look: three flat bands of light (see SH.rim for the colored shadows and the painted highlight)
+      // the stylized look: three flat bands of light (see SH.rim for the rim light and the painted highlight)
       if (!toonRamp) {
         toonRamp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat);
         toonRamp.minFilter = toonRamp.magFilter = T.NearestFilter;
@@ -675,17 +647,17 @@
     return m;
   }
 
-  /* [name, joints it follows, color key, what body type scales it ('body', 'limb' or nothing), casts a shadow] */
+  /* [name, joints it follows, color key, what body type scales it ('body', 'limb' or nothing), optional] */
   const PART_DEFS = [
-    ['torso', ['chest'], 'jersey', 'body', 1], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body', 1], ['neck', ['nk'], 'skin'],
-    ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body', 1], ['towel', ['pelvis'], 'towel', 'body', 0, 1],
-    ['helmet', ['head'], 'helmet', '', 1], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 0, 1], ['hair', ['head'], 'helmet', '', 0, 1], ['brim', ['head'], 'helmet', '', 0, 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
-    ['upperArm', ['shL', 'shR'], 'arm', 'limb', 1], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
-    ['foreArm', ['faL', 'faR'], 'arm', 'limb', 1], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
-    ['playband', ['faL'], 'band', 'limb', 0, 1],  // a quarterback's play-call wristband, on his left forearm
-    ['eyeblk', ['head'], 'eyeblk', '', 0, 1], ['eyewide', ['head'], 'eyeblk', '', 0, 1],
-    ['thigh', ['hipL', 'hipR'], 'pants', 'limb', 1], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
-    ['shin', ['kneeL', 'kneeR'], 'sock', 'limb', 1], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb', 1], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
+    ['torso', ['chest'], 'jersey', 'body'], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body'], ['neck', ['nk'], 'skin'],
+    ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body'], ['towel', ['pelvis'], 'towel', 'body', 1],
+    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
+    ['upperArm', ['shL', 'shR'], 'arm', 'limb'], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
+    ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
+    ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
+    ['eyeblk', ['head'], 'eyeblk', '', 1], ['eyewide', ['head'], 'eyeblk', '', 1],
+    ['thigh', ['hipL', 'hipR'], 'pants', 'limb'], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
+    ['shin', ['kneeL', 'kneeR'], 'sock', 'limb'], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb'], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
   ];
 
   /* Body types: [shoulder and hip width, depth, height, limb thickness]. Linemen are wide and deep, receivers and
@@ -5803,8 +5775,7 @@
       const board = i % 4 === 1, x0 = i * pw;
       w.fillStyle = board ? (i % 8 === 1 ? '#f1f3f6' : t0.c2) : t0.c1;
       w.fillRect(x0, 0, pw, ph);
-      w.fillStyle = 'rgba(0,0,0,0.22)';  // the shadow under the rail, and the seam
-      w.fillRect(x0, 0, pw, 5);
+      w.fillStyle = 'rgba(0,0,0,0.22)';  // the seam between panels
       w.fillRect(x0, 0, 2, ph);
       w.fillStyle = 'rgba(255,255,255,0.1)';
       w.fillRect(x0 + 2, 5, 2, ph - 5);
@@ -6328,16 +6299,8 @@
     ball.add(...footballParts());
     ball.scale.setScalar(1.45);
     scene.add(ball);
-    const blob = () => new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, ...near });
-    ballShadow = new T.Mesh(new T.CircleGeometry(0.3, 12).rotateX(-Math.PI / 2), blob());
-    ballShadow.position.y = 0.04;
-    scene.add(ballShadow);
-    contact = new T.InstancedMesh(new T.CircleGeometry(0.5, 16).rotateX(-Math.PI / 2), blob(), CAP);  // a soft patch right under each player
-    contact.frustumCulled = false;
-    contact.count = 0;
-    scene.add(contact);
     /* body parts */
-    parts = PART_DEFS.map(([name, joints, color, fit, shadow, opt]) => {
+    parts = PART_DEFS.map(([name, joints, color, fit, opt]) => {
       const mat = partMat(name), sk = BONES[name], n = joints.length;
       /* a skinned part's per-figure pulls (three rows each for A and B) ride on a geometry of its own that shares the
          shape's attributes */
@@ -6385,7 +6348,7 @@
         ol.count = 0;
         scene.add(ol);
       }
-      return { name, mesh, hi, ol, joints, color, fit, shadow, opt: !!opt, sk, skA, skB, skBufs };
+      return { name, mesh, hi, ol, joints, color, fit, opt: !!opt, sk, skA, skB, skBufs };
     });
     const thighP = parts.find(p => p.name === 'thigh'), stripeP = parts.find(p => p.name === 'pantStripe');
     if (thighP && stripeP && stripeP.sk === thighP.sk && thighP.joints.join() === stripeP.joints.join()) stripeP.twin = thighP;
@@ -6413,54 +6376,20 @@
       colorFigure(n, { ...REF_COLORS, jersey: '#ff7a2f', skin, glove: skin, visor: skin });
       crew.push({ y: 50, v: 0, anim: 0, placed: false });
     }
-    buildShadows();
     buildWeather(glowTex);
     applyEnv({ time: 'night', weather: 'clear' });
-  }
-
-  /* ---------- shadows ----------
-     Each light gets a flattened copy of the main body parts: the same geometry and the very same per-player
-     matrices, pushed through one matrix that projects everything onto the turf away from that light. The stencil
-     buffer makes sure a pixel is darkened once per light even where parts overlap. At night that gives every player
-     four faint shadows, one from each light tower; by day, one from the sun. */
-  const SHADOW_Y = 0.035, LIGHTS = 4, TOWER_H = 80;
-
-  function buildShadows() {
-    for (let L = 0; L < LIGHTS; L++) {
-      const mat = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.17, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, fog: false,
-        stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilRef: L + 1, stencilZPass: T.ReplaceStencilOp,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const meshes = parts.filter(p => p.shadow).map(p => {
-        const m = new T.InstancedMesh(SHADOW_GEO[p.name], mat, 1);
-        m.instanceMatrix = p.mesh.instanceMatrix;  // shared with the body part, so it costs no extra work per frame
-        m.matrixAutoUpdate = false;
-        m.frustumCulled = false;
-        m.count = 0;
-        m.renderOrder = 2 + L;
-        m.userData.src = p.mesh;
-        scene.add(m);
-        return m;
-      });
-      shadowSets.push({ mat, meshes, on: false });
-    }
-  }
-
-  /* Projects onto the plane y = SHADOW_Y. l is [x, y, z, w] in scene space: w = 1 for a lamp at that point, 0 for the direction to the sun. */
-  function shadowMatrix(m, l) {
-    const x = l[0], y = l[1], z = l[2], w = l[3], h = SHADOW_Y, d = y - h * w;
-    return m.set(d, -x, 0, x * h, 0, -h * w, 0, y * h, 0, -z, d, z * h, 0, -w, 0, y);
   }
 
   /* ---------- time of day and weather ---------- */
   const TIMES = {
     night: { sky: ['#04070e', '#0b1324', '#17223d'], fog: '#0a1020', hemi: ['#dfe8ff', '#24402c', 2.4], sun: ['#ffffff', 2.2, [-30, 80, 40]], fill: 0.9,
-      field: [1, 1, 1], crowd: 1, glow: 1, ground: '#0c1220', wall: '#0e1628', towers: true, shade: 0.17,
+      field: [1, 1, 1], crowd: 1, glow: 1, ground: '#0c1220', wall: '#0e1628',
       stars: 1, cloud: 0.32, cloudCol: '#1b2438', rim: ['#93a8cc', 0.5] },
     dusk: { sky: ['#232a5c', '#8a4f72', '#f39a5e'], fog: '#5b4257', hemi: ['#ffd9c2', '#2c3a2e', 2.1], sun: ['#ffb27a', 2.8, [-95, 36, -20]], fill: 0.7,
-      field: [1.02, 0.94, 0.86], crowd: 1.3, glow: 0.7, ground: '#1c1b2b', wall: '#1a1c30', towers: false, shade: 0.3,
+      field: [1.02, 0.94, 0.86], crowd: 1.3, glow: 0.7, ground: '#1c1b2b', wall: '#1a1c30',
       stars: 0.3, cloud: 0.5, cloudCol: '#d18c8a', rim: ['#ff9a5c', 0.5] },
     day: { sky: ['#2c6fd8', '#73abef', '#d3e6fb'], fog: '#bcd5f1', hemi: ['#ffffff', '#3f6a45', 2.8], sun: ['#fff3dc', 3.0, [-45, 90, 55]], fill: 0.55,
-      field: [1.13, 1.13, 1.1], crowd: 1.8, glow: 0, ground: '#5a6676', wall: '#3a4662', towers: false, shade: 0.38,
+      field: [1.13, 1.13, 1.1], crowd: 1.8, glow: 0, ground: '#5a6676', wall: '#3a4662',
       stars: 0, cloud: 0.45, cloudCol: '#ffffff', rim: ['#d4e3ff', 0.3] },
   };
 
@@ -6590,18 +6519,6 @@
     fu.uSky.value.copy(su.uHorizon.value);
     SH.rimColor.value.set(t.rim[0]).multiplyScalar(t.rim[1] * (bad ? 0.6 : 1));
     glowAmount = dark ? 0.75 : t === TIMES.dusk ? 0.6 : 0.3;
-    const shade = t.shade * (bad ? 0.5 : 1);
-    shadowSets.forEach((set, i) => {
-      set.on = t.towers || i === 0;
-      set.mat.opacity = shade;
-      shadowMatrix(m4, t.towers ? [TOWERS[i][0], TOWER_H, -TOWERS[i][1], 1] : [t.sun[2][0], t.sun[2][1], t.sun[2][2], 0]);
-      for (const m of set.meshes) {
-        m.visible = set.on;
-        m.matrix.copy(m4);
-        m.matrixWorld.copy(m4);
-      }
-    });
-    contact.material.opacity = t.towers ? 0.26 : 0.18;
     rainPts.visible = wet;
     snowPts.visible = snow;
     if (snow !== envSnow) {
@@ -6700,7 +6617,6 @@
       f.root.visible = true;
       poseRef(f, r, sig === 'fd' && i > 0 ? null : sig, bx, by, dt);
       writeFigure(f, base + i);
-      contact.setMatrixAt(base + i, m4.makeTranslation(r.x, 0.04, -r.y));
     }
   }
 
@@ -6729,14 +6645,12 @@
       f.root.rotation.y = f.heading;
       f.root.visible = true;
       writeFigure(f, base + i);
-      contact.setMatrixAt(base + i, m4.makeTranslation(x, 0.04, -c.y));
     }
   }
 
   function hideFigure(f, i) {
     f.root.visible = false;
     for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setMatrixAt(i * p.joints.length + k, ZERO4);
-    contact.setMatrixAt(i, ZERO4);
   }
 
   /* repaint everything that carries team colors, and stand the reserves along the sidelines */
@@ -6808,7 +6722,7 @@
     return { x: sx, y: sy, s: Math.abs((v3b.x + 1) / 2 * W - sx) };
   }
 
-  const m4 = new T.Matrix4(), dirV = new T.Vector3(), NIGHT = { time: 'night', weather: 'clear' };
+  const dirV = new T.Vector3(), NIGHT = { time: 'night', weather: 'clear' };
 
   function turnEnds(w) {
     ends = w;
@@ -6821,7 +6735,7 @@
 
   /* s: { G, P, ps, cam, teams, acc, shake, isCtl } */
   /* ---------- one frame, in stages (1.40: these were stretches of render) ----------
-     When a kick's snap and swing fall; every player posed; the ball, its shadow and the markers on the field; and
+     When a kick's snap and swing fall; every player posed; the ball and the markers on the field; and
      the camera. They share the frame's working values through RX, the way a figure's pose shares PX. */
   const RX = {};
 
@@ -6904,7 +6818,6 @@
         DIRT.set(f.dirtKey, (DIRT.get(f.dirtKey) || 0) + (wet ? 1.6 : 1));
       }
       writeFigure(f, SIDELINE + i);
-      contact.setMatrixAt(SIDELINE + i, m4.makeTranslation(f.root.position.x, 0.04, f.root.position.z));
       if (s.isCtl(p)) RX.ctl = p;
     }
   }
@@ -7170,8 +7083,6 @@
         held.z = RX.bz;
       }
       held.air = !!a;
-      ballShadow.visible = !!a;
-      if (a) ballShadow.position.set(a.x, 0.04, -a.y);
       targetRing.visible = !!(a && !a.kick);
       if (targetRing.visible) {
         const mine = G.lock && a.target && a.target === G.me, pu = 1 + 0.12 * Math.sin(time * 16);
@@ -7180,7 +7091,6 @@
         targetRing.material.color.set(mine ? s.acc : '#ffffff');
       }
     } else {
-      ballShadow.visible = false;
       targetRing.visible = false;
     }
   }
@@ -7403,7 +7313,6 @@
       const f = figs[i];
       poseBench(f, (i < SIDELINE / 2 ? 0 : 1) === scored, dt, seen ? seen.x : null, seen ? seen.y : 0);
       writeFigure(f, i);
-      contact.setMatrixAt(i, m4.makeTranslation(f.root.position.x, 0.04, f.root.position.z));
     }
     if (ps && G.state !== 'menu' && G.state !== 'scene') updateRefs(G, ps, dt);
     else for (const r of refs) r.placed = false;
@@ -7418,7 +7327,6 @@
     const active = ps && G.state !== 'menu' ? (G.state === 'scene' ? SIDELINE + Math.min(MAXP, P.length) : CAP) : SIDELINE;  // a cutscene draws its own actors and the benches: the empty player slots after them are not sent to the card at all
     for (const p of parts) {
       const n = p.joints.length, close = nearModel && !!p.hi && active > SIDELINE;
-      p.mesh.userData.full = active * n;
       p.mesh.count = close ? SIDELINE * n : active * n;
       if (p.ol) p.ol.count = active * n;
       p.mesh.instanceMatrix.needsUpdate = true;
@@ -7436,14 +7344,6 @@
         }
       }
     }
-    const cast = s.shadows !== false;
-    for (const set of shadowSets) for (const m of set.meshes) {
-      m.visible = set.on && cast;
-      m.count = m.userData.src.userData.full || 0;
-    }
-    contact.count = active;
-    contact.instanceMatrix.needsUpdate = true;
-
     /* ball */
     RX.bx = null;
     RX.by = 0;
@@ -7581,7 +7481,7 @@
       sc.add(key1);
       sc.add(f.root);
       const meshes = {};
-      for (const [name, joints, color, fit,, opt] of PART_DEFS) {
+      for (const [name, joints, color, fit, opt] of PART_DEFS) {
         meshes[name] = joints.map(j => {
           const m = new T.Mesh(GEO_HI[name] || GEO[name], partMat(name));
           skinPlain(f, m, name, joints.indexOf(j));
@@ -7773,7 +7673,7 @@
     sceneHash() {
       let h = 7;
       const mix = v => (h = (h * 31 + Math.round(v * 1e3)) | 0);
-      for (const o of [camera, ball, ballShadow, ring, targetRing, losLine, fdLine]) {
+      for (const o of [camera, ball, ring, targetRing, losLine, fdLine]) {
         if (!o) continue;
         mix(o.position.x);
         mix(o.position.y);

@@ -180,10 +180,6 @@
     if (!q || q.y < -40 || q.y > H + 60) return;
     const k = q.s * PS, t = TEAMS[G.tm[p.team]], home = p.team === 0;
     const jer = home ? t.c1 : '#f1f1f1', hel = home ? t.c2 : t.c1, pants = home ? t.c2 : t.c1, x = q.x, y = q.y, ctl = isCtl(p);
-    ctx.fillStyle = 'rgba(0,0,0,.3)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, k * 0.55, k * 0.24, 0, 0, 7);
-    ctx.fill();
     if (ctl) {
       ctx.strokeStyle = ACC;
       ctx.lineWidth = 2.5;
@@ -581,7 +577,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, shadows: SET.shad !== false && !LOW.shad, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {
@@ -625,12 +621,8 @@
         }
       }
       if (a) {
-        const g = pj(a.x, a.y), b = pj(a.x, a.y, a.z);
-        if (g && b) {
-          ctx.fillStyle = 'rgba(0,0,0,.35)';
-          ctx.beginPath();
-          ctx.ellipse(g.x, g.y, g.s * 0.5, g.s * 0.22, 0, 0, 7);
-          ctx.fill();
+        const b = pj(a.x, a.y, a.z);
+        if (b) {
           ctx.fillStyle = '#8a5326';
           ctx.strokeStyle = '#fff';
           ctx.lineWidth = 1;

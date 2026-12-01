@@ -143,7 +143,7 @@
      Every seat is worked out in the shader. The stands are built by render3d.js with a seat grid measured in the
      world (aSeat: the seat along the row, the row up the slope, which stand, how high up it is), so a seat is the
      same width everywhere and a row a yard deep. Twenty-seat sections between concrete stairways with a handrail,
-     tunnels into the lower bowl, a rail along the front; each row lit on top and in the shadow of the one in front.
+     tunnels into the lower bowl, a rail along the front; each row lit along its top edge.
      The fans: mostly in the home team's colors, plain clothes among them, a pocket of visitors in one corner; a head
      with hair or a cap, shoulders, a little sway all the time, and when the crowd erupts they stand, hop and throw
      their arms up. Far off, where a seat is smaller than a pixel, it all settles to the crowd's average color with a
@@ -217,9 +217,9 @@
           float capOn = step(0.9, r);  // a cap in team colors
           float hair = head * EDGE(hy + 0.015 - capOn * 0.03, q.y) * max(step(0.45, r2), capOn);
           float arms = stood * step(0.45, r) * EDGE(abs(abs(q.x - 0.5) - 0.32), 0.06) * EDGE(top - 0.12, q.y) * EDGE(q.y, top + 0.32);
-          /* seats: the home team's color, dark; the row's step lit on top, its riser in shadow */
+          /* seats: the home team's color, dark; the top edge of each row catches the light */
           vec3 seat = mix(vec3(0.03, 0.04, 0.07), uA1 * 0.3, 0.3);
-          seat *= mix(0.55, 1.0, smoothstep(0.0, 0.3, f.y)) * mix(1.0, 1.25, EDGE(0.86, f.y));
+          seat *= mix(1.0, 1.25, EDGE(0.86, f.y));
           vec3 skin = mix(mix(vec3(0.78, 0.6, 0.48), vec3(0.55, 0.38, 0.27), step(0.35, r3)), vec3(0.33, 0.22, 0.16), step(0.7, r3));
           vec3 cloth = shirt(r, vis) * (0.55 + 0.45 * clamp(q.y / top, 0.0, 1.0));  // lit from above
           vec3 c = mix(seat, cloth, body * here);
@@ -275,7 +275,7 @@
     }`;
 
   /* toon: the stylized look (PG.SET.look === 'toon'). Players are cel-shaded (MeshToonMaterial, three bands) with
-     shadows tinted cool instead of only darker, a crisp painted highlight on helmets, and no cloth noise: a clean,
+     a crisp painted highlight on helmets, and no cloth noise: a clean,
      bold, not-realistic finish. render3d.js decides which material; this patch adds the rest. */
   const toonOn = () => !!(window.PG && PG.SET && PG.SET.look !== 'classic');  // the default since 2026-11-16, for the owner to try
 
@@ -284,19 +284,6 @@
     if (toon && kind === 'cloth') kind = '';
     material.onBeforeCompile = shader => {
       shader.uniforms.uRim = rimColor;
-      /* how high above the turf this point is, in the world: near the ground less light reaches (the man's own body
-         and the grass block it), so the legs settle into the turf instead of floating, lit the same top to toe */
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vGroundY;')
-        .replace('#include <project_vertex>', `#include <project_vertex>
-          {
-            vec4 pgW = vec4(transformed, 1.0);
-            #ifdef USE_INSTANCING
-              pgW = instanceMatrix * pgW;
-            #endif
-            vGroundY = (modelMatrix * pgW).y;
-          }`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGroundY;');
       if (kind === 'cloth') {
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
@@ -308,13 +295,6 @@
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
         .replace('#include <opaque_fragment>', `
-          outgoingLight *= mix(${toon ? '0.82' : '0.68'}, 1.0, smoothstep(0.0, 1.0, vGroundY)) * (1.0 + 0.06 * smoothstep(1.4, 2.0, vGroundY));
-          ${toon ? `
-          {
-            // cool, colored shadows: where a band is darker than the paint, it leans blue-violet instead of grey
-            float pgL = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), pgB = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.02);
-            outgoingLight *= mix(vec3(0.8, 0.84, 1.12), vec3(1.0), smoothstep(0.5, 0.9, pgL / pgB));
-          }` : ''}
           float rimAmount = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
           outgoingLight += uRim * rimAmount;
           ${kind === 'gloss' && toon ? `
@@ -350,7 +330,7 @@
         rt.texture.colorSpace = T.SRGBColorSpace;  // stored gamma-encoded, so dark night scenes keep their gradation in 8 bits
         return rt;
       };
-      const full = target(4, 4, { depthBuffer: true, stencilBuffer: true, samples: 4 }), a = target(2, 2), b = target(2, 2);
+      const full = target(4, 4, { depthBuffer: true, samples: 4 }), a = target(2, 2), b = target(2, 2);
       const tri = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)));
       tri.frustumCulled = false;
       const stage = new T.Scene(), cam = new T.Camera();
