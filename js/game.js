@@ -9154,6 +9154,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.73', 'December 2026', ['Removed shadows from the field, players, football and menus in both 2D and 3D. The player-shadow switch has also been removed from Settings.']],
     ['2.72', 'December 2026', ['Lighter on your phone: each frame of the field takes about a tenth less work to set up, and simulated games run about a tenth faster', 'Nothing about how it looks or plays has changed: every picture and every result is the same']],
     ['2.71', 'December 2026', ['Back on your phone during a game opens the pause menu instead of leaving the page and losing the game', 'Tutorial: tapping a play card while a coach note is up calls that play, and a tap beside a note moves on', "Shorter tips, so they no longer climb over the receivers on a small phone, and no repeat tips under the tutorial's notes", 'The menu tiles fit every phone width: Exhibition no longer breaks in two']],
     ['2.70', 'November 2026', ["Handoffs: the ball stays in the quarterback's hands until the back takes it, with no more frames of it hanging between them", 'A blocked extra point is a live ball: the defense can run it back the length of the field for two points', 'No game clock runs on an extra point, even a blocked one']],
