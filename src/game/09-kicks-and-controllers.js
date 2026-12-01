@@ -158,6 +158,44 @@
     const r = cv.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
+  /* Tap a defender to play him (2.64, the owner: "for defensive make sure u can tap a member to use them"). On your
+     defense, before the snap or during the play, a quick tap (no drag) on one of your men makes him yours; a drag
+     still moves the man you have, wherever it starts. Not in a career (you are one man) or on the friend's phone. */
+  const tapDef = { id: null, x: 0, y: 0, t: 0 };
+  const onMyD = () => !G.lock && !G.netGuest && !!ps && (G.state === 'pre' ? G.poss !== PV && ps.mode !== 'ko' : userOnD(PV));
+  function defAt(x, y) {
+    let best = null, bd = 1e9;
+    for (const p of P) {
+      if (p.team !== PV || p.down) continue;
+      const a = pj(p.x, p.y, 0), b = pj(p.x, p.y, 1.9);
+      if (!a || !b) continue;
+      const r = Math.max(22, Math.abs(a.y - b.y) * 0.55), cx = a.x, cy = (a.y + b.y) / 2, d = hyp((x - cx) / r, (y - cy) / (r * 1.6));
+      if (d < 1 && d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (!onMyD()) return;
+    tapDef.id = e.pointerId;
+    [tapDef.x, tapDef.y] = xy(e);
+    tapDef.t = performance.now();
+  });
+  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => {
+    if (e.pointerId !== tapDef.id) return;
+    tapDef.id = null;
+    if (ev === 'pointercancel' || !onMyD()) return;
+    const [x, y] = xy(e);
+    if (hyp(x - tapDef.x, y - tapDef.y) > 14 || performance.now() - tapDef.t > 350) return;  // a drag, or a hold: the stick
+    const p = defAt(tapDef.x, tapDef.y);
+    if (p && p !== G.sel) {
+      G.sel = p;
+      snd('tick');
+      buzz(8);
+    }
+  });
   cv.addEventListener('pointerdown', e => {
     const [x, y] = xy(e);
     if (G.state === 'replay') {

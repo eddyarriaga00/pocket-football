@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],
     ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
     ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
     ['2.61', 'November 2026', ['The green on the throw ring is wider again: half its old size instead of a third']],
@@ -380,7 +381,7 @@
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
     ['Defense', 'shield', [
-      ['shield', 'Coverage', 'Before the snap, Audible steps through the coverage calls. Switch jumps to the defender nearest the ball. Dive makes the tackle.'],
+      ['shield', 'Coverage', 'Before the snap, Audible steps through the coverage calls. Tap any of your defenders to play him, before the snap or during the play; Switch jumps to the one nearest the ball. Dive makes the tackle.'],
       ['hit', 'Hit and strip', 'Hit is a short, hard lunge that can jar the ball loose but leaves you on the ground if you miss. Strip swipes at the ball: less sure as a tackle, more likely to force a fumble.'],
       ['catch', 'Fair catch', 'On a punt to you, Fair catch takes the ball where it lands with no return and no hit; a dropped punt is a live ball.'],
       ['loose', 'Fumbles', 'A fumble is a live ball: run to it and Dive on it before the other team does.'],

@@ -27,7 +27,7 @@
     kick: { pic: 'swipe', h: 'Kick it', t: ['After the count the snap comes on its own: then kick. Swipe up on the field (the angle aims it),', 'or tap Kick while the moving marker is in the green. Too slow and they block it.'], key: ['kick', 'main'] },
     ko: { pic: 'swipe', h: 'Your kickoff', t: ['After you score, you kick off. A long, quick swipe up kicks it deep.', 'Or tap Kick in the green as your kicker runs up.'], key: ['kick', 'main'] },
     dcall: { pic: 'card', h: 'Now you defend', t: ['Pick a defense. Zone guards an area, Man follows one receiver, Blitz sends extra rushers.'] },
-    def: { pic: 'def', h: 'Stop them', t: ['You play the defender with the ring; Switch picks the one nearest the ball.', 'After the snap drag to chase the ball carrier, then tap Wrap to tackle (Dive reaches farther).'], key: ['def', 'wrap'] },
+    def: { pic: 'def', h: 'Stop them', t: ['You play the defender with the ring: tap any defender to take him, or Switch for the one nearest the ball.', 'After the snap drag to chase the ball carrier, then tap Wrap to tackle (Dive reaches farther).'], key: ['def', 'wrap'] },
   };
   const tutSeen = k => !!(G.tut && G.tut.seen[k]);
 
