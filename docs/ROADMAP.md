@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `9af4eb1`, before 2.60 (the green a third as wide) (2026-11-30)
   - `f2872a3`, before 2.59 (a shorter What's new) (2026-11-30)
   - `db4802d`, before 2.58 (league injuries in the recap) (2026-11-30)
   - `72558ff`, before 2.57 (the hit) (2026-11-30)
@@ -4133,6 +4134,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 18:35 2.58. Night loop item 7. honors.js injuries(): 2 to 4 starters of other teams a week, position, injury, weeks out, seeded by season and week (own dice; nothing in a game changes); an Injuries table at the end of recapHtml. Checked: a career's week 5 recap (four entries), audit clean at 320.
 
 18:36 2.59. Night loop item 8, and the loop's end. showNews: Latest lists NEWS 1 to 5 (was 1 to 10): 2.41 to 1.21 screens at 390x844. Social (2.11, a feed) and the season Roster (1.68, the squad) left as they are. Checked: the page, the roster audit-clean.
+
+- 20:20 2.60, the green a third as wide (the owner's word: more challenging). bandOf times GREEN = 1/3. Measured in a live game: windows of 76 to 133 ms (were 229 to 396); a release at the centre was Perfect and caught twice, a release 0.108 off (inside the old green, outside the new) read Slightly late and fell incomplete three times out of three. The fingerprint is unchanged (1525020424): the band only touches your own ring throws.
 
 ## Morning hand-off
 

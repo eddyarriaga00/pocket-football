@@ -508,11 +508,13 @@
   }
 
   /* The green on the throw ring (1.86): half its width, in power. The more open he is, the more green there is to let
-     go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little. */
+     go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little.
+     2.60: a third of what it was, at the owner's word, to make a perfect throw a real test. */
+  const GREEN = 1 / 3;
   function bandOf(r) {
     if (dbgBand) return BAND;
     const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
-    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
+    return lerp(0.085, 0.17, open) * GREEN * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
   }
   let dbgBand = false;  // tests: the band as it was before 1.86, the same for every throw
   /* what the let-go was, for the word under the ring: 0 perfect, 1 slightly off, 2 off; and which way */

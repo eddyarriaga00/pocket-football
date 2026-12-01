@@ -2297,11 +2297,13 @@
   }
 
   /* The green on the throw ring (1.86): half its width, in power. The more open he is, the more green there is to let
-     go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little. */
+     go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little.
+     2.60: a third of what it was, at the owner's word, to make a perfect throw a real test. */
+  const GREEN = 1 / 3;
   function bandOf(r) {
     if (dbgBand) return BAND;
     const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
-    return lerp(0.085, 0.17, open) * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
+    return lerp(0.085, 0.17, open) * GREEN * (1 - 0.15 * hard()) * (1 - 0.2 * sld('ccv'));
   }
   let dbgBand = false;  // tests: the band as it was before 1.86, the same for every throw
   /* what the let-go was, for the word under the ring: 0 perfect, 1 slightly off, 2 off; and which way */
@@ -8421,6 +8423,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.60', 'November 2026', ['The green on the throw ring is a third as wide: a perfect throw takes real timing now', 'Throws let go just outside it miss, as before']],
     ['2.59', 'November 2026', ["What's new is half as long: the five latest versions, the rest under the topic tabs"]],
     ['2.58', 'November 2026', ['The weekly recap has an injury report from around the league']],
     ['2.57', 'November 2026', ['Tackles: at the hit the runner gives ground, so the tackler no longer sinks into his chest']],
@@ -8731,7 +8734,7 @@
       ['pause', 'Pause and zoom', 'The pause button is under the scoreboard, and beside it − and + zoom the camera out and in.'],
       ['cone', 'Training camp', 'Training camp on the menu teaches the controls in three short drills.']]],
     ['Offense', 'ball', [
-      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. It is wider the more open he is. Catching is automatic.'],
+      ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. The green is a thin slice (2.60), a little wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
       ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
