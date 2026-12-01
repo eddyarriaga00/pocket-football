@@ -95,6 +95,37 @@
     }
   }
 
+  /* The field goal and extra point unit as the league lines it up (2.68): the snapper, guards, tackles and both ends
+     shoulder to shoulder (a yard apart, where an ordinary play splits them a yard and a half), a wing a yard behind
+     and just outside each end, the holder seven yards back and the kicker behind him. Seven on the line, four off it.
+     It used to be the I-formation with its receivers split out and the backs two yards off the tackles. */
+  const FG_OL = { LT: -2, LG: -1, C: 0, RG: 1, RT: 2 };
+  function fgUnit(o, off, bx, los, dir) {
+    for (const p of P) if (p.team === off && p.role in FG_OL) p.x = bx + FG_OL[p.role];
+    const at = (p, x, dy) => {
+      if (!p) return;
+      p.x = clamp(bx + x, 1, FW - 1);
+      p.y = los - dir * dy;
+    };
+    at(o.X, -3, 0.6);  // the ends, on the line
+    at(o.TE, 3, 0.6);
+    at(o.RB, -3.75, 1.6);  // the wings
+    at(o.Z, 3.75, 1.6);
+  }
+
+  /* ...and the side trying to block it: nine on the line (never more than six on either side of the snapper, and
+     nobody over him: the rule), a linebacker a few yards off the ball to rush the middle, and one man back in case
+     it is a fake. (They used to stand where their defense put them, corners out wide and safeties 13 yards deep.) */
+  const FG_D = { DT1: [-0.85, 0.9], DT2: [0.85, 0.9], DE1: [-1.9, 0.9], DE2: [1.9, 0.9], OLB1: [-2.95, 0.9], OLB2: [2.95, 0.9], SS: [-4.3, 0.9], CB2: [4.3, 0.9], CB1: [-5.4, 1.3], MLB: [0.4, 2.7], FS: [0, 9] };
+  function fgBlock(d, bx, los, dir) {
+    for (const r in FG_D) {
+      const p = d[r];
+      if (!p) continue;
+      p.x = clamp(bx + FG_D[r][0], 1, FW - 1);
+      p.y = los + dir * FG_D[r][1];
+    }
+  }
+
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
@@ -151,6 +182,7 @@
         o.FB.x = clamp(bx - 1.1, 1, FW - 1);
         o.FB.y = los - dir * 8.6;
       }
+      if (kn === 'Field Goal') fgUnit(o, off, bx, los, dir);
     }
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
@@ -205,6 +237,7 @@
       d[r] = p;
     }
     /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
+    if (look && (op.fake === 'fg' || (kick && op.n === 'Field Goal'))) fgBlock(d, bx, los, dir);
     if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
        the read. (Only when such a play is called, which the computer never does, so seeded runs are not disturbed.) */

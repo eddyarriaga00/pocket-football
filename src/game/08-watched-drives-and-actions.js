@@ -443,6 +443,10 @@
     if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
+    if (k === 'onside') {
+      if (onsideOk()) onside(1 - ps.offTeam);  // declared: the kicking side lines up for it, and it is kicked short
+      return;
+    }
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
       // wave for a fair catch: the ball is yours where it lands, and nobody may hit you
       if (G.state === 'kicka' && ps && ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb) {
@@ -561,7 +565,7 @@
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
     if (G.state === 'pre') {
-      if (koMine()) return 'kick';  // your kickoff: swipe, or this button for a standard kick
+      if (koMine()) return onsideOk() ? 'kickO' : 'kick';  // your kickoff: swipe, or this button for a standard kick (and Onside, until he runs up)
       if (ps.mode === 'kick' || ps.mode === 'ko') return 'none';
       if (lk) return me && me === ps.qb ? 'snap' : me ? 'ready' : 'none';
       return G.poss === 0 ? 'snap' : 'defpre';
@@ -580,7 +584,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. The farther he is, the longer you hold. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Swipe up to kick it, or tap Kick. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -643,7 +647,10 @@
       B('Switch', '', () => act('switch'), null, 'switch');
     }
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
-    else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
+    else if (kind === 'kick' || kind === 'kickO') {
+      B('KICK', 'big', () => act('main'), null, 'main');
+      if (kind === 'kickO') B('Onside', 'hc', () => act('onside'), null, 'onside');
+    }
     else if (kind === 'pass') {
       ps.recs.forEach((r, i) => {
         const b = B(r.let, 'rc', () => startCharge(i), () => endCharge(i));  // hold to build power, let go to throw
@@ -771,6 +778,7 @@
         act('spin');
         act('skipd');
       } else if (s === 'wrap') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+      else if (s === 'hard') act(onsideOk() ? 'onside' : 'hard');  // on your kickoff the same key declares an onside kick
       else act(s);
     }
     if (e.code === 'Minus' || e.code === 'BracketLeft') zoomBy(-1);

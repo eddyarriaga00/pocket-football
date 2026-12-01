@@ -17,12 +17,13 @@
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
       ['post', 'Extra point · 1', 'A kick snapped from the 15: a 33-yard kick.'],
       ['two', 'Two-point try · 2', 'One play from the 2-yard line in place of the kick. No clock, no flags.'],
-      ['post', 'Field goal · 3', 'A miss gives the other side the ball where it was kicked from (seven yards behind the line), or at its own 20 if that is better for it.'],
+      ['post', 'Field goal · 3', 'Snapped seven yards back to the holder, so the kick is 17 yards longer than the line is from the goal line. A miss gives the other side the ball where it was kicked from, or at its own 20 if that is better for it.'],
+      ['shield', 'Kick formation', 'On a field goal or extra point the defense may put no more than six men on the line on either side of the snapper, and none may line up over him.'],
       ['shield', 'Safety · 2', 'The ball carrier is downed in his own end zone. His side then kicks the ball away from its own 20: a free kick.']]],
     ['Kicks', 'post', [
-      ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40; the receivers stand on their 35 with two men back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
-      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35.'],
-      ['loose', 'Onside kick', 'A side that is behind may try one before any kickoff. It must say so first, and about one in eight is won back.'],
+      ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40, five each side of the ball. The receivers put nine men between their 30 and 35, at least five on the 35, and up to two back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
+      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it, or out of bounds: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35.'],
+      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. The other side takes over there.'],
@@ -54,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.68', 'November 2026', ['Field goals and extra points line up like the pros: the line shoulder to shoulder, a wing off each end, the holder seven yards back', 'The defense lines up to block it: nine on the line, never more than six on one side of the snapper, nobody over him, one man back for a fake', 'The rush is real: the inside men fight in their gaps, the edge men come round for the block point, and nobody freezes while the ball is in the air', 'Kickoffs by the 2026 rules: five receivers on their 35, the cover men set exactly as the rule says, a kick out of bounds gives them the ball at their 40', 'Onside: a button on every kickoff you make, at any score, recovered about 1 in 11 (the screen that stopped your kickoffs when behind is gone)', 'Kicks go to 68 yards, and the computer tries from 55 (60 when it is behind late)', 'Kickoffs in simulated games are returned (they all started at the 35): the drive begins near the 31 on the average, as in 2025']],
     ['2.67', 'November 2026', ['The defense lines up to what it sees: it sets its strength to your tight end, and a linebacker or safety covering a slot man walks out to him before the snap instead of staying in the box', 'After the throw or the handoff the quarterback follows the play at a jog instead of standing frozen']],
     ['2.66', 'November 2026', ['Pass-rush moves: when the defender you play is locked in a block, tap Swim or Spin to get past him, or Bull to drive him back', 'Ends are better at swim and spin, tackles at the bull rush; your rating against his decides it']],
     ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
@@ -398,10 +400,10 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
-    ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
+    ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
     ['Passing', [['A B X Y RB', 'Hold, let go: throw'], ['LB', 'Away'], ['LT', 'Pump']]],
     ['Running', [['A', 'Power'], ['B', 'Juke'], ['X', 'Spin'], ['Y', 'Hurdle']]],
     ['Defense', [['A', 'Dive'], ['B', 'Switch'], ['X', 'Hit'], ['Y', 'Strip']]]

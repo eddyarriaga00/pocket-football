@@ -741,7 +741,7 @@
   const lateAndBehind = k => G.q >= 4 && G.clock < Math.min(80, G.ql * 0.27) && G.score[k] < G.score[1 - k] && G.score[1 - k] - G.score[k] <= 16;
 
   function onside(k) {
-    const got = rnd() < 0.13;
+    const got = rnd() < 0.09;  // declared onside kicks are recovered about 9 times in 100 under the current rules (13 before 2.68)
     G.pendKO = null;
     setBall(got ? k : 1 - k, k === 0 ? 46 : 54, FW / 2);
     G.clock = Math.max(0, G.clock - 3);
@@ -761,22 +761,5 @@
     }
     hudKey = '';
     updHud();
-  }
-
-  function showOnside(k) {
-    G.state = 'call';
-    const s = Math.ceil(G.clock);
-    scr.innerHTML = `<div class="sheet"><div class="shd"><b>Kickoff</b><span>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} left · down by ${G.score[1-k]-G.score[k]}</span></div>
-  <button class="go" id="k1">Kick it deep</button><button class="btn2" id="k2" style="margin-top:8px">Onside kick · about 1 in 8 comes back to you</button></div>`;
-    $('#k1').onclick = () => {
-      scr.innerHTML = '';
-      const t = G.pendKO;
-      G.pendKO = null;
-      beginKickoff(t);
-    };
-    $('#k2').onclick = () => {
-      scr.innerHTML = '';
-      onside(k);
-    };
   }
 

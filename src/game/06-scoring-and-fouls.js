@@ -575,7 +575,7 @@
       FIN.stop = true;
       setBall(off, off === 0 ? KTB : 100 - KTB, FW / 2);
     } else if (kind === 'koshort') {
-      FIN.big = 'Short of the landing zone';
+      FIN.big = arg ? 'Kicked out of bounds' : 'Short of the landing zone';
       FIN.sub = `${tname(off)} ball at their 40`;
       FIN.stop = true;
       setBall(off, off === 0 ? 40 : 60, FW / 2);

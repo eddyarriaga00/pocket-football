@@ -1370,6 +1370,37 @@
     }
   }
 
+  /* The field goal and extra point unit as the league lines it up (2.68): the snapper, guards, tackles and both ends
+     shoulder to shoulder (a yard apart, where an ordinary play splits them a yard and a half), a wing a yard behind
+     and just outside each end, the holder seven yards back and the kicker behind him. Seven on the line, four off it.
+     It used to be the I-formation with its receivers split out and the backs two yards off the tackles. */
+  const FG_OL = { LT: -2, LG: -1, C: 0, RG: 1, RT: 2 };
+  function fgUnit(o, off, bx, los, dir) {
+    for (const p of P) if (p.team === off && p.role in FG_OL) p.x = bx + FG_OL[p.role];
+    const at = (p, x, dy) => {
+      if (!p) return;
+      p.x = clamp(bx + x, 1, FW - 1);
+      p.y = los - dir * dy;
+    };
+    at(o.X, -3, 0.6);  // the ends, on the line
+    at(o.TE, 3, 0.6);
+    at(o.RB, -3.75, 1.6);  // the wings
+    at(o.Z, 3.75, 1.6);
+  }
+
+  /* ...and the side trying to block it: nine on the line (never more than six on either side of the snapper, and
+     nobody over him: the rule), a linebacker a few yards off the ball to rush the middle, and one man back in case
+     it is a fake. (They used to stand where their defense put them, corners out wide and safeties 13 yards deep.) */
+  const FG_D = { DT1: [-0.85, 0.9], DT2: [0.85, 0.9], DE1: [-1.9, 0.9], DE2: [1.9, 0.9], OLB1: [-2.95, 0.9], OLB2: [2.95, 0.9], SS: [-4.3, 0.9], CB2: [4.3, 0.9], CB1: [-5.4, 1.3], MLB: [0.4, 2.7], FS: [0, 9] };
+  function fgBlock(d, bx, los, dir) {
+    for (const r in FG_D) {
+      const p = d[r];
+      if (!p) continue;
+      p.x = clamp(bx + FG_D[r][0], 1, FW - 1);
+      p.y = los + dir * FG_D[r][1];
+    }
+  }
+
   function setupPlay(shift) {
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) {
@@ -1426,6 +1457,7 @@
         o.FB.x = clamp(bx - 1.1, 1, FW - 1);
         o.FB.y = los - dir * 8.6;
       }
+      if (kn === 'Field Goal') fgUnit(o, off, bx, los, dir);
     }
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
@@ -1480,6 +1512,7 @@
       d[r] = p;
     }
     /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
+    if (look && (op.fake === 'fg' || (kick && op.n === 'Field Goal'))) fgBlock(d, bx, los, dir);
     if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
        the read. (Only when such a play is called, which the computer never does, so seeded runs are not disturbed.) */
@@ -3584,7 +3617,7 @@
   const lateAndBehind = k => G.q >= 4 && G.clock < Math.min(80, G.ql * 0.27) && G.score[k] < G.score[1 - k] && G.score[1 - k] - G.score[k] <= 16;
 
   function onside(k) {
-    const got = rnd() < 0.13;
+    const got = rnd() < 0.09;  // declared onside kicks are recovered about 9 times in 100 under the current rules (13 before 2.68)
     G.pendKO = null;
     setBall(got ? k : 1 - k, k === 0 ? 46 : 54, FW / 2);
     G.clock = Math.max(0, G.clock - 3);
@@ -3604,23 +3637,6 @@
     }
     hudKey = '';
     updHud();
-  }
-
-  function showOnside(k) {
-    G.state = 'call';
-    const s = Math.ceil(G.clock);
-    scr.innerHTML = `<div class="sheet"><div class="shd"><b>Kickoff</b><span>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} left · down by ${G.score[1-k]-G.score[k]}</span></div>
-  <button class="go" id="k1">Kick it deep</button><button class="btn2" id="k2" style="margin-top:8px">Onside kick · about 1 in 8 comes back to you</button></div>`;
-    $('#k1').onclick = () => {
-      scr.innerHTML = '';
-      const t = G.pendKO;
-      G.pendKO = null;
-      beginKickoff(t);
-    };
-    $('#k2').onclick = () => {
-      scr.innerHTML = '';
-      onside(k);
-    };
   }
 
 /* src/game/06-scoring-and-fouls.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
@@ -4200,7 +4216,7 @@
       FIN.stop = true;
       setBall(off, off === 0 ? KTB : 100 - KTB, FW / 2);
     } else if (kind === 'koshort') {
-      FIN.big = 'Short of the landing zone';
+      FIN.big = arg ? 'Kicked out of bounds' : 'Short of the landing zone';
       FIN.sub = `${tname(off)} ball at their 40`;
       FIN.stop = true;
       setBall(off, off === 0 ? 40 : 60, FW / 2);
@@ -4813,7 +4829,7 @@
     const toGoal = t === 0 ? 100 - G.los : G.los, ld = G.score[t] - G.score[1 - t], S = schemeOf(t), c = { fixed: null };
     if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out
     else if (G.down === 4 && !(G.go4 && t === 0)) {
-      const desp = G.q >= 4 && ld < 0 && G.clock < 100, inRange = toGoal + 17 <= 52;
+      const desp = G.q >= 4 && ld < 0 && G.clock < 100, inRange = toGoal + 17 <= (desp ? 60 : 55);  // 2.68: the range kickers have now (it was 52 either way)
       /* the modern fourth-down chart: go on 4th and 1 from your own 35 on (inside field goal range too), on 4th and 2
          or 3 between your own 45 and the edge of range (a punt gains little there and a kick is long), and on 4th and
          goal from the 2; two scores down in the second half, on 4th and 4 or less past your own 40. Ahead in the last
@@ -5124,16 +5140,18 @@
       const t = G.pendKO, k = 1 - t;  // t receives, k kicks
       const free = !!G.freeK;
       G.freeK = false;
-      /* your call whenever you trail, at any point of the game (the league lets a trailing side declare one);
-         the computer tries only when it is late and close */
+      /* yours is the Onside button on your kickoff (2.68: the league lets either side declare one at any time; this
+         used to be a screen that stopped every kickoff you made while behind); the computer tries only when it is
+         late and close */
       const yours = k === 0 && !AUTO && !G.lock && !G.coach;
-      if (!free && !G.drill && (yours ? G.score[k] < G.score[1 - k] : lateAndBehind(k))) return yours ? showOnside(k) : onside(k);
+      if (!free && !G.drill && !yours && lateAndBehind(k)) return onside(k);
       G.pendKO = null;
       if (!AUTO && !G.drill) {
         beginKickoff(t, free);  // in a career, your team's kickoffs are yours too, and theirs when you return kicks
         if (G.lock && k === 1 && !G.me) G.watch = true;  // otherwise their kickoff is watched like their drives: your returner brings it out
         return;
       }
+      if (!G.drill && !free) simKick(t);
     }
     if (G.drill && G.drill.script) {
       /* a guided drill: its script names the play for each rep */
@@ -5343,7 +5361,7 @@
      40s, 70% from 50 to 55, falling away past 60; rain and snow take some off. It returns a strike (acc) that doKick
      reads as made or missed, so the flight, the upright and the miss side work as before. (A strike drawn evenly
      from 0.55 to 1 made only about half from 50 and a third from 55.) */
-  const FG_RATE = [[20, 0.995], [30, 0.97], [40, 0.9], [50, 0.78], [55, 0.68], [60, 0.5], [64, 0.3]];
+  const FG_RATE = [[20, 0.995], [30, 0.97], [40, 0.9], [50, 0.78], [55, 0.68], [60, 0.5], [64, 0.3], [66, 0.15], [68, 0.05]];  // 2.68: on to 68 yards, the record since 2025 (it stopped at 63)
   /* Wind (2.5). Outdoors there is some: mostly a breeze, now and then a real wind, stronger with rain or snow; under a
      roof none. It blows the same way all game, the way a stadium's wind does over three hours. It rolls its own dice
      (Math.random), so a seeded game is drawn the same, and the simulations and the test player play without it
@@ -5399,7 +5417,7 @@
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     let x1, y1, T, h;
     if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && G.patKick == null && Math.random() < 0.02), good = !blk && acc >= thr + G.wx.kick && dw <= 63, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && G.patKick == null && Math.random() < 0.02), good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
       x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
       y1 = (off === 0 ? 110 : -10) + dir * 10;
       T = 1.5 + d * 0.014;
@@ -5411,7 +5429,7 @@
          back out. Only where the ball flies changes. Whether the kick is good was settled above, the flight takes as
          long as it always did, and nothing here draws from the game's generator. */
       const py = off === 0 ? 110.6 : -10.6, sp = (py - k.y) / (y1 - k.y);
-      if (d <= 63 && Math.abs(acc - thr - G.wx.kick) < 0.03 && sp > 0.3 && sp < 0.95) {
+      if (d <= 68 && Math.abs(acc - thr - G.wx.kick) < 0.03 && sp > 0.3 && sp < 0.95) {
         x1 = k.x + (FW / 2 + sg * 3.1 - k.x) / sp;  // aimed so that it is at the upright as it crosses the goal line's back edge
         ps.kick.post = { s: sp, sg, y: py, hit: false };
       }
@@ -5567,8 +5585,8 @@
           finish('kotb');
           return true;
         }
-        if (ps.ko.short) {
-          finish('koshort');
+        if (ps.ko.short || ps.ko.oob) {
+          finish('koshort', ps.ko.oob);
           return true;
         }
         ps.carrier = r;
@@ -5588,6 +5606,7 @@
   function kickTick(dt) {
     const a = ps.air;
     a.t += dt;
+    if (ps.kick && ps.kick.type === 'fg' && !AUTO && !QUIET && a.t < 1.6) fgRush(dt, 1 - a.t / 1.6);  // the rush carries on as the ball goes, and dies away
     const s = Math.min(1, a.t / a.T);
     a.x = lerp(a.x0, a.x1, s);
     a.y = lerp(a.y0, a.y1, s);
@@ -5626,6 +5645,11 @@
 
   /* Kickoff: the kicking team runs down from its 35, the returner fields it near his goal line. Exhibition only;
      career games and simulations take the touchback spot that kickoff() already set. */
+  /* the cover men across the receivers' 40 (2.68, the rule exactly): five each side of the ball, on each side two
+     outside the numbers and two between the numbers and the hash marks, the fifth inside the hash. Yards from the
+     middle of the field; the numbers are 7 to 9 yards in from the sideline, the hash marks 23.6. (They were spread
+     evenly, which put the second man from each sideline on the numbers.) */
+  const KO_X = [-23, -20.5, -10, -5, -1.5, 1.5, 5, 10, 20.5, 23];
   const KO_COVER = ['DE1', 'DT1', 'OLB1', 'CB1', 'SS', 'MLB', 'FS', 'CB2', 'OLB2', 'DT2', 'DE2'], KO_FRONT = ['LT', 'LG', 'C', 'RG', 'RT'], KO_MID = ['TE', 'FB', 'X', 'S'];
 
   function beginKickoff(recv, free) {
@@ -5646,11 +5670,11 @@
     G.sel = null;
     let j = 0;
     KO_COVER.forEach((r, i) => {
-      const k = i === 5, m = dyn ? mkP(kt, r, k ? FW / 2 : 4 + j++ * (FW - 8) / 9, k ? ky + dir * 3 : own + dir * 40.6) : mkP(kt, r, 4 + i * (FW - 8) / 10, ky + dir * (k ? 4 : 1));
+      const k = i === 5, m = dyn ? mkP(kt, r, k ? FW / 2 : FW / 2 + KO_X[j++], k ? ky + dir * 3 : own + dir * 40.6) : mkP(kt, r, 4 + i * (FW - 8) / 10, ky + dir * (k ? 4 : 1));
       m.asg = 'rush';
       if (k) asSpec(m, 'K');
     });
-    const fy = dyn ? 34.4 : free ? 67 : 52, my = dyn ? [34.4, 31.5, 31.5, 34.4] : free ? [46, 46, 46, 46] : [31, 31, 31, 31];
+    const fy = dyn ? 34.4 : free ? 67 : 52, my = dyn ? [32.4, 31, 31, 32.4] : free ? [46, 46, 46, 46] : [31, 31, 31, 31];  // 2.68: five on their 35 (the 2026 rule; it was seven), the other four in the zone behind it
     KO_FRONT.forEach((r, i) => mkP(recv, r, (dyn ? 11 : 8) + i * (FW - (dyn ? 22 : 16)) / 4, own + dir * fy));
     const mine = recv === 0 && G.lock && G.kr;  // a career receiver is the man back deep: he and the other receiver swap places
     KO_MID.forEach((r, i) => mkP(recv, mine && r === 'X' ? 'Z' : r, (dyn ? 4 : 10) + i * (FW - (dyn ? 8 : 20)) / 3, own + dir * my[i]));
@@ -5685,6 +5709,20 @@
       G.voHalf = true;
       vo('half.back', { pri: 0 });
     } else vo('kickoff', { pri: 0 });
+  }
+
+  /* A kickoff nobody sees (simulations, and the drives a career plays out of sight): 2.68. It used to be a touchback
+     every time, so every such drive began at the 35. Now the league's 2025 mix under the current rules: about one in
+     five kicked into the end zone in the air (the touchback at the 35, already spotted), one in fifty short of the
+     landing zone or out of bounds (their 40), and the rest fielded between three yards deep and their 10 and brought
+     back about 26 yards, now and then a lot further. That starts the drive near the 31 on the average, as it did in
+     2025 (30.6 to 31.0 depending on the count). */
+  function simKick(t) {
+    const u = rnd(), at = y => setBall(t, t === 0 ? y : 100 - y, FW / 2);
+    if (u < 0.2) return;
+    if (u < 0.22) return at(40);
+    const caught = rnd(-3, 10), ret = 17 + rnd() * 15 + (rnd() < 0.05 ? rnd(10, 35) : 0);
+    at(Math.round(clamp(caught + ret, 1, 85)));
   }
 
   /* Career: play the snaps the user's unit is not on the field for, headless, until their unit is back on. */
@@ -6220,6 +6258,10 @@
     if (G.coach && (G.state === 'pre' || G.state === 'live' || G.state === 'kickm' || G.state === 'kicka') && !['ff', 'timeout'].includes(k)) return;  // coach mode: the players are the computer's
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
+    if (k === 'onside') {
+      if (onsideOk()) onside(1 - ps.offTeam);  // declared: the kicking side lines up for it, and it is kicked short
+      return;
+    }
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {
       // wave for a fair catch: the ball is yours where it lands, and nobody may hit you
       if (G.state === 'kicka' && ps && ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb) {
@@ -6338,7 +6380,7 @@
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
     if (G.state === 'pre') {
-      if (koMine()) return 'kick';  // your kickoff: swipe, or this button for a standard kick
+      if (koMine()) return onsideOk() ? 'kickO' : 'kick';  // your kickoff: swipe, or this button for a standard kick (and Onside, until he runs up)
       if (ps.mode === 'kick' || ps.mode === 'ko') return 'none';
       if (lk) return me && me === ps.qb ? 'snap' : me ? 'ready' : 'none';
       return G.poss === 0 ? 'snap' : 'defpre';
@@ -6357,7 +6399,7 @@
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. The farther he is, the longer you hold. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Swipe up to kick it, or tap Kick. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -6420,7 +6462,10 @@
       B('Switch', '', () => act('switch'), null, 'switch');
     }
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
-    else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
+    else if (kind === 'kick' || kind === 'kickO') {
+      B('KICK', 'big', () => act('main'), null, 'main');
+      if (kind === 'kickO') B('Onside', 'hc', () => act('onside'), null, 'onside');
+    }
     else if (kind === 'pass') {
       ps.recs.forEach((r, i) => {
         const b = B(r.let, 'rc', () => startCharge(i), () => endCharge(i));  // hold to build power, let go to throw
@@ -6548,6 +6593,7 @@
         act('spin');
         act('skipd');
       } else if (s === 'wrap') act(G.state === 'live' ? 'wrap' : 'press');  // before the snap a coverage call, during the play the wrap tackle
+      else if (s === 'hard') act(onsideOk() ? 'onside' : 'hard');  // on your kickoff the same key declares an onside kick
       else act(s);
     }
     if (e.code === 'Minus' || e.code === 'BracketLeft') zoomBy(-1);
@@ -6567,14 +6613,18 @@
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
+  /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
+     Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
+  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && G.kGo == null;
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag
     if (tween() && P.some(p => p.jog) && (G.state === 'kickm' || G.preT < 6)) return;  // the kick waits for the men to be set
     const H = cv.clientHeight || 600, len = Math.hypot(dx, dy), pw = clamp(0.55 * len / (0.42 * H) + 0.45 * (len / Math.max(60, ms)) / 2.2, 0, 1.15), aim = Math.atan2(dx, -dy);
     if (G.state === 'kickm') {
-      const fg = G.op.n === 'Field Goal', d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp((d - 12) / 52, 0.15, 1);
-      const straight = clamp(1 - Math.abs(aim) / 0.4, 0, 1), leg = clamp(1 - Math.max(0, need - pw) * 3, 0, 1) * (1 - Math.max(0, pw - 1) * 0.6);
+      /* past 64 yards it takes more than a full swipe (2.68: a long, fast flick reaches 68) */
+      const fg = G.op.n === 'Field Goal', d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp((d - 12) / 52, 0.15, 1.12);
+      const straight = clamp(1 - Math.abs(aim) / 0.4, 0, 1), leg = clamp(1 - Math.max(0, need - pw) * 3, 0, 1) * (1 - Math.max(0, pw - Math.max(1, need)) * 0.6);
       doKick(fg ? straight * leg : clamp(pw, 0, 1) * (1 - Math.min(0.5, Math.abs(aim) * 0.6)), clamp(aim, -0.6, 0.6));
       toast(`Power ${Math.round(Math.min(1, pw) * 100)} · ${Math.abs(aim) < 0.03 ? 'straight' : Math.round(Math.abs(aim) * 57.3) + '° ' + (aim > 0 ? 'right' : 'left')}`);
       return;
@@ -6647,7 +6697,8 @@
       return;
     }
     if (ps.air && ps.air.pend) ps.air.t = Math.min(G.kGo, KGO[ps.air.pend]);
-    if (kKind() !== 'ko' && ps.qb && G.kGo > 0.15) {
+    if (kKind() === 'fg' && ps.qb && G.kGo > 0.15) fgRush(dt, 1);
+    else if (kKind() !== 'ko' && ps.qb && G.kGo > 0.15) {
       /* the snap is back: their front comes after the kicker, held up by the line, which gives ground a step at a time */
       const dir = G.dir || 1, kq = ps.qb;
       for (const p of P) {
@@ -6665,6 +6716,30 @@
       toast('Too late · blocked');
     }
   }
+  /* The rush on a field goal or extra point (2.68). The men inside drive into the line in their own gaps and get
+     nowhere much; the edge men come round the wings for the block point, a yard and a bit in front of the hold. The
+     line sets and gives a little ground, the wings step out to wall off the edges. f: how hard (it dies away once
+     the ball is gone). It used to send the whole front at the kicker, so they ended in one heap in the middle; and
+     after the computer's kick nobody moved at all. */
+  function fgRush(dt, f) {
+    const dir = G.dir || 1, off = G.poss, h = P.find(p => p.team === off && p.bk === 'H') || P.find(p => p.team === off && p.role === 'FB'), bx = ps.bx, los = ps.los;
+    const bpx = h ? h.x - 0.3 : bx, bpy = los - dir * 5.8;
+    for (const p of P) {
+      p.dvx = p.dvy = 0;
+      if (p === ps.qb || p === h || p.down) continue;
+      const side = Math.sign(p.sx - bx) || 1;
+      if (p.team !== off) {
+        if (Math.abs(p.sy - los) > 3.5) continue;  // the man back for a fake stays home
+        if (Math.abs(p.sx - bx) > 3.5) seek(p, bpx + side * 0.7, bpy, 0.55 * f);  // round the edge
+        else seek(p, p.sx + (bpx - p.sx) * 0.2, los - dir * 0.5, 0.3 * f);  // into the gap
+      } else if (Math.abs(p.sy - los) < 2.2) {
+        const wing = Math.abs(p.sy - los) > 1.2;
+        seek(p, p.sx + (wing ? side * 0.9 : 0), los - dir * (wing ? 2 : 1), 0.25 * f);
+      }
+    }
+    integrate(dt);
+  }
+
   /* the real flight takes over the stand-in where it stood, so the snap carries on into the kick */
   function kickGoTake() {
     if (G.kGo == null) return;
@@ -6691,9 +6766,14 @@
     const k = ps.ko, own = 100, dir = -1;
     deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0) - along(1) * 0.3;  // a free kick starts fifteen yards further back, a kick after offside five; the wind carries it on or holds it up
     k.y = clamp(own + dir * deep, 55, 109);
-    k.x = clamp(FW / 2 + aim * 40 + across() * 0.3, 6, FW - 6);
+    const rx = FW / 2 + aim * 40 + across() * 0.3;
+    k.x = clamp(rx, 6, FW - 6);
     k.tb = (k.y - own) * dir < 0;
     k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
+    /* 2.68: aimed past the sideline it goes out of bounds (it used to be pulled back in): the receivers' ball at their
+       40, as for one short of the landing zone. Out over the end zone is still a touchback. */
+    k.oob = !k.tb && (rx < 0 || rx > FW);
+    if (k.oob) k.x = rx < 0 ? -2 : FW + 2;
     ps.land = k.y;
     kickNow();
   }
@@ -6876,7 +6956,7 @@
   const KRES = /^(Space|Shift|Arrow|Key[WASDP]$|Digit|Numpad|Escape|Enter|Tab|Backspace|Minus|Equal|Bracket|Control|Alt|Meta|CapsLock|F\d|Fn)/;
   const keyOf = s => (SET.keys && SET.keys[s]) || (KSLOT.find(k => k[0] === s) || [])[2];
   const keyName = c => ({ Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', IntlBackslash: '\\' })[c] || String(c || '').replace(/^Key/, '');
-  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin' };  // actions that share a key with another
+  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin', onside: 'hard' };  // actions that share a key with another
   const PADB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'];
   const physOf = b => (SET.pad && SET.pad[b]) || b;
   const CTL = { kb: null, pad: null, then: null };  // the slot or button waiting for a press on the Controls screen
@@ -6917,7 +6997,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, kickO: { A: 'main', Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, rush: { A: 'power', B: 'juke', X: 'spin', LB: 'switch' }, rushlock: { A: 'power', B: 'juke', X: 'spin' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -8652,12 +8732,13 @@
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
       ['post', 'Extra point · 1', 'A kick snapped from the 15: a 33-yard kick.'],
       ['two', 'Two-point try · 2', 'One play from the 2-yard line in place of the kick. No clock, no flags.'],
-      ['post', 'Field goal · 3', 'A miss gives the other side the ball where it was kicked from (seven yards behind the line), or at its own 20 if that is better for it.'],
+      ['post', 'Field goal · 3', 'Snapped seven yards back to the holder, so the kick is 17 yards longer than the line is from the goal line. A miss gives the other side the ball where it was kicked from, or at its own 20 if that is better for it.'],
+      ['shield', 'Kick formation', 'On a field goal or extra point the defense may put no more than six men on the line on either side of the snapper, and none may line up over him.'],
       ['shield', 'Safety · 2', 'The ball carrier is downed in his own end zone. His side then kicks the ball away from its own 20: a free kick.']]],
     ['Kicks', 'post', [
-      ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40; the receivers stand on their 35 with two men back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
-      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35.'],
-      ['loose', 'Onside kick', 'A side that is behind may try one before any kickoff. It must say so first, and about one in eight is won back.'],
+      ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40, five each side of the ball. The receivers put nine men between their 30 and 35, at least five on the 35, and up to two back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
+      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it, or out of bounds: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35.'],
+      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. The other side takes over there.'],
@@ -8689,6 +8770,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.68', 'November 2026', ['Field goals and extra points line up like the pros: the line shoulder to shoulder, a wing off each end, the holder seven yards back', 'The defense lines up to block it: nine on the line, never more than six on one side of the snapper, nobody over him, one man back for a fake', 'The rush is real: the inside men fight in their gaps, the edge men come round for the block point, and nobody freezes while the ball is in the air', 'Kickoffs by the 2026 rules: five receivers on their 35, the cover men set exactly as the rule says, a kick out of bounds gives them the ball at their 40', 'Onside: a button on every kickoff you make, at any score, recovered about 1 in 11 (the screen that stopped your kickoffs when behind is gone)', 'Kicks go to 68 yards, and the computer tries from 55 (60 when it is behind late)', 'Kickoffs in simulated games are returned (they all started at the 35): the drive begins near the 31 on the average, as in 2025']],
     ['2.67', 'November 2026', ['The defense lines up to what it sees: it sets its strength to your tight end, and a linebacker or safety covering a slot man walks out to him before the snap instead of staying in the box', 'After the throw or the handoff the quarterback follows the play at a jog instead of standing frozen']],
     ['2.66', 'November 2026', ['Pass-rush moves: when the defender you play is locked in a block, tap Swim or Spin to get past him, or Bull to drive him back', 'Ends are better at swim and spin, tackles at the bull rush; your rating against his decides it']],
     ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
@@ -9033,10 +9115,10 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
-    ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
+    ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
     ['Passing', [['A B X Y RB', 'Hold, let go: throw'], ['LB', 'Away'], ['LT', 'Pump']]],
     ['Running', [['A', 'Power'], ['B', 'Juke'], ['X', 'Spin'], ['Y', 'Hurdle']]],
     ['Defense', [['A', 'Dive'], ['B', 'Switch'], ['X', 'Hit'], ['Y', 'Strip']]]

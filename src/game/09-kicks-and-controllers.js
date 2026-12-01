@@ -5,14 +5,18 @@
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
+  /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
+     Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
+  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && G.kGo == null;
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag
     if (tween() && P.some(p => p.jog) && (G.state === 'kickm' || G.preT < 6)) return;  // the kick waits for the men to be set
     const H = cv.clientHeight || 600, len = Math.hypot(dx, dy), pw = clamp(0.55 * len / (0.42 * H) + 0.45 * (len / Math.max(60, ms)) / 2.2, 0, 1.15), aim = Math.atan2(dx, -dy);
     if (G.state === 'kickm') {
-      const fg = G.op.n === 'Field Goal', d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp((d - 12) / 52, 0.15, 1);
-      const straight = clamp(1 - Math.abs(aim) / 0.4, 0, 1), leg = clamp(1 - Math.max(0, need - pw) * 3, 0, 1) * (1 - Math.max(0, pw - 1) * 0.6);
+      /* past 64 yards it takes more than a full swipe (2.68: a long, fast flick reaches 68) */
+      const fg = G.op.n === 'Field Goal', d = ((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17, need = clamp((d - 12) / 52, 0.15, 1.12);
+      const straight = clamp(1 - Math.abs(aim) / 0.4, 0, 1), leg = clamp(1 - Math.max(0, need - pw) * 3, 0, 1) * (1 - Math.max(0, pw - Math.max(1, need)) * 0.6);
       doKick(fg ? straight * leg : clamp(pw, 0, 1) * (1 - Math.min(0.5, Math.abs(aim) * 0.6)), clamp(aim, -0.6, 0.6));
       toast(`Power ${Math.round(Math.min(1, pw) * 100)} · ${Math.abs(aim) < 0.03 ? 'straight' : Math.round(Math.abs(aim) * 57.3) + '° ' + (aim > 0 ? 'right' : 'left')}`);
       return;
@@ -85,7 +89,8 @@
       return;
     }
     if (ps.air && ps.air.pend) ps.air.t = Math.min(G.kGo, KGO[ps.air.pend]);
-    if (kKind() !== 'ko' && ps.qb && G.kGo > 0.15) {
+    if (kKind() === 'fg' && ps.qb && G.kGo > 0.15) fgRush(dt, 1);
+    else if (kKind() !== 'ko' && ps.qb && G.kGo > 0.15) {
       /* the snap is back: their front comes after the kicker, held up by the line, which gives ground a step at a time */
       const dir = G.dir || 1, kq = ps.qb;
       for (const p of P) {
@@ -103,6 +108,30 @@
       toast('Too late · blocked');
     }
   }
+  /* The rush on a field goal or extra point (2.68). The men inside drive into the line in their own gaps and get
+     nowhere much; the edge men come round the wings for the block point, a yard and a bit in front of the hold. The
+     line sets and gives a little ground, the wings step out to wall off the edges. f: how hard (it dies away once
+     the ball is gone). It used to send the whole front at the kicker, so they ended in one heap in the middle; and
+     after the computer's kick nobody moved at all. */
+  function fgRush(dt, f) {
+    const dir = G.dir || 1, off = G.poss, h = P.find(p => p.team === off && p.bk === 'H') || P.find(p => p.team === off && p.role === 'FB'), bx = ps.bx, los = ps.los;
+    const bpx = h ? h.x - 0.3 : bx, bpy = los - dir * 5.8;
+    for (const p of P) {
+      p.dvx = p.dvy = 0;
+      if (p === ps.qb || p === h || p.down) continue;
+      const side = Math.sign(p.sx - bx) || 1;
+      if (p.team !== off) {
+        if (Math.abs(p.sy - los) > 3.5) continue;  // the man back for a fake stays home
+        if (Math.abs(p.sx - bx) > 3.5) seek(p, bpx + side * 0.7, bpy, 0.55 * f);  // round the edge
+        else seek(p, p.sx + (bpx - p.sx) * 0.2, los - dir * 0.5, 0.3 * f);  // into the gap
+      } else if (Math.abs(p.sy - los) < 2.2) {
+        const wing = Math.abs(p.sy - los) > 1.2;
+        seek(p, p.sx + (wing ? side * 0.9 : 0), los - dir * (wing ? 2 : 1), 0.25 * f);
+      }
+    }
+    integrate(dt);
+  }
+
   /* the real flight takes over the stand-in where it stood, so the snap carries on into the kick */
   function kickGoTake() {
     if (G.kGo == null) return;
@@ -129,9 +158,14 @@
     const k = ps.ko, own = 100, dir = -1;
     deep += rnd(-2.5, 2.5) + (k.free ? 15 : 0) + (k.back || 0) - along(1) * 0.3;  // a free kick starts fifteen yards further back, a kick after offside five; the wind carries it on or holds it up
     k.y = clamp(own + dir * deep, 55, 109);
-    k.x = clamp(FW / 2 + aim * 40 + across() * 0.3, 6, FW - 6);
+    const rx = FW / 2 + aim * 40 + across() * 0.3;
+    k.x = clamp(rx, 6, FW - 6);
     k.tb = (k.y - own) * dir < 0;
     k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
+    /* 2.68: aimed past the sideline it goes out of bounds (it used to be pulled back in): the receivers' ball at their
+       40, as for one short of the landing zone. Out over the end zone is still a touchback. */
+    k.oob = !k.tb && (rx < 0 || rx > FW);
+    if (k.oob) k.x = rx < 0 ? -2 : FW + 2;
     ps.land = k.y;
     kickNow();
   }
@@ -314,7 +348,7 @@
   const KRES = /^(Space|Shift|Arrow|Key[WASDP]$|Digit|Numpad|Escape|Enter|Tab|Backspace|Minus|Equal|Bracket|Control|Alt|Meta|CapsLock|F\d|Fn)/;
   const keyOf = s => (SET.keys && SET.keys[s]) || (KSLOT.find(k => k[0] === s) || [])[2];
   const keyName = c => ({ Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', IntlBackslash: '\\' })[c] || String(c || '').replace(/^Key/, '');
-  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin' };  // actions that share a key with another
+  const KALIAS = { press: 'wrap', ff: 'hit', skipd: 'spin', onside: 'hard' };  // actions that share a key with another
   const PADB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'];
   const physOf = b => (SET.pad && SET.pad[b]) || b;
   const CTL = { kb: null, pad: null, then: null };  // the slot or button waiting for a press on the Controls screen
@@ -355,7 +389,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, kickO: { A: 'main', Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, rush: { A: 'power', B: 'juke', X: 'spin', LB: 'switch' }, rushlock: { A: 'power', B: 'juke', X: 'spin' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
