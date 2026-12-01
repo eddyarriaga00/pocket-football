@@ -2973,10 +2973,14 @@
         p.y = clamp(p.y, -11, 111);
       }
     }
+    /* nobody stands inside another man: two closer than 0.9 are pushed apart. 2.72: a pair 0.9 or more apart on
+       either line cannot be, and is passed over before the distance is worked out (most of the 231 pairs) */
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const a = P[i], b = P[j];
       if (a.down || b.down || a.eng === b || b.eng === a) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (!(dx < 0.9 && dx > -0.9 && dy < 0.9 && dy > -0.9)) continue;
+      const d = hyp(dx, dy);
       if (d < 0.9 && d > 0.001) {
         const q = (0.9 - d) / 2 / d;
         a.x -= dx * q;
@@ -9153,6 +9157,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.72', 'December 2026', ['Lighter on your phone: each frame of the field takes about a tenth less work to set up, and simulated games run about a tenth faster', 'Nothing about how it looks or plays has changed: every picture and every result is the same']],
     ['2.71', 'December 2026', ['Back on your phone during a game opens the pause menu instead of leaving the page and losing the game', 'Tutorial: tapping a play card while a coach note is up calls that play, and a tap beside a note moves on', "Shorter tips, so they no longer climb over the receivers on a small phone, and no repeat tips under the tutorial's notes", 'The menu tiles fit every phone width: Exhibition no longer breaks in two']],
     ['2.70', 'November 2026', ["Handoffs: the ball stays in the quarterback's hands until the back takes it, with no more frames of it hanging between them", 'A blocked extra point is a live ball: the defense can run it back the length of the field for two points', 'No game clock runs on an extra point, even a blocked one']],
     ['2.69', 'November 2026', ['Kickoffs that bounce: about three in ten that come down short of the goal line are driven low, hit the turf and skip on, and everyone may go once it lands', 'One that lands in the field and rolls into the end zone, or is downed there, is a touchback to the 20 (in the air it is still the 35)', 'Onside kicks are played: both sides walk to the onside line-up, the ball takes a high hop, and both go for it', 'A blocked field goal is a live ball: fall on it, or pick it up and run it back']],

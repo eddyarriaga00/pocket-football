@@ -19,6 +19,7 @@
   const v3 = new T.Vector3(), v3b = new T.Vector3(), col = new T.Color(), col2 = new T.Color(), zAxis = new T.Vector3(0, 0, 1);
 
   let renderer, scene, camera, post = null, glowAmount = 0.8, W = 1, H = 1;
+  let figHolder = null, worldFast = true;  // the group every figure hangs from; worldFast: see before the draw in render (2.72)
   let fieldTex, fieldCanvas, crowdMat, skyMat, skyDome, ribbonTex, ribbonCanvas, boardTex, boardCanvas, boardKey = '';
   let tee = null, rimMat = null, padsMat = null, padsCanvas = null, padsTex = null, holNow = '';  // the padded wall round the field, and what is painted on it
   const postPads = [];  // the goal post pads' materials (painted the home color in paintField)
@@ -937,45 +938,33 @@
   function applyPose(f) {
     const c = f.cur;
     f.pelvis.position.y = c[PELY];
-    f.pelvis.rotation.x = c[PELRX];
-    f.pelvis.rotation.z = c[PELRZ];
+    f.pelvis.rotation.set(c[PELRX], f.pelvis.rotation.y, c[PELRZ]);  // a joint's three angles at once: each one set alone works its turn out again (2.72)
     f.waist.rotation.set(c[CHRX] * 0.6, c[CHRY] * 0.5, c[CHRZ] * 0.6);  // most of a bend is still at the belt; a turn is shared evenly
     f.mid.rotation.set(c[CHRX] * 0.4, c[CHRY] * 0.5, c[CHRZ] * 0.4);
-    f.nk.rotation.x = c[HEADRX] * 0.4;
-    f.nk.rotation.y = c[HEADRY] * 0.4;
-    f.head.rotation.x = c[HEADRX] * 0.6;
-    f.head.rotation.y = c[HEADRY] * 0.6;
+    f.nk.rotation.set(c[HEADRX] * 0.4, c[HEADRY] * 0.4, f.nk.rotation.z);
+    f.head.rotation.set(c[HEADRX] * 0.6, c[HEADRY] * 0.6, f.head.rotation.z);
     for (let k = 0; k < 2; k++) {
       /* the shoulder blade does about a third of lifting an arm: the shoulder rises and comes in as the upper arm
          goes above level, and comes forward a little as it reaches out in front */
       const x = c[k ? SRX : SLX], z = c[k ? SRZ : SLZ], cz = Math.cos(z), up = Math.max(0, -Math.cos(x) * cz), fwd = Math.max(0, Math.sin(x) * cz);
       (k ? f.shR : f.shL).position.set(f.shX[k] + (k ? -1 : 1) * 0.028 * up, 0.56 + 0.055 * up, -0.03 * fwd * (1 - up));  // the arm solvers measure from here, so a hand still goes where it is sent
     }
-    f.shL.rotation.x = c[SLX];
-    f.shL.rotation.z = c[SLZ];
+    f.shL.rotation.set(c[SLX], c[SLY], c[SLZ]);
     f.elL.rotation.x = c[EL];
-    f.shR.rotation.x = c[SRX];
-    f.shR.rotation.z = c[SRZ];
-    f.shL.rotation.y = c[SLY];
-    f.shR.rotation.y = c[SRY];
+    f.shR.rotation.set(c[SRX], c[SRY], c[SRZ]);
     f.elR.rotation.x = c[ER];
-    f.hipL.rotation.x = c[HL];
+    f.hipL.rotation.set(c[HL], f.hipL.rotation.y, c[HLZ]);
     f.kneeL.rotation.x = c[KL];
-    f.hipR.rotation.x = c[HR];
+    f.hipR.rotation.set(c[HR], f.hipR.rotation.y, c[HRZ]);
     f.kneeR.rotation.x = c[KR];
-    f.ankL.rotation.x = c[AL];
-    f.ankR.rotation.x = c[AR];
-    f.hipL.rotation.z = c[HLZ];
-    f.hipR.rotation.z = c[HRZ];
-    f.ankL.rotation.z = c[ALZ];
-    f.ankR.rotation.z = c[ARZ];
-    f.ankL.rotation.y = c[ALY];
-    f.ankR.rotation.y = c[ARY];
+    f.ankL.rotation.set(c[AL], c[ALY], c[ALZ]);
+    f.ankR.rotation.set(c[AR], c[ARY], c[ARZ]);
     for (let k = 0; k < 2; k++) {
       const sd = k ? -1 : 1, g = clamp(c[k ? GR : GL], -1, 1), wr = k ? f.wrR : f.wrL;  // sd: which way "toward the palm" turns on this side
       const k1 = g >= 0 ? 0.3 + g * 1.15 : 0.3 * (1 + g), k2 = g >= 0 ? 0.4 + g * 1.2 : 0.4 * (1 + g);
-      wr.rotation.y = (k ? f.faR : f.faL).rotation.y = clamp(c[k ? WRY : WLY], -1.6, 1.6) * 0.5;
-      wr.rotation.z = sd * clamp(c[k ? WRF : WLF], -1.2, 1.2);
+      const wy = clamp(c[k ? WRY : WLY], -1.6, 1.6) * 0.5;
+      (k ? f.faR : f.faL).rotation.y = wy;
+      wr.rotation.set(wr.rotation.x, wy, sd * clamp(c[k ? WRF : WLF], -1.2, 1.2));
       (k ? f.knR : f.knL).rotation.z = sd * k1;
       (k ? f.kn2R : f.kn2L).rotation.z = sd * k2;
       (k ? f.thR : f.thL).rotation.y = -sd * (g >= 0 ? 0.25 + g * 0.85 : 0.25 * (1 + g) + g * 0.35);  // across the palm as the hand closes, out to the side as it opens flat
@@ -987,10 +976,10 @@
   /* The toes: when a shoe is pitched down onto its toe and the toe is on the turf (the push-off of a stride, a
      backpedal, a three-point stance, a man on his knees), the front of the shoe lies flatter on the ground. Worked
      out from where the foot is, so no pose has to ask for it. */
-  function bendToes(f) {
+  function bendToes(f, current) {  // current: the figure's matrices are up to date already (writeFigure)
     for (let k = 0; k < 2; k++) {
       const ank = k ? f.ankR : f.ankL;
-      ank.updateWorldMatrix(true, false);
+      if (!current) ank.updateWorldMatrix(true, false);
       const e = ank.matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1;
       const down = Math.asin(clamp(e[9] / sc, -1, 1)), ball = (e[13] - SOLE * e[5] - BALL * e[9] - f.root.position.y) / sc;  // how far the toe points down, and how high the ball of the foot is
       const tip = (e[13] - SOLE * e[5] - TOE * e[9] - f.root.position.y) / sc, onB = 1 - clamp((ball - 0.015) / 0.05, 0, 1), onT = 1 - clamp((tip - 0.02) / 0.09, 0, 1);
@@ -1029,8 +1018,12 @@
         q.visible = on;
       }
     }
-    bendToes(f);
+    /* 2.72: the whole figure once, then the toes on it (the two ankles were worked out from the root up first, then
+       again with everything else) */
     f.root.updateMatrixWorld(true);
+    bendToes(f, true);
+    f.toeL.updateMatrixWorld(true);
+    f.toeR.updateMatrixWorld(true);
     for (const p of parts) {
       const n = p.joints.length, sc = p.fit === 'body' ? f.bodyS : p.fit === 'limb' ? f.limbS : null, gone = (f.hide && f.hide.has(p.name)) || (p.opt && !(f.extra && f.extra.has(p.name)));
       for (let k = 0; k < n; k++) {
@@ -6396,12 +6389,12 @@
     });
     const thighP = parts.find(p => p.name === 'thigh'), stripeP = parts.find(p => p.name === 'pantStripe');
     if (thighP && stripeP && stripeP.sk === thighP.sk && thighP.joints.join() === stripeP.joints.join()) stripeP.twin = thighP;
-    const holder = new T.Group();
-    scene.add(holder);
+    figHolder = new T.Group();
+    scene.add(figHolder);
     for (let i = 0; i < CAP; i++) {
       const f = makeFigure();
       figs.push(f);
-      holder.add(f.root);
+      figHolder.add(f.root);
       f.root.visible = false;
     }
     for (let i = 0; i < REFS; i++) {
@@ -7552,6 +7545,15 @@
     if (rainPts.visible) updateWeather(rainPts, 36, 6);
     if (snowPts.visible) updateWeather(snowPts, 4.2, 1.8);
     renderer.info.reset();
+    /* 2.72: the renderer worked out every object's place again before drawing, the 48 figures' 2,400 joints with
+       them, which writeFigure has just done as each man was posed. The same work as three's own update, figures left out. */
+    scene.matrixWorldAutoUpdate = !worldFast;
+    if (worldFast) {
+      scene.updateMatrix();
+      scene.matrixWorld.copy(scene.matrix);
+      scene.matrixWorldNeedsUpdate = false;
+      for (const ch of scene.children) if (ch !== figHolder) ch.updateMatrixWorld(true);
+    }
     if (post && s.fx !== false) {
       post.glow.value = glowAmount;
       post.render(scene, camera);
@@ -7683,6 +7685,7 @@
   PG.r3d = {
     init, resize, render, project, portrait, pushOut,  // pushOut: test hooks .dbg and .stat (2.38)
     skin: v => (skinOn = v !== false),  // test hook: the joints' shared skin on or off (2.47)
+    fastWorld: v => (worldFast = v !== false),  // test hook: the renderer's own full update instead (2.72), to compare the pictures
     get spiked() {
       return celebBall === 5 && celebT >= 0.62;  // test hook: the scorer's spiked ball is bouncing away (tools/ballcheck.js counts it as in the air)
     },

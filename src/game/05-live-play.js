@@ -25,10 +25,14 @@
         p.y = clamp(p.y, -11, 111);
       }
     }
+    /* nobody stands inside another man: two closer than 0.9 are pushed apart. 2.72: a pair 0.9 or more apart on
+       either line cannot be, and is passed over before the distance is worked out (most of the 231 pairs) */
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const a = P[i], b = P[j];
       if (a.down || b.down || a.eng === b || b.eng === a) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (!(dx < 0.9 && dx > -0.9 && dy < 0.9 && dy > -0.9)) continue;
+      const d = hyp(dx, dy);
       if (d < 0.9 && d > 0.001) {
         const q = (0.9 - d) / 2 / d;
         a.x -= dx * q;
