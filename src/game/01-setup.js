@@ -350,6 +350,13 @@
   }
 
   /* Is this player under the user's hands right now? In career (lock) mode only the user's own player is. */
+  /* nobody blocking or engaged any more: the play is over, or the ball has changed hands */
+  const unblock = () => {
+    for (const p of P) {
+      p.eng = null;
+      p.block = null;
+    }
+  };
   const userP = p => !AUTO && !!p && (p.team === 0 ? !G.coach && (!G.lock || p === G.me) : p.team === 1 && !!G.net2);  // team 1: the friend's, in head to head  // coach mode (2.32): you call the plays, the computer plays them
 
   /* opt: {a,b,ql,diff,mode,lock,hero,ovr,mustWin,onEnd,onQuit} */

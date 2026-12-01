@@ -274,10 +274,7 @@
             // the whistle waits: the ball is live until somebody falls on it
             ps.carrier = null;
             G.sel = G.lock ? G.me : null;
-            for (const p of P) {
-              p.eng = null;
-              p.block = null;
-            }
+            unblock();
             if (!AUTO && !QUIET) {
               buzz(45);
               toast('Fumble! Get on it');
@@ -682,21 +679,29 @@
       G.lastScore.text += good ? ` (${kname(off) ? kname(off) + ' ' : ''}kick good)` : ' (kick missed)';
     }
     if (G.drive) G.drive.done = true;
-    kickoff(1 - off);
-    G.last = good ? 'Extra point' : 'No good';
-    G.sig = good ? 'td' : 'inc';
-    G.rp = false;
-    G.runoff = 0;
-    ps.after = 0;
+    tryKickoff(off, good ? 'Extra point' : 'No good', good ? 'td' : 'inc');
     if (good) {
       react(off, 0.6, 1.6);
       if (off === 0) snd('chime');
     } else react(1 - off, 0.6, 1.6);
+    endTry(off, 1.6, good ? 'It’s good' : 'No good', good ? 'Extra point' : 'The extra point is missed', 1500, good ? 'xp.good' : 'xp.miss');
+  }
+
+  /* every try ends the same way: the side that scored the touchdown kicks off; the whistle, the banner, the booth */
+  function tryKickoff(off, last, sig) {
+    kickoff(1 - off);
+    G.last = last;
+    G.sig = sig;
+    G.rp = false;
+    G.runoff = 0;
+    ps.after = 0;
+  }
+  function endTry(off, deadT, big, sub, ms, voKey) {
     snd('whistle');
     G.state = 'dead';
-    G.deadT = 1.6;
-    banner(good ? 'It’s good' : 'No good', good ? 'Extra point' : 'The extra point is missed', 1500);
-    vo(good ? 'xp.good' : 'xp.miss', { pri: 2 });
+    G.deadT = deadT;
+    banner(big, sub, ms);
+    vo(voKey, { pri: 2 });
     voScore(off, G.voS0);
     G.voS0 = null;
     hudKey = '';
@@ -718,26 +723,10 @@
       G.lastScore.text += ' (kick blocked)';
     }
     if (G.drive) G.drive.done = true;
-    for (const p of P) {
-      p.eng = null;
-      p.block = null;
-    }
-    kickoff(1 - off);
-    G.last = two ? 'Defensive two!' : 'Blocked';
-    G.sig = two ? 'td' : 'inc';
-    G.rp = false;
-    G.runoff = 0;
-    ps.after = 0;
+    unblock();
+    tryKickoff(off, two ? 'Defensive two!' : 'Blocked', two ? 'td' : 'inc');
     react(1 - off, two ? 1.3 : 0.9, two ? 3 : 2);
-    snd('whistle');
-    G.state = 'dead';
-    G.deadT = 2;
-    banner(two ? 'Returned for two!' : 'Blocked!', two ? `${c.name} goes the length of the field · ${tname(1 - off)} +2` : 'The extra point is blocked', 1800);
-    vo('xp.miss', { pri: 2 });
-    voScore(off, G.voS0);
-    G.voS0 = null;
-    hudKey = '';
-    updHud();
+    endTry(off, 2, two ? 'Returned for two!' : 'Blocked!', two ? `${c.name} goes the length of the field · ${tname(1 - off)} +2` : 'The extra point is blocked', 1800, 'xp.miss');
   }
 
   /* how a two-point try ends: in the end zone or not. No yards, no clock, then the kickoff. */
@@ -749,30 +738,14 @@
       G.lastScore.text += good ? ' (two-point try good)' : ' (two-point try failed)';
     }
     G.try2 = null;
-    for (const p of P) {
-      p.eng = null;
-      p.block = null;
-    }
-    kickoff(1 - off);
-    G.last = good ? 'Two points!' : 'No good';
-    G.sig = good ? 'td' : 'inc';
-    G.rp = false;
-    G.runoff = 0;
-    ps.after = 0;
+    unblock();
+    tryKickoff(off, good ? 'Two points!' : 'No good', good ? 'td' : 'inc');
     if (good) {
       G.celeb = celebFor(off, c);
       react(off, 1.1, 3);
       if (off === 0) snd('chime');
     } else react(1 - off, 0.8, 2);
-    snd('whistle');
-    G.state = 'dead';
-    G.deadT = 2;
-    banner(G.last, good ? `${tname(off)} convert the try` : 'The try fails', 1800);
-    vo(good ? 'two.good' : 'two.miss', { pri: 2 });
-    voScore(off, G.voS0);
-    G.voS0 = null;
-    hudKey = '';
-    updHud();
+    endTry(off, 2, G.last, good ? `${tname(off)} convert the try` : 'The try fails', 1800, good ? 'two.good' : 'two.miss');
   }
 
   /* down by two scores or less, late in the fourth quarter: the kicking team needs the ball back */

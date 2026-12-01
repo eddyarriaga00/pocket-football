@@ -766,10 +766,7 @@
       }
       if (s >= 1) {
         ps.air = null;
-        for (const p of P) {
-          p.eng = null;
-          p.block = null;
-        }
+        unblock();
         if (!tween() || hyp(r.x - a.x1, r.y - a.y1) > 3) {
           // a game being watched: he catches it where he stands, a step from the spot, and is not moved onto it
           r.x = a.x1;

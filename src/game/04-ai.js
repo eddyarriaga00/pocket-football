@@ -836,10 +836,7 @@
       const d = a.lane;
       if (pm) my.att++;
       if (rnd() < 0.25) {
-        for (const p of P) {
-          p.eng = null;
-          p.block = null;
-        }
+        unblock();
         ps.carrier = d;
         ps.turnover = true;
         ps.open = true;
@@ -949,10 +946,7 @@
       }
       if (me && r === me) my.rec++;
     } else if (!got && nd && rnd() < ip) {
-      for (const p of P) {
-        p.eng = null;
-        p.block = null;
-      }
+      unblock();
       ps.carrier = nd;
       ps.turnover = true;
       ps.open = true;
