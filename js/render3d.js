@@ -2398,7 +2398,7 @@
   const shot = { of: null, x: 0, y: 0, z: 0, t: 0 };  // the cutscene shot the camera is in: where it stands, how long it has been there
   const spike = [0, 0, 0];  // where a spiked ball left the scorer's hand
   const kickFrom = [0, 0, 0];
-  const held = { who: null, on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: 0, T: 0.14, arc: 0, air: false };  // T: how long this hand-over takes, arc: how high a pitch goes, air: the ball was in flight last frame
+  const held = { who: null, on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: 0, T: 0.14, arc: 0, air: false, from: null };  // T: how long this hand-over takes, arc: how high a pitch goes, air: the ball was in flight last frame
   const v3c = new T.Vector3();  // who had the ball on the last frame and where it was drawn, for the hand-over
 
   /* the shortest distance between two segments (a0 to a1, b0 to b1), without making anything new */
@@ -4448,7 +4448,7 @@
         f.pitchY = dy / d;
       }
       // the exchange
-      if (p === ps.qb && (!ps.handoff || RX.giving)) {
+      if (p === ps.qb && (!ps.handoff || givingNow(ps))) {
         // both hands on the ball, out in front of his belt where the back will take it (the ball is drawn there)
         armIK(-0.25, 0.11 - f.shR.position.y, -0.31);
         setArm(tg, 1);
@@ -6920,24 +6920,35 @@
      that air to his ribs (measured: four frames over 0.42 from both men's hands, up to 1.1). Now it stays in the
      quarterback's hands, which reach out to the back's belly, until the belly gets there (or 0.3 s at most), then
      goes into his arms. A pitch, a toss and a jet give are drawn as before. */
-  let giveFor = null, giveAt = 0, giveDone = true;
+  let giveFor = null, giveAt = 0, giveDone = true, giveMin = 9;
+  /* out of reach (a pitch is drawn instead: see the exchange in the quarterback's pose), a toss or a jet give */
+  const giveFar = (G, ps) => Math.hypot(ps.runner.x - ps.qb.x, ps.runner.y - ps.qb.y) > 1.4 || !!(G.op && G.op.run && G.op.run.toss) || !!(ps.mot && ps.mot.sweep);
+  /* 2.70: whether he is still holding it out, asked while the men are posed, which is before the ball is placed: on
+     the frame of the give the answer was last frame's (not yet giving), so his arms dropped for one frame and the
+     ball, put between his hands, was half a yard from both of them */
+  const givingNow = ps => (giveFor === ps ? RX.giving : !giveFar(RX.G, ps));
   const giveQ = new T.Vector3(), giveR = new T.Vector3();
   function giveOf(G, ps, P, c) {
     if (!(ps.mode === 'run' && ps.handoff && ps.qb && c === ps.runner && c !== ps.qb && G.state === 'live')) return (RX.giving = false);
     if (giveFor !== ps) {
       giveFor = ps;
       giveAt = ps.t;
-      giveDone = Math.hypot(c.x - ps.qb.x, c.y - ps.qb.y) > 1.4 || !!(G.op && G.op.run && G.op.run.toss) || !!(ps.mot && ps.mot.sweep);
+      giveDone = giveFar(G, ps);
+      giveMin = 9;
     }
     const qf = figs[SIDELINE + P.indexOf(ps.qb)], rf = figs[SIDELINE + P.indexOf(c)];
     if (!giveDone && (ps.t - giveAt > 0.3 || !qf || !rf)) giveDone = true;
     if (!giveDone) {
       betweenHands(qf, giveQ);
       giveR.set(0, 0.1, -0.24).applyMatrix4(rf.chest.matrixWorld);
-      if (giveQ.distanceTo(giveR) < 0.35) {
+      const gd = giveQ.distanceTo(giveR);
+      /* 2.70: also when the back has gone past the closest he will come (he ran by and the ball stayed out in the
+         quarterback's hands, half a yard from them, until the time ran out) */
+      if (gd < 0.35 || gd > giveMin + 0.1) {
         giveDone = true;
         RX.gaveAt = time;  // it goes into his arms now, quickly (see held)
       }
+      giveMin = Math.min(giveMin, gd);
     }
     return (RX.giving = !giveDone);
   }
@@ -7079,7 +7090,14 @@
               v3.lerp(betweenHands(f, v3c), Math.min(1, f.secT / 0.08) * (1 - clamp((sep - 0.42) / 0.2, 0, 1)));  // only while the hands are on it together: hit as he catches it, his arms fly apart and it stays in the one
             }
           }  // tucked at his ribs under the carrying arm (the other arm when the right hand is fending a man off); it was hung from the elbow, which left it wherever the forearm pointed
-          if (gv) betweenHands(figs[SIDELINE + P.indexOf(ps.qb)], v3);
+          if (gv) {
+            /* held out to the back in both hands; when his reach has pulled them apart, in the one nearer the back
+               (2.70: put half way between hands a yard apart, it was half a yard from each) */
+            const qf = figs[SIDELINE + P.indexOf(ps.qb)];
+            betweenHands(qf, v3);
+            const hr = v3c.set(0, -0.092, 0).applyMatrix4(qf.wrR.matrixWorld), hl = v3b.set(0, -0.092, 0).applyMatrix4(qf.wrL.matrixWorld);
+            if (hr.distanceTo(hl) > 0.45) gripBall(qf, gripAhead(qf), v3, 1.45, hr.distanceTo(giveR) < hl.distanceTo(giveR) ? 1 : 0);
+          }
           let spinning = 0;
           const cb = cel && G.state === 'dead' && cel.who === c ? celebBall : 0;
           if (cb === 1 || (cb === 5 && celebT < 0.62)) gripBall(f, gripAhead(f), v3, 1.45);
@@ -7121,9 +7139,18 @@
             held.fx = held.x;
             held.fy = held.y;
             held.fz = held.z;
+            /* 2.70: hand to hand, it leaves from where the giver's hands are now, frame by frame, not from where they
+               were: his arms come back as the other man's close on it, and it was left hanging between the two */
+            held.from = !held.air && gap < 1 && held.who && P.includes(held.who) ? figs[SIDELINE + P.indexOf(held.who)] : null;
           }
           held.who = hv;
           if (held.t > 0) {
+            if (held.from) {
+              betweenHands(held.from, v3c);
+              held.fx = v3c.x;
+              held.fy = -v3c.z;
+              held.fz = v3c.y;
+            }
             const k = smooth(1 - held.t / held.T);
             RX.bx = lerp(held.fx, RX.bx, k);
             RX.by = lerp(held.fy, RX.by, k);

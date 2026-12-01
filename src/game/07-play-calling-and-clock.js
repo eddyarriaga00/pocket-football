@@ -653,7 +653,7 @@
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     let x1, y1, T, h;
     if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && G.patKick == null && Math.random() < 0.02), good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
       x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
       y1 = (off === 0 ? 110 : -10) + dir * 10;
       T = 1.5 + d * 0.014;
@@ -677,10 +677,11 @@
         y1 = los + dir * 3;
         T = 0.6;
         h = 2.5;
-        if (G.patKick == null && G.pat == null) {
+        if (!AUTO && !QUIET) {
           /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
              line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
-             run (see kickTick and scramble). An extra point blocked is still simply no good. */
+             run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the
+             length of the field for two points of its own (finishBlockedPat). */
           ps.kick.live = true;
           x1 = k.x + sg * 1.2 + (ps.bx - k.x) * 0.8;
           y1 = los - dir * 1.2;
@@ -1020,7 +1021,7 @@
       /* the blocked field goal, loose behind the line */
       const k = ps.qb, dir = G.dir;
       ps.air = null;
-      ps.fum = { t: 0, by: k, forced: null, blk: true };
+      ps.fum = { t: 0, by: k, forced: null, blk: true, pat: G.patKick != null };
       ps.loose = { x: a.x1, y: a.y1, z: 1.2, vx: rnd(-4, 4), vy: -dir * rnd(2, 7), vz: rnd(2, 4.5) };
       ps.carrier = null;
       for (const p of P) if (p.team === G.poss && p !== k && Math.abs(p.sy - ps.los) < 2.2) p.stun = 0.5;  // the line has its back to it: a beat to turn round, while the rushers are already running at it

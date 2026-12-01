@@ -22,7 +22,7 @@
   const tch = t => `<i class="tch" style="--c:${TEAMS[G.tm[t]].c1};color:${inkOn(TEAMS[G.tm[t]].c1)}">${ab(t)}</i>`;
   function scoringHtml(list) {
     if (!list || !list.length) return '';
-    return `<h4 class="sumh">Scoring</h4><ul class="evs">${list.map(e => `<li>${tch(e.team)}<span><em>${e.q > 4 ? 'OT' : 'Q' + e.q} · ${e.kind === 'TD' ? 'Touchdown' : e.kind === 'FG' ? 'Field goal' : 'Safety'}</em>${e.text}${e.drive ? `<small>${e.drive.plays} play${e.drive.plays === 1 ? '' : 's'}, ${e.drive.yds} yard${Math.abs(e.drive.yds) === 1 ? '' : 's'}, ${clockTxt(e.drive.secs)}</small>` : ''}</span><b>${e.score[0]} – ${e.score[1]}</b></li>`).join('')}</ul>`;
+    return `<h4 class="sumh">Scoring</h4><ul class="evs">${list.map(e => `<li>${tch(e.team)}<span><em>${e.q > 4 ? 'OT' : 'Q' + e.q} · ${e.kind === 'TD' ? 'Touchdown' : e.kind === 'FG' ? 'Field goal' : e.kind === 'D2' ? 'Defensive two' : 'Safety'}</em>${e.text}${e.drive ? `<small>${e.drive.plays} play${e.drive.plays === 1 ? '' : 's'}, ${e.drive.yds} yard${Math.abs(e.drive.yds) === 1 ? '' : 's'}, ${clockTxt(e.drive.secs)}</small>` : ''}</span><b>${e.score[0]} – ${e.score[1]}</b></li>`).join('')}</ul>`;
   }
 
   /* the best passer, runner and receiver on each side so far, from the box score of the snaps that were played */
@@ -520,6 +520,7 @@
 
   function finish0(kind, arg) {
     if (kind === 'fg' && G.patKick != null) return finishPat(!!arg);  // an extra point, not a field goal
+    if (ps.fum && ps.fum.pat) return finishBlockedPat(kind);  // a blocked extra point, played out (2.70)
     /* Brought down, or out of bounds, already in the end zone he is attacking: that is a touchdown. The tackle check
        runs before the goal-line check in each step, so a catch in the end zone with a defender on the receiver, or a
        runner hit as he crossed, used to be spotted at the one-yard line and called a first down. */

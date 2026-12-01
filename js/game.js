@@ -3202,7 +3202,7 @@
         if (watched() && !ps.lateFlag && Math.random() < 0.06) ps.lateFlag = 'Roughing the passer';
       }
     }
-    if (!G.drill && G.try2 == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a two-point try
+    if (!G.drill && G.try2 == null && G.patKick == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a try (a blocked extra point played out, 2.70)
     const off = ps.offTeam;
     if (ps.mode === 'run' && !ps.handoff) {
       const rn = ps.runner, dl = G.op.run.delay || 0;
@@ -3579,6 +3579,43 @@
     updHud();
   }
 
+  /* A blocked extra point (2.70). The try is over the moment the kicking side has the ball again or it is dead; the
+     only score left in it is the defense's: picked up and run back into the other end zone, two points (the
+     league's defensive two-point return). The side that scored the touchdown kicks off either way. */
+  function finishBlockedPat(kind) {
+    const off = G.patKick, c = ps.carrier, two = kind === 'td' && !!c && c.team !== off;
+    G.patKick = null;
+    if (two) {
+      G.score[1 - off] += 2;
+      logScore(1 - off, 'D2', `${c.name || 'The defense'} returns a blocked extra point`, null);
+    }
+    if (G.lastScore) {
+      G.lastScore.score = G.score.slice();
+      G.lastScore.text += ' (kick blocked)';
+    }
+    if (G.drive) G.drive.done = true;
+    for (const p of P) {
+      p.eng = null;
+      p.block = null;
+    }
+    kickoff(1 - off);
+    G.last = two ? 'Defensive two!' : 'Blocked';
+    G.sig = two ? 'td' : 'inc';
+    G.rp = false;
+    G.runoff = 0;
+    ps.after = 0;
+    react(1 - off, two ? 1.3 : 0.9, two ? 3 : 2);
+    snd('whistle');
+    G.state = 'dead';
+    G.deadT = 2;
+    banner(two ? 'Returned for two!' : 'Blocked!', two ? `${c.name} goes the length of the field · ${tname(1 - off)} +2` : 'The extra point is blocked', 1800);
+    vo('xp.miss', { pri: 2 });
+    voScore(off, G.voS0);
+    G.voS0 = null;
+    hudKey = '';
+    updHud();
+  }
+
   /* how a two-point try ends: in the end zone or not. No yards, no clock, then the kickoff. */
   function finishTry(kind) {
     const off = ps.offTeam, c = ps.carrier, good = kind === 'td' && !!c && c.team === off;
@@ -3665,7 +3702,7 @@
   const tch = t => `<i class="tch" style="--c:${TEAMS[G.tm[t]].c1};color:${inkOn(TEAMS[G.tm[t]].c1)}">${ab(t)}</i>`;
   function scoringHtml(list) {
     if (!list || !list.length) return '';
-    return `<h4 class="sumh">Scoring</h4><ul class="evs">${list.map(e => `<li>${tch(e.team)}<span><em>${e.q > 4 ? 'OT' : 'Q' + e.q} · ${e.kind === 'TD' ? 'Touchdown' : e.kind === 'FG' ? 'Field goal' : 'Safety'}</em>${e.text}${e.drive ? `<small>${e.drive.plays} play${e.drive.plays === 1 ? '' : 's'}, ${e.drive.yds} yard${Math.abs(e.drive.yds) === 1 ? '' : 's'}, ${clockTxt(e.drive.secs)}</small>` : ''}</span><b>${e.score[0]} – ${e.score[1]}</b></li>`).join('')}</ul>`;
+    return `<h4 class="sumh">Scoring</h4><ul class="evs">${list.map(e => `<li>${tch(e.team)}<span><em>${e.q > 4 ? 'OT' : 'Q' + e.q} · ${e.kind === 'TD' ? 'Touchdown' : e.kind === 'FG' ? 'Field goal' : e.kind === 'D2' ? 'Defensive two' : 'Safety'}</em>${e.text}${e.drive ? `<small>${e.drive.plays} play${e.drive.plays === 1 ? '' : 's'}, ${e.drive.yds} yard${Math.abs(e.drive.yds) === 1 ? '' : 's'}, ${clockTxt(e.drive.secs)}</small>` : ''}</span><b>${e.score[0]} – ${e.score[1]}</b></li>`).join('')}</ul>`;
   }
 
   /* the best passer, runner and receiver on each side so far, from the box score of the snaps that were played */
@@ -4163,6 +4200,7 @@
 
   function finish0(kind, arg) {
     if (kind === 'fg' && G.patKick != null) return finishPat(!!arg);  // an extra point, not a field goal
+    if (ps.fum && ps.fum.pat) return finishBlockedPat(kind);  // a blocked extra point, played out (2.70)
     /* Brought down, or out of bounds, already in the end zone he is attacking: that is a touchdown. The tackle check
        runs before the goal-line check in each step, so a catch in the end zone with a defender on the receiver, or a
        runner hit as he crossed, used to be spotted at the one-yard line and called a first down. */
@@ -5428,7 +5466,7 @@
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     let x1, y1, T, h;
     if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && G.patKick == null && Math.random() < 0.02), good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
       x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
       y1 = (off === 0 ? 110 : -10) + dir * 10;
       T = 1.5 + d * 0.014;
@@ -5452,10 +5490,11 @@
         y1 = los + dir * 3;
         T = 0.6;
         h = 2.5;
-        if (G.patKick == null && G.pat == null) {
+        if (!AUTO && !QUIET) {
           /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
              line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
-             run (see kickTick and scramble). An extra point blocked is still simply no good. */
+             run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the
+             length of the field for two points of its own (finishBlockedPat). */
           ps.kick.live = true;
           x1 = k.x + sg * 1.2 + (ps.bx - k.x) * 0.8;
           y1 = los - dir * 1.2;
@@ -5795,7 +5834,7 @@
       /* the blocked field goal, loose behind the line */
       const k = ps.qb, dir = G.dir;
       ps.air = null;
-      ps.fum = { t: 0, by: k, forced: null, blk: true };
+      ps.fum = { t: 0, by: k, forced: null, blk: true, pat: G.patKick != null };
       ps.loose = { x: a.x1, y: a.y1, z: 1.2, vx: rnd(-4, 4), vy: -dir * rnd(2, 7), vz: rnd(2, 4.5) };
       ps.carrier = null;
       for (const p of P) if (p.team === G.poss && p !== k && Math.abs(p.sy - ps.los) < 2.2) p.stun = 0.5;  // the line has its back to it: a beat to turn round, while the rushers are already running at it
@@ -8924,7 +8963,7 @@
       ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, the receivers 10 to 15 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
-      ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked punt or extra point is dead.'],
+      ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked extra point is live too: the try is over once the kicking side has it, but the defense may run it back into the other end zone for two points of its own. A blocked punt is dead.'],
       ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20.']]],
     ['Overtime', 'clock', [
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
@@ -8953,6 +8992,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.70', 'November 2026', ["Handoffs: the ball stays in the quarterback's hands until the back takes it, with no more frames of it hanging between them", 'A blocked extra point is a live ball: the defense can run it back the length of the field for two points', 'No game clock runs on an extra point, even a blocked one']],
     ['2.69', 'November 2026', ['Kickoffs that bounce: about three in ten that come down short of the goal line are driven low, hit the turf and skip on, and everyone may go once it lands', 'One that lands in the field and rolls into the end zone, or is downed there, is a touchback to the 20 (in the air it is still the 35)', 'Onside kicks are played: both sides walk to the onside line-up, the ball takes a high hop, and both go for it', 'A blocked field goal is a live ball: fall on it, or pick it up and run it back']],
     ['2.68', 'November 2026', ['Field goals and extra points line up like the pros: the line shoulder to shoulder, a wing off each end, the holder seven yards back', 'The defense lines up to block it: nine on the line, never more than six on one side of the snapper, nobody over him, one man back for a fake', 'The rush is real: the inside men fight in their gaps, the edge men come round for the block point, and nobody freezes while the ball is in the air', 'Kickoffs by the 2026 rules: five receivers on their 35, the cover men set exactly as the rule says, a kick out of bounds gives them the ball at their 40', 'Onside: a button on every kickoff you make, at any score, recovered about 1 in 11 (the screen that stopped your kickoffs when behind is gone)', 'Kicks go to 68 yards, and the computer tries from 55 (60 when it is behind late)', 'Kickoffs in simulated games are returned (they all started at the 35): the drive begins near the 31 on the average, as in 2025']],
     ['2.67', 'November 2026', ['The defense lines up to what it sees: it sets its strength to your tight end, and a linebacker or safety covering a slot man walks out to him before the snap instead of staying in the box', 'After the throw or the handoff the quarterback follows the play at a jog instead of standing frozen']],

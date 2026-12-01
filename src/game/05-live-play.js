@@ -326,7 +326,7 @@
         if (watched() && !ps.lateFlag && Math.random() < 0.06) ps.lateFlag = 'Roughing the passer';
       }
     }
-    if (!G.drill && G.try2 == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a two-point try
+    if (!G.drill && G.try2 == null && G.patKick == null) G.clock = Math.max(0, G.clock - dt);  // no clock in practice or on a try (a blocked extra point played out, 2.70)
     const off = ps.offTeam;
     if (ps.mode === 'run' && !ps.handoff) {
       const rn = ps.runner, dl = G.op.run.delay || 0;
@@ -697,6 +697,43 @@
     G.deadT = 1.6;
     banner(good ? 'It’s good' : 'No good', good ? 'Extra point' : 'The extra point is missed', 1500);
     vo(good ? 'xp.good' : 'xp.miss', { pri: 2 });
+    voScore(off, G.voS0);
+    G.voS0 = null;
+    hudKey = '';
+    updHud();
+  }
+
+  /* A blocked extra point (2.70). The try is over the moment the kicking side has the ball again or it is dead; the
+     only score left in it is the defense's: picked up and run back into the other end zone, two points (the
+     league's defensive two-point return). The side that scored the touchdown kicks off either way. */
+  function finishBlockedPat(kind) {
+    const off = G.patKick, c = ps.carrier, two = kind === 'td' && !!c && c.team !== off;
+    G.patKick = null;
+    if (two) {
+      G.score[1 - off] += 2;
+      logScore(1 - off, 'D2', `${c.name || 'The defense'} returns a blocked extra point`, null);
+    }
+    if (G.lastScore) {
+      G.lastScore.score = G.score.slice();
+      G.lastScore.text += ' (kick blocked)';
+    }
+    if (G.drive) G.drive.done = true;
+    for (const p of P) {
+      p.eng = null;
+      p.block = null;
+    }
+    kickoff(1 - off);
+    G.last = two ? 'Defensive two!' : 'Blocked';
+    G.sig = two ? 'td' : 'inc';
+    G.rp = false;
+    G.runoff = 0;
+    ps.after = 0;
+    react(1 - off, two ? 1.3 : 0.9, two ? 3 : 2);
+    snd('whistle');
+    G.state = 'dead';
+    G.deadT = 2;
+    banner(two ? 'Returned for two!' : 'Blocked!', two ? `${c.name} goes the length of the field · ${tname(1 - off)} +2` : 'The extra point is blocked', 1800);
+    vo('xp.miss', { pri: 2 });
     voScore(off, G.voS0);
     G.voS0 = null;
     hudKey = '';
