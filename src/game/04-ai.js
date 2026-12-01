@@ -822,45 +822,42 @@
     return !ps.past;
   };
 
-  function resolvePass() {
-    const a = ps.air, r = a.target, off = ps.offTeam, my = G.my, me = QUIET ? null : G.me, pm = !!me && ps.passer === me;
-    ps.air = null;
-    if (!r) {
-      if (pm) my.att++;
-      dropBall(a);
-      finish('inc', 'Thrown away');
+  /* a run-pass option thrown past a linebacker who never moved: he bats it down, and one time in four he keeps it */
+  function laneBat(a, pm, my, me) {
+    const d = a.lane;
+    if (pm) my.att++;
+    if (rnd() < 0.25) {
+      unblock();
+      ps.carrier = d;
+      ps.turnover = true;
+      ps.open = true;
+      toast('Intercepted!');
+      snd('hit');
+      if (pm) my.pint++;
+      if (me && d === me) my.int++;
       return;
     }
-    if (a.lane && !a.lane.down && rnd() < 0.55) {
-      /* a run-pass option thrown past a linebacker who never moved: he bats it down, and one time in four he keeps it */
-      const d = a.lane;
-      if (pm) my.att++;
-      if (rnd() < 0.25) {
-        unblock();
-        ps.carrier = d;
-        ps.turnover = true;
-        ps.open = true;
-        toast('Intercepted!');
-        snd('hit');
-        if (pm) my.pint++;
-        if (me && d === me) my.int++;
-        return;
-      }
-      a.x1 = d.x;
-      a.y1 = d.y;
-      dropBall(a);
-      finish('inc', 'Batted down');
-      return;
-    }
-    const dr = hyp(r.x - a.x1, r.y - a.y1);
+    a.x1 = d.x;
+    a.y1 = d.y;
+    dropBall(a);
+    finish('inc', 'Batted down');
+  }
+
+  /* the nearest defender to a spot who could make a play on the ball, and how far off he is */
+  function nearestFree(off, x, y) {
     let nd = null, ndd = 99;
     for (const o of P) if (o.team !== off && !o.down && o.stun <= 0 && !o.eng) {
-      const d = hyp(o.x - a.x1, o.y - a.y1);
+      const d = hyp(o.x - x, o.y - y);
       if (d < ndd) {
         ndd = d;
         nd = o;
       }
     }
+    return { nd, ndd };
+  }
+
+  /* the chance he catches it (cp) and the chance the nearest defender picks it off if he does not (ip) */
+  function catchOdds(a, r, nd, ndd, dr, off) {
     /* How a pass is caught (since 2026-11-16, late): an accurate ball to a man with room (3.2 yards or more to the
        nearest defender when it gets there) is caught 94% of the time, less a little per yard past twenty in the air
        and plus or minus with his hands; a defender at the catch takes it down toward 33% (70% for a perfect
@@ -897,11 +894,16 @@
     if (ud) ip += 0.2;
     ip *= 1 - 0.75 * tq * tq;  // put where only he can get it, it is rarely picked
     if (off === 0) ip *= (1 + 0.2 * hard()) * (1 + 0.35 * sld('ccv'));  // your throw: the computer's hands are surer the harder the setting
+    return { cp, ip };
+  }
+
+  /* a ball caught near the sideline or the end line: in, out, or only one foot down. '' when it is good */
+  function feetIn(got, r) {
     /* Both feet in. A ball caught at the sideline or the end line counts only when the receiver comes down in bounds:
        caught with him already over the line it is incomplete, and within a yard of it he has to drag his toes, which
        sure hands manage more often (NFL: two feet or another body part down in bounds, no force-outs). */
     const inside = (x, y) => Math.min(x, FW - x, y + 10, 110 - y);  // yards inside the nearest sideline or end line
-    const got = rnd() < cp, edge = inside(r.x, r.y), carry = inside(r.x + (r.vx || 0) * 0.3, r.y + (r.vy || 0) * 0.3);  // where his next steps take him
+    const edge = inside(r.x, r.y), carry = inside(r.x + (r.vx || 0) * 0.3, r.y + (r.vy || 0) * 0.3);  // where his next steps take him
     let oob = '';
     ps.oob = '';
     if (got && edge < 0) oob = 'Caught out of bounds';
@@ -918,70 +920,98 @@
       if (oob === 'Only one foot in') T.one++;
       if (oob === 'Caught out of bounds') T.out++;
     }
-    if (got && !oob) {
-      ps.cp = cp;  // how likely the catch was: the card after an improbable one says so
-      ps.cy = r.y;  // where he caught it (yards after the catch are counted from here)
-      ps.carrier = r;
-      ps.caught = true;
-      if (ps.passer && ps.passer === G.me) {
-        if (ps.press < 2) abilityOn(ps.passer, 'Quick Release');  // out before the rush got there
-        else if (ps.thrOpen < 2) abilityOn(ps.passer, 'Pinpoint');  // into a tight window: a man within two yards
-      }
-      G.stats[off].comp++;
-      G.stats[off].att++;
-      credit(ps.passer, 'att', 1);
-      credit(ps.passer, 'comp', 1);
-      credit(r, 'rec', 1);
-      openField(0.05, 0.2, true);
-      if (ps.rpo) for (const o of P) if (o.team !== off && o.eng && !o.eng.isOL) {
-        // an option pass is not a called screen: the receivers were blocking for a run, and the defense comes off those blocks to the ball
-        release(o);
-        o.immune = 1.5;
-      }
-      snd('catch', { x: r.x });
-      if (ps.toe && !QUIET) toast('Toe tap · both feet in');
-      if (pm) {
-        my.att++;
-        my.comp++;
-      }
-      if (me && r === me) my.rec++;
-    } else if (!got && nd && rnd() < ip) {
-      unblock();
-      ps.carrier = nd;
-      ps.turnover = true;
-      ps.open = true;
-      toast('Intercepted!');
-      snd('hit');
-      vo('int', { pri: 2 });
-      if (pm) {
-        my.att++;
-        my.pint++;
-      }
-      if (me && nd === me) my.int++;
-    } else if (oob) {
+    return oob;
+  }
+
+  /* caught: his ball now, the stat lines, the defense turns to chase */
+  function madeCatch(r, cp, off, pm, my, me) {
+    ps.cp = cp;  // how likely the catch was: the card after an improbable one says so
+    ps.cy = r.y;  // where he caught it (yards after the catch are counted from here)
+    ps.carrier = r;
+    ps.caught = true;
+    if (ps.passer && ps.passer === G.me) {
+      if (ps.press < 2) abilityOn(ps.passer, 'Quick Release');  // out before the rush got there
+      else if (ps.thrOpen < 2) abilityOn(ps.passer, 'Pinpoint');  // into a tight window: a man within two yards
+    }
+    G.stats[off].comp++;
+    G.stats[off].att++;
+    credit(ps.passer, 'att', 1);
+    credit(ps.passer, 'comp', 1);
+    credit(r, 'rec', 1);
+    openField(0.05, 0.2, true);
+    if (ps.rpo) for (const o of P) if (o.team !== off && o.eng && !o.eng.isOL) {
+      // an option pass is not a called screen: the receivers were blocking for a run, and the defense comes off those blocks to the ball
+      release(o);
+      o.immune = 1.5;
+    }
+    snd('catch', { x: r.x });
+    if (ps.toe && !QUIET) toast('Toe tap · both feet in');
+    if (pm) {
+      my.att++;
+      my.comp++;
+    }
+    if (me && r === me) my.rec++;
+  }
+
+  /* intercepted */
+  function pickedOff(nd, pm, my, me) {
+    unblock();
+    ps.carrier = nd;
+    ps.turnover = true;
+    ps.open = true;
+    toast('Intercepted!');
+    snd('hit');
+    vo('int', { pri: 2 });
+    if (pm) {
+      my.att++;
+      my.pint++;
+    }
+    if (me && nd === me) my.int++;
+  }
+
+  /* incomplete: pass interference now and then, a breakup, and the reason it fell */
+  function missedPass(a, r, nd, ndd, dr, off, pm, my, me) {
+    /* pass interference: a defender on the receiver's back when a catchable ball falls incomplete */
+    if (flagsOn() && nd && ndd < 2.2 && dr <= 2.2 && (a.y1 - ps.los) * G.dir > 1 && rnd() < 0.15) {
+      dropBall(a);
+      const ez = off === 0 ? a.y1 >= 99 : a.y1 <= 1;
+      return flagAfter('Pass interference', 1 - off, ez ? (off === 0 ? 99 : 1) : a.y1, a.x1, true, 'first down at the spot');
+    }
+    if (pm) my.att++;
+    if (me && nd === me && ndd < 2.2) {
+      my.pbu++;
+      toast('Pass breakup!');
+    }
+    dropBall(a);
+    /* say why: a hand in at the catch, a ball he could not get to (long or short of him, or off to the side), or a
+       catchable ball on his hands that he did not hold */
+    const ux = a.x1 - a.x0, uy = a.y1 - a.y0, along = ((a.x1 - r.x) * ux + (a.y1 - r.y) * uy) / (hyp(ux, uy) || 1);
+    finish('inc', ndd < 2.2 ? 'Pass broken up' : dr > 1.2 ? (along > 0.8 ? 'Overthrown' : along < -0.8 ? 'Underthrown' : 'Off target') : 'Dropped');
+  }
+
+  function resolvePass() {
+    const a = ps.air, r = a.target, off = ps.offTeam, my = G.my, me = QUIET ? null : G.me, pm = !!me && ps.passer === me;
+    ps.air = null;
+    if (!r) {
+      if (pm) my.att++;
+      dropBall(a);
+      finish('inc', 'Thrown away');
+      return;
+    }
+    if (a.lane && !a.lane.down && rnd() < 0.55) return laneBat(a, pm, my, me);
+    const dr = hyp(r.x - a.x1, r.y - a.y1);
+    const { nd, ndd } = nearestFree(off, a.x1, a.y1);
+    const { cp, ip } = catchOdds(a, r, nd, ndd, dr, off);
+    const got = rnd() < cp, oob = feetIn(got, r);
+    if (got && !oob) madeCatch(r, cp, off, pm, my, me);
+    else if (!got && nd && rnd() < ip) pickedOff(nd, pm, my, me);
+    else if (oob) {
       // he had it, but not in bounds: an incomplete pass, and the clock stops
       ps.oob = oob;
       if (pm) my.att++;
       dropBall(a);
       finish('inc', oob);
-    } else {
-      /* pass interference: a defender on the receiver's back when a catchable ball falls incomplete */
-      if (flagsOn() && nd && ndd < 2.2 && dr <= 2.2 && (a.y1 - ps.los) * G.dir > 1 && rnd() < 0.15) {
-        dropBall(a);
-        const ez = off === 0 ? a.y1 >= 99 : a.y1 <= 1;
-        return flagAfter('Pass interference', 1 - off, ez ? (off === 0 ? 99 : 1) : a.y1, a.x1, true, 'first down at the spot');
-      }
-      if (pm) my.att++;
-      if (me && nd === me && ndd < 2.2) {
-        my.pbu++;
-        toast('Pass breakup!');
-      }
-      dropBall(a);
-      /* say why: a hand in at the catch, a ball he could not get to (long or short of him, or off to the side), or a
-         catchable ball on his hands that he did not hold */
-      const ux = a.x1 - a.x0, uy = a.y1 - a.y0, along = ((a.x1 - r.x) * ux + (a.y1 - r.y) * uy) / (hyp(ux, uy) || 1);
-      finish('inc', ndd < 2.2 ? 'Pass broken up' : dr > 1.2 ? (along > 0.8 ? 'Overthrown' : along < -0.8 ? 'Underthrown' : 'Off target') : 'Dropped');
-    }
+    } else missedPass(a, r, nd, ndd, dr, off, pm, my, me);
   }
 
   function dropBall(a) {
