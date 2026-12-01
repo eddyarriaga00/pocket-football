@@ -509,8 +509,9 @@
 
   /* The green on the throw ring (1.86): half its width, in power. The more open he is, the more green there is to let
      go in, so a wide green says "throw it" and a sliver says he is covered; the harder settings narrow it a little.
-     2.60: a third of what it was, at the owner's word, to make a perfect throw a real test. */
-  const GREEN = 1 / 3;
+     2.60: a third of what it was, at the owner's word, to make a perfect throw a real test; 2.61: half, since a
+     third was too hard. */
+  const GREEN = 1 / 2;
   function bandOf(r) {
     if (dbgBand) return BAND;
     const open = clamp((roomFor(r) - 0.8) / 1.8, 0, 1);
