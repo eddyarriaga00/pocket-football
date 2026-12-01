@@ -1979,6 +1979,19 @@
   let dbgSld = false;
   const sld = k => AUTO || G.mode === 'camp' || (window.PG_TEST && !dbgSld) || !SET.sl || SET.sl[k] == null ? 0 : clamp((SET.sl[k] - 50) / 50, -1, 1);
 
+  /* The pursuit lunge (2.62): a computer defender a stride or two from the ball carrier throws himself at him, as
+     yours does with Dive. They only ever ran at him before, so a man level with the runner could chase him for twenty
+     yards at arm's length and never touch him: most long runs were that. Not on kick returns. */
+  function lunge(d, c) {
+    const dd = dist(d, c);
+    if (d.dive > 0 || d.dcd > 0 || d.stun > 0 || d.eng || dd < 1.05 || dd > 1.7 || selU(d) || rnd() >= 1.2 * SDT) return;  // about one chance in four for each fifth of a second he spends in range
+    const tx = c.x + c.vx * 0.15 - d.x, ty = c.y + c.vy * 0.15 - d.y, m = hyp(tx, ty) || 1;
+    d.vx = tx / m * d.spd * 1.6;
+    d.vy = ty / m * d.spd * 1.6;
+    d.dive = 0.3;
+    d.dcd = 1.2;
+  }
+
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
@@ -2003,6 +2016,7 @@
     }
     if (d.asg === 'rush' || (ps.open && d.rd <= 0)) {
       pursue(d, c);
+      if (ps.open && ps.mode !== 'ko') lunge(d, c);
       return;
     }
     if (d.asg === 'man' && d.man) {
@@ -2070,7 +2084,59 @@
     blockAI(p, cl);
   }
 
+  /* The runner's eyes (2.62). He looks down nine lanes, from straight upfield to about seventy degrees either side,
+     and asks of each how far he could run before a defender gets to it: a defender reaches a spot when he can cover
+     the distance in the time the runner takes to get there, once he has seen the ball (rd); a man on a block gets
+     there slowly, if at all. He takes the lane with the most room, leaning upfield and toward the one he is already in
+     (so he does not dither), and away from the sideline. Before this he only edged away from whoever was nearest, ran
+     into the back of his own blockers and rarely found the cutback. Only on a designed run: after a catch or on a
+     return he runs as before (carrierAI). */
+  const LANES = [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2];
+  function laneRoom(p, a, td) {
+    const hx = Math.sin(a), hy = Math.cos(a) * td, v = Math.max(4, p.spd);
+    let room = 8;
+    for (const o of P) {
+      if (o.team === p.team || o.down) continue;
+      const rx = o.x - p.x, ry = o.y - p.y;
+      if (rx * hx + ry * hy < -2 && hyp(rx, ry) > 2.5) continue;  // well behind him: a chase, not a wall
+      const slow = o.eng ? 0.3 : o.stun > 0 ? 0.5 : 1, late = Math.max(0, o.rd || 0) + Math.max(0, o.stun || 0);
+      for (let s = 1; s < room; s += 1) {
+        const px = p.x + hx * s, py = p.y + hy * s;
+        if (o.eng ? hyp(px - o.x, py - o.y) < 1.1 : hyp(px - o.x, py - o.y) < 1.2 + o.spd * slow * Math.max(0, s / v - late) * 0.85) {
+          room = s - 1;
+          break;
+        }
+      }
+    }
+    const sx = p.x + hx * room;
+    if (sx < 1 || sx > FW - 1) room = Math.min(room, Math.max(0, (hx < 0 ? p.x - 1 : FW - 1 - p.x) / Math.max(0.05, Math.abs(hx))));
+    return room;
+  }
+
+  function runnerAI(p) {
+    const td = p.team === 0 ? 1 : -1;
+    let best = p.lane ?? 0, bs = -1e9;
+    for (const a of LANES) {
+      const room = laneRoom(p, a, td);
+      const sc = room * (0.55 + 0.45 * Math.cos(a)) - Math.abs(a - (p.lane ?? 0)) * 0.9;
+      if (sc > bs) {
+        bs = sc;
+        best = a;
+      }
+    }
+    p.lane = best;
+    for (const o of P) {
+      if (o.team === p.team || o.down || o.stun > 0 || o.eng) continue;
+      const dx = p.x - o.x, ay = (o.y - p.y) * td, d = hyp(dx, o.y - p.y);
+      if (d < 1.8 && p.jcd <= 0 && rnd() < 1.8 * SDT) doJuke(p, dx >= 0 ? 1 : -1);  // a rate, so it is the same at any frame rate
+      else if (d < 2.2 && ay > 0.5 && p.pcd <= 0 && p.juke <= 0 && rnd() < 1.1 * SDT) doPower(p);
+    }
+    p.dvx = Math.sin(best) * p.spd;
+    p.dvy = Math.cos(best) * td * p.spd;
+  }
+
   function carrierAI(p) {
+    if (ps.mode === 'run' && p === ps.runner && !ps.caught) return runnerAI(p);  // a designed run: he reads his blocks
     const td = p.team === 0 ? 1 : -1;
     let vx = 0;
     for (const o of P) {
@@ -2959,6 +3025,19 @@
           c2.slx = o.slx = o.vx * 0.45 + c2.vx * 0.3;
           c2.sly = o.sly = o.vy * 0.45 + c2.vy * 0.3;
           c2.sl = o.sl = 0.32;
+          /* Falling forward (2.62): a runner going downhill is not stopped dead; he leans and drives and goes down a
+             yard or a yard and a half past where he was first held, less when the tackler meets him square and hard, more for a
+             strong back. The ball is spotted where he lands (the slide carries him there), short of the goal line.
+             Not a sack, and not on a kick return. */
+          ps.fall = 0;
+          if (!out && !(c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) && ps.mode !== 'ko') {
+            const td = c2.team === 0 ? 1 : -1, vf = Math.max(0, c2.vy * td), tf = Math.max(0, -o.vy * td);
+            let f = clamp(0.2 + vf * 0.15 - tf * 0.09 + ((c2.brk ?? c2.rt) - 75) * 0.01, 0, 1.6);
+            if (o.hit > 0) f *= 0.3;  // stood up by the big hit
+            f = Math.min(f, td > 0 ? Math.max(0, 99.6 - c2.y) : Math.max(0, c2.y - 0.4));
+            ps.fall = f * td;
+            c2.sly = o.sly = ps.fall / 0.183;  // the slide's 0.32 s, fading as it does, covers 0.183 s of this speed
+          }
           c2.down = true;
           o.fell = 1;
           o.vx = o.vy = 0;
@@ -3866,7 +3945,7 @@
   function finishTackleOrOut(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team, x = c.x;
-    let y = c.y;  // where the officials spot him (see the challenge below)
+    let y = c.y + (kind === 'tackle' && ps.fall ? ps.fall : 0);  // where the officials spot him (see the challenge below): where his fall forward ends (2.62)
     if (me && ps.tackler === me) G.my.tkl++;
     credit(ps.tackler, 'tkl', 1);
     if (ps.mode === 'ko') {
@@ -8377,7 +8456,7 @@
       ['clock', 'Four quarters', 'Four quarters with a halftime after the second. The teams change ends after the first and third. You set the quarter’s length in Settings (the pro game plays 15 minutes).'],
       ['two', 'Coin toss', 'A captain calls heads or tails. The winner takes the ball or defers to the second half.'],
       ['run', 'Downs', 'Four downs to gain ten yards. Make it and the count starts again; fail on fourth down and the other side takes over at that spot.'],
-      ['tag', 'The spot', 'The ball is placed where the runner went down, never wider than the hash marks. A close spot can be given wrong: see Replay.'],
+      ['tag', 'The spot', 'The ball is placed at the runner’s forward progress: where he went down, after any fall forward through the tackle. Never wider than the hash marks. A close spot can be given wrong: see Replay.'],
       ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
       ['clock', 'When the clock stops', 'On an incomplete pass, a score, a change of possession, a timeout and a flag. A runner out of bounds stops it only until the ball is set, except in the last 2 minutes of the first half and the last 5 of the game, when it waits for the snap.'],
       ['voice', 'Two-minute warning', 'The clock stops at 2:00 of the second and fourth quarters, and of an overtime period.'],
@@ -8424,6 +8503,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
     ['2.61', 'November 2026', ['The green on the throw ring is wider again: half its old size instead of a third']],
     ['2.60', 'November 2026', ['The green on the throw ring is a third as wide: a perfect throw takes real timing now', 'Throws let go just outside it miss, as before']],
     ['2.59', 'November 2026', ["What's new is half as long: the five latest versions, the rest under the topic tabs"]],
@@ -8739,7 +8819,7 @@
       ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. The green is a narrow slice, a little wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
-      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
+      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you.'],
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],

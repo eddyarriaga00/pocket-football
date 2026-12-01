@@ -190,6 +190,19 @@
   let dbgSld = false;
   const sld = k => AUTO || G.mode === 'camp' || (window.PG_TEST && !dbgSld) || !SET.sl || SET.sl[k] == null ? 0 : clamp((SET.sl[k] - 50) / 50, -1, 1);
 
+  /* The pursuit lunge (2.62): a computer defender a stride or two from the ball carrier throws himself at him, as
+     yours does with Dive. They only ever ran at him before, so a man level with the runner could chase him for twenty
+     yards at arm's length and never touch him: most long runs were that. Not on kick returns. */
+  function lunge(d, c) {
+    const dd = dist(d, c);
+    if (d.dive > 0 || d.dcd > 0 || d.stun > 0 || d.eng || dd < 1.05 || dd > 1.7 || selU(d) || rnd() >= 1.2 * SDT) return;  // about one chance in four for each fifth of a second he spends in range
+    const tx = c.x + c.vx * 0.15 - d.x, ty = c.y + c.vy * 0.15 - d.y, m = hyp(tx, ty) || 1;
+    d.vx = tx / m * d.spd * 1.6;
+    d.vy = ty / m * d.spd * 1.6;
+    d.dive = 0.3;
+    d.dcd = 1.2;
+  }
+
   function defAI(d) {
     const a = ps.air, c = ps.carrier;
     if (a) {
@@ -214,6 +227,7 @@
     }
     if (d.asg === 'rush' || (ps.open && d.rd <= 0)) {
       pursue(d, c);
+      if (ps.open && ps.mode !== 'ko') lunge(d, c);
       return;
     }
     if (d.asg === 'man' && d.man) {
@@ -281,7 +295,59 @@
     blockAI(p, cl);
   }
 
+  /* The runner's eyes (2.62). He looks down nine lanes, from straight upfield to about seventy degrees either side,
+     and asks of each how far he could run before a defender gets to it: a defender reaches a spot when he can cover
+     the distance in the time the runner takes to get there, once he has seen the ball (rd); a man on a block gets
+     there slowly, if at all. He takes the lane with the most room, leaning upfield and toward the one he is already in
+     (so he does not dither), and away from the sideline. Before this he only edged away from whoever was nearest, ran
+     into the back of his own blockers and rarely found the cutback. Only on a designed run: after a catch or on a
+     return he runs as before (carrierAI). */
+  const LANES = [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2];
+  function laneRoom(p, a, td) {
+    const hx = Math.sin(a), hy = Math.cos(a) * td, v = Math.max(4, p.spd);
+    let room = 8;
+    for (const o of P) {
+      if (o.team === p.team || o.down) continue;
+      const rx = o.x - p.x, ry = o.y - p.y;
+      if (rx * hx + ry * hy < -2 && hyp(rx, ry) > 2.5) continue;  // well behind him: a chase, not a wall
+      const slow = o.eng ? 0.3 : o.stun > 0 ? 0.5 : 1, late = Math.max(0, o.rd || 0) + Math.max(0, o.stun || 0);
+      for (let s = 1; s < room; s += 1) {
+        const px = p.x + hx * s, py = p.y + hy * s;
+        if (o.eng ? hyp(px - o.x, py - o.y) < 1.1 : hyp(px - o.x, py - o.y) < 1.2 + o.spd * slow * Math.max(0, s / v - late) * 0.85) {
+          room = s - 1;
+          break;
+        }
+      }
+    }
+    const sx = p.x + hx * room;
+    if (sx < 1 || sx > FW - 1) room = Math.min(room, Math.max(0, (hx < 0 ? p.x - 1 : FW - 1 - p.x) / Math.max(0.05, Math.abs(hx))));
+    return room;
+  }
+
+  function runnerAI(p) {
+    const td = p.team === 0 ? 1 : -1;
+    let best = p.lane ?? 0, bs = -1e9;
+    for (const a of LANES) {
+      const room = laneRoom(p, a, td);
+      const sc = room * (0.55 + 0.45 * Math.cos(a)) - Math.abs(a - (p.lane ?? 0)) * 0.9;
+      if (sc > bs) {
+        bs = sc;
+        best = a;
+      }
+    }
+    p.lane = best;
+    for (const o of P) {
+      if (o.team === p.team || o.down || o.stun > 0 || o.eng) continue;
+      const dx = p.x - o.x, ay = (o.y - p.y) * td, d = hyp(dx, o.y - p.y);
+      if (d < 1.8 && p.jcd <= 0 && rnd() < 1.8 * SDT) doJuke(p, dx >= 0 ? 1 : -1);  // a rate, so it is the same at any frame rate
+      else if (d < 2.2 && ay > 0.5 && p.pcd <= 0 && p.juke <= 0 && rnd() < 1.1 * SDT) doPower(p);
+    }
+    p.dvx = Math.sin(best) * p.spd;
+    p.dvy = Math.cos(best) * td * p.spd;
+  }
+
   function carrierAI(p) {
+    if (ps.mode === 'run' && p === ps.runner && !ps.caught) return runnerAI(p);  // a designed run: he reads his blocks
     const td = p.team === 0 ? 1 : -1;
     let vx = 0;
     for (const o of P) {

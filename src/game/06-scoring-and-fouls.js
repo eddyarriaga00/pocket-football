@@ -388,7 +388,7 @@
   function finishTackleOrOut(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team, x = c.x;
-    let y = c.y;  // where the officials spot him (see the challenge below)
+    let y = c.y + (kind === 'tackle' && ps.fall ? ps.fall : 0);  // where the officials spot him (see the challenge below): where his fall forward ends (2.62)
     if (me && ps.tackler === me) G.my.tkl++;
     credit(ps.tackler, 'tkl', 1);
     if (ps.mode === 'ko') {

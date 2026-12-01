@@ -7,7 +7,7 @@
       ['clock', 'Four quarters', 'Four quarters with a halftime after the second. The teams change ends after the first and third. You set the quarter’s length in Settings (the pro game plays 15 minutes).'],
       ['two', 'Coin toss', 'A captain calls heads or tails. The winner takes the ball or defers to the second half.'],
       ['run', 'Downs', 'Four downs to gain ten yards. Make it and the count starts again; fail on fourth down and the other side takes over at that spot.'],
-      ['tag', 'The spot', 'The ball is placed where the runner went down, never wider than the hash marks. A close spot can be given wrong: see Replay.'],
+      ['tag', 'The spot', 'The ball is placed at the runner’s forward progress: where he went down, after any fall forward through the tackle. Never wider than the hash marks. A close spot can be given wrong: see Replay.'],
       ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
       ['clock', 'When the clock stops', 'On an incomplete pass, a score, a change of possession, a timeout and a flag. A runner out of bounds stops it only until the ball is set, except in the last 2 minutes of the first half and the last 5 of the game, when it waits for the snap.'],
       ['voice', 'Two-minute warning', 'The clock stops at 2:00 of the second and fourth quarters, and of an overtime period.'],
@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
     ['2.61', 'November 2026', ['The green on the throw ring is wider again: half its old size instead of a third']],
     ['2.60', 'November 2026', ['The green on the throw ring is a third as wide: a perfect throw takes real timing now', 'Throws let go just outside it miss, as before']],
     ['2.59', 'November 2026', ["What's new is half as long: the five latest versions, the rest under the topic tabs"]],
@@ -369,7 +370,7 @@
       ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. The green is a narrow slice, a little wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
-      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle.'],
+      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you.'],
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],

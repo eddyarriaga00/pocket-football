@@ -131,21 +131,23 @@
      run the ball carrier's path (fast: he goes at once; toss: the ball is pitched to him early; push: how hard the line drives its men
      back, 0.9 when not given; short: the computer only calls it with two yards or less to go),
      pa a play-action fake, roll how far the quarterback rolls out, quick a play that resolves without a snap.
-     rz marks a play that suits a short field (the red zone, a two-point try; 2: only there); gadget a trick play, called now and then. */
+     rz marks a play that suits a short field (the red zone, a two-point try; 2: only there); gadget a trick play, called now and then.
+     2.62: the draw is handed off sooner, the toss and the stretch aim less wide, and the counter, gun zone and zone read
+     drive harder, so that each run lands near the league's four and a half yards a carry (measured in the play lab). */
   const OFF = [
     { n: 'Inside Zone', cat: 'run', f: 'single', rz: 1, run: { who: 'RB', path: [[0.8, -1], [1, 4]], push: 1.95 } },
     { n: 'Off Tackle', cat: 'run', f: 'iform', run: { who: 'RB', path: [[2.2, -3], [2.7, 3]], push: 2.1 } },
-    { n: 'Toss Sweep', cat: 'run', f: 'iform', run: { who: 'RB', path: [[-7, -5.5], [-12, 2]], toss: 1 } },
-    { n: 'HB Draw', cat: 'run', f: 'gun', run: { who: 'RB', path: [[0, -3], [-1, 4]], delay: .6 }, r: { X: 'go', Z: 'go', S: 'go', S2: 'go' } },
+    { n: 'Toss Sweep', cat: 'run', f: 'iform', run: { who: 'RB', path: [[-5.5, -5], [-8, 2]], toss: 1 } },
+    { n: 'HB Draw', cat: 'run', f: 'gun', run: { who: 'RB', path: [[0, -3], [-1, 4]], delay: 0.3, push: 1.6 }, r: { X: 'go', Z: 'go', S: 'go', S2: 'go' } },
     { n: 'QB Draw', cat: 'run', f: 'gun', run: { who: 'QB', path: [[0, -6], [1, 4]], push: 2.0 }, r: { X: 'go', Z: 'go' } },
-    { n: 'Counter', cat: 'run', f: 'iform', run: { who: 'RB', path: [[1.2, -6], [-2.2, -3], [-2.7, 3]], push: 1.9 } },
+    { n: 'Counter', cat: 'run', f: 'iform', run: { who: 'RB', path: [[1.2, -6], [-2.2, -3], [-2.7, 3]], push: 2.4 } },
     { n: 'QB Sneak', cat: 'run', f: 'single', d: 'Short yardage', short: 1, run: { who: 'QB', path: [[0, 0.5], [0.4, 3]], fast: 1, push: 2.6 } },
-    { n: 'Stretch', cat: 'run', f: 'pistol', d: 'Pistol · outside zone', run: { who: 'RB', path: [[3.5, -5.2], [6.5, -2], [7.5, 4]], push: 1.7 } },
+    { n: 'Stretch', cat: 'run', f: 'pistol', d: 'Pistol · outside zone', run: { who: 'RB', path: [[3, -5], [5.5, -2], [6, 3]], push: 1.7 } },
     { n: 'Pistol Dive', cat: 'run', f: 'pistol', run: { who: 'RB', path: [[-0.6, -3.6], [-1.2, 4]], push: 1.9 } },
-    { n: 'Gun Zone', cat: 'run', f: 'trips', d: 'Gun Trips · run away from trips', run: { who: 'RB', path: [[-0.6, -3.4], [-1.4, -1], [-1.8, 4]], push: 1.95 } },
+    { n: 'Gun Zone', cat: 'run', f: 'trips', d: 'Gun Trips · run away from trips', run: { who: 'RB', path: [[-0.6, -3.4], [-1.4, -1], [-1.8, 4]], push: 2.4 } },
     { n: 'Power', cat: 'run', f: 'heavy', rz: 1, d: 'Jumbo · off tackle', run: { who: 'RB', path: [[1.2, -4.5], [2.2, -1.2], [2.6, 4]], push: 2.15 } },
     { n: 'Lead Dive', cat: 'run', f: 'heavy', rz: 1, d: 'Short yardage', short: 1, run: { who: 'RB', path: [[0.4, -3], [0.6, 3]], push: 2.5 } },
-    { n: 'Zone Read', cat: 'run', f: 'pistol', d: 'Pistol · QB keeps', run: { who: 'QB', path: [[-1.2, -3.8], [-3.5, -1], [-4.5, 4]], push: 2.1 } },
+    { n: 'Zone Read', cat: 'run', f: 'pistol', d: 'Pistol · QB keeps', run: { who: 'QB', path: [[-1.2, -3.8], [-3.5, -1], [-4.5, 4]], push: 2.5 } },
     { n: 'Jet Sweep', cat: 'run', f: 'pistol', gadget: 1, d: 'Pistol · Z on the sweep', run: { who: 'Z', path: [[5, -2.4], [-1, -3], [-8, -1.5], [-13, 4]], delay: 0.7, push: 1.8 } },
     { n: 'End Around', cat: 'run', f: 'single', gadget: 1, d: 'Singleback · X takes it', run: { who: 'X', path: [[-7, -2.4], [0.5, -2.8], [8, -1.5], [13, 4]], delay: 0.8, push: 1.8 } },
     /* run-pass options: the back and the quarterback meet with the ball between them for a second. Throw to a lettered
@@ -233,7 +235,7 @@
   const ORD = ['1st', '2nd', '3rd', '4th'];
 
   /* the number Settings › About shows: raise it when a release changes what players see */
-  const VERSION = '2.61';
+  const VERSION = '2.62';
   /* Text into markup, safely: the one place it is done (1.39: six files each had a copy). Anything a person typed,
      and anything that came from the network, goes through this before it is written into the page. */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

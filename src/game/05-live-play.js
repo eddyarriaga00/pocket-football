@@ -246,6 +246,19 @@
           c2.slx = o.slx = o.vx * 0.45 + c2.vx * 0.3;
           c2.sly = o.sly = o.vy * 0.45 + c2.vy * 0.3;
           c2.sl = o.sl = 0.32;
+          /* Falling forward (2.62): a runner going downhill is not stopped dead; he leans and drives and goes down a
+             yard or a yard and a half past where he was first held, less when the tackler meets him square and hard, more for a
+             strong back. The ball is spotted where he lands (the slide carries him there), short of the goal line.
+             Not a sack, and not on a kick return. */
+          ps.fall = 0;
+          if (!out && !(c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) && ps.mode !== 'ko') {
+            const td = c2.team === 0 ? 1 : -1, vf = Math.max(0, c2.vy * td), tf = Math.max(0, -o.vy * td);
+            let f = clamp(0.2 + vf * 0.15 - tf * 0.09 + ((c2.brk ?? c2.rt) - 75) * 0.01, 0, 1.6);
+            if (o.hit > 0) f *= 0.3;  // stood up by the big hit
+            f = Math.min(f, td > 0 ? Math.max(0, 99.6 - c2.y) : Math.max(0, c2.y - 0.4));
+            ps.fall = f * td;
+            c2.sly = o.sly = ps.fall / 0.183;  // the slide's 0.32 s, fading as it does, covers 0.183 s of this speed
+          }
           c2.down = true;
           o.fell = 1;
           o.vx = o.vy = 0;
