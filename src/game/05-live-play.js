@@ -175,6 +175,144 @@
   }
 
   /* ...and the tackles: every defender in reach of the man with the ball. True when the play ended here. */
+  /* how likely this tackle is: the two men's ratings, a catch in the open, the kind of try (a dive, a wrap, a cut,
+     a hit), help close by, and the runner's move. null: he hurdled a diving man, who never touches him */
+  function tackleOdds(o, c2) {
+    let pr = 0.76 + ((o.tkl ?? o.rt) - 75) * 0.006 - ((c2.brk ?? c2.rt) - 75) * 0.005;
+    /* after a catch: an open-field tackle on a receiver, who has no blockers in front of him. Measured 2026-11-16 at
+       70% made against the NFL's 85 to 90% (and 15% of completions went for touchdowns, about twice the league's),
+       so it is surer; the run game, at 4.4 a carry, is left as it was. */
+    if (ps.caught) pr += 0.14;
+    if (o.eng) pr *= 0.42;
+    if (o.dive > 0 && !(o.wrapT > 0) && !(o.cutT > 0)) pr += 0.2;
+    if (o.wrapT > 0) pr += 0.28;  // a form tackle (2.29)
+    if (o.cutT > 0) {
+      pr += 0.22;  // low, at the legs
+      if (c2.juke > 0) pr *= 0.75;  // a cut is easy to step past
+    }
+    for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
+    /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
+       (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
+    if (c2.juke > 0) pr *= isCtl(c2) ? clamp(0.22 - ((c2.jk ?? 80) - 80) * 0.005, 0.12, 0.34) : clamp(0.45 - ((c2.jk ?? 80) - 80) * 0.01, 0.3, 0.65);  // 2.63: the computer's centred on 80, now that every back has a juke rating;: yours depends on his juke rating too (0.22 for every back before)
+    if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
+    if (c2.hurdle > 0) {
+      if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) return null;  // sailed over the diving (or cutting) tackler
+      pr += 0.18;  // met in the air
+    }
+    if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
+    else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
+    else if (c2.stiff > 0) pr *= clamp(0.58 - ((c2.brk ?? c2.rt) - 80) * 0.008, 0.42, 0.74);  // 2.63: a stronger back's stiff arm holds off more (0.58 for all before)
+    if (o.hit > 0) pr += 0.1;
+    if (o.strip > 0) pr -= 0.2;
+    if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
+    if (selU(o)) pr += 0.1;
+    if (o.team === 1) pr += 0.12 * sld('ctk');  // the slider
+    return pr;
+  }
+
+  /* the harness's count of tackles tried after a catch */
+  function tackleCount(o, c2, pr, made) {
+    const T = window.PG_TKL = window.PG_TKL || { n: 0, made: 0, pr: 0, juke: 0, truck: 0, stiff: 0, eng: 0, first: 0, firstYds: 0, firstT: 0 };
+    T.n++;
+    if (!ps.tried) {  // the first try after the catch: how far he got before anybody reached him
+      ps.tried = true;
+      T.first++;
+      T.firstYds += (c2.y - ps.cy) * G.dir;
+    }
+    T.pr += clamp(pr, 0.08, 0.97);
+    if (made) T.made++;
+    if (c2.juke > 0) T.juke++;
+    if (c2.truck > 0) T.truck++;
+    if (c2.stiff > 0) T.stiff++;
+    if (o.eng) T.eng++;
+  }
+
+  /* he is down (or the ball is out): the slide, the fall forward, the hit's sound and feel, and the whistle unless
+     the ball is loose. Always true: the play is over or turned into a scramble */
+  function madeTackle(o, c2) {
+    /* does the ball come out? rare on a normal tackle, likely enough on a hit stick or a strip to be worth the risk */
+    let fum = 0.016 * G.wx.fum * clamp(1 - ((c2.brk ?? c2.rt) - 75) * 0.015, 0.5, 1.5);
+    if (o.hit > 0) fum += 0.085;
+    if (o.strip > 0) fum += 0.13;
+    if (c2.hurdle > 0) fum *= 2.5;
+    if (o.wrapT > 0) fum = 0;  // wrapped up: the ball stays in
+    let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
+    if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
+      out = true;
+      ps.fum = { t: 0, by: c2, forced: o };
+      ps.loose = { x: c2.x, y: c2.y, z: 1.1, vx: c2.vx * 0.4 + rnd(-3, 3), vy: c2.vy * 0.4 + rnd(-3, 3), vz: 3.2 };
+      if (!AUTO && G.me && o === G.me) G.my.ff = (G.my.ff || 0) + 1;
+      credit(o, 'ff', 1);
+    }
+    const pw = clamp(0.45 + hyp(o.vx - c2.vx, o.vy - c2.vy) / 14, 0.5, 1.3);
+    /* the pair keeps a little of its momentum and slides to a stop together */
+    c2.slx = o.slx = o.vx * 0.45 + c2.vx * 0.3;
+    c2.sly = o.sly = o.vy * 0.45 + c2.vy * 0.3;
+    c2.sl = o.sl = 0.32;
+    /* Falling forward (2.62): a runner going downhill is not stopped dead; he leans and drives and goes down a
+       yard or a yard and a half past where he was first held, less when the tackler meets him square and hard, more for a
+       strong back. The ball is spotted where he lands (the slide carries him there), short of the goal line.
+       Not a sack, and not on a kick return. */
+    ps.fall = 0;
+    if (!out && !(c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) && ps.mode !== 'ko') {
+      const td = c2.team === 0 ? 1 : -1, vf = Math.max(0, c2.vy * td), tf = Math.max(0, -o.vy * td);
+      let f = clamp(0.2 + vf * 0.15 - tf * 0.09 + ((c2.brk ?? c2.rt) - 75) * 0.01, 0, 1.6);
+      if (o.hit > 0) f *= 0.3;  // stood up by the big hit
+      f = Math.min(f, td > 0 ? Math.max(0, 99.6 - c2.y) : Math.max(0, c2.y - 0.4));
+      ps.fall = f * td;
+      c2.sly = o.sly = ps.fall / 0.183;  // the slide's 0.32 s, fading as it does, covers 0.183 s of this speed
+    }
+    c2.down = true;
+    o.fell = 1;
+    o.vx = o.vy = 0;
+    ps.tackler = o;
+    ps.userTkl = AUTO || o.team !== 0 || !G.sel ? 0 : o === G.sel ? 2 : G.sel.team === 0 && !G.sel.down && dist(G.sel, c2) < 2.6 ? 1 : 0;
+    snd('hit', { power: pw, x: c2.x });
+    if ((userP(c2) && c2.team === 0) || o === G.sel || pw > 1.05) buzz(Math.round(14 + pw * 22));  // you feel the ones you are in, and the big ones
+    if (pw > 1.05 && !QUIET && !AUTO && PG.audio) PG.audio.crowd.ooh(0.6);
+    hitFx(c2.x, c2.y);
+    if (out) {
+      // the whistle waits: the ball is live until somebody falls on it
+      ps.carrier = null;
+      G.sel = G.lock ? G.me : null;
+      unblock();
+      if (!AUTO && !QUIET) {
+        buzz(45);
+        toast('Fumble! Get on it');
+        snd('shout', { x: c2.x });
+        vo('fumble', { pri: 2 });
+        if (PG.audio) PG.audio.crowd.ooh(0.9);
+      }
+      return true;
+    }
+    finish('tackle');
+    return true;
+  }
+
+  /* he got away: the tackler is left stunned (on the turf after a cut, put on his back by a truck stick), the
+     runner slowed */
+  function brokenTackle(o, c2) {
+    release(o);
+    c2.shrugN = (c2.shrugN || 0) + 1;  // drawn as a stumble through the tackle (render3d.js); the game itself does not read it
+    const moved = c2.truck > 0 ? 'truck' : c2.stiff > 0 ? 'stiff' : '';
+    o.stun = o.cutT > 0 ? 1.5 : o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from, a missed cut longest
+    if (o.cutT > 0) o.flat = 1;  // left on the turf
+    o.dive = 0;
+    o.hit = 0;
+    o.wrapT = 0;
+    o.cutT = 0;
+    if (moved) {
+      const dx = o.x - c2.x, dy = o.y - c2.y, m = hyp(dx, dy) || 1;
+      o.vx = dx / m * 5;
+      o.vy = dy / m * 5;
+      if (moved === 'truck') o.flat = 1.2;  // put on his back
+    }
+    c2.vx *= moved === 'truck' ? 0.6 : 0.7;
+    c2.vy *= moved === 'truck' ? 0.6 : 0.7;
+    snd('hit', { power: moved === 'truck' ? 0.9 : 0.45, x: c2.x });
+    if (userP(c2) && c2.team === 0) toast(moved === 'truck' ? 'Ran him over!' : moved === 'stiff' ? 'Stiff arm!' : 'Broken tackle!');
+  }
+
   function tickTackles(dt, uod, c2) {
     if (c2 && G.state === 'live') {
       for (const o of P) {
@@ -182,130 +320,13 @@
         const d = dist(o, c2);
         if (d > (o.wrapT > 0 ? 1.25 : o.cutT > 0 ? 1.5 : o.dive > 0 ? 1.7 : o.eng ? 1.15 : 1.05)) continue;
         o.tcd = 0.8;
-        let pr = 0.76 + ((o.tkl ?? o.rt) - 75) * 0.006 - ((c2.brk ?? c2.rt) - 75) * 0.005;
-        /* after a catch: an open-field tackle on a receiver, who has no blockers in front of him. Measured 2026-11-16 at
-           70% made against the NFL's 85 to 90% (and 15% of completions went for touchdowns, about twice the league's),
-           so it is surer; the run game, at 4.4 a carry, is left as it was. */
-        if (ps.caught) pr += 0.14;
-        if (o.eng) pr *= 0.42;
-        if (o.dive > 0 && !(o.wrapT > 0) && !(o.cutT > 0)) pr += 0.2;
-        if (o.wrapT > 0) pr += 0.28;  // a form tackle (2.29)
-        if (o.cutT > 0) {
-          pr += 0.22;  // low, at the legs
-          if (c2.juke > 0) pr *= 0.75;  // a cut is easy to step past
-        }
-        for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
-        /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
-           (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
-        if (c2.juke > 0) pr *= isCtl(c2) ? clamp(0.22 - ((c2.jk ?? 80) - 80) * 0.005, 0.12, 0.34) : clamp(0.45 - ((c2.jk ?? 80) - 80) * 0.01, 0.3, 0.65);  // 2.63: the computer's centred on 80, now that every back has a juke rating;: yours depends on his juke rating too (0.22 for every back before)
-        if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
-        if (c2.hurdle > 0) {
-          if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) continue;  // sailed over the diving (or cutting) tackler
-          pr += 0.18;  // met in the air
-        }
-        if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
-        else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
-        else if (c2.stiff > 0) pr *= clamp(0.58 - ((c2.brk ?? c2.rt) - 80) * 0.008, 0.42, 0.74);  // 2.63: a stronger back's stiff arm holds off more (0.58 for all before)
-        if (o.hit > 0) pr += 0.1;
-        if (o.strip > 0) pr -= 0.2;
-        if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
-        if (selU(o)) pr += 0.1;
-        if (o.team === 1) pr += 0.12 * sld('ctk');  // the slider
+        const pr = tackleOdds(o, c2);
+        if (pr === null) continue;
         const made = rnd() < clamp(pr, 0.08, 0.97);
         if (!made && c2 === G.me) abilityOn(c2, 'Escape Artist');
-        if (window.PG_TEST && ps.caught) {  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)
-          const T = window.PG_TKL = window.PG_TKL || { n: 0, made: 0, pr: 0, juke: 0, truck: 0, stiff: 0, eng: 0, first: 0, firstYds: 0, firstT: 0 };
-          T.n++;
-          if (!ps.tried) {  // the first try after the catch: how far he got before anybody reached him
-            ps.tried = true;
-            T.first++;
-            T.firstYds += (c2.y - ps.cy) * G.dir;
-          }
-          T.pr += clamp(pr, 0.08, 0.97);
-          if (made) T.made++;
-          if (c2.juke > 0) T.juke++;
-          if (c2.truck > 0) T.truck++;
-          if (c2.stiff > 0) T.stiff++;
-          if (o.eng) T.eng++;
-        }
-        if (made) {
-          /* does the ball come out? rare on a normal tackle, likely enough on a hit stick or a strip to be worth the risk */
-          let fum = 0.016 * G.wx.fum * clamp(1 - ((c2.brk ?? c2.rt) - 75) * 0.015, 0.5, 1.5);
-          if (o.hit > 0) fum += 0.085;
-          if (o.strip > 0) fum += 0.13;
-          if (c2.hurdle > 0) fum *= 2.5;
-          if (o.wrapT > 0) fum = 0;  // wrapped up: the ball stays in
-          let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
-          if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
-            out = true;
-            ps.fum = { t: 0, by: c2, forced: o };
-            ps.loose = { x: c2.x, y: c2.y, z: 1.1, vx: c2.vx * 0.4 + rnd(-3, 3), vy: c2.vy * 0.4 + rnd(-3, 3), vz: 3.2 };
-            if (!AUTO && G.me && o === G.me) G.my.ff = (G.my.ff || 0) + 1;
-            credit(o, 'ff', 1);
-          }
-          const pw = clamp(0.45 + hyp(o.vx - c2.vx, o.vy - c2.vy) / 14, 0.5, 1.3);
-          /* the pair keeps a little of its momentum and slides to a stop together */
-          c2.slx = o.slx = o.vx * 0.45 + c2.vx * 0.3;
-          c2.sly = o.sly = o.vy * 0.45 + c2.vy * 0.3;
-          c2.sl = o.sl = 0.32;
-          /* Falling forward (2.62): a runner going downhill is not stopped dead; he leans and drives and goes down a
-             yard or a yard and a half past where he was first held, less when the tackler meets him square and hard, more for a
-             strong back. The ball is spotted where he lands (the slide carries him there), short of the goal line.
-             Not a sack, and not on a kick return. */
-          ps.fall = 0;
-          if (!out && !(c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) && ps.mode !== 'ko') {
-            const td = c2.team === 0 ? 1 : -1, vf = Math.max(0, c2.vy * td), tf = Math.max(0, -o.vy * td);
-            let f = clamp(0.2 + vf * 0.15 - tf * 0.09 + ((c2.brk ?? c2.rt) - 75) * 0.01, 0, 1.6);
-            if (o.hit > 0) f *= 0.3;  // stood up by the big hit
-            f = Math.min(f, td > 0 ? Math.max(0, 99.6 - c2.y) : Math.max(0, c2.y - 0.4));
-            ps.fall = f * td;
-            c2.sly = o.sly = ps.fall / 0.183;  // the slide's 0.32 s, fading as it does, covers 0.183 s of this speed
-          }
-          c2.down = true;
-          o.fell = 1;
-          o.vx = o.vy = 0;
-          ps.tackler = o;
-          ps.userTkl = AUTO || o.team !== 0 || !G.sel ? 0 : o === G.sel ? 2 : G.sel.team === 0 && !G.sel.down && dist(G.sel, c2) < 2.6 ? 1 : 0;
-          snd('hit', { power: pw, x: c2.x });
-          if ((userP(c2) && c2.team === 0) || o === G.sel || pw > 1.05) buzz(Math.round(14 + pw * 22));  // you feel the ones you are in, and the big ones
-          if (pw > 1.05 && !QUIET && !AUTO && PG.audio) PG.audio.crowd.ooh(0.6);
-          hitFx(c2.x, c2.y);
-          if (out) {
-            // the whistle waits: the ball is live until somebody falls on it
-            ps.carrier = null;
-            G.sel = G.lock ? G.me : null;
-            unblock();
-            if (!AUTO && !QUIET) {
-              buzz(45);
-              toast('Fumble! Get on it');
-              snd('shout', { x: c2.x });
-              vo('fumble', { pri: 2 });
-              if (PG.audio) PG.audio.crowd.ooh(0.9);
-            }
-            return true;
-          }
-          finish('tackle');
-          return true;
-        }
-        release(o);
-        c2.shrugN = (c2.shrugN || 0) + 1;  // drawn as a stumble through the tackle (render3d.js); the game itself does not read it
-        const moved = c2.truck > 0 ? 'truck' : c2.stiff > 0 ? 'stiff' : '';
-        o.stun = o.cutT > 0 ? 1.5 : o.hit > 0 ? 1.3 : moved ? 1.2 : 0.9;  // a missed hit stick takes longer to recover from, a missed cut longest
-        if (o.cutT > 0) o.flat = 1;  // left on the turf
-        o.dive = 0;
-        o.hit = 0;
-        o.wrapT = 0;
-        o.cutT = 0;
-        if (moved) {
-          const dx = o.x - c2.x, dy = o.y - c2.y, m = hyp(dx, dy) || 1;
-          o.vx = dx / m * 5;
-          o.vy = dy / m * 5;
-          if (moved === 'truck') o.flat = 1.2;  // put on his back
-        }
-        c2.vx *= moved === 'truck' ? 0.6 : 0.7;
-        c2.vy *= moved === 'truck' ? 0.6 : 0.7;
-        snd('hit', { power: moved === 'truck' ? 0.9 : 0.45, x: c2.x });
-        if (userP(c2) && c2.team === 0) toast(moved === 'truck' ? 'Ran him over!' : moved === 'stiff' ? 'Stiff arm!' : 'Broken tackle!');
+        if (window.PG_TEST && ps.caught) tackleCount(o, c2, pr, made);  // test hook: tackles after a catch (tools/harness.js sets PG_TEST)
+        if (made) return madeTackle(o, c2);
+        brokenTackle(o, c2);
       }
       if (c2.team === 0 ? c2.y >= 100 : c2.y <= 0) finish('td');
       else if (c2.x < 0 || c2.x > FW) finish('oob');
