@@ -54,6 +54,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
     ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
     ['2.61', 'November 2026', ['The green on the throw ring is wider again: half its old size instead of a third']],
     ['2.60', 'November 2026', ['The green on the throw ring is a third as wide: a perfect throw takes real timing now', 'Throws let go just outside it miss, as before']],
@@ -370,7 +371,7 @@
       ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. The green is a narrow slice, a little wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
-      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you.'],
+      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you. A power back breaks tackles, an elusive back makes men miss, a speed back pulls away; the better the back, the better his juke and stiff arm work.'],
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],

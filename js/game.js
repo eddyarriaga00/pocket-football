@@ -250,8 +250,23 @@
     for (const role of [...OFFR, ...DEFR]) {
       const g = role === 'S2' ? 'S' : role.replace(/\d/, ''), p = PG.roster.starter(ti, role), rt = Math.round(clamp(o + p.d, 58, 99));
       r[role] = { rt, spd: BASE[g] * (1 + (rt - 80) * 0.004), num: p.num, name: p.last, first: p.first };
+      if (role === 'RB') backStyle(r[role]);
     }
     return r;
+  }
+
+  /* Running back styles (2.63, the owner: "make it work like madden for rushers"). Every back on a roster runs his
+     own way, fixed by who he is (his name and number, not the game's dice): a power back breaks more tackles and falls
+     further forward, an elusive back's jukes and spins leave more men grabbing air, a speed back has the extra gear in
+     the open. jk and brk are the ratings those moves use; before this every roster back had a juke of 75 whatever his
+     rating, so a star and a backup ran alike. */
+  const STYLES = [['Power back', { brk: 7, jk: -5 }, 0.985], ['Elusive back', { brk: -3, jk: 8 }, 1], ['Speed back', { brk: -4, jk: 3 }, 1.03]];
+  function backStyle(r) {
+    let h = r.num | 0;
+    for (const ch of String(r.name)) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    const [sty, d, sp] = STYLES[h % 3];
+    r.spd *= sp;
+    r.x = { sty, brk: clamp(r.rt + d.brk, 50, 99), jk: clamp(r.rt + d.jk, 50, 99) };
   }
 
   const hash = x => clamp(x, FW / 2 - 3.1, FW / 2 + 3.1);
@@ -1277,7 +1292,7 @@
     const hc = formOf(team, role);
     if (hc) {
       // hot or cold: three points on every rating either way, and two percent of speed
-      for (const k of ['rt', 'thr', 'pow', 'cat', 'rte', 'elu', 'pwr', 'hnd', 'tkl', 'shd', 'cov', 'bsk']) if (typeof p[k] === 'number') p[k] += hc * 3;
+      for (const k of ['rt', 'thr', 'pow', 'cat', 'rte', 'elu', 'pwr', 'hnd', 'tkl', 'shd', 'cov', 'bsk', 'jk', 'brk']) if (typeof p[k] === 'number') p[k] += hc * 3;
       p.spd *= 1 + hc * 0.02;
       p.hc = hc;
     }
@@ -2156,14 +2171,14 @@
   }
 
   function doJuke(p, s) {
-    p.juke = 0.38 * (1 + ((p.jk ?? 75) - 75) * 0.012);
+    p.juke = 0.38 * (1 + ((p.jk ?? 80) - 80) * 0.012);
     p.jcd = 1.3;
     p.vx += s * 6;
     snd('juke');
   }
 
   function doSpin(p) {
-    p.juke = 0.5 * (1 + ((p.jk ?? 75) - 75) * 0.012);
+    p.juke = 0.5 * (1 + ((p.jk ?? 80) - 80) * 0.012);
     p.jcd = 1.7;
     p.spinT = 0.5;
     p.vx *= 0.85;
@@ -2974,7 +2989,7 @@
         for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
         /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
            (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
-        if (c2.juke > 0) pr *= isCtl(c2) ? 0.22 : clamp(0.45 - ((c2.jk ?? 75) - 75) * 0.01, 0.3, 0.65);
+        if (c2.juke > 0) pr *= isCtl(c2) ? clamp(0.22 - ((c2.jk ?? 80) - 80) * 0.005, 0.12, 0.34) : clamp(0.45 - ((c2.jk ?? 80) - 80) * 0.01, 0.3, 0.65);  // 2.63: the computer's centred on 80, now that every back has a juke rating;: yours depends on his juke rating too (0.22 for every back before)
         if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
         if (c2.hurdle > 0) {
           if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) continue;  // sailed over the diving (or cutting) tackler
@@ -2982,7 +2997,7 @@
         }
         if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
         else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
-        else if (c2.stiff > 0) pr *= 0.58;
+        else if (c2.stiff > 0) pr *= clamp(0.58 - ((c2.brk ?? c2.rt) - 80) * 0.008, 0.42, 0.74);  // 2.63: a stronger back's stiff arm holds off more (0.58 for all before)
         if (o.hit > 0) pr += 0.1;
         if (o.strip > 0) pr -= 0.2;
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
@@ -3375,8 +3390,10 @@
       credit(who, 'recyd', g);
       if (td) credit(ps.passer, 'ptd', 1);
     } else if (!sack) {
+      const bx = G.box && who && G.box[who.team + (who.bk || who.role)], was = bx ? bx.ryd || 0 : 0;
       credit(who, 'car', 1);
       credit(who, 'ryd', g);
+      if (was < 100 && was + g >= 100) ps.hundred = who;  // 2.63: his hundredth yard of the game, for the broadcast's card
     }
     const me = QUIET ? null : G.me, my = G.my, c = who;
     if (!me) return;
@@ -4182,6 +4199,7 @@
       const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = FIN.rpGain;  // read now: the play is gone by the time the card goes up
       if (kind === 'td') setTimeout(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
       else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) setTimeout(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
+      else if (ps.hundred && ps.hundred === c && kind !== 'td') setTimeout(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
     }
     if (G.drive && (FIN.score || G.poss !== off)) G.drive.done = true;
     if (kind !== 'td') snd('whistle');
@@ -7155,7 +7173,7 @@
     const b = p && G.box && G.box[p.team + p.role], line = b && boxLine(b);
     if (!line) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
+    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(p.sty || ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
   }
 
   /* one tracking number for a player: big on the left in his team's color, what it is, and the play it came from */
@@ -8503,6 +8521,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
     ['2.62', 'November 2026', ['Running the ball is much better: your back reads his blocks and finds the hole or the cutback by himself', 'Runners fall forward through the tackle, and the ball is spotted where they land', 'Defenders dive at a runner from a stride away, so long runs are earned', 'The draw, toss, stretch, counter and zone read hit their landmarks: about four and a half yards a carry']],
     ['2.61', 'November 2026', ['The green on the throw ring is wider again: half its old size instead of a third']],
     ['2.60', 'November 2026', ['The green on the throw ring is a third as wide: a perfect throw takes real timing now', 'Throws let go just outside it miss, as before']],
@@ -8819,7 +8838,7 @@
       ['ball', 'Throw', 'Tap Snap. As quarterback, hold a lettered receiver or the matching button: a ring fills round him with power. Let go in its green for a perfect throw: it is caught every time, unless a defender right on him gets a hand to the ball. Outside the green it misses him. The farther the throw, the later the green: a tap for a short one, most of the ring for a deep ball. The green is a narrow slice, a little wider the more open he is. Catching is automatic.'],
       ['tag', 'Play tag', 'A tag under the field names every play: Run, Pass, Play action, Screen, RPO or Kick.'],
       ['split', 'RPO', 'RPO plays are run-pass options: for the first second you may throw to a lettered receiver; do nothing and the back takes the ball. Watch the linebackers: if they step up, throw.'],
-      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you.'],
+      ['run', 'Carry', 'With the ball: hold Sprint, tap Juke or Spin to slip a tackle. Let go and your back follows his blocks by himself. Run downhill: a runner going forward falls forward when he is tackled, and a defender a stride away may dive at you. A power back breaks tackles, an elusive back makes men miss, a speed back pulls away; the better the back, the better his juke and stiff arm work.'],
       ['arm', 'Power and hurdle', 'Power lowers the shoulder into a tackler in front of you, or throws a stiff arm at one beside you. Hurdle jumps a diving tackler, but a standing one can knock the ball loose.'],
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],

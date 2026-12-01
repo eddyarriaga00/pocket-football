@@ -249,8 +249,23 @@
     for (const role of [...OFFR, ...DEFR]) {
       const g = role === 'S2' ? 'S' : role.replace(/\d/, ''), p = PG.roster.starter(ti, role), rt = Math.round(clamp(o + p.d, 58, 99));
       r[role] = { rt, spd: BASE[g] * (1 + (rt - 80) * 0.004), num: p.num, name: p.last, first: p.first };
+      if (role === 'RB') backStyle(r[role]);
     }
     return r;
+  }
+
+  /* Running back styles (2.63, the owner: "make it work like madden for rushers"). Every back on a roster runs his
+     own way, fixed by who he is (his name and number, not the game's dice): a power back breaks more tackles and falls
+     further forward, an elusive back's jukes and spins leave more men grabbing air, a speed back has the extra gear in
+     the open. jk and brk are the ratings those moves use; before this every roster back had a juke of 75 whatever his
+     rating, so a star and a backup ran alike. */
+  const STYLES = [['Power back', { brk: 7, jk: -5 }, 0.985], ['Elusive back', { brk: -3, jk: 8 }, 1], ['Speed back', { brk: -4, jk: 3 }, 1.03]];
+  function backStyle(r) {
+    let h = r.num | 0;
+    for (const ch of String(r.name)) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    const [sty, d, sp] = STYLES[h % 3];
+    r.spd *= sp;
+    r.x = { sty, brk: clamp(r.rt + d.brk, 50, 99), jk: clamp(r.rt + d.jk, 50, 99) };
   }
 
   const hash = x => clamp(x, FW / 2 - 3.1, FW / 2 + 3.1);

@@ -367,14 +367,14 @@
   }
 
   function doJuke(p, s) {
-    p.juke = 0.38 * (1 + ((p.jk ?? 75) - 75) * 0.012);
+    p.juke = 0.38 * (1 + ((p.jk ?? 80) - 80) * 0.012);
     p.jcd = 1.3;
     p.vx += s * 6;
     snd('juke');
   }
 
   function doSpin(p) {
-    p.juke = 0.5 * (1 + ((p.jk ?? 75) - 75) * 0.012);
+    p.juke = 0.5 * (1 + ((p.jk ?? 80) - 80) * 0.012);
     p.jcd = 1.7;
     p.spinT = 0.5;
     p.vx *= 0.85;

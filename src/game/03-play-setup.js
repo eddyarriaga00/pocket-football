@@ -17,7 +17,7 @@
     const hc = formOf(team, role);
     if (hc) {
       // hot or cold: three points on every rating either way, and two percent of speed
-      for (const k of ['rt', 'thr', 'pow', 'cat', 'rte', 'elu', 'pwr', 'hnd', 'tkl', 'shd', 'cov', 'bsk']) if (typeof p[k] === 'number') p[k] += hc * 3;
+      for (const k of ['rt', 'thr', 'pow', 'cat', 'rte', 'elu', 'pwr', 'hnd', 'tkl', 'shd', 'cov', 'bsk', 'jk', 'brk']) if (typeof p[k] === 'number') p[k] += hc * 3;
       p.spd *= 1 + hc * 0.02;
       p.hc = hc;
     }

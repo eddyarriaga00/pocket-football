@@ -625,6 +625,7 @@
       const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = FIN.rpGain;  // read now: the play is gone by the time the card goes up
       if (kind === 'td') setTimeout(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
       else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) setTimeout(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
+      else if (ps.hundred && ps.hundred === c && kind !== 'td') setTimeout(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
     }
     if (G.drive && (FIN.score || G.poss !== off)) G.drive.done = true;
     if (kind !== 'td') snd('whistle');

@@ -195,7 +195,7 @@
         for (const q of P) if (q.team === o.team && q !== o && !q.down && q.stun <= 0 && dist(q, c2) < 2.2) pr += 0.15;
         /* a juke: yours (your timing) leaves him grabbing air; the computer's works as well as the runner is elusive
            (it used to be the same 0.22 for both, and computer runners juked on most catches and broke nearly all of them) */
-        if (c2.juke > 0) pr *= isCtl(c2) ? 0.22 : clamp(0.45 - ((c2.jk ?? 75) - 75) * 0.01, 0.3, 0.65);
+        if (c2.juke > 0) pr *= isCtl(c2) ? clamp(0.22 - ((c2.jk ?? 80) - 80) * 0.005, 0.12, 0.34) : clamp(0.45 - ((c2.jk ?? 80) - 80) * 0.01, 0.3, 0.65);  // 2.63: the computer's centred on 80, now that every back has a juke rating;: yours depends on his juke rating too (0.22 for every back before)
         if (ps.mode === 'run' && G.op.run && G.op.run.fast && ps.t < 0.8) pr *= 0.3;  // a sneak goes in behind the wedge: hard to stop for the first step or two
         if (c2.hurdle > 0) {
           if (o.dive > 0 && o.hit <= 0 && !(o.wrapT > 0)) continue;  // sailed over the diving (or cutting) tackler
@@ -203,7 +203,7 @@
         }
         if (o.cutT > 0) {}  // under the stiff arm and the lowered shoulder: neither beats a cut
         else if (c2.truck > 0) pr *= clamp(0.52 - ((c2.brk ?? c2.rt) - 75) * 0.008, 0.3, 0.7);
-        else if (c2.stiff > 0) pr *= 0.58;
+        else if (c2.stiff > 0) pr *= clamp(0.58 - ((c2.brk ?? c2.rt) - 80) * 0.008, 0.42, 0.74);  // 2.63: a stronger back's stiff arm holds off more (0.58 for all before)
         if (o.hit > 0) pr += 0.1;
         if (o.strip > 0) pr -= 0.2;
         if (c2 === ps.qb && ps.mode === 'pass' && !ps.thrown && !ps.open) pr = 0.93;
@@ -596,8 +596,10 @@
       credit(who, 'recyd', g);
       if (td) credit(ps.passer, 'ptd', 1);
     } else if (!sack) {
+      const bx = G.box && who && G.box[who.team + (who.bk || who.role)], was = bx ? bx.ryd || 0 : 0;
       credit(who, 'car', 1);
       credit(who, 'ryd', g);
+      if (was < 100 && was + g >= 100) ps.hundred = who;  // 2.63: his hundredth yard of the game, for the broadcast's card
     }
     const me = QUIET ? null : G.me, my = G.my, c = who;
     if (!me) return;

@@ -212,7 +212,7 @@
     const b = p && G.box && G.box[p.team + p.role], line = b && boxLine(b);
     if (!line) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
+    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(p.sty || ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
   }
 
   /* one tracking number for a player: big on the left in his team's color, what it is, and the play it came from */
