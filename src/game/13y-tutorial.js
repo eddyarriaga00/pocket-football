@@ -51,11 +51,20 @@
   <div class="tbt"><button class="go sm" id="tutok">${c.go || 'Got it'}</button><button class="btn2" id="tutsk">Skip tutorial</button></div></div>`;
     el.hidden = false;
     snd('tick');
-    $('#tutok').onclick = () => {
+    const ok = () => {
       el.hidden = true;
       T.card = null;
       G.paused = false;
       if (then) then();
+    };
+    $('#tutok').onclick = ok;
+    /* a tap beside the card is a Got it too, and on a card that says to pick a play it picks the one tapped (2.71) */
+    el.onclick = e => {
+      if (e.target !== el) return;
+      ok();
+      if (k !== 'call' && k !== 'dcall' || $('#tutc') && !$('#tutc').hidden) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY), card = under && under.closest('#screen .card');
+      if (card) card.click();
     };
     $('#tutsk').onclick = () => tutEnd(true);
     $('#tutok').focus({ preventScroll: true });

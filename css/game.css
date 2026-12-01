@@ -1407,8 +1407,8 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .mtile .mi svg{width:18px;height:18px;fill:currentColor}
 .mtile .mi.tb{background:var(--c);font:800 11px var(--display);letter-spacing:.02em;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
 .mtile>*{min-width:0}
-.mtile b{align-self:end;overflow-wrap:break-word;font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
-.mtile span{align-self:start;font-size:11px;line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mtile b{align-self:end;overflow-wrap:break-word;font-family:var(--display);font-weight:800;font-size:min(13px,3.4vw);letter-spacing:.05em;text-transform:uppercase}
+.mtile span{align-self:start;font-size:min(11px,3vw);line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .mtile:active{transform:scale(.98)}
 .mbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:10px}
 .mbar button{display:grid;justify-items:center;align-content:start;gap:5px;min-height:48px;padding:7px 2px 4px;border-radius:10px;color:#aab6cc;font-family:var(--display);font-weight:700;font-size:10px;line-height:1.2;letter-spacing:.04em;text-transform:uppercase;text-align:center}
@@ -1422,11 +1422,11 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .home.v2.in .hcard img{animation:heroIn .7s .2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes heroIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-@media (min-height:760px){.home.v2 h1{font-size:40px}.mtile{min-height:70px}.mtile b{font-size:14px}.mtile span{font-size:12px}}
+@media (min-height:760px){.home.v2 h1{font-size:40px}.mtile{min-height:70px}.mtile b{font-size:min(14px,3.4vw)}.mtile span{font-size:min(12px,3vw)}}   /* by width: on a 360 to 400 phone "Exhibition" broke in two (2.71) */
 @media (max-height:600px){.hcard{min-height:128px;padding:13px}.home.v2 h1{font-size:28px}}
 @media (min-aspect-ratio:1/1){.home.v2{background:linear-gradient(rgba(6,10,19,.3),rgba(6,10,19,.8) 46%,rgba(6,10,19,.95)) local}}
 @media (min-aspect-ratio:1/1) and (max-height:500px){.hcard{min-height:108px}.mtile{min-height:56px}}
-@media (max-width:359px){.mtile{grid-template-columns:minmax(0,1fr);padding:10px 11px}.mtile .mi{display:none}}   /* a small phone: the tiles lose their round badge, or "Exhibition" does not fit */
+@media (max-width:359px){.mtile{grid-template-columns:minmax(0,1fr);padding:10px 11px}.mtile .mi{display:none}.mtile b{font-size:13px}.mtile span{font-size:11px}}   /* a small phone: the tiles lose their round badge, or "Exhibition" does not fit */
 @media (prefers-reduced-motion:reduce){.title *,.home.v2.in>*,.home.v2.in .hcard img{animation:none}}
 
 /* ---------- accounts (1.29): the Account page, ported from the owner's basketball game ----------
@@ -1713,7 +1713,8 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 @media (prefers-reduced-motion:reduce){.tro.ms div.new{animation:none}}
 .tro.ms div.new b{padding-right:36px}
 /* Larger text reaches the start menu too (1.82): its type grows in place, the layout stays fitted to the screen */
-html.big .mtile b{font-size:15px}html.big .mtile span{font-size:13px}
+html.big .mtile b{font-size:min(15px,3.4vw)}html.big .mtile span{font-size:min(13px,3vw)}
+@media (max-width:359px){html.big .mtile b{font-size:14px}html.big .mtile span{font-size:12px}}
 html.big .mbar button{font-size:11px}
 html.big .hcard .hs{font-size:14.5px}html.big .hcard .hk{font-size:12px}
 html.big .dly b,html.big .dly .dl{font-size:12.5px}

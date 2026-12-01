@@ -63,6 +63,7 @@
   }
 
   function toMenu() {
+    dropBack();
     zoomable(true);
     bcHide();
     if ($('#cap')) $('#cap').classList.remove('on');
@@ -175,6 +176,47 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.ros && G.state !== 'over' && !AUTO && !window.PG_TEST) openPause();
   });  // PG_TEST: screenshots in the test pane hide the page
+
+  /* the phone's back gesture (or the browser's Back) in a game opens the pause menu, instead of leaving the page and
+     the game with it: a game puts one step in the page's history, and leaving the game takes it out again (2.71) */
+  let backHeld = false, backGoing = false;  // backGoing: our step is being taken out; a game started meanwhile puts it back after
+  function holdBack() {
+    if (backHeld || AUTO || QUIET || window.PG_TEST) return;
+    backHeld = true;
+    if (backGoing) return;
+    try {
+      history.pushState({ pgGame: 1 }, '');
+    } catch (_) {
+      backHeld = false;
+    }
+  }
+  function dropBack() {
+    if (!backHeld) return;
+    backHeld = false;
+    if (backGoing) return;
+    try {
+      if (history.state && history.state.pgGame) {
+        backGoing = true;
+        history.back();
+      }
+    } catch (_) {}
+  }
+  addEventListener('popstate', () => {
+    if (backGoing) {
+      backGoing = false;
+      if (backHeld) {
+        backHeld = false;
+        holdBack();
+      }
+      return;
+    }
+    if (!backHeld) return;
+    backHeld = false;
+    if (G.ros && G.state !== 'over' && G.state !== 'menu') {
+      openPause();
+      holdBack();
+    }
+  });
 
   /* turning the phone redraws everything at the new size (the layout itself is the stylesheet's) */
   addEventListener('orientationchange', () => setTimeout(() => {

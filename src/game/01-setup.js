@@ -429,6 +429,7 @@
     try {
       navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     } catch (_) {}
+    holdBack();
     if (o.tut) {
       /* the tutorial (2.53): straight to your first snap at your own 25, no coin toss or matchup card */
       G.tut = { seen: {}, card: null, over: false, offN: 0, defN: 0, ran: false, threw: false };

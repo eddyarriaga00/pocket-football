@@ -430,6 +430,7 @@
     try {
       navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     } catch (_) {}
+    holdBack();
     if (o.tut) {
       /* the tutorial (2.53): straight to your first snap at your own 25, no coin toss or matchup card */
       G.tut = { seen: {}, card: null, over: false, offN: 0, defN: 0, ran: false, threw: false };
@@ -6735,9 +6736,9 @@
     return 'none';
   }
 
-  const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. The farther he is, the longer you hold. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
-    def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Swipe up to kick it, or tap Kick. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
+  const TIPS = { snap: 'Snap is red until your players are set: tapping it then is a false start. Tap a receiver\u2019s letter to change his route. Motion sends a man across: a defender who follows him means man coverage.', pass: 'Hold a letter and a ring fills round him: let go in the green and it is caught. The farther he is, the longer the hold. Away throws it out of bounds; Pump fakes a throw.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
+    def: 'Drag to chase the ball. Wrap is the sure tackle, Dive reaches, Hit jars it loose. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars it loose, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Swipe up to kick it, or tap Kick. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick your man. Audible changes the coverage; Cushion moves the corners up or back; Double puts a safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -6746,7 +6747,9 @@
     /* a tip shows the first two times its buttons come up; in a camp drill it shows once per drill, whatever has been
        seen before, and after that the coaching card has the corner to itself */
     const coached = !!(G.drill && G.drill.script), seen = coached ? G.drill.tips || (G.drill.tips = {}) : SET.tips || (SET.tips = {});
-    if (!t || AUTO || (seen[kind] || 0) >= (coached ? 1 : 2)) {
+    /* the tutorial's coach cards teach these, and its game does not count them as seen (2.71) */
+    const taught = G.tut && /^(snap|pass|carry|def|deflock|defpre|kick|kickO)$/.test(String(kind).replace(/F$/, ''));
+    if (!t || AUTO || taught || (seen[kind] || 0) >= (coached ? 1 : 2)) {
       el.hidden = true;
       return;
     }
@@ -8082,6 +8085,7 @@
   }
 
   function toMenu() {
+    dropBack();
     zoomable(true);
     bcHide();
     if ($('#cap')) $('#cap').classList.remove('on');
@@ -8194,6 +8198,47 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.ros && G.state !== 'over' && !AUTO && !window.PG_TEST) openPause();
   });  // PG_TEST: screenshots in the test pane hide the page
+
+  /* the phone's back gesture (or the browser's Back) in a game opens the pause menu, instead of leaving the page and
+     the game with it: a game puts one step in the page's history, and leaving the game takes it out again (2.71) */
+  let backHeld = false, backGoing = false;  // backGoing: our step is being taken out; a game started meanwhile puts it back after
+  function holdBack() {
+    if (backHeld || AUTO || QUIET || window.PG_TEST) return;
+    backHeld = true;
+    if (backGoing) return;
+    try {
+      history.pushState({ pgGame: 1 }, '');
+    } catch (_) {
+      backHeld = false;
+    }
+  }
+  function dropBack() {
+    if (!backHeld) return;
+    backHeld = false;
+    if (backGoing) return;
+    try {
+      if (history.state && history.state.pgGame) {
+        backGoing = true;
+        history.back();
+      }
+    } catch (_) {}
+  }
+  addEventListener('popstate', () => {
+    if (backGoing) {
+      backGoing = false;
+      if (backHeld) {
+        backHeld = false;
+        holdBack();
+      }
+      return;
+    }
+    if (!backHeld) return;
+    backHeld = false;
+    if (G.ros && G.state !== 'over' && G.state !== 'menu') {
+      openPause();
+      holdBack();
+    }
+  });
 
   /* turning the phone redraws everything at the new size (the layout itself is the stylesheet's) */
   addEventListener('orientationchange', () => setTimeout(() => {
@@ -9108,6 +9153,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.71', 'December 2026', ['Back on your phone during a game opens the pause menu instead of leaving the page and losing the game', 'Tutorial: tapping a play card while a coach note is up calls that play, and a tap beside a note moves on', "Shorter tips, so they no longer climb over the receivers on a small phone, and no repeat tips under the tutorial's notes", 'The menu tiles fit every phone width: Exhibition no longer breaks in two']],
     ['2.70', 'November 2026', ["Handoffs: the ball stays in the quarterback's hands until the back takes it, with no more frames of it hanging between them", 'A blocked extra point is a live ball: the defense can run it back the length of the field for two points', 'No game clock runs on an extra point, even a blocked one']],
     ['2.69', 'November 2026', ['Kickoffs that bounce: about three in ten that come down short of the goal line are driven low, hit the turf and skip on, and everyone may go once it lands', 'One that lands in the field and rolls into the end zone, or is downed there, is a touchback to the 20 (in the air it is still the 35)', 'Onside kicks are played: both sides walk to the onside line-up, the ball takes a high hop, and both go for it', 'A blocked field goal is a live ball: fall on it, or pick it up and run it back']],
     ['2.68', 'November 2026', ['Field goals and extra points line up like the pros: the line shoulder to shoulder, a wing off each end, the holder seven yards back', 'The defense lines up to block it: nine on the line, never more than six on one side of the snapper, nobody over him, one man back for a fake', 'The rush is real: the inside men fight in their gaps, the edge men come round for the block point, and nobody freezes while the ball is in the air', 'Kickoffs by the 2026 rules: five receivers on their 35, the cover men set exactly as the rule says, a kick out of bounds gives them the ball at their 40', 'Onside: a button on every kickoff you make, at any score, recovered about 1 in 11 (the screen that stopped your kickoffs when behind is gone)', 'Kicks go to 68 yards, and the computer tries from 55 (60 when it is behind late)', 'Kickoffs in simulated games are returned (they all started at the 35): the drive begins near the 31 on the average, as in 2025']],
@@ -10496,11 +10542,20 @@
   <div class="tbt"><button class="go sm" id="tutok">${c.go || 'Got it'}</button><button class="btn2" id="tutsk">Skip tutorial</button></div></div>`;
     el.hidden = false;
     snd('tick');
-    $('#tutok').onclick = () => {
+    const ok = () => {
       el.hidden = true;
       T.card = null;
       G.paused = false;
       if (then) then();
+    };
+    $('#tutok').onclick = ok;
+    /* a tap beside the card is a Got it too, and on a card that says to pick a play it picks the one tapped (2.71) */
+    el.onclick = e => {
+      if (e.target !== el) return;
+      ok();
+      if (k !== 'call' && k !== 'dcall' || $('#tutc') && !$('#tutc').hidden) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY), card = under && under.closest('#screen .card');
+      if (card) card.click();
     };
     $('#tutsk').onclick = () => tutEnd(true);
     $('#tutok').focus({ preventScroll: true });
