@@ -337,7 +337,7 @@
     FIN.sub = tname(t) + (ps.mode === 'ko' ? (ps.punt ? ' · punt return' : ' · kick return') : '') + tryTxt;
     {
       const gain = Math.round(((t === 0 ? 100 : 0) - los) * dir), nm = c.name || 'him';
-      const how = ps.mode === 'ko' ? `${ps.punt ? 'Punt' : 'Kickoff'} return, ${nm}` : t !== off ? `${ps.fum ? 'Fumble' : 'Interception'} return, ${nm}`
+      const how = ps.mode === 'ko' ? `${ps.punt ? 'Punt' : 'Kickoff'} return, ${nm}` : t !== off ? `${ps.fum ? (ps.fum.blk ? 'Blocked field goal' : 'Fumble') : 'Interception'} return, ${nm}`
         : ps.caught ? `${gain}-yd pass${ps.passer && ps.passer !== c ? ` from ${ps.passer.name}` : ''} to ${nm}` : `${gain}-yd run, ${nm}`;
       G.lastScore = logScore(t, 'TD', how + (FIN.tryRes ? ` (${{ 'xp.good': (kname(t) ? kname(t) + ' ' : '') + 'kick good', 'xp.miss': 'kick missed', 'two.good': 'two-point try good', 'two.miss': 'two-point try failed' }[FIN.tryRes]})` : ''), t === off && ps.mode !== 'ko' ? driveNow(off, t === 0 ? 100 : 0) : null);
     }
@@ -347,7 +347,7 @@
       if (me && c === me) retStat(Math.round(((t === 0 ? 100 : 0) - ps.land) * dir), true);
     } else if (t === off) addYds(off, Math.round(((t === 0 ? 100 : 0) - los) * dir), true);
     else {
-      G.stats[off].to++;
+      if (!(ps.fum && ps.fum.blk)) G.stats[off].to++;
       if (!ps.fum) {
         credit(c, 'int', 1);
         credit(ps.passer, 'pint', 1);
@@ -372,14 +372,14 @@
     const { c, me } = FIN;
     const t = arg.team, f = ps.fum.forced, ez = t === 0 ? c.y <= 0 : c.y >= 100;
     FIN.stop = true;
-    FIN.big = ps.fum.muff ? 'Muffed punt!' : 'Fumble!';
+    FIN.big = ps.fum.blk ? 'Blocked kick!' : ps.fum.muff ? 'Muffed punt!' : 'Fumble!';
     if (ps.mode === 'ko' && G.kr && me && ps.fum.by === me && t !== 0) {
       G.kr = false;  // you put it on the ground: the coach sends somebody else back for the rest of the day
       G.my.krf = (G.my.krf || 0) + 1;
       setTimeout(() => toast('Coach: somebody else returns kicks today'), 2600);
     }
     FIN.sub = `${c.name} recovers for the ${tname(t)}` + (f ? ` · forced by ${f.name}` : '');
-    G.stats[1 - t].to++;
+    if (!ps.fum.blk) G.stats[1 - t].to++;  // a blocked kick is not a turnover on the stat sheet
     react(t, 1.2, 3);
     snd('whoop', { x: c.x, delay: 0.4 });
     setBall(t, ez ? (t === 0 ? 20 : 80) : c.y, c.x);
@@ -397,7 +397,8 @@
       FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
       G.adm = true;  // a change of possession: the play clock starts at 25
       FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
-      setBall(t, ez ? (ps.punt ? (t === 0 ? 20 : 80) : t === 0 ? KTB : 100 - KTB) : y, x);  // a punt downed in the end zone still comes out to the 20
+      const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
+      setBall(t, ez ? (t === 0 ? tb : 100 - tb) : y, x);
       if (ry >= 30) react(t, 0.8, 2.5);
       if (me && c === me && !ez) retStat(ry, false);
       if (ps.callBack || (!ez && ry >= 8 && watched() && Math.random() < 0.07)) {
@@ -414,9 +415,9 @@
       }
     } else if (t !== off && ps.fum && ps.fum.scoop) {
       FIN.stop = true;
-      FIN.big = 'Fumble!';
-      FIN.sub = `${c.name} scoops it up · ${tname(t)} ball`;
-      G.stats[off].to++;
+      FIN.big = ps.fum.blk ? 'Blocked kick!' : 'Fumble!';
+      FIN.sub = `${c.name} ${ps.fum.blk ? 'returns it' : 'scoops it up'} · ${tname(t)} ball`;
+      if (!ps.fum.blk) G.stats[off].to++;
       react(t, 1.2, 3);
       snd('whoop', { x, delay: 0.4 });
       const ez = t === 0 ? y <= 0 : y >= 100;
@@ -571,9 +572,10 @@
     } else if (kind === 'kotb') {
       FIN.big = 'Touchback';
       G.adm = true;
-      FIN.sub = tname(off) + ' ball';
+      FIN.sub = tname(off) + ' ball' + (arg ? ` at the ${arg}` : '');
       FIN.stop = true;
-      setBall(off, off === 0 ? KTB : 100 - KTB, FW / 2);
+      const sp = arg || KTB;  // arg: 20 when it hit the landing zone before it went into the end zone (2.69)
+      setBall(off, off === 0 ? sp : 100 - sp, FW / 2);
     } else if (kind === 'koshort') {
       FIN.big = arg ? 'Kicked out of bounds' : 'Short of the landing zone';
       FIN.sub = `${tname(off)} ball at their 40`;
@@ -595,7 +597,8 @@
       FIN.stop = true;
       react(1 - off, 0.9, 2.5);
     }
-    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
+    if ((kind === 'tackle' || kind === 'oob') && ps.fum && ps.fum.blk && c && c.team === off) FIN.big = 'Blocked kick';  // the kicking side fell on it: on fourth down that is still the other side's ball (below)
+    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop && !ps.fum.blk) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
     if (G.review && youChallenge() && !AUTO && !QUIET) setTimeout(() => {
       if (G.review && G.state !== 'menu') toast('Close spot · challenge it on the next screen · a timeout if it stands');
     }, 1300);

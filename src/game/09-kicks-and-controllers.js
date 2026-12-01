@@ -7,7 +7,7 @@
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
   /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
      Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
-  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && G.kGo == null;
+  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && !ps.ko.onside && G.kGo == null;
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag

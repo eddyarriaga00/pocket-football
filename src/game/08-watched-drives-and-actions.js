@@ -444,7 +444,10 @@
     if (k === 'ff') return toggleFF();
     if (k === 'skipd') return skipDrive();
     if (k === 'onside') {
-      if (onsideOk()) onside(1 - ps.offTeam);  // declared: the kicking side lines up for it, and it is kicked short
+      if (onsideOk()) {
+        onsideSpots(true);  // declared: both sides walk to the onside line-up, and the kick (swipe or Kick) goes short (2.69)
+        toast('Onside kick · swipe up or tap Kick');
+      }
       return;
     }
     if (k === 'fair' || (k === 'main' && G.state === 'kicka')) {

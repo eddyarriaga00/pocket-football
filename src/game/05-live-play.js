@@ -507,7 +507,7 @@
     bounce(b, dt);
     if (b.x < 0 || b.x > FW || b.y < -10 || b.y > 110) return recover(null);
     if (f.t > 0.35 && b.z < 1.3) for (const p of P) {
-      if (p.down || p.fell || p.stun > 0 || p.flat > 0 || (p === f.by && !f.muff) || hyp(p.x - b.x, p.y - b.y) > 1.15) continue;  // a returner may fall on his own muff; a tackled runner cannot
+      if (p.down || p.fell || p.stun > 0 || p.flat > 0 || (p === f.by && !f.muff && !f.blk) || hyp(p.x - b.x, p.y - b.y) > 1.15) continue;  // a returner may fall on his own muff, a kicker on his blocked kick; a tackled runner cannot
       const mine = !AUTO && p === G.sel && p.team === 0;  // the player you are steering is surer of it
       if (rnd() < (mine ? 0.8 : 0.5)) {
         if (p.team !== f.by.team && !(p.dive > 0) && rnd() < (b.z > 0.35 ? 0.7 : 0.55)) return scoop(p);  // on his feet when he gets to it, cleanly: he is away
@@ -584,6 +584,7 @@
   }
 
   function addYds(t, g, td, sack) {
+    if (ps.fum && ps.fum.blk && !td) return;  // a blocked kick fallen on: nobody's carry
     /* A fumble the offense got back belongs, on the stat sheet, to the man who fumbled: the lineman who fell on it
        is not given a carry or a catch. A quarterback stripped before he threw is a sack. */
     const fb = !td && ps.fum && ps.fum.by && ps.fum.by.team === t && ps.fum.by !== ps.carrier ? ps.fum.by : null;  // a recovery run in for a score stays the scorer's
@@ -740,11 +741,12 @@
   /* down by two scores or less, late in the fourth quarter: the kicking team needs the ball back */
   const lateAndBehind = k => G.q >= 4 && G.clock < Math.min(80, G.ql * 0.27) && G.score[k] < G.score[1 - k] && G.score[1 - k] - G.score[k] <= 16;
 
-  function onside(k) {
-    const got = rnd() < 0.09;  // declared onside kicks are recovered about 9 times in 100 under the current rules (13 before 2.68)
+  /* got and y come from an onside kick that was played (2.69); without them it is settled at once (simulations) */
+  function onside(k, played, y) {
+    const got = played ?? rnd() < 0.09;  // declared onside kicks are recovered about 9 times in 100 under the current rules (13 before 2.68)
     G.pendKO = null;
-    setBall(got ? k : 1 - k, k === 0 ? 46 : 54, FW / 2);
-    G.clock = Math.max(0, G.clock - 3);
+    setBall(got ? k : 1 - k, y ?? (k === 0 ? 46 : 54), FW / 2);
+    G.clock = Math.max(0, G.clock - (played === undefined ? 3 : 0));  // a played one has run its own clock
     G.last = 'Onside kick';
     G.rp = false;
     G.runoff = 0;
