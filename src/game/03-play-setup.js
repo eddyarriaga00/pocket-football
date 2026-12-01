@@ -12,7 +12,7 @@
     const p = { team, role, x, y, vx: 0, vy: 0, dvx: 0, dvy: 0, spd: r.spd, acc: (ol || role[0] === 'D' ? 9 : 13) * (PG.data.QUICK || 1), rt: r.rt, num: r.num, name: r.name, first: r.first || '',
       eng: null, block: null, shed: 0, immune: 0, beat: 0, stun: 0, down: false, tcd: 0, route: null, wp: 0, juke: 0, jcd: 0, dive: 0, anim: rnd(6), rd: 0, isOL: ol, asg: null, man: null,
       callT: 0, manT: 0, bt: null, rx: rnd(0.2, 0.45), thrT: 0, spinT: 0, fell: 0, jog: 0, wrapT: 0, cutT: 0,
-      stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
+      stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0, bull: 0, rmcd: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
     if (r.x) Object.assign(p, r.x);
     const hc = formOf(team, role);
     if (hc) {

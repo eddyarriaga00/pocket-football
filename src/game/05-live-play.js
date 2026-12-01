@@ -63,6 +63,8 @@
       p.strip -= dt;
       p.dcd -= dt;
       p.flat -= dt;
+      p.bull -= dt;  // pass-rush moves (2.66): a bull rush driving, and the wait before the next move
+      p.rmcd -= dt;
       if (p.rd > 0 && ps.open) p.rd -= dt;
       if (p.dive > 0) {
         p.dive -= dt;
@@ -149,9 +151,9 @@
       const l = hyp(ux, uy) || 1;
       ux /= l;
       uy /= l;
-      const run = ps.open || ps.mode === 'run', bd = b.team === 0 ? 1 : -1, sp = run ? 0.5 : 1.0;
+      const run = ps.open || ps.mode === 'run', bd = b.team === 0 ? 1 : -1, sp = (run ? 0.5 : 1.0) * (d.bull > 0 ? 2.4 : 1);  // a bull rush walks the blocker back (2.66)
       /* on a run the blocker drives his man downfield; each run play says how hard its line comes off the ball */
-      const push = !run ? 0 : ps.mode === 'run' && G.op.run && b.isOL ? G.op.run.push || 0.9 : 0.9;
+      const push = (!run ? 0 : ps.mode === 'run' && G.op.run && b.isOL ? G.op.run.push || 0.9 : 0.9) * (d.bull > 0 ? 0.3 : 1);
       d.vx = ux * sp;
       d.vy = uy * sp + bd * push;
       d.x += d.vx * dt;

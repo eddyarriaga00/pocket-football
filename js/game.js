@@ -1287,7 +1287,7 @@
     const p = { team, role, x, y, vx: 0, vy: 0, dvx: 0, dvy: 0, spd: r.spd, acc: (ol || role[0] === 'D' ? 9 : 13) * (PG.data.QUICK || 1), rt: r.rt, num: r.num, name: r.name, first: r.first || '',
       eng: null, block: null, shed: 0, immune: 0, beat: 0, stun: 0, down: false, tcd: 0, route: null, wp: 0, juke: 0, jcd: 0, dive: 0, anim: rnd(6), rd: 0, isOL: ol, asg: null, man: null,
       callT: 0, manT: 0, bt: null, rx: rnd(0.2, 0.45), thrT: 0, spinT: 0, fell: 0, jog: 0, wrapT: 0, cutT: 0,
-      stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
+      stiff: 0, truck: 0, hurdle: 0, pcd: 0, hcd: 0, hit: 0, strip: 0, dcd: 0, flat: 0, sl: 0, bull: 0, rmcd: 0 };  // move timers: power, hurdle, hit stick, strip, knocked flat
     if (r.x) Object.assign(p, r.x);
     const hc = formOf(team, role);
     if (hc) {
@@ -2864,6 +2864,8 @@
       p.strip -= dt;
       p.dcd -= dt;
       p.flat -= dt;
+      p.bull -= dt;  // pass-rush moves (2.66): a bull rush driving, and the wait before the next move
+      p.rmcd -= dt;
       if (p.rd > 0 && ps.open) p.rd -= dt;
       if (p.dive > 0) {
         p.dive -= dt;
@@ -2950,9 +2952,9 @@
       const l = hyp(ux, uy) || 1;
       ux /= l;
       uy /= l;
-      const run = ps.open || ps.mode === 'run', bd = b.team === 0 ? 1 : -1, sp = run ? 0.5 : 1.0;
+      const run = ps.open || ps.mode === 'run', bd = b.team === 0 ? 1 : -1, sp = (run ? 0.5 : 1.0) * (d.bull > 0 ? 2.4 : 1);  // a bull rush walks the blocker back (2.66)
       /* on a run the blocker drives his man downfield; each run play says how hard its line comes off the ball */
-      const push = !run ? 0 : ps.mode === 'run' && G.op.run && b.isOL ? G.op.run.push || 0.9 : 0.9;
+      const push = (!run ? 0 : ps.mode === 'run' && G.op.run && b.isOL ? G.op.run.push || 0.9 : 0.9) * (d.bull > 0 ? 0.3 : 1);
       d.vx = ux * sp;
       d.vy = uy * sp + bd * push;
       d.x += d.vx * dt;
@@ -6105,6 +6107,45 @@
            reaches least far, so a back with room makes him miss more often.
      Cut   low at the legs: a stiff arm or a man lowering his shoulder does not beat it, but a hurdle sails over it, a
            juke beats it more easily, and a miss leaves the tackler on the turf. */
+  /* Pass-rush moves (2.66, the owner, from the Madden list: "when you control a defensive lineman, there's no swim,
+     bull rush or spin to beat your blocker"). While the man you play is locked up in a block, the buttons are Swim,
+     Bull and Spin. Swim and spin try to get past him at once: won, you are free and he is left a step behind; lost,
+     you are held up longer (a spin wins a little more often, but a lost one holds you longest). A bull rush drives the
+     blocker back toward the passer for most of a second and wears him down, and costs nothing. Each works as your
+     rating against his, an end better at swim and spin, a tackle better at bull. A second or so between moves. Tuned
+     against the computer's pass plays (an end of 89 against tackles of 82 to 91): swimming at every chance, he was
+     free before the throw on 37% of dropbacks and got to the passer on 20% (12% sacks), against 29%, 0% and 3% doing
+     nothing (2.66). */
+  function rushMove(k) {
+    const s = G.sel, b = s && s.eng;
+    if (!b || s.rmcd > 0 || s.stun > 0 || s.down) return;
+    s.rmcd = 1.1;
+    const edge = /DE|OLB/.test(s.role), fit = k === 'bull' ? (edge ? -0.06 : 0.08) : edge ? 0.08 : -0.06;
+    const pr = clamp((k === 'swim' ? 0.08 : k === 'spin' ? 0.1 : 0.4) + ((s.rt ?? 75) - (b.rt ?? 75)) * 0.012 + fit, 0.03, 0.5), won = rnd() < pr;
+    if (k === 'bull') {
+      s.bull = won ? 0.9 : 0.35;
+      s.shed -= won ? 0.4 : 0;
+      snd('hit', { power: won ? 0.7 : 0.35, x: s.x });
+      buzz(won ? 22 : 10);
+      return;
+    }
+    if (won) {
+      release(s);
+      s.immune = 1.2;
+      b.beat = 1.4;
+      const t = ps.carrier || ps.qb, ux = t.x - s.x, uy = t.y - s.y, m = hyp(ux, uy) || 1;
+      s.vx = ux / m * s.spd * 1.1;
+      s.vy = uy / m * s.spd * 1.1;
+      if (k === 'spin') s.spinT = 0.45;
+      snd('juke');
+      buzz(18);
+      toast(k === 'swim' ? 'Swim: past him' : 'Spin: past him');
+    } else {
+      s.shed += k === 'spin' ? 1.0 : 0.6;  // he read it: held up longer
+      buzz(8);
+    }
+  }
+
   function tackleKind(k) {
     const s = G.sel;
     if (!s || s.dive > 0 || s.wrapT > 0 || s.cutT > 0 || s.stun > 0 || s.eng || s.down || s.dcd > 0) return;
@@ -6236,6 +6277,7 @@
       if (k === 'hurdle' && c.hcd <= 0 && c.truck <= 0) doHurdle(c);
     }
     if (userOnD()) {
+      if (G.sel && G.sel.eng && (k === 'juke' || k === 'power' || k === 'spin')) return rushMove(k === 'juke' ? 'swim' : k === 'power' ? 'bull' : 'spin');  // the rush moves share the runner's keys
       if (k === 'switch') switchDef();
       if (k === 'dive') diveDef();
       if (k === 'wrap' || k === 'cut') tackleKind(k);
@@ -6265,14 +6307,14 @@
       const c = ps.carrier;
       if (ps.fum && !ps.fum.scoop) return userOnD() ? 'loose' : 'none';
       if (c && userP(c)) return canPass() ? 'pass' : c === ps.qb && (c.y - ps.los) * G.dir > 0 ? 'carryq' : 'carry';
-      if (userOnD()) return lk ? 'deflock' : 'def';
+      if (userOnD()) return G.sel && G.sel.eng && !ps.thrown && !ps.turnover ? (lk ? 'rushlock' : 'rush') : lk ? 'deflock' : 'def';  // locked in a block: the rush moves
       if (lk && me && ps.offTeam === 0 && !ps.turnover && !me.down && me !== ps.qb) return me.route && (ps.mode === 'pass' || (ps.rpo && !ps.handoff)) && !ps.thrown ? 'route' : 'offball';
     }
     return 'none';
   }
 
   const TIPS = { snap: 'Snap says Wait and is red until your players are set: tap it then and it is a false start. Tap it when it says Ready. Tap a receiver\u2019s letter to change his route. Audible changes the play, Flip mirrors it, Motion sends a receiver across: if a defender runs with him, it is man coverage.', pass: 'Hold a letter: a ring fills round him. The farther he is, the longer you hold. Let go in the green and it is caught, unless a defender on him knocks it away; outside it, it misses; the more open he is, the more green there is. Away throws it out of bounds when nobody is open; Pump fakes a throw, and a zone defender may bite.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
-    def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.',
+    def: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars the ball; Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
     offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick the man you control. Audible changes the coverage. Cushion presses the corners or plays them off; Double puts the free safety over their best receiver.' };
   let tipT;
 
@@ -6373,6 +6415,11 @@
       B('Strip', '', () => act('strip'), null, 'strip');
       B('Wrap', '', () => act('wrap'), null, 'wrap');
       B('Cut', '', () => act('cut'), null, 'cut');
+    } else if (kind === 'rush' || kind === 'rushlock') {
+      if (kind === 'rush') B('Switch', '', () => act('switch'), null, 'switch');
+      B('Spin', '', () => act('spin'), null, 'spin');
+      B('Bull', '', () => act('power'), null, 'power');
+      B('Swim', '', () => act('juke'), null, 'juke');
     } else if (kind === 'route') {
       spr();
       B('Call', 'hot', () => act('call'), null, 'call');
@@ -6829,7 +6876,7 @@
     return k === 'timeout' ? glyph('VIEW') : '';
   }
   const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
-    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
+    def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, rush: { A: 'power', B: 'juke', X: 'spin', LB: 'switch' }, rushlock: { A: 'power', B: 'juke', X: 'spin' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
 
@@ -8600,6 +8647,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.66', 'November 2026', ['Pass-rush moves: when the defender you play is locked in a block, tap Swim or Spin to get past him, or Bull to drive him back', 'Ends are better at swim and spin, tackles at the bull rush; your rating against his decides it']],
     ['2.65', 'November 2026', ['The other coach adapts: lean on the run and he loads the box, throw every down and he plays two deep', 'Call the same play again and again and he keys on it: his men read it sooner, and his linebackers come downhill at a keyed run', 'A note tells you when he picks up on something']],
     ['2.64', 'November 2026', ['On defense, tap any of your players to control him, before the snap or during the play', 'A drag still moves the man you have, wherever it starts; Switch still jumps to the one nearest the ball']],
     ['2.63', 'November 2026', ['Running backs have a style now: power backs break tackles, elusive backs make men miss, speed backs pull away', 'The better your back, the better his juke and stiff arm work', 'Feed your back: about half of all-run games go for 100 yards or more, and the broadcast marks a 100-yard game with his card']],
@@ -8930,6 +8978,7 @@
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
     ['Defense', 'shield', [
       ['shield', 'Coverage', 'Before the snap, Audible steps through the coverage calls. Tap any of your defenders to play him, before the snap or during the play; Switch jumps to the one nearest the ball. Dive makes the tackle.'],
+      ['arm', 'Pass rush', 'When the defender you play is locked in a block, the buttons turn into Swim and Spin (try to get past him) and Bull (drive him back toward the passer). A lost swim or spin holds you up longer. Ends are better at swim and spin, tackles at bull.'],
       ['hit', 'Hit and strip', 'Hit is a short, hard lunge that can jar the ball loose but leaves you on the ground if you miss. Strip swipes at the ball: less sure as a tackle, more likely to force a fumble.'],
       ['catch', 'Fair catch', 'On a punt to you, Fair catch takes the ball where it lands with no return and no hit; a dropped punt is a live ball.'],
       ['loose', 'Fumbles', 'A fumble is a live ball: run to it and Dive on it before the other team does.'],
@@ -8941,7 +8990,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke'], ['K', 'Spin'], ['L', 'Power'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
