@@ -385,34 +385,88 @@
     setBall(t, ez ? (t === 0 ? 20 : 80) : c.y, c.x);
   }
 
+  /* a kick or punt return brought down (or out): where, how far, now and then a block in the back */
+  function finishReturn(c, t, x, y, dir, me) {
+    FIN.stop = true;
+    const ez = t === 0 ? y <= 0 : y >= 100, ry = Math.max(0, Math.round((y - ps.land) * dir));
+    FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
+    G.adm = true;  // a change of possession: the play clock starts at 25
+    FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
+    const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
+    setBall(t, ez ? (t === 0 ? tb : 100 - tb) : y, x);
+    if (ry >= 30) react(t, 0.8, 2.5);
+    if (me && c === me && !ez) retStat(ry, false);
+    if (ps.callBack || (!ez && ry >= 8 && watched() && Math.random() < 0.07)) {
+      /* a block in the back on the return: ten yards against the returning side from where he was brought down
+         (half the distance near its own goal) */
+      const room = t === 0 ? y : 100 - y, yd = Math.max(1, Math.min(10, Math.floor(room / 2)));
+      setBall(t, y - (t === 0 ? 1 : -1) * yd, x);
+      FIN.big = 'Flag';
+      FIN.sub = ps.callBack ? `Touchdown called back · illegal block in the back, ${tname(t)}` : `Illegal block in the back, ${tname(t)} · ${yd} yards off the return`;
+      ts(t).pen++;
+      ts(t).peny += yd;
+      G.adm = true;
+      refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
+    }
+  }
+
+  /* the offense's man down or out: the spot (a close one can be got wrong), the yards, a first down or the next down */
+  function finishGain(kind, c, x, y, los, dir, off, me) {
+    /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
+       other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
+       officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
+    G.review = null;
+    const near = (c.y - ps.fd) * dir;
+    if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
+      const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
+      y = spot;
+      G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+    }
+    const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
+    addYds(off, gi, false, sack);
+    FIN.stop = kind === 'oob' && lateClock();  // out of bounds stops it for good only late in a half (see lateClock)
+    FIN.rpGain = gi;
+    if (sack && me && ps.tackler === me) G.my.sack++;
+    if (sack) credit(ps.tackler, 'sack', 1);
+    if (sack) ts(1 - off).sk++;
+    FIN.sub = `${c.name} #${c.num}${ps.caught?' · catch':''}${kind==='oob'?' · out of bounds':''}${ps.slid?' · slide':''}`;
+    if (sack) {
+      react(1 - off, 0.9, 2.2);
+      snd('whoop', { x: c.x, delay: 0.5 });  // and so do the men who got there
+    } else if (gi >= 15) react(off, 0.6 + Math.min(0.6, gi / 50), 2.6);
+    else if (gi < 0) react(1 - off, 0.4, 1.5);
+    const inches = !AUTO && !QUIET && Math.abs((y - ps.fd) * dir) < 0.35 && ps.fd > 1 && ps.fd < 99;  // too close to call by eye: the chains come out
+    if ((y - ps.fd) * dir >= 0) {
+      const dn = G.down;
+      setBall(off, y, x);
+      FIN.big = 'First down';
+      G.sig = 'fd';
+      FIN.sub = inches ? 'Measurement · the nose of the ball is past the stick' : `${gi}-yard ${ps.caught?'catch':'run'} · ${c.name}`;
+      if (off === 0) {
+        snd('chime');
+        if (gi < 15) react(0, 0.45, 1.8);
+        /* the ones that matter (a third or fourth down made, or a good gain) get the stadium announcer, and the crowd
+           finishing his sentence; not on the road, where it is the other team's announcer */
+        if (!AUTO && !QUIET && !G.drill && PG.audio && !G.home && (dn >= 3 || gi >= 8)) PG.audio.firstDown(TEAMS[G.tm[0]].name, vk(G.tm[0]));
+      }
+    } else {
+      G.down++;
+      G.los = clamp(y, 1, 99);
+      G.bx = hash(x);
+      G.togo = (ps.fd - G.los) * dir;
+      FIN.big = sack ? 'Sack!' : gi > 0 ? `+${gi} yard${gi>1?'s':''}` : gi === 0 ? 'No gain' : `Loss of ${-gi}`;
+      if (inches) FIN.sub = `Measurement · short by ${Math.max(1, Math.round((ps.fd - y) * dir * 36))} inches`;
+    }
+  }
+
   function finishTackleOrOut(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team, x = c.x;
-    let y = c.y + (kind === 'tackle' && ps.fall ? ps.fall : 0);  // where the officials spot him (see the challenge below): where his fall forward ends (2.62)
+    const y = c.y + (kind === 'tackle' && ps.fall ? ps.fall : 0);  // where the officials spot him (see the challenge below): where his fall forward ends (2.62)
     if (me && ps.tackler === me) G.my.tkl++;
     credit(ps.tackler, 'tkl', 1);
     if (ps.mode === 'ko') {
-      FIN.stop = true;
-      const ez = t === 0 ? y <= 0 : y >= 100, ry = Math.max(0, Math.round((y - ps.land) * dir));
-      FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
-      G.adm = true;  // a change of possession: the play clock starts at 25
-      FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
-      const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
-      setBall(t, ez ? (t === 0 ? tb : 100 - tb) : y, x);
-      if (ry >= 30) react(t, 0.8, 2.5);
-      if (me && c === me && !ez) retStat(ry, false);
-      if (ps.callBack || (!ez && ry >= 8 && watched() && Math.random() < 0.07)) {
-        /* a block in the back on the return: ten yards against the returning side from where he was brought down
-           (half the distance near its own goal) */
-        const room = t === 0 ? y : 100 - y, yd = Math.max(1, Math.min(10, Math.floor(room / 2)));
-        setBall(t, y - (t === 0 ? 1 : -1) * yd, x);
-        FIN.big = 'Flag';
-        FIN.sub = ps.callBack ? `Touchdown called back · illegal block in the back, ${tname(t)}` : `Illegal block in the back, ${tname(t)} · ${yd} yards off the return`;
-        ts(t).pen++;
-        ts(t).peny += yd;
-        G.adm = true;
-        refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
-      }
+      finishReturn(c, t, x, y, dir, me);
     } else if (t !== off && ps.fum && ps.fum.scoop) {
       FIN.stop = true;
       FIN.big = ps.fum.blk ? 'Blocked kick!' : 'Fumble!';
@@ -446,51 +500,7 @@
       G.pendKO = 1 - off;  // and in a watched game the side that gave up the safety kicks it from its own 20
       G.freeK = true;
     } else {
-      /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
-         other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
-         officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
-      G.review = null;
-      const near = (c.y - ps.fd) * dir;
-      if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
-        const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
-        y = spot;
-        G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
-      }
-      const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
-      addYds(off, gi, false, sack);
-      FIN.stop = kind === 'oob' && lateClock();  // out of bounds stops it for good only late in a half (see lateClock)
-      FIN.rpGain = gi;
-      if (sack && me && ps.tackler === me) G.my.sack++;
-      if (sack) credit(ps.tackler, 'sack', 1);
-      if (sack) ts(1 - off).sk++;
-      FIN.sub = `${c.name} #${c.num}${ps.caught?' · catch':''}${kind==='oob'?' · out of bounds':''}${ps.slid?' · slide':''}`;
-      if (sack) {
-        react(1 - off, 0.9, 2.2);
-        snd('whoop', { x: c.x, delay: 0.5 });  // and so do the men who got there
-      } else if (gi >= 15) react(off, 0.6 + Math.min(0.6, gi / 50), 2.6);
-      else if (gi < 0) react(1 - off, 0.4, 1.5);
-      const inches = !AUTO && !QUIET && Math.abs((y - ps.fd) * dir) < 0.35 && ps.fd > 1 && ps.fd < 99;  // too close to call by eye: the chains come out
-      if ((y - ps.fd) * dir >= 0) {
-        const dn = G.down;
-        setBall(off, y, x);
-        FIN.big = 'First down';
-        G.sig = 'fd';
-        FIN.sub = inches ? 'Measurement · the nose of the ball is past the stick' : `${gi}-yard ${ps.caught?'catch':'run'} · ${c.name}`;
-        if (off === 0) {
-          snd('chime');
-          if (gi < 15) react(0, 0.45, 1.8);
-          /* the ones that matter (a third or fourth down made, or a good gain) get the stadium announcer, and the crowd
-             finishing his sentence; not on the road, where it is the other team's announcer */
-          if (!AUTO && !QUIET && !G.drill && PG.audio && !G.home && (dn >= 3 || gi >= 8)) PG.audio.firstDown(TEAMS[G.tm[0]].name, vk(G.tm[0]));
-        }
-      } else {
-        G.down++;
-        G.los = clamp(y, 1, 99);
-        G.bx = hash(x);
-        G.togo = (ps.fd - G.los) * dir;
-        FIN.big = sack ? 'Sack!' : gi > 0 ? `+${gi} yard${gi>1?'s':''}` : gi === 0 ? 'No gain' : `Loss of ${-gi}`;
-        if (inches) FIN.sub = `Measurement · short by ${Math.max(1, Math.round((ps.fd - y) * dir * 36))} inches`;
-      }
+      finishGain(kind, c, x, y, los, dir, off, me);
     }
   }
 
