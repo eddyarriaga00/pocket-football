@@ -651,90 +651,99 @@
   function doKick(acc, aim, late) {
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
-    let x1, y1, T, h;
-    if (G.op.n === 'Field Goal') {
-      const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
-      x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
-      y1 = (off === 0 ? 110 : -10) + dir * 10;
-      T = 1.5 + d * 0.014;
-      h = 7 + d * 0.07;
-      ps.kick = { type: 'fg', arg: good, dist: d };
-      credit(k, G.patKick != null ? 'xpa' : 'fga', 1);
-      if (good) credit(k, G.patKick != null ? 'xpm' : 'fgm', 1);
-      /* Off the upright. A kick made or missed by a hair meets the post on its way: it goes on through, or it comes
-         back out. Only where the ball flies changes. Whether the kick is good was settled above, the flight takes as
-         long as it always did, and nothing here draws from the game's generator. */
-      const py = off === 0 ? 110.6 : -10.6, sp = (py - k.y) / (y1 - k.y);
-      if (d <= 68 && Math.abs(acc - thr - G.wx.kick) < 0.03 && sp > 0.3 && sp < 0.95) {
-        x1 = k.x + (FW / 2 + sg * 3.1 - k.x) / sp;  // aimed so that it is at the upright as it crosses the goal line's back edge
-        ps.kick.post = { s: sp, sg, y: py, hit: false };
-      }
-      if (blk) {
-        // a hand gets up at the line (about one field goal in fifty, watched games only): it goes nowhere
-        ps.kick.post = null;
-        ps.kick.blocked = true;
-        x1 = k.x + sg * 3;
-        y1 = los + dir * 3;
-        T = 0.6;
-        h = 2.5;
-        if (!AUTO && !QUIET) {
-          /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
-             line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
-             run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the
-             length of the field for two points of its own (finishBlockedPat). */
-          ps.kick.live = true;
-          x1 = k.x + sg * 1.2 + (ps.bx - k.x) * 0.8;
-          y1 = los - dir * 1.2;
-          T = 0.28;
-          h = 1;
-        }
-      }
-    } else {
-      const toGoal = off === 0 ? 100 - los : los;
-      let d = 30 + acc * 20 + rnd(-3, 3);
-      d += along(dir) * 0.3;  // the wind: about four yards for 15 mph behind him, and taken away into it
-      /* from his own 38 on, the computer's punter does not kick it as far as he can: he hangs it 3 to 15 yards
-         short of the goal line for the coverage to down it (the coffin corner) */
-      if (aim === undefined && toGoal < 62) d = Math.max(20, Math.min(d, toGoal - rnd(3, 15)));
-      const y = los + dir * d, xr = rnd(-12, 12), x = clamp((aim === undefined ? ps.bx + xr : ps.bx + dir * aim * 30 + xr * 0.25) + across() * 0.25, 4, FW - 4);
-      let tb = off === 0 ? y >= 99 : y <= 1, fy = clamp(y - dir * rnd(0, 9), 2, 98), how = 'ret';
-      /* how it ends when nobody returns it live: the league's mix. A fair catch about a third of the time, downed or
-         out of bounds about one in seven, and the rest returned for about nine yards, now and then many more; one
-         landing inside the 10 is mostly downed or fair caught, or (the nearer the goal line, the likelier) bounces in
-         for a touchback. (It used to be returned 0 to 9 yards every time: no fair catches, no coffin corner.) */
-      if (!tb && !ps.ret) {
-        const left = off === 0 ? 100 - y : y, u = rnd();
-        if (left < 10) {
-          if (u < 0.5 * (10 - left) / 10) tb = true;  // the nearer the goal line, the likelier it bounces in
-          else if (u < 0.55) [fy, how] = [clamp(y + dir * rnd(0, 3), 1, 99), 'down'];
-          else [fy, how] = [y, 'fair'];
-        } else if (u < 0.36) [fy, how] = [y, 'fair'];
-        else if (u < 0.5) [fy, how] = [clamp(y + dir * rnd(0, 6), 2, 98), 'down'];
-        else fy = clamp(y - dir * (rnd() < 0.03 ? rnd(20, 45) : 2 + rnd() ** 2 * 18), 2, 98);
-      }
-      if (tb) [fy, how] = [off === 0 ? 80 : 20, 'tb'];
-      x1 = x;
-      y1 = tb && !(off === 0 ? y < 99 : y > 1) ? (off === 0 ? 104 : -4) : y;  // a bounce into the end zone still comes down where it was kicked
-      T = 2.4 + d * 0.02 + (ps.ret ? HANG : 0);  // a punt you can return hangs longer, so the coverage gets there and a fair catch is a real choice
-      h = 13;
-      ps.kick = { type: 'punt', arg: { y: fy, x, d: Math.round(d), tb, fair: how === 'fair', down: how === 'down' } };
-      if (late || (watched() && Math.random() < 0.008)) {
-        /* a blocked punt (about one in 125, watched games only): the ball dies behind the line and the other side
-           has it there */
-        const by = clamp(los - dir * (4 + Math.random() * 6), 2, 98);
-        ps.ret = null;
-        x1 = clamp(ps.bx + (Math.random() - 0.5) * 8, 4, FW - 4);
-        y1 = by;
-        T = 0.7;
-        h = 2.5;
-        ps.kick = { type: 'punt', arg: { y: by, x: x1, d: 0, tb: false, fair: false, down: true, blocked: true } };
-      }
-    }
+    const { x1, y1, T, h } = G.op.n === 'Field Goal' ? fgFlight(acc, aim, late, off, dir, los, k) : puntFlight(acc, aim, late, off, dir, los);
     ps.air = { x0: k.x, y0: k.y, x1, y1, t: t0, T: T + t0, h, kick: true, x: k.x, y: k.y, z: 0 };
     ps.carrier = null;
     G.state = 'kicka';
     snd('kick');
     if (ps.kick.type === 'punt') vo('punt', { pri: 0 });
+  }
+
+  /* a field goal or extra point: good or not (and which way it misses), the flight, off the upright, or blocked */
+  function fgFlight(acc, aim, late, off, dir, los, k) {
+    let x1, y1, T, h;
+    const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+    x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
+    y1 = (off === 0 ? 110 : -10) + dir * 10;
+    T = 1.5 + d * 0.014;
+    h = 7 + d * 0.07;
+    ps.kick = { type: 'fg', arg: good, dist: d };
+    credit(k, G.patKick != null ? 'xpa' : 'fga', 1);
+    if (good) credit(k, G.patKick != null ? 'xpm' : 'fgm', 1);
+    /* Off the upright. A kick made or missed by a hair meets the post on its way: it goes on through, or it comes
+       back out. Only where the ball flies changes. Whether the kick is good was settled above, the flight takes as
+       long as it always did, and nothing here draws from the game's generator. */
+    const py = off === 0 ? 110.6 : -10.6, sp = (py - k.y) / (y1 - k.y);
+    if (d <= 68 && Math.abs(acc - thr - G.wx.kick) < 0.03 && sp > 0.3 && sp < 0.95) {
+      x1 = k.x + (FW / 2 + sg * 3.1 - k.x) / sp;  // aimed so that it is at the upright as it crosses the goal line's back edge
+      ps.kick.post = { s: sp, sg, y: py, hit: false };
+    }
+    if (blk) {
+      // a hand gets up at the line (about one field goal in fifty, watched games only): it goes nowhere
+      ps.kick.post = null;
+      ps.kick.blocked = true;
+      x1 = k.x + sg * 3;
+      y1 = los + dir * 3;
+      T = 0.6;
+      h = 2.5;
+      if (!AUTO && !QUIET) {
+        /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
+           line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
+           run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the
+           length of the field for two points of its own (finishBlockedPat). */
+        ps.kick.live = true;
+        x1 = k.x + sg * 1.2 + (ps.bx - k.x) * 0.8;
+        y1 = los - dir * 1.2;
+        T = 0.28;
+        h = 1;
+      }
+    }
+    return { x1, y1, T, h };
+  }
+
+  /* a punt: how far, where, and how it ends when nobody returns it live, or blocked */
+  function puntFlight(acc, aim, late, off, dir, los) {
+    let x1, y1, T, h;
+    const toGoal = off === 0 ? 100 - los : los;
+    let d = 30 + acc * 20 + rnd(-3, 3);
+    d += along(dir) * 0.3;  // the wind: about four yards for 15 mph behind him, and taken away into it
+    /* from his own 38 on, the computer's punter does not kick it as far as he can: he hangs it 3 to 15 yards
+       short of the goal line for the coverage to down it (the coffin corner) */
+    if (aim === undefined && toGoal < 62) d = Math.max(20, Math.min(d, toGoal - rnd(3, 15)));
+    const y = los + dir * d, xr = rnd(-12, 12), x = clamp((aim === undefined ? ps.bx + xr : ps.bx + dir * aim * 30 + xr * 0.25) + across() * 0.25, 4, FW - 4);
+    let tb = off === 0 ? y >= 99 : y <= 1, fy = clamp(y - dir * rnd(0, 9), 2, 98), how = 'ret';
+    /* how it ends when nobody returns it live: the league's mix. A fair catch about a third of the time, downed or
+       out of bounds about one in seven, and the rest returned for about nine yards, now and then many more; one
+       landing inside the 10 is mostly downed or fair caught, or (the nearer the goal line, the likelier) bounces in
+       for a touchback. (It used to be returned 0 to 9 yards every time: no fair catches, no coffin corner.) */
+    if (!tb && !ps.ret) {
+      const left = off === 0 ? 100 - y : y, u = rnd();
+      if (left < 10) {
+        if (u < 0.5 * (10 - left) / 10) tb = true;  // the nearer the goal line, the likelier it bounces in
+        else if (u < 0.55) [fy, how] = [clamp(y + dir * rnd(0, 3), 1, 99), 'down'];
+        else [fy, how] = [y, 'fair'];
+      } else if (u < 0.36) [fy, how] = [y, 'fair'];
+      else if (u < 0.5) [fy, how] = [clamp(y + dir * rnd(0, 6), 2, 98), 'down'];
+      else fy = clamp(y - dir * (rnd() < 0.03 ? rnd(20, 45) : 2 + rnd() ** 2 * 18), 2, 98);
+    }
+    if (tb) [fy, how] = [off === 0 ? 80 : 20, 'tb'];
+    x1 = x;
+    y1 = tb && !(off === 0 ? y < 99 : y > 1) ? (off === 0 ? 104 : -4) : y;  // a bounce into the end zone still comes down where it was kicked
+    T = 2.4 + d * 0.02 + (ps.ret ? HANG : 0);  // a punt you can return hangs longer, so the coverage gets there and a fair catch is a real choice
+    h = 13;
+    ps.kick = { type: 'punt', arg: { y: fy, x, d: Math.round(d), tb, fair: how === 'fair', down: how === 'down' } };
+    if (late || (watched() && Math.random() < 0.008)) {
+      /* a blocked punt (about one in 125, watched games only): the ball dies behind the line and the other side
+         has it there */
+      const by = clamp(los - dir * (4 + Math.random() * 6), 2, 98);
+      ps.ret = null;
+      x1 = clamp(ps.bx + (Math.random() - 0.5) * 8, 4, FW - 4);
+      y1 = by;
+      T = 0.7;
+      h = 2.5;
+      ps.kick = { type: 'punt', arg: { y: by, x: x1, d: 0, tb: false, fair: false, down: true, blocked: true } };
+    }
+    return { x1, y1, T, h };
   }
 
   let HANG = 1;  // extra hang time, in seconds, on a punt that will be returned live
