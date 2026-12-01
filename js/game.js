@@ -1401,70 +1401,56 @@
     }
   }
 
-  function setupPlay(shift) {
-    const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
-    if (!shift) {
-      G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
-      if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
-      G.cadence = false;  // the quarterback has not called it out yet
-      G.dcall = false;  // nor the defense
-      G.sig = null;  // what the officials signal after the play: 'td', 'fd', 'inc', 'to' (a timeout, or the two-minute warning)
-      if (!G.drive || G.drive.team !== G.poss || G.drive.done) G.drive = { team: G.poss, plays: 0, y0: G.los, done: false, q0: G.q, c0: G.clock };  // a new possession
-      G.drive.plays++;
-      if (G.op.cat !== 'special') {
-        // what each side has called this game, for the play callers (they avoid repeating themselves)
-        (G.called || (G.called = [[], []]))[G.poss].push(G.op.n);
-        (G.dcalled || (G.dcalled = [[], []]))[1 - G.poss].push(G.dp.n);
-      }
+  /* a man placed dx across from the ball and dy upfield of the line, for the side going dir */
+  const mkRel = (team, role, dx, dy, bx, los, dir) => mkP(team, role, clamp(bx + dx, 1, FW - 1), los + dir * dy);
+
+  /* a new snap (not a change at the line): the coverage call, the drive, what each side has called */
+  function countSnap() {
+    G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
+    if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
+    G.cadence = false;  // the quarterback has not called it out yet
+    G.dcall = false;  // nor the defense
+    G.sig = null;  // what the officials signal after the play: 'td', 'fd', 'inc', 'to' (a timeout, or the two-minute warning)
+    if (!G.drive || G.drive.team !== G.poss || G.drive.done) G.drive = { team: G.poss, plays: 0, y0: G.los, done: false, q0: G.q, c0: G.clock };  // a new possession
+    G.drive.plays++;
+    if (G.op.cat !== 'special') {
+      // what each side has called this game, for the play callers (they avoid repeating themselves)
+      (G.called || (G.called = [[], []]))[G.poss].push(G.op.n);
+      (G.dcalled || (G.dcalled = [[], []]))[1 - G.poss].push(G.dp.n);
     }
-    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;
-    G.dir = dir;
-    P = [];
-    const mk = (team, role, dx, dy) => mkP(team, role, clamp(bx + dx, 1, FW - 1), los + dir * dy);
-    for (const r of OLR) mk(off, r, OLX[r], -0.6);
-    const f = FORM[op.f], o = {};
-    for (const r in f) o[r] = mk(off, r, f[r][0] * fl, f[r][1]);  // fl mirrors the formation when the play is flipped
-    const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
-    ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
-      think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
-    ps.keyed = adaptOn() && !!G.book && G.book.key === conceptOf(op.n) && op.cat !== 'special';  // 2.64: the play the other coach has keyed on: his men read it sooner
-    if (!shift && G.bookNote && adaptOn()) {
-      toast(G.bookNote);  // what the other coach has picked up on, once, as he changes his plan
-      G.bookNote = null;
+  }
+
+  /* a punt, a field goal or a fake of one: the kicker (or the holder) back, the backs as protectors */
+  function kickLook(o, op, kick, off, bx, los, dir) {
+    const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
+    if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
+    o.QB.y = los - dir * (kn === 'Punt' ? 13 : 7.5);
+    o.RB.x = bx - 2.5;
+    o.RB.y = los - dir * 2;
+    o.FB.x = bx + 2.5;
+    o.FB.y = los - dir * 2;
+    o.X.x = bx - 6;
+    o.Z.x = bx + 7.5;
+    if (kn === 'Field Goal' && kick) {
+      /* a field goal has a holder (1.19): the fullback kneels seven yards back, just to the side of the spot, and
+         the kicker stands two steps behind it and to the other side */
+      o.FB.x = bx + 0.6;
+      o.FB.y = los - dir * 7;
+      o.QB.x = clamp(bx - 1.1, 1, FW - 1);
+      o.QB.y = los - dir * 8.6;
+    } else if (kn === 'Field Goal') {
+      // the fake: the holder takes the snap where he kneels, the kicker's man stands where the kicker would
+      o.QB.x = bx + 0.6;
+      o.QB.y = los - dir * 7;
+      asSpec(o.FB, 'K');
+      o.FB.x = clamp(bx - 1.1, 1, FW - 1);
+      o.FB.y = los - dir * 8.6;
     }
-    if (look) {
-      const kn = op.fake === 'punt' ? 'Punt' : op.fake === 'fg' ? 'Field Goal' : op.n;
-      if (kick ? kn === 'Punt' || kn === 'Field Goal' : kn === 'Punt') asSpec(o.QB, kn === 'Punt' ? 'P' : 'K');  // on a fake field goal the quarterback is the holder
-      o.QB.y = los - dir * (kn === 'Punt' ? 13 : 7.5);
-      o.RB.x = bx - 2.5;
-      o.RB.y = los - dir * 2;
-      o.FB.x = bx + 2.5;
-      o.FB.y = los - dir * 2;
-      o.X.x = bx - 6;
-      o.Z.x = bx + 7.5;
-      if (kn === 'Field Goal' && kick) {
-        /* a field goal has a holder (1.19): the fullback kneels seven yards back, just to the side of the spot, and
-           the kicker stands two steps behind it and to the other side */
-        o.FB.x = bx + 0.6;
-        o.FB.y = los - dir * 7;
-        o.QB.x = clamp(bx - 1.1, 1, FW - 1);
-        o.QB.y = los - dir * 8.6;
-      } else if (kn === 'Field Goal') {
-        // the fake: the holder takes the snap where he kneels, the kicker's man stands where the kicker would
-        o.QB.x = bx + 0.6;
-        o.QB.y = los - dir * 7;
-        asSpec(o.FB, 'K');
-        o.FB.x = clamp(bx - 1.1, 1, FW - 1);
-        o.FB.y = los - dir * 8.6;
-      }
-      if (kn === 'Field Goal') fgUnit(o, off, bx, los, dir);
-    }
-    if (ps.mode === 'run') {
-      const rn = o[op.run.who];
-      ps.runner = rn;
-      rn.path = op.run.path.map(([x, y]) => [bx + x * fl, los + dir * y]);
-      rn.pi = 0;
-    }
+    if (kn === 'Field Goal') fgUnit(o, off, bx, los, dir);
+  }
+
+  /* each receiver's route for the play called (mirrored on a flipped play), and the letters to throw to them */
+  function giveRoutes(o, f, op, kick, dir) {
     if (!kick) for (const r in f) {
       if (r === 'QB') continue;
       let nm = (op.r || {})[r];
@@ -1479,7 +1465,12 @@
       p.let = recLet(i);  // the key or controller button that throws to him, or a plain letter on a touch screen
       p.col = LCOL[i];
     });
-    const el = P.filter(p => !p.isOL && p !== o.QB), byx = [...el].sort((a, b) => a.x - b.x), d = {};
+  }
+
+  /* the defense on its spots for the call: its strength, the call's own look, the corners over the widest men, each
+     zone's spot for this snap; a field goal block; a keyed run; the run-pass option's read */
+  function placeDefense(off, op, dp, kick, look, el, byx, bx, los, dir) {
+    const d = {};
     const lineUp = !kick && alignOn(), ds = lineUp ? strength(el, bx, los, dir) : 1;  // 2.67: the defense sets its strength to the tight end's side
     for (const r of DEFR) {
       let [dx, dy] = DPOS[r];
@@ -1501,7 +1492,7 @@
         dx = byx[byx.length - 1].x - bx;
         if (a === 'man') dy = cush;
       }
-      const p = mk(1 - off, r, dx, dy);
+      const p = mkRel(1 - off, r, dx, dy, bx, los, dir);
       p.asg = typeof a === 'string' ? a : 'zone';
       if (p.asg === 'zone') {
         // a couple of yards either way each snap, so the holes are not in the same places every time (not in camp)
@@ -1511,12 +1502,18 @@
       }
       d[r] = p;
     }
-    /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
     if (look && (op.fake === 'fg' || (kick && op.n === 'Field Goal'))) fgBlock(d, bx, los, dir);
+    /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
     if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
        the read. (Only when such a play is called, which the computer never does, so seeded runs are not disturbed.) */
     if (ps.rpo) for (const r of DEFR) if (d[r].asg === 'zone' && !d[r].deep && /LB/.test(r)) d[r].bite = rnd() < 0.4 ? 0.55 : 0.08;
+    return d;
+  }
+
+  /* man coverage: the corners take the widest men, the rest the nearest receiver still free (one with no route
+     counts as further off); nobody left, he plays a short zone */
+  function assignMan(d, el, byx, bx, los, dir) {
     const free = new Set(el), take = (p, t) => {
       p.man = t;
       free.delete(t);
@@ -1542,34 +1539,26 @@
         p.deep = false;
       }
     }
-    /* the coverage calls (2.28; only ever made by a player, never by the computer) */
-    if (G.cov && !kick) {
-      if (G.cov.k === 'press') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.press = true;
-      if (G.cov.k === 'off') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.off = true;
-      if (G.cov.dbl) {
-        // a double on their best receiver: the free safety leaves the deep middle to sit over the top of him
-        const best = el.filter(t => t.route && /^(X|Z|Y|SL|TE|H|WR)/.test(t.role)).sort((a, b) => (b.rt || 0) - (a.rt || 0))[0];
-        if (best) {
-          d.FS.asg = 'man';
-          d.FS.man = best;
-          d.FS.over = true;
-          G.cov.who = best;
-        }
+  }
+
+  /* the coverage calls (2.28; only ever made by a player, never by the computer) */
+  function coverageCalls(d, el) {
+    if (G.cov.k === 'press') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.press = true;
+    if (G.cov.k === 'off') for (const p of [d.CB1, d.CB2]) if (p.asg === 'man') p.off = true;
+    if (G.cov.dbl) {
+      // a double on their best receiver: the free safety leaves the deep middle to sit over the top of him
+      const best = el.filter(t => t.route && /^(X|Z|Y|SL|TE|H|WR)/.test(t.role)).sort((a, b) => (b.rt || 0) - (a.rt || 0))[0];
+      if (best) {
+        d.FS.asg = 'man';
+        d.FS.man = best;
+        d.FS.over = true;
+        G.cov.who = best;
       }
     }
-    if (lineUp) manLeverage(d, bx, los, dir);
-    lineCalls(off, los, bx, 0);
-    ps.third = G.down === 3 && !kick ? off : null;  // counted when it ends: third downs tried and made
-    ps.down0 = G.down;
-    if (kick && op.n === 'Punt' && liveReturn()) {
-      // the free safety drops back to field the punt
-      const r = d.FS;
-      r.x = FW / 2;
-      r.y = clamp(los + dir * 40, 5, 95);
-      r.asg = 'ret';
-      ps.ret = r;
-      if (r.team === 0 && G.lock && G.kr) asHero(r);
-    }
+  }
+
+  /* captains, a career's backup on a drive you sit, and the man you control */
+  function whoIsWho(off, kick, d, selRole) {
     /* captains wear the patch (drawn by render3d.js): each side's quarterback and middle linebacker, and in a career
        you, once you are the starter */
     for (const p of P) p.capt = !kick && !G.drill && (p.role === 'QB' || p.role === 'MLB' || (!!G.lock && p.team === 0 && p.role === G.lock && G.share >= 0.99));
@@ -1580,6 +1569,11 @@
     }
     G.me = G.lock && !kick && !(G.watch && G.wd && G.wd.own) ? (P.find(p => p.team === 0 && p.role === G.lock) || null) : ps.ret && ps.ret.hero ? ps.ret : null;
     G.sel = G.lock ? G.me : off === 1 && !G.coach ? (selRole && d[selRole]) || d.MLB : null;
+  }
+
+  /* where each man starts from: his spot is set, then (a change at the line) he slides there from where he stood,
+     or walks on from where he stood after the last play, or breaks the huddle */
+  function settleIn(was, stood, kick, off, bx, los, dir) {
     for (const p of P) {
       if (!kick) p.y = clamp(p.y, -11, 111);  // a deep safety near the goal line stands where the first step of the play would put him, so he does not hop there at the snap
       p.sx = p.x;
@@ -1610,6 +1604,52 @@
       }
     }
     camUpd(0, true);
+  }
+
+  function setupPlay(shift) {
+    const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
+    if (!shift) countSnap();
+    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;
+    G.dir = dir;
+    P = [];
+    for (const r of OLR) mkRel(off, r, OLX[r], -0.6, bx, los, dir);
+    const f = FORM[op.f], o = {};
+    for (const r in f) o[r] = mkRel(off, r, f[r][0] * fl, f[r][1], bx, los, dir);  // fl mirrors the formation when the play is flipped
+    const kick = op.cat === 'special', look = kick || op.fake;  // a fake lines up as the kick it fakes
+    ps = { t: 0, mode: kick ? 'kick' : op.run ? 'run' : 'pass', rpo: !!op.rpo, offTeam: off, qb: o.QB, carrier: o.QB, thrown: false, air: null, caught: false, handoff: false, open: false, turnover: false,
+      think: 0, scr: false, runner: null, recs: [], pa: !!op.pa, los, fd: G.fd, bx, drop: { x: clamp(bx + (op.roll || 0) * fl, 4, FW - 4), y: los - dir * (f && f.QB[1] <= -4 ? 7.5 : 6.5) }, kick: null, passer: null, tgt: null, tackler: null };
+    ps.keyed = adaptOn() && !!G.book && G.book.key === conceptOf(op.n) && op.cat !== 'special';  // 2.64: the play the other coach has keyed on: his men read it sooner
+    if (!shift && G.bookNote && adaptOn()) {
+      toast(G.bookNote);  // what the other coach has picked up on, once, as he changes his plan
+      G.bookNote = null;
+    }
+    if (look) kickLook(o, op, kick, off, bx, los, dir);
+    if (ps.mode === 'run') {
+      const rn = o[op.run.who];
+      ps.runner = rn;
+      rn.path = op.run.path.map(([x, y]) => [bx + x * fl, los + dir * y]);
+      rn.pi = 0;
+    }
+    giveRoutes(o, f, op, kick, dir);
+    const el = P.filter(p => !p.isOL && p !== o.QB), byx = [...el].sort((a, b) => a.x - b.x);
+    const d = placeDefense(off, op, dp, kick, look, el, byx, bx, los, dir);
+    assignMan(d, el, byx, bx, los, dir);
+    if (G.cov && !kick) coverageCalls(d, el);
+    if (!kick && alignOn()) manLeverage(d, bx, los, dir);
+    lineCalls(off, los, bx, 0);
+    ps.third = G.down === 3 && !kick ? off : null;  // counted when it ends: third downs tried and made
+    ps.down0 = G.down;
+    if (kick && op.n === 'Punt' && liveReturn()) {
+      // the free safety drops back to field the punt
+      const r = d.FS;
+      r.x = FW / 2;
+      r.y = clamp(los + dir * 40, 5, 95);
+      r.asg = 'ret';
+      ps.ret = r;
+      if (r.team === 0 && G.lock && G.kr) asHero(r);
+    }
+    whoIsWho(off, kick, d, selRole);
+    settleIn(was, stood, kick, off, bx, los, dir);
   }
 
   /* ---------- pre-snap motion ----------
@@ -10512,7 +10552,6 @@
      a whole frame when the players or the play are new, after that only what changed. */
   const NET = { role: null, send: null, pick: null, t: 0, sentP: null, sentPs: null, cache: null, onEnd: null, name: 'Your friend' };
   const NOG = new Set(['ros', 'box', 'scores', 'pgr', 'mateLog', 'potd', 'hl', 'drive', 'around', 'highs', 'recs', 'wd', 'liveP', 'toss', 'onEnd', 'onQuit', 'lineFn', 'goalsFn', 'race', 'my', 'form', 'stats', 'drill', 'callout', 'mate', 'hero', 'scene', 'pad', 'sprintBtn', 'stam', 'paused', 'chg']);  // chg: a throw being wound up is drawn on the thrower's own phone
-  const netOn = () => !!(G && G.net);
 
   function enc(v, d) {
     if (v == null || typeof v === 'boolean' || typeof v === 'string') return v;

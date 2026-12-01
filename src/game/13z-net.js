@@ -10,7 +10,6 @@
      a whole frame when the players or the play are new, after that only what changed. */
   const NET = { role: null, send: null, pick: null, t: 0, sentP: null, sentPs: null, cache: null, onEnd: null, name: 'Your friend' };
   const NOG = new Set(['ros', 'box', 'scores', 'pgr', 'mateLog', 'potd', 'hl', 'drive', 'around', 'highs', 'recs', 'wd', 'liveP', 'toss', 'onEnd', 'onQuit', 'lineFn', 'goalsFn', 'race', 'my', 'form', 'stats', 'drill', 'callout', 'mate', 'hero', 'scene', 'pad', 'sprintBtn', 'stam', 'paused', 'chg']);  // chg: a throw being wound up is drawn on the thrower's own phone
-  const netOn = () => !!(G && G.net);
 
   function enc(v, d) {
     if (v == null || typeof v === 'boolean' || typeof v === 'string') return v;
