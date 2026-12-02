@@ -167,10 +167,14 @@
   function join() {
     scr.innerHTML = `<div class="menu read vs"><button class="back" id="bk">‹ Back</button><h1 class="sm">Join a game</h1>
   <p class="tag">Type the code on your friend's phone.</p>
-  <form id="vjf"><input id="vjc" class="vcin" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Game code" inputmode="text"><button class="go sm" id="vjg" style="margin-top:10px">Join</button></form><p class="note" id="vn"></p></div>`;
+  <form id="vjf"><input id="vjc" class="vcin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Game code" inputmode="text"><button class="go sm" id="vjg" style="margin-top:10px">Join</button></form><p class="note" id="vn" aria-live="polite"></p></div>`;
     $('#bk').onclick = () => open();
     const box = $('#vjc');
-    box.oninput = () => (box.value = cleanCode(box.value));
+    box.oninput = () => {
+      const code = cleanCode(box.value);
+      if (box.value !== code) box.value = code;
+      $('#vn').textContent = '';
+    };
     $('#vjf').onsubmit = async e => {
       e.preventDefault();
       const code = cleanCode(box.value);

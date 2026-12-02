@@ -5,7 +5,7 @@
 <img src="icons/icon-512.png" width="112" align="right" alt="">
 
 **Full 11-on-11 football for your phone, played in portrait with one thumb, right in the browser.** Build a
-quarterback or a wide receiver from the combine to the Hall of Fame, call plays from a 49-play book in nine
+quarterback from the combine to the Hall of Fame, call plays from nine
 formations, and play every snap in 3D under the lights.
 
 **Play it now:** https://eddyarriaga00.github.io/pocket-football/ (no install; add it to your home screen and it
@@ -16,14 +16,14 @@ plays offline too)
 - **A career with a story.** The combine, draft day on a stage, contracts and trades, a rival at your position,
   press conferences after every game, a social feed that goes wild after a big day, awards night and a Hall of Fame
   induction.
-- **A real playbook.** 49 plays in nine formations and 13 coverages. Every team runs its own offense (air raid, power
+- **A real playbook.** 316 offensive calls across nine formations and 53 defensive calls. Every team runs its own offense (air raid, power
   run, pistol option and more), and the coach's top three calls change with the down, the distance and the score.
 - **Football's rules and feel.** The play clock and delay of game, the two-minute warning, coach's challenges,
   penalties, the hard count, onside kicks, kicks you swipe, rain and snow.
 - **A broadcast around it.** Two commentators, the stadium announcer, a crowd and a band, instant replays, cutscenes
   (the walkout, the coin toss, the trophy) and tracking numbers like top speed and completion probability.
 - **Play it your way.** Touch, keyboard, or any game controller.
-- **Built from scratch.** Plain JavaScript, three.js and GLSL shaders, with no build step. Every model, texture and
+- **Built from scratch.** Plain JavaScript, three.js and GLSL shaders, served as static files. Every model, texture and
   sound is generated in code (the commentary is recorded on a local, open speech model). All teams and players are
   fictional.
 
@@ -33,12 +33,10 @@ plays offline too)
 aligned the way the real league is by city. The nicknames and colors are this game's own: the Dallas Outlaws, the Green
 Bay Lumberjacks, the Kansas City Blaze, the San Francisco Fog and so on. Real league and team names are trademarks, so
 the game does not use them, or names made to sound like them. **Settings, Edit teams** lets you rename any team (city,
-nickname, short name, colors) on your own device; it stays in your browser. A season is ten weeks: your three division
-rivals twice and the four teams of another division of your conference, a different one each year. The four division
-winners of each conference make an eight-team playoff: the divisional round, the conference finals, the championship.
-A season saved in the old eight-team league finishes the old way and the next one starts in the full league.
-Half your games are on the road (five of ten, mixed through the season; in the playoffs the better seed hosts). On
-the road the field's midfield and the crowd are the other team's, you wear white, the crowd groans at your big plays,
+nickname, short name, colors) on your own device. The 32 teams play 17 games over 18 weeks, including a bye and two
+games against each division rival. Seven teams from each conference reach the playoffs: the four division winners and
+three wild cards. The top seed gets a first-round bye. Older saves finish their current season under their original format.
+On the road the field's midfield and the crowd are the other team's, you wear white, the crowd groans at your big plays,
 boos your walkout, roars on your third downs (a false start comes a little easier and your hard count is drowned
 out), and the stadium announcer is theirs; a road win is worth a little XP. In a league game both end zones carry the
 home team's name, and on the road the booth says what kind of place it is ("the visitors walk into a hostile
@@ -47,10 +45,10 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 
 ## Modes
 
-- **Career** (the main focus). Create one player, a quarterback or a wide receiver, and pick a build. At the combine you run a
+- **Career** (the main focus). Create a quarterback and pick a build. Existing wide-receiver careers remain playable. At the combine you run a
   40-yard dash and position drills; your grade sets your draft pick, your signing bonus and how much the coach trusts
   you. Starters play every drive of their unit, the rotation and backups share them, and good games and practice earn
-  the job. You play only your own snaps: the coach calls the plays and other drives are simulated. Stats and per-game
+  the job. Play your own snaps and choose from the coach’s calls. Watch, fast-forward or skip the other drives. Stats and per-game
   goals earn XP for ratings and abilities. Each week has practice, a game grade and a headline; a season has league
   leaders, honors and playoffs with a bracket. You sign a contract at the draft, can ask for a trade while it runs,
   and choose among the eight best offers when it ends. The draft is a full first round of 32. The coach has a word
@@ -68,22 +66,20 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   bar: long returns raise it, a fumble sits you down for the rest of that game and the next two, and a slump under 30
   costs you a week. The league board has a return yards race (every team's returner), kick return yards are a career
   high the broadcast calls out, and the booth has its own calls for a long punt return and for you.
-- **Season.** Take one team through the ten-week season and the eight-team playoff, calling and playing every snap. Your roster
+- **Season.** Take one team through the regular season and into the playoffs, calling and playing every snap. Your roster
   keeps its names, numbers and ratings all season, with a stat line for every player and team leaders.
 - **Exhibition.** One game between any two teams. You pick the difficulty, quarter length, kickoff time and weather.
 - **Online.** A global chat on the main menu: a name, the people online, mute and report on every line, a word
-  filter and slow mode. It runs on Firebase's free plan (docs/ONLINE.md has how to moderate). Head to head, phone to phone with a code, is next.
-- **Milestones.** Twelve things worth doing once (a shutout, a win in the rain, a title), earned in any mode.
+  filter and slow mode. It runs on Firebase's free plan (docs/ONLINE.md has how to moderate). Choose **Play a friend** to host or join a head-to-head game with a six-character code. Each coach calls one side of every snap.
+- **Milestones.** Achievements (a shutout, a win in the rain, a title), earned in any mode.
 - **Training camp.** Three short guided drills (passing, running, tackling), five plays each. A coaching card before
-  every snap says what to try, and each drill is scored with one to three stars. The game offers it the first time
-  you open it.
+  every snap says what to try, and each drill is scored with one to three stars. Camp also has free practice and a play editor for drawing your own routes. New players can start with a guided tutorial game.
 
 ## On the field
 
 - Pass plays, run plays, run-pass options, play action, screens, bootlegs, trick plays (a jet sweep, an end around for
-  your receiver), field goals, punts, live kickoffs, kneel and spike. 49 offensive plays from nine formations (Singleback,
-  Shotgun, I-Form, Gun Trips, Gun Empty, Pistol, Gun Bunch, Jumbo, Gun Slot) and thirteen defensive calls, several of
-  which show their own look before the snap (a safety rolled down, a blitzer walked up). A tag under the field names the
+  your receiver), field goals, punts, live kickoffs, kneel and spike. The offense uses nine formations (Singleback,
+  Shotgun, I-Form, Gun Trips, Gun Empty, Pistol, Gun Bunch, Jumbo, Gun Slot). Several defensive calls show their own look before the snap (a safety rolled down, a blitzer walked up). A tag under the field names the
   kind of play on every snap. Before the snap you can tap a receiver's letter to change his route, call an audible (the
   other plays from the same formation), flip the play, try a hard count (a fake snap count that now and then draws
   the defense offside, and once in a while makes your own lineman flinch), or send a receiver in motion: he steps off
@@ -136,7 +132,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   switches; the playoff bracket shows each team's color and seed; a new career's builds show their ratings as bars;
   the press conference has a legend for the tones and tiles for what your answers did.
 - Overtime gives both sides the ball: if the first scores, the second gets a possession to answer; level after
-  both, the next score wins. A kickoff touchback comes out to the 35. Computer teams run on about 37% of snaps.
+  both, the next score wins. Computer teams run on about 37% of snaps.
 - Standings break a tie on head-to-head, then division record, then point difference. MVP and Offensive Player of
   the Year, when they are not yours, go to the league's leaders.
 - Every formation lines up seven on the line with the tight end as its end, so he is an eligible receiver; only a
@@ -164,7 +160,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   second half down 2 or 5, or up 1).
 - Computer coaches make modern fourth-down calls: they go for it on 4th and 1 past their own 35, on 4th and short
   near midfield and on 4th and goal from the 2, and play it safe when ahead late.
-- Kickoffs follow the current rules: a touchback comes out to the 35, and a kick that lands short of the landing
+- Kickoffs follow the current rules: a kick into the end zone on the fly comes out to the 35. A kick that lands in the landing zone first and becomes a touchback comes out to the 20. A kick that lands short of the landing
   zone (outside the receiving 20) gives them the ball at their 40.
 - Both feet in: a ball caught out of bounds is incomplete, and a catch at the sideline or end line needs a toe tap.
 - As a receiver, your route is painted on the field before the snap and as you run it: bright from where you are to
@@ -224,8 +220,8 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 - The two-minute warning in the second and fourth quarters (quarters of three minutes or more): the clock stops at
   2:00 and the referee calls it. The referee also announces the coin toss and every timeout ("Timeout, Outlaws.
   That's their second timeout.").
-- A 35-second play clock when you have the ball: it shows next to the down from :35 and turns red at :05; let it run
-  out and it is a five-yard delay of game, called by the referee.
+- The play clock starts at 40 seconds after an ordinary play and 25 after a stoppage or change of possession.
+  Time spent in the huddle counts. Let the clock expire and the referee calls a five-yard delay of game.
 - Coach's challenge: a spot within half a yard of the line to gain is sometimes given the wrong side of it. Whoever
   the ruling went against may challenge (two a game; a challenge that fails costs a timeout): "Challenge the spot" on
   the next play-call screen. The other coach challenges the bad ones, and so does your coach in a career. The
@@ -377,9 +373,8 @@ tools/                  local server, test harness, interface audit, formatter, 
                         booth: commentary.json (the script) and voice.py (records it)
 ```
 
-Nothing is downloaded at run time except three.js 0.159.0 from cdnjs, the Archivo font from Google Fonts and the
-commentators' clips (after the first tap, and only while the commentary is switched on). There are no image or model
-files: the field, the crowd, the players and every sound but the two commentators are generated in code.
+The browser loads three.js, the Archivo font and the commentary packs. Optional online features use Firebase for
+accounts, cloud saves and chat, and PeerJS to connect two players. The stadium and player models are generated in code.
 Without WebGL the game falls back to its 2D canvas renderer.
 
 ### The broadcast booth
@@ -409,14 +404,21 @@ the tool gives the whole booth a new voice in about five minutes.
 python3 tools/serve.py 8000
 ```
 
-Then open http://localhost:8000. The server sends no-cache headers, so edits show up on reload.
+Open http://localhost:8000/dev.html to load the unminified scripts and CSS. Edit the engine in `src/game/`
+and run `python3 tools/build.py` to join its pieces into `js/game.js` and rebuild the production bundles.
+Open http://localhost:8000 to check the production game. Run `python3 tools/build.py --check` to check the build stamp.
 
 ## Testing
 
-Load the harness in the browser console:
+Open the local game with `/?test` and load the harness in the browser console:
 
 ```js
-await fetch('tools/harness.js?' + Date.now()).then(r => r.text()).then(t => (0, eval)(t))
+await new Promise(resolve => {
+  const script = document.createElement('script');
+  script.src = 'tools/harness.js';
+  script.onload = resolve;
+  document.head.appendChild(script);
+});
 ```
 
 - `H.sim(12, 180)` plays computer against computer and reports yards per carry, completion rate and so on.
