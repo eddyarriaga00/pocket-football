@@ -265,6 +265,7 @@
     C.stats = ZERO();
     C.reg = ZERO();  // the regular season alone: season records count it, the way the league's do
     C.log = [];
+    delete C.midFocus;
     setRival();
     pickGoals();
   }
@@ -1606,6 +1607,43 @@
   function storyResultHtml(game) {
     const beat = game.story, scene = beat && CHAPTER_SCENES[beat.stage], reply = scene?.[2][beat.reply];
     return reply ? `<section class="chap"><small>${esc(CHAP_NAME[beat.stage])}</small><b>${esc(scene[0])}</b><p class="note">You said “${esc(reply[0])}”</p><p>${esc(reply[beat.met ? 2 : 3])}</p></section>` : '';
+  }
+
+  const FOCUS_XP = 250;
+  const midAssignments = { grade: 'Earn a B or better', goals: 'Meet two weekly game goals' };
+
+  function remainingMatchups() {
+    const remaining = [];
+    C.sched.slice(C.week).forEach((round, offset) => {
+      const pair = round.find(p => p.includes(C.team));
+      if (pair) remaining.push({ week: C.week + offset + 1, home: pair[0] === C.team, opp: pair.find(t => t !== C.team) });
+    });
+    return remaining;
+  }
+
+  function midseasonHtml() {
+    const regular = C.phase === 'reg', f = C.midFocus;
+    if (regular && C.week < Math.ceil(C.sched.length / 2) || !regular && !f) return '';
+    let briefing = '', choices = '';
+    if (regular) {
+      const remaining = remainingMatchups();
+      const seeds = LG.nfl(C) ? LG.race(C).filter(row => row.seed).map(row => row.t)
+        : LG.full(C) ? LG.confSeeds(C, team(C.team).conf) : LG.seeds(C).slice(0, 4);
+      const seed = seeds.indexOf(C.team) + 1;
+      const grades = C.log.filter(g => g.grade && !g.ps).slice(-3).map(g => esc(g.grade));
+      const rivals = remaining.filter(g => LG.full(C) && LG.divOf(g.opp) === LG.divOf(C.team));
+      briefing = `<p>${esc(team(C.team).ab)} · ${recTxt(C.team)} · ${seed ? 'Currently seeded #' + seed : 'Outside the playoff field'}</p>
+        ${grades.length ? `<p>Recent grades, oldest first · ${grades.join(' → ')}</p>` : ''}
+        ${rivals.length ? `<p>Division games ahead · ${rivals.map(g => 'W' + g.week + (g.home ? ' vs ' : ' at ') + esc(team(g.opp).ab)).join(' · ')}</p>` : ''}`;
+      if (!f && !C.ps && remaining.length) {
+        const span = Math.min(3, remaining.length), need = Math.min(2, span);
+        choices = `<p class="cvo"><b>Position coach</b> “Pick one thing I can look for on film. Give me ${need === 1 ? 'one game' : 'two games'} like that before we meet again.”</p>
+          <p class="note">Hit your target in ${need} of your next ${span} regular-season appearance${span === 1 ? '' : 's'} for ${FOCUS_XP} XP.</p>
+          <div class="row2">${Object.entries(midAssignments).map(([key,label]) => `<button class="btn2" data-mid-focus="${key}">${label}</button>`).join('')}</div>`;
+      }
+    }
+    const report = f ? `<p><b>${midAssignments[f.key]}</b> · ${f.hits}/${f.need} qualifying games</p><p class="note">${f.hits >= f.need ? 'Coach signed off · +' + FOCUS_XP + ' XP earned' : !regular || f.used >= f.span ? 'Assignment closed · target missed' : `${f.span - f.used} regular-season appearance${f.span - f.used === 1 ? '' : 's'} left`}</p>` : '';
+    return `<div class="chap"><small>Midseason review</small><b>Second-half game plan</b>${briefing}${choices}${report}</div>`;
   }
 
   function chapterHtml() {
@@ -3043,7 +3081,7 @@
   ${tab==='home'?`${tilesHtml()}
   ${inboxHtml()}
   ${C.ageNote && C.week === 0 && C.phase === 'reg' ? `<p class="note">${esc(C.ageNote)}</p>` : ''}
-  ${nextCard()}${C.pre?'':chapterHtml() + storySceneHtml(C.chap.stage)}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
+  ${nextCard()}${C.pre?'':midseasonHtml() + chapterHtml() + storySceneHtml(C.chap.stage)}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
   ${tab==='home'?`  <div class="hset${setOpen?' open':''}"><button class="hsum" id="hset" aria-expanded="${setOpen}"><b>Game settings</b><span>${PG.LEVELS[PG.lvlOf(C)]} · ${C.ql/60}-min quarters${C.pos==='WR'?` · ${C.kr===false?'offense only':'returns kicks'}`:''}</span></button>
   ${setOpen?`  <h2>Difficulty</h2>${PG.diffSlider('hd', PG.lvlOf(C))}
   <p class="note">All-Pro pays 20% more XP, Legend 30%.</p>
@@ -3056,6 +3094,13 @@
   <h2>Career</h2><div class="row3${canTrade()?' four':''}"><button class="btn2" id="saves">Careers</button><button class="btn2" id="edt">Edit teams</button>${canTrade()?`<button class="btn2${sure?' on':''}" id="trade">${sure?'Confirm trade':'Ask for a trade'}</button>`:''}<button class="btn2 warn" id="ret">Retire</button></div>
   ${canTrade()?`<p class="note">${sure?`Tap Confirm trade to join the ${full(tradeTo())} as their starter.`:'A trade sends you to the weakest other team as its starter, once a season.'}</p>`:''}`:''}</div>`;
       $('#bk').onclick = PG.showMenu;
+      scr.querySelectorAll('[data-mid-focus]').forEach(b => b.onclick = () => {
+        if (C.midFocus) return;
+        const span = Math.min(3, remainingMatchups().length);
+        C.midFocus = { key: b.dataset.midFocus, span, need: Math.min(2, span), used: 0, hits: 0 };
+        persist();
+        keepScroll(draw);
+      });
       scr.querySelectorAll('[data-story]').forEach(b => b.onclick = () => {
         C.storyChoice = { season: C.season, stage: C.chap.stage, reply: +b.dataset.story };
         persist();
@@ -3376,6 +3421,12 @@
     const fell = recordsAfter(m, playoff0);  // league records
     if (fell.length) C.setRec = 1;
     for (const f of fell) items.push([`League record \u00b7 ${f.kind === 'game' ? 'single game' : 'season'} ${f.label.toLowerCase()}`, 500]);
+    const focus = C.midFocus;
+    if (!playoff0 && focus && focus.used < focus.span && focus.hits < focus.need) {
+      focus.used++;
+      if (focus.key === 'grade' ? pts >= GRADES.indexOf('B') : met >= 2) focus.hits++;
+      if (focus.hits === focus.need) items.push(['Midseason assignment', FOCUS_XP]);
+    }
     const xp = items.reduce((t, [, v]) => t + v, 0) + met * GOAL_XP;
     for (const k in m) {
       C.stats[k] = (C.stats[k] || 0) + m[k];
