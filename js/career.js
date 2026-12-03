@@ -1529,6 +1529,23 @@
     return `<p class="note">Earlier · ${CHAP_NAME[previous.stage]} · ${goals.length}/3 goals · ${fmt(goals.length * CHAP_XP)} XP${goals.length ? `<br>${goals.map(esc).join(' · ')}` : ''}</p>`;
   }
 
+  function recordChapterProgress(game, before) {
+    const after = chapter(), advances = [];
+    for (const goal of after.list) {
+      const old = before.list.find(g => g.id === goal.id);
+      if (!old || goal.v <= old.v || C.chap.done.includes(goal.id)) continue;
+      advances.push({ label: goal.d, from: old.v, to: goal.v, target: goal.of });
+    }
+    if (advances.length) game.chapterProgress = { stage: after.stage, advances };
+  }
+
+  function chapterProgressHtml(game) {
+    const progress = game.chapterProgress;
+    if (!progress) return '';
+    return `<section class="chap"><small>Chapter progress · ${esc(CHAP_NAME[progress.stage])}</small>
+      ${progress.advances.map(g => `<div class="cg${g.to >= g.target ? ' on' : ''}"><span>${esc(g.label)}</span><em>${fmt(g.from)} → ${fmt(g.to)} / ${fmt(g.target)}${g.to >= g.target ? ' · Done' : ''}</em></div>`).join('')}</section>`;
+  }
+
   function chapterHtml() {
     const c = chapter();
     if (C.phase === 'done') {
@@ -1604,7 +1621,7 @@
     while (at < list.length) cells.push(done(list[at], at++));
     if (!reg.length && C.phase !== 'done') cells.push('<span class="nxt"><b>·</b><small>next</small></span>');
     return `<h2>Schedule</h2><div class="schd">${cells.join('')}</div>
-  ${g ? `<div class="glog one"><div><i class="gb ${cls(g)}">${g.grade || '–'}</i><div><b>${g.wk} ${g.away ? 'at' : 'vs'} ${team(g.opp).name} · ${g.res} ${g.us}–${g.them}</b><small>${g.line || ''}</small></div></div></div>` : '<p class="note">Tap a game you have played for your line in it.</p>'}`;
+  ${g ? `<div class="glog one"><div><i class="gb ${cls(g)}">${g.grade || '–'}</i><div><b>${g.wk} ${g.away ? 'at' : 'vs'} ${team(g.opp).name} · ${g.res} ${g.us}–${g.them}</b><small>${g.line || ''}</small></div></div></div>${chapterProgressHtml(g)}` : '<p class="note">Tap a game you have played for your line in it.</p>'}`;
   }
 
   /* this week's game: the home city's weather, the same every time it is asked (so the forecast on the hub is what you
@@ -3213,6 +3230,7 @@
   }
 
   function gameEnd(r, opp) {
+    const chapterBefore = chapter();
     let us = r.score[0], them = r.score[1];
     const m = r.my;
     if (C.phase !== 'reg' && us === them) {
@@ -3321,7 +3339,8 @@
     }
     const moved = role1 === role0 ? '' : ROLES.findIndex(r => r[1] === role1) < ROLES.findIndex(r => r[1] === role0) ? ` The coach moves you up: ${role1.toLowerCase()}.` : ` The coach moves you down: ${role1.toLowerCase()}.`;
     const wk = LG.short(C), playoff = C.phase !== 'reg';
-    C.log.push({ wk, opp, us, them, res, line: line(m), grade, pts, met, started: role0 === 'Starter', away, w: playoff ? undefined : w0 });
+    const game = { wk, opp, us, them, res, line: line(m), grade, pts, met, started: role0 === 'Starter', away, w: playoff ? undefined : w0 };
+    C.log.push(game);
     C.news = headline(m, won, us, them, opp);
     if (potw) C.news += `. Named the ${confName} Player of the Week`;
     if (potm) C.news += `. ${confName} Player of the Month for ${HN.months(C)[mo][2]}`;
@@ -3357,6 +3376,7 @@
         if (h && h.season === C.season) h.awards = (h.awards || []).concat('Championship Game MVP');
       }
     } else pickGoals();
+    recordChapterProgress(game, chapterBefore);
     newsAfter(wk, fin, !playoff0);
     extensionCheck();
     C.coach = coachSays(m, grade, pts, won, met, role0, role1);
@@ -3417,6 +3437,7 @@
   <div data-pt="r0"><div class="trk" style="margin-top:0"><span><b data-cu="res${C.log.length}" data-v="${Math.round(xp)}" data-from="0" data-pre="+">+${fmt(xp)}</b> XP earned</span><span><b>${C.trust}</b> coach trust (${dTrust>=0?'+':''}${dTrust})</span></div>
   ${snapG||pt?`<div class="trk" style="margin-top:6px">${snapG?`<span><b>${snapAvg(snapG)}</b> snap grade · ${snapG.n} snaps</span>`:''}${pt?`<span><b>${Math.round(pt.chem)}</b> chemistry with ${esc(pt.last)} (${dChem>=0?'+':''}${dChem})</span>`:''}</div>`:''}
   ${snapG&&snapG.best?`<div class="bw"><div><i class="${gcl(snapG.best[0])}">${snapG.best[0]}</i><span><small>Best snap</small>${esc(snapG.best[1])}</span></div>${snapG.worst&&snapG.worst!==snapG.best?`<div><i class="${gcl(snapG.worst[0])}">${snapG.worst[0]}</i><span><small>Worst snap</small>${esc(snapG.worst[1])}</span></div>`:''}</div>`:''}
+  ${chapterProgressHtml(game)}
   <p class="rsn">${esc(C.news)}</p>
   ${callRes?`<p class="callout ${callRes.backed?'ok':'no'}"><small>${callRes.backed?'You backed it up':'You ate your words'}</small>\u201c${esc(callRes.quote)}\u201d</p>`:''}
   ${notes.length?`<ul class="fct">${notes.map(([k,t])=>`<li class="n-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE_ICON[k]}</svg><span>${t}</span></li>`).join('')}</ul>`:''}</div>
