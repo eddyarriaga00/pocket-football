@@ -1,7 +1,7 @@
 /* src/game/09-kicks-and-controllers.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
   /* ---------- the kick swipe ----------
      Your field goals, punts and kickoffs are kicked with a swipe up the screen: its angle is the aim, its length and
-     speed the power. The timing meter (Space, or the Kick button) still works. */
+     speed the power. Punts also accept the timing meter. */
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
@@ -30,7 +30,7 @@
 
   /* ---------- the kick goes on its own (2.49) ----------
      When the red count is done on your field goal, extra point or punt, the ball is snapped without waiting for you,
-     and on your kickoff the kicker starts his run-up. You still kick it: the Kick button on the timing bar, or a swipe,
+     and on your kickoff the kicker starts his run-up. You still kick it: a swipe (punts also take the Kick button),
      while the holder has it down or the punter has it in his hands (the play animation waits for you there), or as the
      kicker runs up to the ball (kick on the way and his foot meets it when he gets there). Wait too long and the rush
      gets there: the kick is blocked. A kickoff has no rush: the kicker gets to the ball, hesitates, and mis-hits it
@@ -389,7 +389,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, kickO: { A: 'main', Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, onside: { Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, rush: { A: 'power', B: 'juke', X: 'spin', LB: 'switch' }, rushlock: { A: 'power', B: 'juke', X: 'spin' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));

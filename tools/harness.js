@@ -45,7 +45,13 @@ window.H = (() => {
       else throw new Error('call state without cards');
     } else if (d().lockLeft && d().lockLeft() > 0) return;  // the set count: Snap or Kick now would be a flag
     else if (G.state === 'pre' && (G.pad === 'snap' || G.pad === 'ready')) key('Space', ' ');
-    else if (G.state === 'kickm') key('Space', ' ');
+    else if (G.state === 'kickm' || (G.state === 'pre' && ps.mode === 'ko' && ps.offTeam === 1)) {
+      if (G.kGo == null && !G.net) return;
+      const canvas = q('#c'), r = canvas.getBoundingClientRect();
+      for (const [type, height] of [['pointerdown', 0.8], ['pointerup', 0.25]]) {
+        canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height * height }));
+      }
+    }
     else if (G.state === 'live' && G.pad === 'pass' && ps.t > 1.6 + Math.random()) {
       let b = 0, bo = -1;
       ps.recs.forEach((r, i) => {

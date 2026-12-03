@@ -503,8 +503,7 @@
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
         G.kGo = null;
-        G.meter = rnd(3);
-        kickHint(G.patKick != null ? 'Extra point' : fg ? `${d} yards` : 'Punt');  // one line on the narrowest phone; the tag below names the kick
+        if (!fg) G.meter = rnd(3);
         voPre();
         return;
       }

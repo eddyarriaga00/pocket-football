@@ -195,7 +195,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   sit out the backup is on the field under his own name and number.
 - Kick with a swipe: field goals, extra points, punts and your kickoffs, in a career too (your team's kicks are yours to
   make whatever your position). The swipe's angle is the aim and its length and speed the power: a straight, strong
-  swipe splits the uprights, a soft kickoff stays in play. A kickoff has the same timing bar as a field goal: stop it in the green for a deep kick. The timing bar still works. The extra point is a real kick
+  swipe splits the uprights, a soft kickoff stays in play. Field goals and kickoffs use the swipe alone. Punts also have a timing bar. The extra point is a real kick
   from the 15, not a roll of the dice.
 - With the ball: Sprint, Juke, Spin, Power (truck a tackler in front of you, stiff-arm one beside you) and Hurdle.
 - On defense: Switch, Dive, Hit (a hit stick that can jar the ball loose) and Strip.
@@ -323,7 +323,8 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 | | Touch | Keyboard | Controller |
 |---|---|---|---|
 | Move | Drag anywhere on the field | Arrows / WASD | Left stick or d-pad |
-| Snap, ready, kick | The large button | Space | A |
+| Field goal, extra point, kickoff | Swipe up on the field | Drag up with the mouse | — |
+| Snap, ready, punt | The large button | Space | A |
 | Throw it away (as quarterback) | Away | Z | LB |
 | Pass (as quarterback) | Hold a lettered receiver or its button: a green bar fills with power. Let go to throw (a quick tap is a lob, a full bar a bullet) | 1–5 | Each receiver wears a button's letter: A, B, X, Y or RB (hold, let go) |
 | Call for the ball (career receiver) | Call | C | A |

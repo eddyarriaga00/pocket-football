@@ -24,8 +24,8 @@
     pass: { pic: 'hold', h: 'A pass', t: ['Each receiver gets a letter. Hold his letter or its button and a ring fills.', 'Let go in the green to complete it. The farther he is, the longer you hold.'] },
     downs: { pic: 'field', h: 'Downs', t: ['The bar at the top keeps count: “2nd & 6” is your second try, with 6 yards to go.', 'Gain the 10 and it is first down again.'] },
     jump: { pic: 'swipe', h: 'Jump ahead: a field goal', t: ['Fourth down near their end zone: kick it through the posts for 3 points.'] },
-    kick: { pic: 'swipe', h: 'Kick it', t: ['After the count the snap comes on its own: then kick. Swipe up on the field (the angle aims it),', 'or tap Kick while the moving marker is in the green. Too slow and they block it.'], key: ['kick', 'main'] },
-    ko: { pic: 'swipe', h: 'Your kickoff', t: ['After you score, you kick off. A long, quick swipe up kicks it deep.', 'Or tap Kick in the green as your kicker runs up.'], key: ['kick', 'main'] },
+    kick: { pic: 'swipe', h: 'Kick it', t: ['After the count the snap comes on its own: then kick. Swipe up on the field toward the posts.', 'Swipe longer and faster for distance. Wait too long and the rush can block it.'] },
+    ko: { pic: 'swipe', h: 'Your kickoff', t: ['After you score, you kick off. A long, quick swipe up kicks it deep.', 'Angle your swipe to place the ball left or right as your kicker runs up.'] },
     dcall: { pic: 'card', h: 'Now you defend', t: ['Pick a defense. Zone guards an area, Man follows one receiver, Blitz sends extra rushers.'] },
     def: { pic: 'def', h: 'Stop them', t: ['You play the defender with the ring: tap any defender to take him, or Switch for the one nearest the ball.', 'After the snap drag to chase the ball carrier, then tap Wrap to tackle (Dive reaches farther).'], key: ['def', 'wrap'] },
   };
@@ -142,7 +142,7 @@
     snd('chime');
     const row = (pic, b, s) => `<div class="tre"><svg class="tpic sm" viewBox="0 0 72 56" aria-hidden="true">${TUT_PIC[pic]}</svg><div><b>${b}</b><span>${s}</span></div></div>`;
     scr.innerHTML = `<div class="menu read tutend"><h1 class="sm">You’re <em>ready</em></h1><p class="tag">That is the whole game. The rest is practice.</p>
-  ${row('card', 'Call a play', 'Your coach’s picks come first')}${row('tap', 'Snap', 'When the button turns green')}${row('drag', 'Run', 'Drag to steer, Sprint in the open')}${row('hold', 'Pass', 'Hold the letter, let go in the green')}${row('swipe', 'Kick', 'Swipe up, or Kick in the green')}${row('def', 'Defend', 'Switch, chase, Wrap to tackle')}
+  ${row('card', 'Call a play', 'Your coach’s picks come first')}${row('tap', 'Snap', 'When the button turns green')}${row('drag', 'Run', 'Drag to steer, Sprint in the open')}${row('hold', 'Pass', 'Hold the letter, let go in the green')}${row('swipe', 'Kick', 'Swipe up to kick. Angle to aim.')}${row('def', 'Defend', 'Switch, chase, Wrap to tackle')}
   <button class="go" id="tuc">Start a career</button><div class="row2"><button class="btn2" id="tua">Play it again</button><button class="btn2" id="tum">Menu</button></div>
   <p class="note">Every control is in How to play, and the Tutorial tile on the menu plays this game again.</p></div>`;
     $('#tuc').onclick = () => (PG.career ? PG.career.open() : showMenu());

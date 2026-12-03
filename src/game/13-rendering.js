@@ -722,7 +722,11 @@
     if (pad.classList.contains('anyopen') !== any) pad.classList.toggle('anyopen', any);  // the men who are not open step back
     const ko = koMine(), m = $('#meter'), km = G.state === 'kickm' || ko;
     if (m.hidden === km) m.hidden = !km;
-    if (ko) kickHint('Kickoff');  // the same bar as a field goal
-    if (km) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
+    if (km) {
+      const punt = !ko && G.op?.n === 'Punt';
+      const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17) + ' yards';
+      kickHint(what, Math.ceil(lockLeft()));
+      if (punt) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
+    }
   }
 

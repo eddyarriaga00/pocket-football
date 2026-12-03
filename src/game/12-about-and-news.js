@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],
     ['2.79', 'December 2026', ['Meet your position coach at midseason. Review your recent grades, playoff position and remaining division games, then choose a second-half assignment worth 250 XP.']],
     ['2.78', 'December 2026', ['Each career chapter has a conversation to play through. Choose your reply on the career hub, see how it turns out after your next game, and revisit the scene in your schedule.']],
     ['2.77', 'December 2026', ['Career results show which chapter goals you advanced that game, with the counts before and after. Tap a played game in your season schedule to revisit its progress.']],
@@ -393,7 +394,7 @@
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
       ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
-      ['post', 'Special', 'The Special tab has punts, field goals (stop the marker in the green), kneel and spike.'],
+      ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
@@ -453,11 +454,14 @@
   };
   /* the line over the kick meter: what is being kicked, and under it how (two short lines, so neither wraps on a
      narrow phone) */
-  function kickHint(what) {
+  function kickHint(what, wait) {
     const m = $('#mtxt');
-    if (m.dataset.k === what) return;
-    m.dataset.k = what;
-    m.innerHTML = `<b>${what}</b><span>Swipe up, or stop in the green</span>`;
+    const key = what + wait;
+    if (m.dataset.k === key) return;
+    const punt = what === 'Punt';
+    $('#meter .bar').hidden = !punt;
+    m.dataset.k = key;
+    m.innerHTML = `<b>${what}</b><span>${wait ? 'Wait · ' + wait : punt ? 'Swipe up, or stop in the green' : 'Swipe up to kick · angle to aim'}</span>`;
   }
 
   function showExh() {

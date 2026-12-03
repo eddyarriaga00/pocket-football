@@ -680,7 +680,7 @@
     };
   }
 
-  /* The extra point, kicked: the ball at the 15, a 32-yard field goal worth one, kicked with the swipe or the meter
+  /* The extra point, kicked: the ball at the 15, a 32-yard field goal worth one, kicked with a swipe
      like any other. It used to be a roll of the dice, good 96 times in 100, with no kick at all. */
   function patKick(t) {
     G.pat = null;
