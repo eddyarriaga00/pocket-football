@@ -439,7 +439,10 @@
     const a = PG.audio;
     if (!a) return;
     if (goodFor === fans) a.crowd.cheer(size, dur);
-    else if (size >= 0.7) a.crowd.groan(size * 0.9);
+    else if (size >= 0.7) {
+      a.crowd.groan(size * 0.9);
+      if (size >= 0.9) a.crowd.visitingFans(size);
+    }
     else a.crowd.ooh(size);
   }
 
@@ -451,7 +454,7 @@
     if (G.down >= 3) v += 0.15;
     if (G.q >= 4 && Math.abs(G.score[0] - G.score[1]) <= 8) v += 0.2;
     if (G.state === 'live') v += 0.15;
-    else if (G.poss === 1 && G.state === 'pre') v += 0.1;  // loud when the home defense is out there
+    else if (G.poss !== (G.home || 0) && G.state === 'pre') v += 0.1;  // loud when the home defense is out there
     return Math.min(1, v);
   }
 

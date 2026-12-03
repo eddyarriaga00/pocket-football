@@ -209,11 +209,11 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   harder to catch and hold.
 - Instant replays of big plays, at half speed from the sideline and then again from the reverse angle (a camera ahead
   of the play looking back at the ball carrier), a flyover before kickoff, three officials who signal, a player of the game.
-- A broadcast booth: a play-by-play man and an analyst call the game ("Third and six." ... "He goes deep!" ...
+- A broadcast booth: Ellis Ward calls the play and Cal Danner breaks it down ("Third and six." ... "He goes deep!" ...
   "Touchdown, Outlaws!" ... "You can't draw it up any better than that."), and sum up scoring drives ("Twelve plays on
   the drive."). The referee announces penalties over the stadium speakers ("Holding, offense. Ten yard penalty.
   Repeat third down."), the stadium announcer welcomes everybody before the opening kick and leads the crowd's
-  "FIRST DOWN!", and the calls know who has the ball ("The quarterback keeps it himself!"). 365 recorded lines, every one
+  "FIRST DOWN!", and the calls know who has the ball ("The quarterback keeps it himself!"). The fictional booth introduces itself on air and in captions. New rookie classes draw from an expanded name pool. Every line is
   written for this game and spoken by an open speech model; the big calls cut in over the small talk, and the crowd
   sits under them. Settings can turn the commentary off; the referee and the announcer are part of the stadium.
 - The two-minute drill: late in a half an offense that needs points goes no-huddle, with less time off the clock
@@ -293,7 +293,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 - A stadium you can hear, the rest of it made in code: pads that crack harder the faster the hit,
   the defense calling out the formation before the quarterback starts and whooping after a sack or a takeaway, a field
   goal that clangs off the upright (in, or out), the ball thudding on the turf,
-  a crowd that chants, boos a flag on the home team and builds a wall of noise on third down, the referee's call
+  a crowd that chants, boos a flag on the home team and builds a wall of noise on third down, a visiting section cheering through the home groan on big road plays, the referee's call
   echoing over the speakers, the crowd finishing the announcer's "first down", a band in the stands and a halftime show.
 - Players run on feet that stay where they land: the legs are solved each frame so a planted foot neither slides nor
   sinks, forward, backward or in a sideways shuffle, and linemen crouch with their soles flat on the turf. A defender

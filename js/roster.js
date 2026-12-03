@@ -41,6 +41,10 @@
     'Womack', 'Worley', 'Wright', 'Yancey', 'Yoder', 'Youngblood', 'Zeller'];
   const LAST = [...new Set(SUR.concat(MORE))];
 
+  const rookieFirst = FIRST.concat(['Auden', 'Cassian', 'Dakai', 'Eamon', 'Idris', 'Jairo', 'Kellan', 'Lachlan', 'Nakoa', 'Omari', 'Ravi', 'Sefu']);
+  const rookieLast = LAST.concat(['Adebayo', 'Alcazar', 'Bracken', 'Caldera', 'Chinonso', 'Dunleith', 'Fale', 'Gadison', 'Harker',
+    'Ishida', 'Kauri', 'Larkspur', 'Morante', 'Nwankwo', 'Orantes', 'Palisade', 'Renwick', 'Sundell', 'Tavita', 'Valejo', 'Whitcombe', 'Zoric']);
+
   /* [position, how many, the engine's slots its starters fill (in depth order), the jersey number ranges it may wear
      (the NFL's rule since 2024, the usual ones first), the body type the reserves on the sideline get] */
   const COMP = [
@@ -117,11 +121,11 @@
         if (p.age >= 37 || (p.age >= 32 && q() < 0.3) || q() < (st ? 0.05 : 0.14)) {
           // gone: a rookie has his place and his number
           lasts.delete(p.last);
-          let last = pk(LAST);
-          for (let tries = 0; lasts.has(last) && tries < 40; tries++) last = pk(LAST);
+          let last = pk(rookieLast);
+          for (let tries = 0; lasts.has(last) && tries < 40; tries++) last = pk(rookieLast);
           lasts.add(last);
-          let first = pk(FIRST);
-          for (let tries = 0; fulls.has(first + ' ' + last) && tries < 40; tries++) first = pk(FIRST);
+          let first = pk(rookieFirst);
+          for (let tries = 0; fulls.has(first + ' ' + last) && tries < 40; tries++) first = pk(rookieFirst);
           fulls.add(first + ' ' + last);
           Object.assign(p, { first, last, name: last, full: first + ' ' + last, age: 21 + Math.floor(q() * 3), d: st ? Math.round(-9 + q() * 12) : Math.round(-7 - q() * 8), rk: true });
         } else if (p.age <= 26 && q() < 0.5) p.d = Math.min(9, p.d + 1);  // the young get better

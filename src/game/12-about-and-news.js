@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.81', 'December 2026', ['Ellis Ward and Cal Danner have 18 new recorded calls, from the opening kickoff to fourth-down conversions and late ties. Their names appear in commentary captions.', 'Listen for the visiting section after big road plays. New rookie classes also draw from a larger pool of first and last names.']],
     ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],
     ['2.79', 'December 2026', ['Meet your position coach at midseason. Review your recent grades, playoff position and remaining division games, then choose a second-half assignment worth 250 XP.']],
     ['2.78', 'December 2026', ['Each career chapter has a conversation to play through. Choose your reply on the career hub, see how it turns out after your next game, and revisit the scene in your schedule.']],

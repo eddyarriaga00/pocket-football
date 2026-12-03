@@ -27,7 +27,7 @@
   if (S.ann === undefined) S.ann = true;
   if (S.vol === undefined) S.vol = 2;
   const VOL = [0.45, 0.7, 1], TRIM = 0.8;  // Settings: low, medium, high; and the headroom left above the limiter
-  const BOOTH = 1.5, ANALYST = 0.84;  // the commentators' level against everything else, and the analyst's against the play-by-play man's (he is the deeper voice, and the second one)
+  const BOOTH = 1.5, ANALYST = 0.94;  // the commentators' level against everything else, and the analyst's against the play-by-play man's (he is the deeper voice, and the second one)
   let deaf = false;  // test hook: the mix runs, but nothing reaches the speakers
 
   let ctx = null;  // the live AudioContext, created on the first tap
@@ -906,6 +906,14 @@
       chain(s, gain(ctx, Math.min(1, 0.3 + 0.55 * a)), bus.crowd);
       s.start();
     },
+    visitingFans(amount) {
+      if (!this.nodes || !S.snd || ctx.state !== 'running' || !stems) return;
+      const t = ctx.currentTime + 0.18, src = ctx.createBufferSource();
+      src.buffer = stems.roar;
+      src.playbackRate.value = rnd(0.96, 1.04);
+      chain(src, filter(ctx, 'lowpass', 3200), envHold(ctx, t, 0.18, 0.32 * amount, 0.32, 1.3), pan(ctx, 0.58), this.nodes.out);
+      src.start(t, rnd(0, 2), 2);
+    },
     groan(amount) {
       this.react('groan', amount);
     },
@@ -1457,7 +1465,11 @@
       }
       let bag = this.bags[call];
       if (!bag || !bag.length) {
-        bag = this.bags[call] = all.slice().sort(() => Math.random() - 0.5);
+        bag = this.bags[call] = all.slice();
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
         bag.n = all.length;
         if (bag.length > 1 && bag[bag.length - 1] === this.last[call]) bag.reverse();  // not the same one twice running
       }

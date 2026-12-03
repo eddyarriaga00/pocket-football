@@ -122,7 +122,7 @@
   /* Captions (Settings > Comfort): the words of the line being said, under the scoreboard, with who says it. The
      words (js/captions.js, written by tools/captions.py) are fetched the first time captions are on. audio.js calls
      caption() as each recorded line starts. */
-  const CAP_WHO = { p: 'Play-by-play', a: 'Analyst', r: 'Referee', s: 'Stadium', q: 'Quarterback', d: 'Defense', e: 'Defense' };
+  const CAP_WHO = { p: 'Ellis Ward · Play-by-play', a: 'Cal Danner · Analyst', r: 'Referee', s: 'Stadium', q: 'Quarterback', d: 'Defense', e: 'Defense' };
   let capT = 0, capTag = null;
   function capWords() {
     if (window.PG.CAPS || capTag) return;
@@ -7980,7 +7980,10 @@
     const a = PG.audio;
     if (!a) return;
     if (goodFor === fans) a.crowd.cheer(size, dur);
-    else if (size >= 0.7) a.crowd.groan(size * 0.9);
+    else if (size >= 0.7) {
+      a.crowd.groan(size * 0.9);
+      if (size >= 0.9) a.crowd.visitingFans(size);
+    }
     else a.crowd.ooh(size);
   }
 
@@ -7992,7 +7995,7 @@
     if (G.down >= 3) v += 0.15;
     if (G.q >= 4 && Math.abs(G.score[0] - G.score[1]) <= 8) v += 0.2;
     if (G.state === 'live') v += 0.15;
-    else if (G.poss === 1 && G.state === 'pre') v += 0.1;  // loud when the home defense is out there
+    else if (G.poss !== (G.home || 0) && G.state === 'pre') v += 0.1;  // loud when the home defense is out there
     return Math.min(1, v);
   }
 
@@ -9182,6 +9185,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.81', 'December 2026', ['Ellis Ward and Cal Danner have 18 new recorded calls, from the opening kickoff to fourth-down conversions and late ties. Their names appear in commentary captions.', 'Listen for the visiting section after big road plays. New rookie classes also draw from a larger pool of first and last names.']],
     ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],
     ['2.79', 'December 2026', ['Meet your position coach at midseason. Review your recent grades, playoff position and remaining division games, then choose a second-half assignment worth 250 XP.']],
     ['2.78', 'December 2026', ['Each career chapter has a conversation to play through. Choose your reply on the career hub, see how it turns out after your next game, and revisit the scene in your schedule.']],

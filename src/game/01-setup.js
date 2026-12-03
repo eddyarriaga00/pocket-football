@@ -121,7 +121,7 @@
   /* Captions (Settings > Comfort): the words of the line being said, under the scoreboard, with who says it. The
      words (js/captions.js, written by tools/captions.py) are fetched the first time captions are on. audio.js calls
      caption() as each recorded line starts. */
-  const CAP_WHO = { p: 'Play-by-play', a: 'Analyst', r: 'Referee', s: 'Stadium', q: 'Quarterback', d: 'Defense', e: 'Defense' };
+  const CAP_WHO = { p: 'Ellis Ward · Play-by-play', a: 'Cal Danner · Analyst', r: 'Referee', s: 'Stadium', q: 'Quarterback', d: 'Defense', e: 'Defense' };
   let capT = 0, capTag = null;
   function capWords() {
     if (window.PG.CAPS || capTag) return;
