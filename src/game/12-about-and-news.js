@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.75', 'December 2026', ['The coach explains the top offensive call. Save plays and find them again under Favorites.', 'Your career matchup shows the trust needed for more drives, or your next chapter goal once you start.']],
     ['2.74', 'December 2026', ['Find Play a friend under Online. You can now paste a game code with spaces or a dash.']],
     ['2.73', 'December 2026', ['Removed shadows from the field, players, football and menus in both 2D and 3D. The player-shadow switch has also been removed from Settings.']],
     ['2.72', 'December 2026', ['Lighter on your phone: each frame of the field takes about a tenth less work to set up, and simulated games run about a tenth faster', 'Nothing about how it looks or plays has changed: every picture and every result is the same']],

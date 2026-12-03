@@ -8330,6 +8330,25 @@
     }
   }
 
+  function coachReason(p) {
+    if (p.quick === 'kneel') return 'Run out the clock with the lead.';
+    if (p.quick === 'spike') return 'Stop the clock for the next snap.';
+    if (p.n === 'Field Goal') return 'In kicking range for three points.';
+    if (p.n === 'Punt') return 'Pin them back on fourth down.';
+    if (p.cat === 'rpo') return 'Read the defense before committing to the run or pass.';
+    if (p.cat === 'run' && G.down === 4) return 'Go for the first down on the ground.';
+    if (p.cat === 'run') return G.togo <= 3 ? 'Only a few yards needed. Keep it on the ground.' : 'Use the ground game to set up a shorter next down.';
+    for (const [role, route] of Object.entries(p.r || {})) {
+      const path = ROUTES[route], start = FORM[p.f]?.[role];
+      if (start && path?.p.some(([, y]) => y + start[1] >= G.togo)) {
+        const target = G.try2 != null || G.togo >= (G.dir > 0 ? 100 - G.los : G.los) ? 'the goal line' : 'the first-down marker';
+        const receiver = { X: 'wideout', Z: 'wideout', S: 'slot receiver', S2: 'slot receiver', TE: 'tight end', TE2: 'tight end', RB: 'back', FB: 'fullback' }[role] || role;
+        return `The ${receiver}’s ${RNAME[route] || route} reaches ${target}.`;
+      }
+    }
+    return 'Look for a short completion and yards after the catch.';
+  }
+
   /* The play-call sheet. side: 'off' (your offense), 'def' (your defense), 'qb' (a career quarterback: the coach sends
      his call). Three plays show at a time, in a row you swipe (or scroll, or page with the arrows) for more: on the
      Coach tab the first three are the coach's three likeliest calls for this down, distance and score, then the rest of
@@ -8354,21 +8373,43 @@
     }
     const top = ranked[0], order = new Map(ranked.map((p, i) => [p, i]));
     const mine = off && !qbSide && PG.playbook ? PG.playbook.calls() : [];  // the player's own plays (2.39)
-    const cats = off ? [['coach', 'Coach'], ...(mine.length ? [['mine', 'Mine']] : []), ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
+    const cats = off ? [['coach', 'Coach'], ['saved', 'Favorites'], ...(mine.length ? [['mine', 'Mine']] : []), ['run', 'Run'], ['rpo', 'RPO'], ['short', 'Short'], ['deep', 'Deep'], ...(qbSide || G.try2 != null ? [] : [['special', 'Special']])] : null;  // no kicks on a two-point try
     let cat = 'coach', fm = 'all';
     /* 2.7: three hundred plays more, so a filter under the tabs: the formation on offense, the kind of call on
        defense. The coach's tab keeps to his dozen best for the moment; the whole book is under the other tabs. */
     const FMS = off ? [['all', 'All'], ...Object.keys(FNAME).map(f => [f, FNAME[f].replace(/^Gun /, '')])] : [['all', 'All'], ['zone', 'Zone'], ['man', 'Man'], ['blitz', 'Blitz']];
     const rushOf = d => +((/rush (\d+)/.exec(d.d || '') || [])[1] || 4);
     const fmOk = p => fm === 'all' || (off ? p.f === fm : fm === 'blitz' ? rushOf(p) >= 5 : fm === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || ''));
+    const saved = new Set(Array.isArray(SET.favoritePlays) ? SET.favoritePlays : []);
     const tag = (p, i) => cat === 'coach' || !off ? (i < 3 ? `<em>${['Coach’s pick', '2nd pick', '3rd pick'][i]}</em>` : '') : p === top ? '<em>Coach’s pick</em>' : '';
     const draw = () => {
-      const all = !off || cat === 'coach' ? ranked : cat === 'mine' ? mine : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+      const all = !off || cat === 'coach' ? ranked : cat === 'saved' ? OFF.filter(p => saved.has(p.n) && (!(qbSide || G.try2 != null) || !['special', 'fake'].includes(p.cat))) : cat === 'mine' ? mine : OFF.filter(p => p.cat === cat || (cat === 'special' && p.cat === 'fake')).sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
       let list = all.filter(fmOk);
       if (off && cat === 'coach') list = list.slice(0, 12);
-      if (!list.length) list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div><div class="grid row" id="crow">${list.map((p,i)=>`<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${p.n}</b><small>${p.d||FNAME[p.f]||''}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
+      const card = (p, i) => {
+        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d||FNAME[p.f]||'')}</small></button>`;
+        if (!off || p.mine) return call;
+        return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
+      };
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       pager($('#crow'), list.length);
+      scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
+        const name = list[+b.dataset.fav].n;
+        if (saved.has(name)) saved.delete(name);
+        else saved.add(name);
+        SET.favoritePlays = [...saved];
+        save('pg.settings', SET);
+        if (cat === 'saved') {
+          const x = $('#crow').scrollLeft;
+          draw();
+          $('#crow').scrollLeft = x;
+          (scr.querySelector(`[data-fav="${b.dataset.fav}"]`) || scr.querySelector('[data-c="saved"]')).focus({ preventScroll: true });
+        } else {
+          b.setAttribute('aria-pressed', String(saved.has(name)));
+          b.textContent = saved.has(name) ? '★ Saved' : '☆ Save';
+        }
+      });
       scr.querySelectorAll('.card').forEach((el, i) => {
         drawArt(el.querySelector('canvas'), list[i], side === 'def');
         el.onclick = () => {
@@ -9154,6 +9195,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.75', 'December 2026', ['The coach explains the top offensive call. Save plays and find them again under Favorites.', 'Your career matchup shows the trust needed for more drives, or your next chapter goal once you start.']],
     ['2.74', 'December 2026', ['Find Play a friend under Online. You can now paste a game code with spaces or a dash.']],
     ['2.73', 'December 2026', ['Removed shadows from the field, players, football and menus in both 2D and 3D. The player-shadow switch has also been removed from Settings.']],
     ['2.72', 'December 2026', ['Lighter on your phone: each frame of the field takes about a tenth less work to set up, and simulated games run about a tenth faster', 'Nothing about how it looks or plays has changed: every picture and every result is the same']],

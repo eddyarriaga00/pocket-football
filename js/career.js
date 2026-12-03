@@ -1494,6 +1494,14 @@
     return `<div class="chap"><small>Season ${C.season} chapter</small><b>${CHAP_NAME[c.stage]}<span class="cdots" aria-label="${met} of 3 met">${c.list.map(g => `<i class="${g.v >= g.of ? 'on' : ''}"></i>`).join('')}</span></b>${vo ? `<p class="cvo"><b>${esc(vo[0])}</b> \u201c${esc(vo[1])}\u201d</p>` : ''}${c.list.map(g => `<div class="cg${g.v >= g.of ? ' on' : ''}"><span>${esc(g.d)}</span><em>${g.v >= g.of ? 'Done' : `${fmt(Math.round(g.v))} / ${fmt(g.of)}`}</em><i><u style="width:${Math.round(g.v / g.of * 100)}%"></u></i></div>`).join('')}<p class="note">${CHAP_XP} XP for each.${CHAP_STAKE[c.stage] ? ' ' + CHAP_STAKE[c.stage] : ''}</p></div>`;
   }
 
+  function nextCareerTarget() {
+    const next = ROLES[ROLES.indexOf(roleOf()) - 1];
+    if (next) return `Coach trust ${C.trust}/${next[0]} · ${next[0] - C.trust} to ${next[1]} (${Math.round(next[2] * 100)}% of drives). Strong game grades earn trust.`;
+    const { stage, list } = chapter();
+    const goal = list.find(g => g.v < g.of && !(C.chap.done || []).includes(g.id) && !(stage === 'camp' && g.id === 'job' && C.log.length > 6));
+    return goal ? `Next goal · ${esc(goal.d)} (${fmt(Math.round(goal.v))}/${fmt(goal.of)})` : '';
+  }
+
   function nextCard() {
     const t = C.team;
     if (C.phase === 'done') {
@@ -1506,13 +1514,14 @@
   ${deal().left>0?`<button class="go sm" id="nxs">Start season ${C.season+1}</button><p class="note" style="margin:8px 0 0">Under contract for ${deal().left} more season${deal().left>1?'s':''} at ${money(deal().pay)}.</p>`
     :`<p class="note" style="margin:0 0 8px">Your contract is up.</p><button class="go sm" id="fa">See the offers</button>`}</div>`;
     }
-    const o = nextOpp(), lab = LG.label(C), pt = LG.prime(C);
+    const o = nextOpp(), lab = LG.label(C), pt = LG.prime(C), target = C.ps ? '' : nextCareerTarget();
     return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${gameEnv().holiday?` · ${gameEnv().holiday.name.replace(/ (Day|weekend)$/,'')}`:''}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4><p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
   ${C.social&&C.social.callout&&C.social.callout.team===o?calloutHtml():''}
   ${C.rival&&C.rival.team===o&&C.phase!=='done'&&!(C.social&&C.social.mday===pracKey())?`<button class="btn2" id="mday" style="margin:0 0 8px">Media day \u00b7 one question about ${esc(C.rival.name)}</button>`:''}
   <ul>${goals().map(g=>`<li>${g.d} <b>+${GOAL_XP} XP</b></li>`).join('')}</ul>
+  ${target ? `<p class="note">${target}</p>` : ''}
   ${C.ps?`<p class="note" style="margin:0 0 8px">Practice squad \u00b7 trust ${C.trust} of 40 to be promoted. You do not dress on game day.</p>${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice \u00b7 +3 trust</button><button class="go sm" id="psim">Sim the week</button></div>':'<button class="go sm" id="psim">Sim the week</button>'}`
-  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · bonus XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}</div>
+  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · +3 trust and XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}</div>
 `;
   }
 
