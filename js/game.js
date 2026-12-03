@@ -7648,6 +7648,15 @@
       analyst('a.close', 1, { big: true, ttl: 9 });
       return;
     }
+    if (kick && G.op.n === 'Field Goal' && G.patKick == null) {
+      const yards = Math.round(toGoal + 17);
+      const call = yards >= 50 ? 'fg.long' : yards <= 30 ? 'fg.short' : '';
+      if (call && vo(call, { every: 45, ttl: 3 })) return;
+    }
+    if (!kick && d === 1 && G.try2 == null) {
+      const call = toGoal >= 95 ? 'field.backed' : Math.abs(toGoal - 50) <= 2 ? 'field.mid' : '';
+      if (call && vo(call, { every: 75, ttl: 3 })) return;
+    }
     if (toGoal < 20 && !goal && !kick && dr.plays > 1 && !dr.voRz) {
       dr.voRz = true;  // the first snap inside the twenty on this drive
       if (chance(0.7)) {
@@ -9185,6 +9194,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.82', 'December 2026', ['Fifty new recorded commentary lines. The booth spots an offense backed up inside its own five, calls first down near midfield, and distinguishes long field-goal attempts from short ones. Listen for new reactions to loose punts, kicks off the upright, and overtime.']],
     ['2.81', 'December 2026', ['Ellis Ward and Cal Danner have 18 new recorded calls, from the opening kickoff to fourth-down conversions and late ties. Their names appear in commentary captions.', 'Listen for the visiting section after big road plays. New rookie classes also draw from a larger pool of first and last names.']],
     ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],
     ['2.79', 'December 2026', ['Meet your position coach at midseason. Review your recent grades, playoff position and remaining division games, then choose a second-half assignment worth 250 XP.']],

@@ -213,7 +213,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   "Touchdown, Outlaws!" ... "You can't draw it up any better than that."), and sum up scoring drives ("Twelve plays on
   the drive."). The referee announces penalties over the stadium speakers ("Holding, offense. Ten yard penalty.
   Repeat third down."), the stadium announcer welcomes everybody before the opening kick and leads the crowd's
-  "FIRST DOWN!", and the calls know who has the ball ("The quarterback keeps it himself!"). The fictional booth introduces itself on air and in captions. New rookie classes draw from an expanded name pool. Every line is
+  "FIRST DOWN!", and the calls know who has the ball ("The quarterback keeps it himself!"). Ellis calls out first downs near midfield or deep in the offense’s own end, and distinguishes field goals of 50 yards or more from tries of 30 yards or less. Captions identify both voices. New rookie classes draw from an expanded name pool. Every line is
   written for this game and spoken by an open speech model; the big calls cut in over the small talk, and the crowd
   sits under them. Settings can turn the commentary off; the referee and the announcer are part of the stadium.
 - The two-minute drill: late in a half an offense that needs points goes no-huddle, with less time off the clock

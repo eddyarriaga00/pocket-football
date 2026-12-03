@@ -107,6 +107,15 @@
       analyst('a.close', 1, { big: true, ttl: 9 });
       return;
     }
+    if (kick && G.op.n === 'Field Goal' && G.patKick == null) {
+      const yards = Math.round(toGoal + 17);
+      const call = yards >= 50 ? 'fg.long' : yards <= 30 ? 'fg.short' : '';
+      if (call && vo(call, { every: 45, ttl: 3 })) return;
+    }
+    if (!kick && d === 1 && G.try2 == null) {
+      const call = toGoal >= 95 ? 'field.backed' : Math.abs(toGoal - 50) <= 2 ? 'field.mid' : '';
+      if (call && vo(call, { every: 75, ttl: 3 })) return;
+    }
     if (toGoal < 20 && !goal && !kick && dr.plays > 1 && !dr.voRz) {
       dr.voRz = true;  // the first snap inside the twenty on this drive
       if (chance(0.7)) {
