@@ -27,6 +27,8 @@ plays offline too)
   sound is generated in code (the commentary is recorded on a local, open speech model). All teams and players are
   fictional.
 
+The 3D players share a jointed rig across gameplay, replays and uniform portraits. The jerseys and cleats adapt the rounded cross sections from [Pocket Basketball’s body model](https://github.com/eddyarriaga00/pocket-basketball/blob/main/tools/body.py). The shoulder caps slope over the sleeves and the thigh boards taper above the knees. [Football equipment fitting reference](https://usafootball.com/health-safety/equipment-fitting) · [Compare the v2.83 and v2.84 player models](docs/player-model-comparison.webp)
+
 ## The league
 
 32 teams, one in every city of American pro football, in two conferences (Union and Frontier) of four divisions each,

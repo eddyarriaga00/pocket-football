@@ -159,8 +159,17 @@
     }
     return g;
   }
-  const mkTorso = seg => sculpt(TORSO, seg, (v, front, back) => {
-    v.z = v.z * 0.74 - chestOut(v.y) * front + backOut(v.y) * back;  // tucked in: the jersey narrows into the waist of the pants (it used to flare out over them, and he looked to be in a bodysuit)
+  // Rounded cross-sections like Pocket Basketball's body lofts. Keep the sides at the
+  // original radius so the sleeves still meet the shoulder and the belt fits the waist.
+  const chestPower = y => 2 + 0.85 * bell((y - 0.43) / 0.24);
+  function jerseySection(xFraction, y) {
+    const power = chestPower(y);
+    return Math.pow(Math.max(0, 1 - Math.pow(Math.abs(xFraction), power)), 1 / power);
+  }
+  const mkTorso = seg => sculpt(TORSO, seg, v => {
+    const r = Math.hypot(v.x, v.z);
+    const depth = r * 0.74 + (v.z > 0 ? backOut(v.y) : chestOut(v.y));
+    v.z = Math.sign(v.z) * depth * jerseySection(v.x / r, v.y);
   });
 
   /* how far the jersey's surface is from the spine at (x, y), on the front or the back: the chest, or the shoulder pads
@@ -169,7 +178,7 @@
     let i = 1;
     while (i < TORSO.length - 1 && y > TORSO[i][1]) i++;
     const [r0, y0] = TORSO[i - 1], [r1, y1] = TORSO[i], R = lerp(r0, r1, clamp((y - y0) / (y1 - y0), 0, 1));
-    const h = Math.sqrt(Math.max(0, R * R - x * x)), chest = h * 0.74 + (back ? backOut(y) : chestOut(y)) * (R ? h / R : 0);
+    const chest = jerseySection(x / R, y) * (R * 0.74 + (back ? backOut(y) : chestOut(y)));
     const q = 1 - (x / 0.348) ** 2 - ((y - 0.565) / 0.132) ** 2;
     return Math.max(chest, q > 0 ? 0.216 * Math.sqrt(q) : 0);
   }
@@ -274,8 +283,14 @@
   const thighW = g => skinW(g, y => sstep(-L1 + HK, -L1 - HK, y), y => HIPW * sstep(-0.28, 0.05, y));  // the knee below, the pelvis above
   const THIGH = [[0.123, 0], [0.128, -0.07], [0.122, -0.17], [0.107, -0.29], [0.093, -0.4], [0.087, -0.47]];
   const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, (v, front, back) => {
-    v.z += -0.024 * bell((v.y + 0.17) / 0.14) * front + 0.014 * bell((v.y + 0.2) / 0.15) * back;  // quadriceps (and the thigh pad over them) and hamstring
-  })), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0), ...(pad ? [new T.SphereGeometry(0.05, 10, 6).scale(1.15, 1.35, 0.3).translate(0, -0.485, -0.076)] : [])]);  // the knee, and the pad over it
+    // A thigh board has a broad face and tapers above the knee. Its corners turn
+    // back into the cloth well before the stripe down the outside of each leg.
+    const board = sstep(-0.42, -0.29, v.y) * (1 - sstep(-0.17, -0.035, v.y));
+    v.z += -0.016 * bell((v.y + 0.17) / 0.14) * front + 0.014 * bell((v.y + 0.2) / 0.15) * back;
+    v.z -= board * sstep(0.3, 0.78, front) * (0.035 + 0.05 * (1 - front));
+  })), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0),
+    ...(pad ? [sculpt([[0.01, -0.559], [0.052, -0.539], [0.071, -0.493], [0.065, -0.462], [0.038, -0.444], [0.01, -0.44]], seg,
+      v => { v.z = v.z * 0.42 - 0.07; })] : [])]);
   const mkShin = seg => skinW(sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
     v.z += 0.024 * bell((v.y + 0.14) / 0.09) * back - 0.004 * bell((v.y + 0.2) / 0.12) * front;  // the calf
   }), y => sstep(-HK, HK, y));  // its top goes with the thigh
@@ -304,15 +319,25 @@
   });
   const NECK_Y = 0.66, mkNeck = seg => new T.CylinderGeometry(0.076, 0.092, 0.13, seg).translate(0, 0.69 - NECK_Y, 0);  // a football neck, about the joint at its base (1.43)
 
-  /* a cleat: toe box and heel as two flattened balls pressed onto one flat sole, and a collar where the sock goes in */
+  /* Cross sections run from the toe bumper through the ball of the foot to
+     the heel counter. An explicit ring at the toe joint lets both halves flex
+     along the same edge. The outsole follows the same footprint as the upper. */
   function cleat(seg, studded) {
-    /* 1.38: a boot and not two balls. A low toe box, a taller heel cup, the collar, a tongue up the front, all sitting
-       on a sole plate that shows as a pale edge round the shoe (the shading), with six studs under it. */
-    const up = merge([new T.SphereGeometry(1, seg, 8).scale(0.06, 0.042, 0.108).translate(0, -0.47, -0.128), new T.SphereGeometry(1, seg, 8).scale(0.056, 0.052, 0.088).translate(0, -0.458, -0.016),
-      new T.CylinderGeometry(0.051, 0.054, 0.056, seg).translate(0, -0.428, 0.004), new T.BoxGeometry(0.044, 0.012, 0.075).rotateX(0.5).translate(0, -0.437, -0.072)]), p = up.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.489) p.setY(i, -0.489);
-    const sole = new T.CylinderGeometry(1, 1, 0.015, seg + 4).scale(0.064, 1, 0.126).translate(0, -0.4995, -0.078), q = sole.attributes.position;
-    for (let i = 0; i < q.count; i++) if (q.getZ(i) > -0.03) q.setX(i, q.getX(i) * 0.9);  // narrower at the heel
+    const sections = [ // half width, distance from ankle, height above outsole
+      [0.002, -0.222, 0.013], [0.041, -0.212, 0.028], [0.061, -0.178, 0.043],
+      [0.065, TOE_Z, 0.058], [0.058, -0.088, 0.074], [0.048, -0.046, 0.091],
+      [0.051, 0.005, 0.096], [0.048, 0.037, 0.073], [0.026, 0.052, 0.049], [0.002, 0.054, 0.03]
+    ];
+    const footprint = sections.map(([w, z]) => [w, z]);
+    const heights = new Map(sections.map(([w, z, h]) => [Math.fround(z), [w, h]]));
+    const loft = plate => sculpt(footprint, seg, v => {
+      const [width, height] = heights.get(v.y);
+      const u = clamp(v.z / width, -1, 1);
+      const cross = Math.sign(u) * Math.pow(Math.abs(u), 0.65);
+      v.x *= plate ? 1.035 : 1;
+      v.z = plate ? 0.499 + 0.008 * cross : 0.493 - height * (1 - cross) / 2;
+    }).rotateX(Math.PI / 2);
+    const up = loft(false), sole = loft(true);
     const studs = [];
     if (studded) for (const [x, z] of [[-0.034, -0.16], [0.034, -0.16], [-0.04, -0.105], [0.04, -0.105], [-0.03, 0.01], [0.03, 0.01]]) studs.push(new T.CylinderGeometry(0.011, 0.008, 0.012, 5).translate(x, -0.503, z));
     return merge([up, sole, ...studs]).translate(0, ANKLE, 0);  // into the ankle joint's space
@@ -348,7 +373,7 @@
      is flat on top and slopes from the neck down to the points of the shoulders, square across the front and back
      where a plate would be, with a cap over each shoulder that hangs out past the arm. The middle of the front and
      back is left where it was, because the number is laid over it (jerseyZ). */
-  function shoulderPads(a, b, c, d) {
+  function shoulderPads(a, b, c) {
     const g = new T.SphereGeometry(0.22, a, b), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i) / 0.22, y = p.getY(i) / 0.22;
@@ -359,13 +384,13 @@
     }
     g.computeVertexNormals();
     return merge([g, ...[-1, 1].map(side => {
-      const cp = new T.SphereGeometry(0.13, c, d), q = cp.attributes.position;
-      for (let i = 0; i < q.count; i++) {
-        const y = q.getY(i) / 0.13;
-        q.setXYZ(i, q.getX(i) * 1.1, (y > 0 ? Math.pow(y, 0.7) * 0.5 : y * 0.42) * 0.13, q.getZ(i) * 1.2);
-      }
-      cp.computeVertexNormals();
-      return cp.rotateZ(-side * 0.32).translate(side * 0.305, 0.548, 0);
+      // A domed shoulder cap sits over the sleeve, with a turned-under lip.
+      const cap = sculpt([[0.018, -0.052], [0.099, -0.047], [0.113, -0.028],
+        [0.117, 0.001], [0.104, 0.034], [0.07, 0.057], [0.012, 0.065]], c, v => {
+        v.z *= 1.33;
+        v.y -= 0.029 * side * v.x / 0.117;
+      });
+      return cap.rotateZ(-side * 0.22).translate(side * 0.297, 0.555, 0);
     })]);
   }
 
@@ -375,6 +400,15 @@
      hangs), the fingers lie in a row from front to back and the thumb sits in front, which is the same for a left
      and a right hand, so they share the shapes. WRIST_Y: the wrist, down the forearm from the elbow. */
   const WRIST_Y = -0.262, FING_Z = [-0.034, -0.0115, 0.011, 0.0325], FING_1 = [0.036, 0.036, 0.036, 0.033], FING_2 = [0.034, 0.039, 0.035, 0.026];
+  function playerFace(seg) {
+    const face = sculpt([[0.014, -0.128], [0.061, -0.117], [0.089, -0.089], [0.107, -0.057],
+      [0.112, -0.032], [0.108, 0.002], [0.083, 0.033], [0.014, 0.052]], seg, v => {
+      v.z = v.z * 0.69 - 0.111;
+    });
+    const nose = new T.SphereGeometry(1, 8, 6).scale(0.022, 0.032, 0.025).translate(0, -0.054, -0.178);
+    return merge([face, nose]);
+  }
+
   /* the far model's: a palm, two slabs for the fingers and a peg for the thumb */
   const HAND_LO = {
     hand: new T.SphereGeometry(1, 7, 5).scale(0.024, 0.047, 0.049).translate(0, -0.04, 0),
@@ -397,7 +431,7 @@
   const GEO = {
     torso: torsoPart(12, true),
     belly: torsoPart(12, false),
-    pads: shoulderPads(14, 8, 8, 5),
+    pads: shoulderPads(14, 8, 10),
     neck: mkNeck(10),
     hips: mkHips(12),
     helmet: helmetShell(16, 12),
@@ -409,7 +443,7 @@
     brim: new T.CylinderGeometry(0.1, 0.1, 0.012, 16).scale(1, 1, 0.8).translate(0, 0.014, -0.13),
     stripe: new T.TorusGeometry(0.177, 0.016, 4, 14, Math.PI).rotateY(Math.PI / 2).scale(2.2, 1.02, 1.12),
     logo: merge([-1, 1].map(side => new T.CylinderGeometry(0.058, 0.058, 0.012, 12).rotateZ(Math.PI / 2).translate(side * 0.168, 0.01, 0.01))),
-    face: new T.SphereGeometry(0.122, 10, 8).scale(1, 0.62, 0.6).translate(0, -0.04, -0.118),
+    face: playerFace(10),
     visor: new T.SphereGeometry(0.128, 10, 4, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(8, 3),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
@@ -445,7 +479,7 @@
   const GEO_HI = {
     torso: torsoPart(24, true),
     belly: torsoPart(24, false),
-    pads: shoulderPads(28, 16, 16, 10),
+    pads: shoulderPads(28, 16, 16),
     collar: collar(6, 18),
     neck: mkNeck(16),
     hips: mkHips(20),
@@ -453,7 +487,7 @@
     ear: earHoles(14),
     stripe: new T.TorusGeometry(0.177, 0.016, 6, 22, Math.PI).rotateY(Math.PI / 2).scale(2.2, 1.02, 1.12),
     logo: merge([-1, 1].map(side => new T.CylinderGeometry(0.058, 0.058, 0.012, 18).rotateZ(Math.PI / 2).translate(side * 0.168, 0.01, 0.01))),
-    face: new T.SphereGeometry(0.122, 18, 12).scale(1, 0.62, 0.6).translate(0, -0.04, -0.118),
+    face: playerFace(18),
     visor: new T.SphereGeometry(0.128, 18, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(22, 6),
     upperArm: mkUpperArm(14),
