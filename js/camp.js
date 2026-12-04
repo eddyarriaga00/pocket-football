@@ -65,16 +65,20 @@
   ${PG.hero ? PG.hero(TEAMS[SET.me || 0], false, 12, null, '') : ''}
   ${DRILLS.map(d=>`<button class="mode cmd" data-d="${d.id}">${dIcon(d)}<b>${d.name}</b><span>${S.best[d.id]?S.best[d.id].text:d.what}</span>${starsHtml(bestStars(d))}${marksBar(d, S.best[d.id] ? S.best[d.id].score : 0)}</button>`).join('')}
   <button class="mode cmd prc" id="cpr"><i class="dic"><svg viewBox="0 0 24 24" aria-hidden="true">${PRAC_ICON}</svg></i><b>Free practice</b><span>Any play against the coverage you pick, as often as you like.</span></button>
+  ${S.last ? `<button class="btn2" id="lastSnap">Repeat last game situation · ${esc(S.last.play)}</button>` : ''}
+  <button class="btn2" id="fieldGoals">Field goals · five swipe kicks</button>
   ${PG.playbook ? `<button class="mode cmd prc" id="cpb"><i class="dic"><svg viewBox="0 0 24 24" aria-hidden="true">${BOOK_ICON}</svg></i><b>Your plays</b><span>${PG.playbook.calls().length ? `${PG.playbook.calls().length} drawn · call them under Mine` : 'Draw your own routes and keep a playbook.'}</span></button>` : ''}
   <p class="note">${n===9?'Nine stars out of nine. You are ready for anything.':n?`${n} of 9 stars so far.`:'Nothing here counts against you. Repeat a drill as often as you like.'}</p></div>`;
     $('#bk').onclick = PG.showMenu;
     for (const b of scr.querySelectorAll('[data-d]')) b.onclick = () => card(DRILLS.find(d => d.id === b.dataset.d));
     $('#cpr').onclick = () => pracSetup();
+    if ($('#lastSnap')) $('#lastSnap').onclick = () => pracStart(S.last);
+    $('#fieldGoals').onclick = () => pracStart({ side: 'off', play: 'Field Goal', spot: 69, down: 4, togo: 4 });
     if ($('#cpb')) $('#cpb').onclick = () => PG.playbook.open();
   }
 
   /* ---------- free practice (2.37) ----------
-     Your side and the other side's call are picked here; every rep then starts from the spot picked, first and ten,
+     Your side and the other side's call are picked here; every rep then starts from the spot, down and distance picked,
      and you call any play from the usual call sheet. No clock, no score, as many reps as you like: pause and End
      practice to see how they went. S.prac keeps the last setup. */
   const BOOK_ICON = '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M8.5 14.5l2.5-3 2 2 3-4"/>';
@@ -83,13 +87,15 @@
   const OTYPES = [['run', 'Runs'], ['short', 'Short passes'], ['deep', 'Deep passes']];
   const SPOTS = [[25, 'Own 25'], [50, 'Midfield'], [80, 'Red zone'], [95, 'Goal line']];
   function pracSetup() {
-    const p = S.prac = Object.assign({ side: 'off', dcall: '', otype: '', spot: 25 }, S.prac || {});
+    const p = S.prac = Object.assign({ side: 'off', dcall: '', otype: '', spot: 25, down: 1, togo: 10 }, S.prac || {});
     const seg = (id, list, on) => `<div class="seg wrap" id="${id}">${list.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(on) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     scr.innerHTML = `<div class="menu read"><button class="back" id="bk">‹ Training camp</button><h1 class="sm">Free practice</h1>
   <h2>You play</h2>${seg('pside', [['off', 'Offense'], ['def', 'Defense']], p.side)}
   ${p.side === 'off' ? `<h2>Their coverage</h2>${seg('pcov', [['', 'Mix']].concat(COVS.map(c => [c, c])), p.dcall)}` : `<h2>Their offense runs</h2>${seg('poty', [['', 'Mix']].concat(OTYPES), p.otype)}`}
   <h2>Ball on</h2>${seg('pspot', SPOTS, p.spot)}
-  <p class="note">First and ten every rep. You call each play from the usual sheet. Pause to end practice.</p>
+  <h2>Down</h2>${seg('pdown', [[1,'1st'],[2,'2nd'],[3,'3rd'],[4,'4th']], p.down)}
+  <h2>Yards to go</h2>${seg('ptogo', [1,2,4,7,10,15].map(n => [n,n]), p.togo)}
+  <p class="note">After each rep, repeat the same calls or choose a new play. Pause to end practice.</p>
   <button class="go" id="go">Start practice</button></div>`;
     const pickIn = (id, k, num) => scr.querySelectorAll(`#${id} button`).forEach(b => (b.onclick = () => {
       p[k] = num ? +b.dataset.v : b.dataset.v;
@@ -101,17 +107,19 @@
     pickIn('pcov', 'dcall');
     pickIn('poty', 'otype');
     pickIn('pspot', 'spot', true);
+    pickIn('pdown', 'down', true);
+    pickIn('ptogo', 'togo', true);
     $('#bk').onclick = open;
     $('#go').onclick = () => pracStart(p);
   }
 
   function pracStart(p) {
     persist();
-    const me = SET.me || 0;
+    const me = p.a ?? (SET.me || 0), kicking = p.play === 'Field Goal';
     let reps = [];
     PG.snd('whistle');
-    PG.startGame({ a: me, b: (me + 3) % TEAMS.length, mode: 'camp', diff: PG.lvlOf ? PG.lvlOf(SET) : 2, drill: 999, side: p.side, title: 'Free practice', env: { time: SET.tod || 'day', weather: SET.wx || 'clear' },
-      prac: { dcall: p.side === 'off' ? p.dcall : '', otype: p.side === 'def' ? p.otype : '', spot: p.spot },
+    PG.startGame({ a: me, b: p.b ?? ((me + 3) % TEAMS.length), mode: 'camp', diff: p.diff ?? PG.lvlOf(SET), drill: kicking ? 5 : 999, side: p.side, title: kicking ? (117 - p.spot) + '-yard field goal' : 'Free practice', env: p.env || { time: SET.tod || 'day', weather: SET.wx || 'clear' },
+      prac: { ...p },
       line: (my, dr) => {
         if (!dr) return '';
         reps = dr.reps;
@@ -121,6 +129,7 @@
 
   /* how the reps went, in a line: completions and yards on offense, stops on defense */
   function pracLine(p, reps) {
+    if (p.play === 'Field Goal') return `${117 - p.spot} yards · ${count(reps, x => x.kick === 'Good')}/${reps.length} made${reps.length ? ' · ' + reps[reps.length - 1].kick : ''}`;
     if (!reps.length) return 'Rep 1';
     if (p.side === 'off') {
       const pass = reps.filter(x => x.caught || /Incomplete|Interception|Sack/.test(x.big || ''));
@@ -132,8 +141,8 @@
 
   function pracDone(p, reps) {
     PG.toMenu();
-    const good = x => (p.side === 'off' ? x.td || x.gain >= 4 || x.caught : !x.td && (x.gain <= 3 || x.takeaway));
-    const res = x => (x.td ? 'Touchdown · ' : x.takeaway ? 'Takeaway · ' : x.big && !/!$/.test(x.big) ? '' : x.big ? x.big.replace(/!$/, '') + ' · ' : '') + gainTxt(Math.round(x.gain));
+    const good = x => x.kick ? x.kick === 'Good' : (p.side === 'off' ? x.td || x.gain >= 4 || x.caught : !x.td && (x.gain <= 3 || x.takeaway));
+    const res = x => x.kick || (x.td ? 'Touchdown · ' : x.takeaway ? 'Takeaway · ' : x.big && !/!$/.test(x.big) ? '' : x.big ? x.big.replace(/!$/, '') + ' · ' : '') + gainTxt(Math.round(x.gain));
     scr.innerHTML = `<div class="sheet"><div class="shd"><b>Free practice</b><span>${reps.length ? `${reps.length} rep${reps.length === 1 ? '' : 's'} · ${pracLine(p, reps)}` : 'No reps run'}</span></div>
   ${reps.length ? `<div class="pbar" role="img" aria-label="${count(reps, good)} of ${reps.length} reps went your way">${reps.map(x => `<i class="${good(x) ? 'ok' : ''}"></i>`).join('')}</div>
   <ol class="rps">${reps.slice(-12).map((x, i, a) => `<li class="${good(x) ? 'ok' : 'no'}"><i>${reps.length - a.length + i + 1}</i><span>${esc(x.play)}</span><b>${res(x)}</b></li>`).join('')}</ol>` : ''}
@@ -183,7 +192,7 @@
   }
 
   PG.camp = {
-    open, start: id => start(DRILLS.find(d => d.id === id)), practice: pracSetup,
+    open, remember(situation) { S.last = situation; persist(); }, start: id => start(DRILLS.find(d => d.id === id)), practice: pracSetup,
     /* true until the player has answered the first-launch offer or opened the camp */
     fresh: () => !S.seen,
     seen() {

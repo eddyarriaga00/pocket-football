@@ -298,10 +298,16 @@
 
   /* where a drill's reps start: the camp drills from the 30, free practice (2.37) from the spot picked, for the side
      with the ball */
-  const drillSpot = t => {
-    const y = G.drill && G.drill.prac && G.drill.prac.spot ? G.drill.prac.spot : 30;
-    return t === 0 ? y : 100 - y;
-  };
+  function resetDrillBall() {
+    const t = G.drill.side === 'off' ? 0 : 1, pr = G.drill.prac;
+    const spot = pr?.spot || 30;
+    setBall(t, t === 0 ? spot : 100 - spot, pr?.hash ?? FW / 2);
+    if (pr) {
+      G.down = pr.down || 1;
+      G.togo = Math.min(pr.togo || 10, 100 - spot);
+      G.fd = G.los + (t === 0 ? 1 : -1) * G.togo;
+    }
+  }
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession
@@ -409,7 +415,7 @@
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
     G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };  // the same as WXFX (weatherTurn), kept here so a game starts as it always did
-    G.wind = rollWind(G.env);
+    G.wind = o.prac?.wind || rollWind(G.env);
     G.alt = !AUTO && PG.locker && PG.locker.worn(o.a) ? [PG.locker.worn(o.a), ''] : null;  // your side in the alternate jersey you chose for this team (js/locker.js)
     kickoff(first);
     P = [];
@@ -437,10 +443,9 @@
       G.pendKO = null;
       banner('Tutorial', 'Your first game', 1500);
     } else if (G.drill) {
-      const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, drillSpot(t), FW / 2);
+      resetDrillBall();
       G.pendKO = null;
-      banner(G.drill.title, G.drill.prac ? 'Call any play' : G.drill.n + ' reps', 1500);
+      banner(G.drill.title, G.drill.prac?.play || (G.drill.prac ? 'Call any play' : G.drill.n + ' reps'), 1500);
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;

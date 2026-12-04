@@ -1317,7 +1317,7 @@
     if (ev) items.push(`<div class="ib ev"><small>${esc(ev.who)}</small><p>${esc(ev.text)}</p><div class="ibb">${ev.ch.map(([l, e], i) => `<button class="btn2" data-ev="${i}">${esc(l)}<span>${effTxt(e)}</span></button>`).join('')}</div></div>`);
     if (o) items.push(`<div class="ib"><small>Endorsement offer</small><b>${esc(o.name)} · +${fmt(o.bonus)} XP</b><div class="ibb"><button class="btn2" data-of="y">Sign</button><button class="btn2" data-of="n">Pass</button></div></div>`);
     if (C.coach) items.push(`<div class="ib coachl"><small>Coach</small><p>${esc(C.coach)}</p></div>`);
-    return items.length ? `<div class="inbox">${items.join('')}</div>` : '';
+    return items.length ? `<div class="inbox">${items[0]}${items.length > 1 ? `<details><summary>More from your inbox (${items.length - 1})</summary>${items.slice(1).join('')}</details>` : ''}</div>` : '';
   }
 
   /* the numbers that matter, as four tiles: XP to spend, the contract, the coach's trust (and the role it buys), chemistry */
@@ -1677,13 +1677,15 @@
     :`<p class="note" style="margin:0 0 8px">Your contract is up.</p><button class="go sm" id="fa">See the offers</button>`}</div>`;
     }
     const o = nextOpp(), lab = LG.label(C), pt = LG.prime(C), target = C.ps ? '' : nextCareerTarget();
-    return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${gameEnv().holiday?` · ${gameEnv().holiday.name.replace(/ (Day|weekend)$/,'')}`:''}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4><p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
+    return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${gameEnv().holiday?` · ${gameEnv().holiday.name.replace(/ (Day|weekend)$/,'')}`:''}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4>
+  ${target ? `<p class="note">${target}</p>` : ''}
+  ${C.ps?`<p class="note" style="margin:0 0 8px">Practice squad \u00b7 trust ${C.trust} of 40 to be promoted. You do not dress on game day.</p>${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice \u00b7 +3 trust</button><button class="go sm" id="psim">Sim the week</button></div>':'<button class="go sm" id="psim">Sim the week</button>'}`
+  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · +3 trust and XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}
+  <p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
   ${C.social&&C.social.callout&&C.social.callout.team===o?calloutHtml():''}
   ${C.rival&&C.rival.team===o&&C.phase!=='done'&&!(C.social&&C.social.mday===pracKey())?`<button class="btn2" id="mday" style="margin:0 0 8px">Media day \u00b7 one question about ${esc(C.rival.name)}</button>`:''}
   <ul>${goals().map(g=>`<li>${g.d} <b>+${GOAL_XP} XP</b></li>`).join('')}</ul>
-  ${target ? `<p class="note">${target}</p>` : ''}
-  ${C.ps?`<p class="note" style="margin:0 0 8px">Practice squad \u00b7 trust ${C.trust} of 40 to be promoted. You do not dress on game day.</p>${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice \u00b7 +3 trust</button><button class="go sm" id="psim">Sim the week</button></div>':'<button class="go sm" id="psim">Sim the week</button>'}`
-  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · +3 trust and XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}</div>
+</div>
 `;
   }
 
@@ -3078,10 +3080,10 @@
   <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · ${htWt()} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
   <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
-  ${tab==='home'?`${tilesHtml()}
+  ${tab==='home'?`${nextCard()}
   ${inboxHtml()}
   ${C.ageNote && C.week === 0 && C.phase === 'reg' ? `<p class="note">${esc(C.ageNote)}</p>` : ''}
-  ${nextCard()}${C.pre?'':midseasonHtml() + chapterHtml() + storySceneHtml(C.chap.stage)}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
+  ${tilesHtml()}${C.pre?'':midseasonHtml() + chapterHtml() + storySceneHtml(C.chap.stage)}`:tab==='up'?tabUp():tab==='season'?tabSeason():tab==='news'?tabNews():tab==='social'?tabSocial():tabStats()}
   ${tab==='home'?`  <div class="hset${setOpen?' open':''}"><button class="hsum" id="hset" aria-expanded="${setOpen}"><b>Game settings</b><span>${PG.LEVELS[PG.lvlOf(C)]} · ${C.ql/60}-min quarters${C.pos==='WR'?` · ${C.kr===false?'offense only':'returns kicks'}`:''}</span></button>
   ${setOpen?`  <h2>Difficulty</h2>${PG.diffSlider('hd', PG.lvlOf(C))}
   <p class="note">All-Pro pays 20% more XP, Legend 30%.</p>

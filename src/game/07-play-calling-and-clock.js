@@ -389,6 +389,16 @@
       }
       if (!G.drill && !free) simKick(t);
     }
+    const fixed = G.drill?.prac;
+    if (fixed?.play) {
+      const play = practicePlay(fixed.play);
+      if (play) {
+        G.op = play;
+        G.dp = DEFN(fixed.dcall) || cpuDef();
+        G.flipNext = fixed.flip;
+        return begin(true);
+      }
+    }
     if (G.drill && G.drill.script) {
       /* a guided drill: its script names the play for each rep */
       G.op = OFF.find(p => p.n === drillStep().p) || cpuOff(G.poss);
@@ -476,8 +486,11 @@
     if (G.poss === 0 && pr.dcall) G.dp = DEFN(pr.dcall) || G.dp;
     if (G.poss === 1 && OTYPE[pr.otype]) for (let k = 0; k < 40 && !OTYPE[pr.otype].includes(G.op.cat); k++) G.op = cpuOff(1);
   }
-  function begin() {
-    pracCalls();
+  function practicePlay(name) {
+    return OFF.find(p => p.n === name) || PG.playbook?.calls().find(p => p.n === name);
+  }
+  function begin(repeat) {
+    if (repeat !== true) pracCalls();
     if (G.op.quick) return quickPlay();
     scr.innerHTML = '';
     G.flip = !!G.flipNext && G.op.cat !== 'special';  // the computer's calls come mirrored half the time
@@ -530,7 +543,18 @@
     voPre();
   }
 
+  function rememberSituation() {
+    if (AUTO || QUIET || G.net || G.coach || G.patKick != null || G.try2 != null || !PG.camp) return;
+    if (G.tm.some(i => TEAMS[i]?.star) || (G.drill && !G.drill.prac) || watching() || !['run', 'pass', 'kick'].includes(ps.mode)) return;
+    if (ps.mode === 'kick' && (G.op.n !== 'Field Goal' || G.poss !== 0)) return;
+    const situation = { side: G.poss === 0 ? 'off' : 'def', spot: G.poss === 0 ? G.los : 100 - G.los,
+      down: G.down, togo: G.togo, hash: ps.bx, play: G.op.n, dcall: G.dp.n, flip: G.flip, a: G.tm[0], b: G.tm[1],
+      diff: G.diff, env: { ...G.env }, wind: G.wind && { ...G.wind } };
+    if (G.drill) G.drill.lastSituation = situation;
+    else PG.camp.remember(situation);
+  }
   function snap() {
+    rememberSituation();
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
     if (!AUTO && !QUIET) clearCards(true);
     G.review = null;  // too late to challenge
@@ -648,6 +672,7 @@
   /* acc: 0 to 1, how well it was struck. aim (from a swipe, radians, + to the right of the kicker): which way a field
      goal misses, and where a punt goes; without it, as before. The game's generator is drawn the same either way. */
   function doKick(acc, aim, late) {
+    rememberSituation();
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     const { x1, y1, T, h } = G.op.n === 'Field Goal' ? fgFlight(acc, aim, late, off, dir, los, k) : puntFlight(acc, aim, late, off, dir, los);
@@ -666,7 +691,7 @@
     y1 = (off === 0 ? 110 : -10) + dir * 10;
     T = 1.5 + d * 0.014;
     h = 7 + d * 0.07;
-    ps.kick = { type: 'fg', arg: good, dist: d };
+    ps.kick = { type: 'fg', arg: good, dist: d, side: sg * dir > 0 ? 'right' : 'left' };
     credit(k, G.patKick != null ? 'xpa' : 'fga', 1);
     if (good) credit(k, G.patKick != null ? 'xpm' : 'fgm', 1);
     /* Off the upright. A kick made or missed by a hair meets the post on its way: it goes on through, or it comes
@@ -685,7 +710,7 @@
       y1 = los + dir * 3;
       T = 0.6;
       h = 2.5;
-      if (!AUTO && !QUIET) {
+      if (!AUTO && !QUIET && !G.drill?.prac) {
         /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
            line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
            run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the

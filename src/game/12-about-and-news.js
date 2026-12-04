@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.83', 'December 2026', ['Career Home leads with your next matchup, progression target and game-day actions.', 'Training Camp lets you repeat your last game situation, set down and distance in free practice, or try five swipe field goals from 48 yards.']],
     ['2.82', 'December 2026', ['Fifty new recorded commentary lines. The booth spots an offense backed up inside its own five, calls first down near midfield, and distinguishes long field-goal attempts from short ones. Listen for new reactions to loose punts, kicks off the upright, and overtime.']],
     ['2.81', 'December 2026', ['Ellis Ward and Cal Danner have 18 new recorded calls, from the opening kickoff to fourth-down conversions and late ties. Their names appear in commentary captions.', 'Listen for the visiting section after big road plays. New rookie classes also draw from a larger pool of first and last names.']],
     ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],

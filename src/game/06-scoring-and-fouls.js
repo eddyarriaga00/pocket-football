@@ -614,7 +614,8 @@
     if (G.drill) {
       /* what this rep came to, for whoever scores the drill */
       const own = !!c && c.team === off, td = kind === 'td' && own;
-      G.drill.reps.push({ play: G.op.n, big: FIN.big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught: own && !!ps.caught, td,
+      const kick = ps.kick?.type === 'fg' ? ps.kick : null;
+      G.drill.reps.push({ kick: kick ? (kick.blocked ? 'Blocked' : kick.arg ? 'Good' : 'Wide ' + kick.side) : null, play: G.op.n, big: FIN.big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught: own && !!ps.caught, td,
         takeaway: FIN.big === 'Interception!' || (kind === 'td' && !own) || (kind === 'fumble' && arg.team !== off), tkl: ps.userTkl || 0 });
     }
   }
@@ -1012,8 +1013,7 @@
     }
     if (G.drill) {
       if (--G.drill.left <= 0) return endGame();
-      const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, drillSpot(t), FW / 2);
+      resetDrillBall();
       G.pendKO = null;
       G.score = [0, 0];
       return startCall();

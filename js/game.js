@@ -299,10 +299,16 @@
 
   /* where a drill's reps start: the camp drills from the 30, free practice (2.37) from the spot picked, for the side
      with the ball */
-  const drillSpot = t => {
-    const y = G.drill && G.drill.prac && G.drill.prac.spot ? G.drill.prac.spot : 30;
-    return t === 0 ? y : 100 - y;
-  };
+  function resetDrillBall() {
+    const t = G.drill.side === 'off' ? 0 : 1, pr = G.drill.prac;
+    const spot = pr?.spot || 30;
+    setBall(t, t === 0 ? spot : 100 - spot, pr?.hash ?? FW / 2);
+    if (pr) {
+      G.down = pr.down || 1;
+      G.togo = Math.min(pr.togo || 10, 100 - spot);
+      G.fd = G.los + (t === 0 ? 1 : -1) * G.togo;
+    }
+  }
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession
@@ -410,7 +416,7 @@
     G.heroCeleb = o.hero && o.hero.celeb >= 0 ? o.hero.celeb : -1;  // a career player's own touchdown celebration
     /* fum: fumble chance multiplier, cat: catch chance multiplier, kick: how much harder a field goal is */
     G.wx = { rain: { fum: 1.8, cat: 0.94, kick: 0.05 }, snow: { fum: 1.5, cat: 0.96, kick: 0.07 } }[G.env.weather] || { fum: 1, cat: 1, kick: 0 };  // the same as WXFX (weatherTurn), kept here so a game starts as it always did
-    G.wind = rollWind(G.env);
+    G.wind = o.prac?.wind || rollWind(G.env);
     G.alt = !AUTO && PG.locker && PG.locker.worn(o.a) ? [PG.locker.worn(o.a), ''] : null;  // your side in the alternate jersey you chose for this team (js/locker.js)
     kickoff(first);
     P = [];
@@ -438,10 +444,9 @@
       G.pendKO = null;
       banner('Tutorial', 'Your first game', 1500);
     } else if (G.drill) {
-      const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, drillSpot(t), FW / 2);
+      resetDrillBall();
       G.pendKO = null;
-      banner(G.drill.title, G.drill.prac ? 'Call any play' : G.drill.n + ' reps', 1500);
+      banner(G.drill.title, G.drill.prac?.play || (G.drill.prac ? 'Call any play' : G.drill.n + ' reps'), 1500);
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;
@@ -4364,7 +4369,8 @@
     if (G.drill) {
       /* what this rep came to, for whoever scores the drill */
       const own = !!c && c.team === off, td = kind === 'td' && own;
-      G.drill.reps.push({ play: G.op.n, big: FIN.big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught: own && !!ps.caught, td,
+      const kick = ps.kick?.type === 'fg' ? ps.kick : null;
+      G.drill.reps.push({ kick: kick ? (kick.blocked ? 'Blocked' : kick.arg ? 'Good' : 'Wide ' + kick.side) : null, play: G.op.n, big: FIN.big, gain: td ? Math.round(((off === 0 ? 100 : 0) - los) * dir) : FIN.rpGain, caught: own && !!ps.caught, td,
         takeaway: FIN.big === 'Interception!' || (kind === 'td' && !own) || (kind === 'fumble' && arg.team !== off), tkl: ps.userTkl || 0 });
     }
   }
@@ -4762,8 +4768,7 @@
     }
     if (G.drill) {
       if (--G.drill.left <= 0) return endGame();
-      const t = G.drill.side === 'off' ? 0 : 1;
-      setBall(t, drillSpot(t), FW / 2);
+      resetDrillBall();
       G.pendKO = null;
       G.score = [0, 0];
       return startCall();
@@ -5317,6 +5322,16 @@
       }
       if (!G.drill && !free) simKick(t);
     }
+    const fixed = G.drill?.prac;
+    if (fixed?.play) {
+      const play = practicePlay(fixed.play);
+      if (play) {
+        G.op = play;
+        G.dp = DEFN(fixed.dcall) || cpuDef();
+        G.flipNext = fixed.flip;
+        return begin(true);
+      }
+    }
     if (G.drill && G.drill.script) {
       /* a guided drill: its script names the play for each rep */
       G.op = OFF.find(p => p.n === drillStep().p) || cpuOff(G.poss);
@@ -5404,8 +5419,11 @@
     if (G.poss === 0 && pr.dcall) G.dp = DEFN(pr.dcall) || G.dp;
     if (G.poss === 1 && OTYPE[pr.otype]) for (let k = 0; k < 40 && !OTYPE[pr.otype].includes(G.op.cat); k++) G.op = cpuOff(1);
   }
-  function begin() {
-    pracCalls();
+  function practicePlay(name) {
+    return OFF.find(p => p.n === name) || PG.playbook?.calls().find(p => p.n === name);
+  }
+  function begin(repeat) {
+    if (repeat !== true) pracCalls();
     if (G.op.quick) return quickPlay();
     scr.innerHTML = '';
     G.flip = !!G.flipNext && G.op.cat !== 'special';  // the computer's calls come mirrored half the time
@@ -5458,7 +5476,18 @@
     voPre();
   }
 
+  function rememberSituation() {
+    if (AUTO || QUIET || G.net || G.coach || G.patKick != null || G.try2 != null || !PG.camp) return;
+    if (G.tm.some(i => TEAMS[i]?.star) || (G.drill && !G.drill.prac) || watching() || !['run', 'pass', 'kick'].includes(ps.mode)) return;
+    if (ps.mode === 'kick' && (G.op.n !== 'Field Goal' || G.poss !== 0)) return;
+    const situation = { side: G.poss === 0 ? 'off' : 'def', spot: G.poss === 0 ? G.los : 100 - G.los,
+      down: G.down, togo: G.togo, hash: ps.bx, play: G.op.n, dcall: G.dp.n, flip: G.flip, a: G.tm[0], b: G.tm[1],
+      diff: G.diff, env: { ...G.env }, wind: G.wind && { ...G.wind } };
+    if (G.drill) G.drill.lastSituation = situation;
+    else PG.camp.remember(situation);
+  }
   function snap() {
+    rememberSituation();
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
     if (!AUTO && !QUIET) clearCards(true);
     G.review = null;  // too late to challenge
@@ -5576,6 +5605,7 @@
   /* acc: 0 to 1, how well it was struck. aim (from a swipe, radians, + to the right of the kicker): which way a field
      goal misses, and where a punt goes; without it, as before. The game's generator is drawn the same either way. */
   function doKick(acc, aim, late) {
+    rememberSituation();
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
     const { x1, y1, T, h } = G.op.n === 'Field Goal' ? fgFlight(acc, aim, late, off, dir, los, k) : puntFlight(acc, aim, late, off, dir, los);
@@ -5594,7 +5624,7 @@
     y1 = (off === 0 ? 110 : -10) + dir * 10;
     T = 1.5 + d * 0.014;
     h = 7 + d * 0.07;
-    ps.kick = { type: 'fg', arg: good, dist: d };
+    ps.kick = { type: 'fg', arg: good, dist: d, side: sg * dir > 0 ? 'right' : 'left' };
     credit(k, G.patKick != null ? 'xpa' : 'fga', 1);
     if (good) credit(k, G.patKick != null ? 'xpm' : 'fgm', 1);
     /* Off the upright. A kick made or missed by a hair meets the post on its way: it goes on through, or it comes
@@ -5613,7 +5643,7 @@
       y1 = los + dir * 3;
       T = 0.6;
       h = 2.5;
-      if (!AUTO && !QUIET) {
+      if (!AUTO && !QUIET && !G.drill?.prac) {
         /* 2.69: a blocked field goal is a live ball, as the rules have it. It comes off the hand a yard behind the
            line and bounces back toward the kicker; either side may fall on it, and the defense may pick it up and
            run (see kickTick and scramble). 2.70: a blocked extra point too, which the defense may return the
@@ -8391,7 +8421,15 @@
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${G.drill?.lastSituation ? '<button class="btn2" id="repeatRep">Repeat this situation</button>' : ''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      if ($('#repeatRep')) $('#repeatRep').onclick = () => {
+        const last = G.drill.lastSituation, op = practicePlay(last.play);
+        if (!op) return;
+        G.op = op;
+        G.dp = DEFN(last.dcall) || cpuDef();
+        G.flipNext = last.flip;
+        begin(true);
+      };
       pager($('#crow'), list.length);
       scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
         const name = list[+b.dataset.fav].n;
@@ -9194,6 +9232,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.83', 'December 2026', ['Career Home leads with your next matchup, progression target and game-day actions.', 'Training Camp lets you repeat your last game situation, set down and distance in free practice, or try five swipe field goals from 48 yards.']],
     ['2.82', 'December 2026', ['Fifty new recorded commentary lines. The booth spots an offense backed up inside its own five, calls first down near midfield, and distinguishes long field-goal attempts from short ones. Listen for new reactions to loose punts, kicks off the upright, and overtime.']],
     ['2.81', 'December 2026', ['Ellis Ward and Cal Danner have 18 new recorded calls, from the opening kickoff to fourth-down conversions and late ties. Their names appear in commentary captions.', 'Listen for the visiting section after big road plays. New rookie classes also draw from a larger pool of first and last names.']],
     ['2.80', 'December 2026', ['Field goals, extra points and kickoffs use a swipe. Angle the swipe to aim, and swipe longer and faster for more power.']],
