@@ -24,8 +24,20 @@
     return list;
   }
 
-  function offWeights(list, t, cat, o = {}) {
-    const toGoal = t === 0 ? 100 - G.los : G.los, S = schemeOf(t), star = o.star, hist = (G.called && G.called[t]) || [], n = hist.length;
+  function callHistory(t) {
+    const names = G.called?.[t] || [], history = new Map();
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i], entry = history.get(name);
+      if (entry) {
+        entry.used++;
+        entry.ago = names.length - i;
+      } else history.set(name, { used: 1, ago: names.length - i });
+    }
+    return history;
+  }
+
+  function offWeights(list, t, cat, o, history = callHistory(t)) {
+    const toGoal = t === 0 ? 100 - G.los : G.los, S = schemeOf(t), star = o.star;
     return list.map(p => {
       let w = S.f[p.f] ?? 1;
       if (p.pa) w *= S.pa || 1;
@@ -33,11 +45,9 @@
       if (toGoal <= 20) w *= p.rz ? 1.8 : cat === 'deep' ? 0.5 : 1;
       if (star === 'X') w *= (p.r && p.r.X) || (p.run && p.run.who === 'X') ? 1.4 : 0.6;
       if (o.f && p.f === o.f) w *= 0.25;
-      const last = hist.lastIndexOf(p.n), ago = last < 0 ? 99 : n - last;  // 1: it was the last call
+      const entry = history.get(p.n), ago = entry?.ago ?? 99;
       w *= ago === 1 ? 0.03 : ago <= 4 ? 0.15 : ago <= 10 ? 0.5 : 1;
-      let used = 0;
-      for (const h of hist) if (h === p.n) used++;
-      w /= 1 + used * 0.5;
+      w /= 1 + (entry?.used || 0) * 0.5;
       return w;
     });
   }
@@ -112,10 +122,10 @@
      is to call it (the same plan and weights, as chances instead of dice), shaken a little with Math.random so the same
      down and distance does not always put the same three on top. A kick or kneel the moment demands goes first. */
   function rankOff(t) {
-    const c = callPlan(t), r = Math.max(c.rpoQ, 0.06), odds = [], by = {};
+    const c = callPlan(t), r = Math.max(c.rpoQ, 0.06), odds = [], by = {}, history = callHistory(t);
     const q = { rpo: r, run: (1 - r) * c.pr, deep: (1 - r) * (1 - c.pr) * c.deep, short: (1 - r) * (1 - c.pr) * (1 - c.deep) };
     for (const cat in q) {
-      const o = { star: c.star, who: cat === 'run' && c.star === 'RB' ? 'RB' : null, back: cat !== 'run' && c.star === 'RB' }, list = eligibleOff(t, cat, o), ws = offWeights(list, t, cat, o);
+      const o = { star: c.star, who: cat === 'run' && c.star === 'RB' ? 'RB' : null, back: cat !== 'run' && c.star === 'RB' }, list = eligibleOff(t, cat, o), ws = offWeights(list, t, cat, o, history);
       const tot = ws.reduce((a, b) => a + b, 0) || 1;
       by[cat] = list.map((p, i) => [p, q[cat] * ws[i] / tot * (0.7 + 0.6 * Math.random())]).sort((a, b) => b[1] - a[1]);
       odds.push(...by[cat]);

@@ -375,7 +375,7 @@
         G.flipNext = last.flip;
         begin(true);
       };
-      pager($('#crow'), list.length);
+      pager($('#crow'), list, side === 'def');
       scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
         const name = list[+b.dataset.fav].n;
         if (saved.has(name)) saved.delete(name);
@@ -393,7 +393,6 @@
         }
       });
       scr.querySelectorAll('.card').forEach((el, i) => {
-        drawArt(el.querySelector('canvas'), list[i], side === 'def');
         el.onclick = () => {
           if (G.net && NET.pick) return netPicked(list[i]);  // head to head: the other coach's call comes over the link
           if (side === 'off') {
@@ -441,7 +440,9 @@
 
   /* A row of cards three at a time: swipe it, scroll it with a mouse wheel (up and down turn into across), or page it
      with the arrows under it, which also say where you are ("4–6 of 49"). */
-  function pager(row, n) {
+  function pager(row, plays, defense) {
+    const n = plays.length, canvases = row.querySelectorAll('.card canvas');
+    const painted = new Set();
     const L = $('#pgL'), R = $('#pgR'), N = $('#pgN');
     const perOf = () => parseInt(getComputedStyle(row).getPropertyValue('--per'), 10) || 3;  // three on a phone held upright, five on a wide screen
     const step = () => {
@@ -450,6 +451,13 @@
     };
     const upd = () => {
       const per = perOf(), i = Math.round(row.scrollLeft / step()), a = Math.min(n, i + 1), b = Math.min(n, i + per);
+      // Paint the visible cards and a buffer on either side. Cover a landscape
+      // page too, so rotating a stationary phone needs no scroll to fill it.
+      for (let k = Math.max(0, i - 1); k < Math.min(n, i + Math.max(5, per) + 1); k++) {
+        if (painted.has(k)) continue;
+        drawArt(canvases[k], plays[k], defense);
+        painted.add(k);
+      }
       N.textContent = n <= per ? `${n} play${n === 1 ? '' : 's'}` : `${a}–${b} of ${n}`;
       L.setAttribute('aria-disabled', i <= 0 ? 'true' : 'false');
       R.setAttribute('aria-disabled', b >= n ? 'true' : 'false');

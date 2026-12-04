@@ -4957,8 +4957,20 @@
     return list;
   }
 
-  function offWeights(list, t, cat, o = {}) {
-    const toGoal = t === 0 ? 100 - G.los : G.los, S = schemeOf(t), star = o.star, hist = (G.called && G.called[t]) || [], n = hist.length;
+  function callHistory(t) {
+    const names = G.called?.[t] || [], history = new Map();
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i], entry = history.get(name);
+      if (entry) {
+        entry.used++;
+        entry.ago = names.length - i;
+      } else history.set(name, { used: 1, ago: names.length - i });
+    }
+    return history;
+  }
+
+  function offWeights(list, t, cat, o, history = callHistory(t)) {
+    const toGoal = t === 0 ? 100 - G.los : G.los, S = schemeOf(t), star = o.star;
     return list.map(p => {
       let w = S.f[p.f] ?? 1;
       if (p.pa) w *= S.pa || 1;
@@ -4966,11 +4978,9 @@
       if (toGoal <= 20) w *= p.rz ? 1.8 : cat === 'deep' ? 0.5 : 1;
       if (star === 'X') w *= (p.r && p.r.X) || (p.run && p.run.who === 'X') ? 1.4 : 0.6;
       if (o.f && p.f === o.f) w *= 0.25;
-      const last = hist.lastIndexOf(p.n), ago = last < 0 ? 99 : n - last;  // 1: it was the last call
+      const entry = history.get(p.n), ago = entry?.ago ?? 99;
       w *= ago === 1 ? 0.03 : ago <= 4 ? 0.15 : ago <= 10 ? 0.5 : 1;
-      let used = 0;
-      for (const h of hist) if (h === p.n) used++;
-      w /= 1 + used * 0.5;
+      w /= 1 + (entry?.used || 0) * 0.5;
       return w;
     });
   }
@@ -5045,10 +5055,10 @@
      is to call it (the same plan and weights, as chances instead of dice), shaken a little with Math.random so the same
      down and distance does not always put the same three on top. A kick or kneel the moment demands goes first. */
   function rankOff(t) {
-    const c = callPlan(t), r = Math.max(c.rpoQ, 0.06), odds = [], by = {};
+    const c = callPlan(t), r = Math.max(c.rpoQ, 0.06), odds = [], by = {}, history = callHistory(t);
     const q = { rpo: r, run: (1 - r) * c.pr, deep: (1 - r) * (1 - c.pr) * c.deep, short: (1 - r) * (1 - c.pr) * (1 - c.deep) };
     for (const cat in q) {
-      const o = { star: c.star, who: cat === 'run' && c.star === 'RB' ? 'RB' : null, back: cat !== 'run' && c.star === 'RB' }, list = eligibleOff(t, cat, o), ws = offWeights(list, t, cat, o);
+      const o = { star: c.star, who: cat === 'run' && c.star === 'RB' ? 'RB' : null, back: cat !== 'run' && c.star === 'RB' }, list = eligibleOff(t, cat, o), ws = offWeights(list, t, cat, o, history);
       const tot = ws.reduce((a, b) => a + b, 0) || 1;
       by[cat] = list.map((p, i) => [p, q[cat] * ws[i] / tot * (0.7 + 0.6 * Math.random())]).sort((a, b) => b[1] - a[1]);
       odds.push(...by[cat]);
@@ -8430,7 +8440,7 @@
         G.flipNext = last.flip;
         begin(true);
       };
-      pager($('#crow'), list.length);
+      pager($('#crow'), list, side === 'def');
       scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
         const name = list[+b.dataset.fav].n;
         if (saved.has(name)) saved.delete(name);
@@ -8448,7 +8458,6 @@
         }
       });
       scr.querySelectorAll('.card').forEach((el, i) => {
-        drawArt(el.querySelector('canvas'), list[i], side === 'def');
         el.onclick = () => {
           if (G.net && NET.pick) return netPicked(list[i]);  // head to head: the other coach's call comes over the link
           if (side === 'off') {
@@ -8496,7 +8505,9 @@
 
   /* A row of cards three at a time: swipe it, scroll it with a mouse wheel (up and down turn into across), or page it
      with the arrows under it, which also say where you are ("4–6 of 49"). */
-  function pager(row, n) {
+  function pager(row, plays, defense) {
+    const n = plays.length, canvases = row.querySelectorAll('.card canvas');
+    const painted = new Set();
     const L = $('#pgL'), R = $('#pgR'), N = $('#pgN');
     const perOf = () => parseInt(getComputedStyle(row).getPropertyValue('--per'), 10) || 3;  // three on a phone held upright, five on a wide screen
     const step = () => {
@@ -8505,6 +8516,13 @@
     };
     const upd = () => {
       const per = perOf(), i = Math.round(row.scrollLeft / step()), a = Math.min(n, i + 1), b = Math.min(n, i + per);
+      // Paint the visible cards and a buffer on either side. Cover a landscape
+      // page too, so rotating a stationary phone needs no scroll to fill it.
+      for (let k = Math.max(0, i - 1); k < Math.min(n, i + Math.max(5, per) + 1); k++) {
+        if (painted.has(k)) continue;
+        drawArt(canvases[k], plays[k], defense);
+        painted.add(k);
+      }
       N.textContent = n <= per ? `${n} play${n === 1 ? '' : 's'}` : `${a}–${b} of ${n}`;
       L.setAttribute('aria-disabled', i <= 0 ? 'true' : 'false');
       R.setAttribute('aria-disabled', b >= n ? 'true' : 'false');
@@ -9232,6 +9250,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.85', 'December 2026', ['The 3D library loads from the game site and can be reused on return visits. Play-call sheets draw nearby diagrams first, and coach suggestions take less work late in games.']],
     ['2.84', 'December 2026', ['Players have fuller padded jerseys, fitted shoulder caps and shaped thigh and knee pads. Close-ups show a defined jaw and nose, and cleats flex across a wider forefoot.']],
     ['2.83', 'December 2026', ['Career Home leads with your next matchup, progression target and game-day actions.', 'Training Camp lets you repeat your last game situation, set down and distance in free practice, or try five swipe field goals from 48 yards.']],
     ['2.82', 'December 2026', ['Fifty new recorded commentary lines. The booth spots an offense backed up inside its own five, calls first down near midfield, and distinguishes long field-goal attempts from short ones. Listen for new reactions to loose punts, kicks off the upright, and overtime.']],
@@ -10977,7 +10996,7 @@
     const draw = () => {
       const list = off ? OFF.filter(p => p.cat === cat && !p.mine && !(m.two && p.cat === 'special')) : DEF.filter(p => cat === 'all' || (cat === 'blitz' ? rushOf(p) >= 5 : cat === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || '')));
       scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${off ? 'Call your play' : 'Set the defense'}</b><span>${esc(m.dn || '')}</span>${m.to > 0 ? `<button class="btn2 sm" id="ntmo">Time out · ${m.to | 0}</button>` : ''}</div><div class="tabs">${TABS.map(([k, l]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map(p => `<button class="card"><canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d || FNAME[p.f] || '')}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
-      pager($('#crow'), list.length);
+      pager($('#crow'), list, !off);
       const tb = $('#ntmo');
       if (tb) tb.onclick = () => {
         NET.send({ t: 'act', k: 'timeout' });
@@ -10985,7 +11004,6 @@
         tb.remove();
       };
       scr.querySelectorAll('#crow .card').forEach((el, i) => {
-        drawArt(el.querySelector('canvas'), list[i], !off);
         el.onclick = () => {
           NET.send({ t: 'pick', n: list[i].n, side: m.side });
           snd('tick');

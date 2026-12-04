@@ -213,7 +213,7 @@
     const draw = () => {
       const list = off ? OFF.filter(p => p.cat === cat && !p.mine && !(m.two && p.cat === 'special')) : DEF.filter(p => cat === 'all' || (cat === 'blitz' ? rushOf(p) >= 5 : cat === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || '')));
       scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${off ? 'Call your play' : 'Set the defense'}</b><span>${esc(m.dn || '')}</span>${m.to > 0 ? `<button class="btn2 sm" id="ntmo">Time out · ${m.to | 0}</button>` : ''}</div><div class="tabs">${TABS.map(([k, l]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map(p => `<button class="card"><canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d || FNAME[p.f] || '')}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
-      pager($('#crow'), list.length);
+      pager($('#crow'), list, !off);
       const tb = $('#ntmo');
       if (tb) tb.onclick = () => {
         NET.send({ t: 'act', k: 'timeout' });
@@ -221,7 +221,6 @@
         tb.remove();
       };
       scr.querySelectorAll('#crow .card').forEach((el, i) => {
-        drawArt(el.querySelector('canvas'), list[i], !off);
         el.onclick = () => {
           NET.send({ t: 'pick', n: list[i].n, side: m.side });
           snd('tick');

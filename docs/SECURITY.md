@@ -28,7 +28,7 @@ service account or a client secret in this repository.
    Google's sign-in loader and the Firebase database. The page may talk only to Firebase, Google sign-in, cdnjs and
    the font service. `object-src` is off and forms post only to the game.
 4. **Pinned libraries with integrity hashes.** three.js (in `index.html`) and the Firebase libraries (`LIBS` in
-   `js/online.js`) load from cdnjs by exact version, each with a `sha512` hash: a changed file is refused.
+   `js/online.js`) use exact versions and SHA-512 integrity hashes. The game serves its own copy of three.js. Firebase loads from cdnjs.
 5. **The Google sign-in on phones** (the same-tab trip in `js/account.js`). The request carries a one-time `state`
    and a one-time `nonce`. Coming back, the answer is taken out of the address at once and is accepted only if the
    state matches, it is under fifteen minutes old, and the token itself was made by Google, for this game's client

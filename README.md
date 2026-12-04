@@ -29,6 +29,8 @@ plays offline too)
 
 The 3D players share a jointed rig across gameplay, replays and uniform portraits. The jerseys and cleats adapt the rounded cross sections from [Pocket Basketball’s body model](https://github.com/eddyarriaga00/pocket-basketball/blob/main/tools/body.py). The shoulder caps slope over the sleeves and the thigh boards taper above the knees. [Football equipment fitting reference](https://usafootball.com/health-safety/equipment-fitting) · [Compare the v2.83 and v2.84 player models](docs/player-model-comparison.webp)
 
+On phones the call sheet draws diagrams as you browse. The game serves its own pinned copy of three.js, which the service worker can reuse on return visits.
+
 ## The league
 
 32 teams, one in every city of American pro football, in two conferences (Union and Frontier) of four divisions each,

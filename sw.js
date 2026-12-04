@@ -1,8 +1,7 @@
-/* PocketFootball: service worker.
-   Network first, cache as a fallback: when there is a connection you always get the newest build, and when there
-   is none the last one you loaded still plays. Nothing is ever served from the cache while the network answers,
-   so a new push to the site can never be hidden by an old copy. */
+/* Fetch current game files from the network with the previous copy available offline.
+   The pinned 3D library has a new path for each version, so a cache hit is current. */
 const CACHE = 'pocketfootball-v1';
+const THREE_URL = new URL('vendor/three-0.159.0/three.min.js', self.registration.scope).href;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
@@ -18,6 +17,17 @@ self.addEventListener('fetch', e => {
      have not): an ordinary fetch let the phone reuse a copy for up to ten minutes after a push, so an update could
      run on an old career.js. The libraries and fonts have versions in their addresses and may come from the cache. */
   const own = new URL(req.url).origin === self.location.origin;
+  if (req.url === THREE_URL) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE).catch(() => null);
+      const hit = cache && await cache.match(req).catch(() => null);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (cache && res.ok) e.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+      return res;
+    })());
+    return;
+  }
   e.respondWith(
     (own ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {
       if (res && (res.ok || res.type === 'opaque')) {       // opaque: the library and the font come from other sites
