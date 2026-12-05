@@ -62,45 +62,49 @@
   const L1 = 0.5, ANKLE = 0.44, SOLE = 0.067, TOE = 0.2, BALL = 0.125;  // BALL: the ball of the foot ahead of the ankle, where the shoe bends: a lifted heel turns about it (1.44; it turned about the tip of the toe)
 
   /* ---------- geometry ---------- */
-  function merge(list) {
-    const flat = list.map(g => g.index ? g.toNonIndexed() : g);
-    let n = 0;
-    for (const g of flat) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), sw = flat.some(g => g.attributes.pgSW) ? new Float32Array(n * 2) : null;
-    let o = 0;
-    for (const g of flat) {
-      pos.set(g.attributes.position.array, o);
-      nor.set(g.attributes.normal.array, o);
-      if (sw && g.attributes.pgSW) sw.set(g.attributes.pgSW.array, o / 3 * 2);  // skin weights (a piece without them stays on its own joint)
-      o += g.attributes.position.count * 3;
+  // Write triangle vertices straight into the final buffer. The procedural meshes
+  // use packed attributes, with an optional index shared by all their attributes.
+  function copyVertices(target, offset, attribute, index) {
+    const values = attribute.array, width = attribute.itemSize;
+    if (!index) {
+      target.set(values, offset);
+      return;
     }
-    const out = new T.BufferGeometry();
-    out.setAttribute('position', new T.BufferAttribute(pos, 3));
-    out.setAttribute('normal', new T.BufferAttribute(nor, 3));
-    if (sw) out.setAttribute('pgSW', new T.BufferAttribute(sw, 2));
-    return out;
+    for (const vertex of index.array) {
+      const start = vertex * width;
+      for (let c = 0; c < width; c++) target[offset++] = values[start + c];
+    }
   }
 
-  /* Scenery that never moves: many small shapes in one mesh, each [geometry, color] with its color written into the
-     vertices, so a whole sideline of benches, tables and pylons is one draw instead of one each. */
-  function mergeC(list) {
-    const flat = list.map(([g]) => (g.index ? g.toNonIndexed() : g));
-    let n = 0;
-    for (const g of flat) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), cl = new Float32Array(n * 3);
-    let o = 0;
-    flat.forEach((g, k) => {
-      pos.set(g.attributes.position.array, o);
-      nor.set(g.attributes.normal.array, o);
-      col.set(list[k][1]);
-      for (let i = 0; i < g.attributes.position.count; i++) cl.set([col.r, col.g, col.b], o + i * 3);
-      o += g.attributes.position.count * 3;
+  function merge(list, colors) {
+    const count = g => g.index ? g.index.count : g.attributes.position.count;
+    const n = list.reduce((total, g) => total + count(g), 0);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    const weights = list.some(g => g.attributes.pgSW) ? new Float32Array(n * 2) : null;
+    const rgb = colors ? new Float32Array(n * 3) : null;
+    let offset = 0;
+    list.forEach((g, k) => {
+      const end = offset + count(g);
+      copyVertices(pos, offset * 3, g.attributes.position, g.index);
+      copyVertices(nor, offset * 3, g.attributes.normal, g.index);
+      if (weights && g.attributes.pgSW) copyVertices(weights, offset * 2, g.attributes.pgSW, g.index);
+      if (rgb) {
+        col.set(colors[k]);
+        for (let i = offset; i < end; i++) col.toArray(rgb, i * 3);
+      }
+      offset = end;
     });
     const out = new T.BufferGeometry();
     out.setAttribute('position', new T.BufferAttribute(pos, 3));
     out.setAttribute('normal', new T.BufferAttribute(nor, 3));
-    out.setAttribute('color', new T.BufferAttribute(cl, 3));
+    if (weights) out.setAttribute('pgSW', new T.BufferAttribute(weights, 2));
+    if (rgb) out.setAttribute('color', new T.BufferAttribute(rgb, 3));
     return out;
+  }
+
+  /* Static sideline scenery shares one mesh with a vertex color for each piece. */
+  function mergeC(pieces) {
+    return merge(pieces.map(([geometry]) => geometry), pieces.map(([, color]) => color));
   }
 
   /* every geometry is modelled in the space of the joint it hangs from */
@@ -743,7 +747,7 @@
   const SKIN = ['#f0c8a4', '#d7a078', '#b3764c', '#8a583a', '#66402e'];
 
   /* the number, front and back, wrapped over the chest */
-  const numberGeometry = () => decal(0.15, 0.2, 0.5, 6, 4, [-1, 1]);
+  let numberGeometry, nameGeometry;  // identical decal shapes for every kit, created with the first figure
 
   const numCache = new Map();
 
@@ -772,9 +776,6 @@
     numCache.set(key, m);
     return m;
   }
-
-  /* the name across the shoulders: one small quad on the back, above the number */
-  const nameGeometry = () => decal(0.19, 0.505, 0.6, 6, 3, [1]);  // three rows, to follow the curve of the pads
 
   const NO_NAME = new T.MeshBasicMaterial({ visible: false });
 
@@ -896,8 +897,10 @@
       f.pelvis.add(hip);
     }
     f.root.scale.setScalar(PSCALE);
-    f.num = new T.Mesh(numberGeometry(), numberMaterial(0, '#ffffff'));
-    f.nameplate = new T.Mesh(nameGeometry(), NO_NAME);
+    numberGeometry ||= decal(0.15, 0.2, 0.5, 6, 4, [-1, 1]);
+    nameGeometry ||= decal(0.19, 0.505, 0.6, 6, 3, [1]);
+    f.num = new T.Mesh(numberGeometry, numberMaterial(0, '#ffffff'));
+    f.nameplate = new T.Mesh(nameGeometry, NO_NAME);
     f.chest.add(f.num, f.nameplate);
     /* the small numbers on top of the shoulder pads (the ones the high cameras read): they wear whatever the big number wears */
     f.tv = [-1, 1].map(side => {
