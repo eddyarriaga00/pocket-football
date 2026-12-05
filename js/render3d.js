@@ -639,17 +639,17 @@
     return m;
   }
   /* the other bone's pull, in the part's space: (M_joint S)^-1 x M_bone x T(off) x S, as three rows into out at o */
-  const skI = new T.Matrix4(), skM = new T.Matrix4(), skT = new T.Matrix4();
+  const skI = new T.Matrix4(), skM = new T.Matrix4(), boneOrigin = new T.Vector3();
   let skinOn = true;  // test hook (PG.r3d.skin): off draws every part stiff on its own joint, as before 2.47
-  function skinRel(out, o, mjs, mb, off, sc) {
-    if (!skinOn) {
+  function skinRel(out, o, inverseJoint, mb, off, sc) {
+    if (!inverseJoint) {
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = r === c ? 1 : 0;
       return;
     }
-    skI.copy(mjs).invert();
-    skM.copy(mb).multiply(skT.makeTranslation(off.x, off.y, off.z));
+    // Translating a bone in its local space moves its origin and leaves its axes intact.
+    skM.copy(mb).setPosition(boneOrigin.copy(off).applyMatrix4(mb));
     if (sc) skM.scale(sc);
-    skM.premultiply(skI);
+    skM.premultiply(inverseJoint);
     const e = skM.elements;
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = e[c * 4 + r];
   }
@@ -660,8 +660,9 @@
     if (!sk || !m.material.userData.pgU) return;
     const U = m.material.userData.pgU;
     m.onBeforeRender = () => {
+      const inverseJoint = skinOn ? skI.copy(m.matrixWorld).invert() : null;
       for (const b of sk.B ? 'AB' : 'A') {
-        skinRel(skRow, 0, m.matrixWorld, f[sk[b][k]].matrixWorld, sk['off' + b](f, k), m.scale);
+        skinRel(skRow, 0, inverseJoint, f[sk[b][k]].matrixWorld, sk['off' + b](f, k), m.scale);
         for (let r = 0; r < 3; r++) U['pg' + b + r].value.set(skRow[r * 4], skRow[r * 4 + 1], skRow[r * 4 + 2], skRow[r * 4 + 3]);
       }
     };
@@ -1041,8 +1042,9 @@
         p.mesh.setMatrixAt(i * n + k, m);
         if (p.sk && !p.twin && !gone) {
           const o = (i * n + k) * 12;
-          skinRel(p.skA, o, m, f[p.sk.A[k]].matrixWorld, p.sk.offA(f, k), sc);
-          if (p.skB) skinRel(p.skB, o, m, f[p.sk.B[k]].matrixWorld, p.sk.offB(f, k), sc);
+          const inverseJoint = skinOn ? skI.copy(m).invert() : null;
+          skinRel(p.skA, o, inverseJoint, f[p.sk.A[k]].matrixWorld, p.sk.offA(f, k), sc);
+          if (p.skB) skinRel(p.skB, o, inverseJoint, f[p.sk.B[k]].matrixWorld, p.sk.offB(f, k), sc);
         }
       }
     }
