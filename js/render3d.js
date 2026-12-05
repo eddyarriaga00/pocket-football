@@ -1032,16 +1032,15 @@
     f.toeR.updateMatrixWorld(true);
     for (const p of parts) {
       const n = p.joints.length, sc = p.fit === 'body' ? f.bodyS : p.fit === 'limb' ? f.limbS : null, gone = (f.hide && f.hide.has(p.name)) || (p.opt && !(f.extra && f.extra.has(p.name)));
+      if (p.worn) {
+        if (gone && !p.worn[i]) continue;  // this slot already holds its zero matrix
+        p.worn[i] = gone ? 0 : 1;
+      }
       for (let k = 0; k < n; k++) {
         const jm = f[p.joints[k]].matrixWorld, m = gone ? ZERO4 : sc ? fit4.copy(jm).scale(sc) : jm;
         p.mesh.setMatrixAt(i * n + k, m);
-        if (p.sk && !gone) {
-          const o = (i * n + k) * 12, tw = p.twin;
-          if (tw) {  // the pants' stripe rides the thigh: the same pulls
-            p.skA.set(tw.skA.subarray(o, o + 12), o);
-            p.skB.set(tw.skB.subarray(o, o + 12), o);
-            continue;
-          }
+        if (p.sk && !p.twin && !gone) {
+          const o = (i * n + k) * 12;
           skinRel(p.skA, o, m, f[p.sk.A[k]].matrixWorld, p.sk.offA(f, k), sc);
           if (p.skB) skinRel(p.skB, o, m, f[p.sk.B[k]].matrixWorld, p.sk.offB(f, k), sc);
         }
@@ -6334,16 +6333,29 @@
     ball.scale.setScalar(1.45);
     scene.add(ball);
     /* body parts */
+    let thighPart;
     parts = PART_DEFS.map(([name, joints, color, fit, opt]) => {
       const mat = partMat(name), sk = BONES[name], n = joints.length;
       /* a skinned part's per-figure pulls (three rows each for A and B) ride on a geometry of its own that shares the
          shape's attributes */
-      const skA = sk ? new Float32Array(CAP * n * 12) : null, skB = sk && sk.B ? new Float32Array(CAP * n * 12) : null, skBufs = [];
+      // The stripe follows the thigh's two bones on both legs. Both geometries
+      // can read the same GPU attributes, including their close-camera slice.
+      const twin = name === 'pantStripe' && thighPart && thighPart.sk === sk && thighPart.fit === fit &&
+        thighPart.joints.join() === joints.join() ? thighPart : null;
+      const skA = sk && !twin ? new Float32Array(CAP * n * 12) : null, skB = sk && !twin && sk.B ? new Float32Array(CAP * n * 12) : null, skBufs = [];
       const skinned = (src, from) => {
         if (!sk) return src;
         const g = new T.BufferGeometry();
         for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
         if (src.index) g.setIndex(src.index);
+        if (twin) {
+          const thigh = (from ? twin.hi : twin.mesh).geometry;
+          for (const b of sk.B ? 'AB' : 'A') for (let r = 0; r < 3; r++) {
+            const attr = 'pg' + b + r;
+            g.setAttribute(attr, thigh.getAttribute(attr));
+          }
+          return g;
+        }
         for (const [b, arr] of [['A', skA], ['B', skB]]) if (arr) {
           const ib = new T.InstancedInterleavedBuffer(arr.subarray(from * n * 12), 12, 1).setUsage(T.DynamicDrawUsage);
           for (let r = 0; r < 3; r++) g.setAttribute('pg' + b + r, new T.InterleavedBufferAttribute(ib, 4, r * 4));
@@ -6382,10 +6394,13 @@
         ol.count = 0;
         scene.add(ol);
       }
-      return { name, mesh, hi, ol, joints, color, fit, opt: !!opt, sk, skA, skB, skBufs };
+      // An InstancedMesh starts with identity matrices. Mark those slots as
+      // occupied until their first write so hidden equipment gets cleared once.
+      const worn = opt ? new Uint8Array(CAP).fill(1) : null;
+      const part = { name, mesh, hi, ol, joints, color, fit, opt: !!opt, sk, skA, skB, skBufs, twin, worn };
+      if (name === 'thigh') thighPart = part;
+      return part;
     });
-    const thighP = parts.find(p => p.name === 'thigh'), stripeP = parts.find(p => p.name === 'pantStripe');
-    if (thighP && stripeP && stripeP.sk === thighP.sk && thighP.joints.join() === stripeP.joints.join()) stripeP.twin = thighP;
     figHolder = new T.Group();
     scene.add(figHolder);
     for (let i = 0; i < CAP; i++) {
@@ -6684,7 +6699,13 @@
 
   function hideFigure(f, i) {
     f.root.visible = false;
-    for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setMatrixAt(i * p.joints.length + k, ZERO4);
+    for (const p of parts) {
+      if (p.worn) {
+        if (!p.worn[i]) continue;
+        p.worn[i] = 0;
+      }
+      for (let k = 0; k < p.joints.length; k++) p.mesh.setMatrixAt(i * p.joints.length + k, ZERO4);
+    }
   }
 
   /* repaint everything that carries team colors, and stand the reserves along the sidelines */
@@ -7361,15 +7382,20 @@
     const active = ps && G.state !== 'menu' ? (G.state === 'scene' ? SIDELINE + Math.min(MAXP, P.length) : CAP) : SIDELINE;  // a cutscene draws its own actors and the benches: the empty player slots after them are not sent to the card at all
     for (const p of parts) {
       const n = p.joints.length, close = nearModel && !!p.hi && active > SIDELINE;
-      p.mesh.count = close ? SIDELINE * n : active * n;
-      if (p.ol) p.ol.count = active * n;
+      const end = p.worn ? p.worn.lastIndexOf(1, active - 1) + 1 : active;
+      p.mesh.count = (close ? Math.min(SIDELINE, end) : end) * n;
+      p.mesh.visible = p.mesh.count > 0;
+      if (p.ol) {
+        p.ol.count = end * n;
+        p.ol.visible = end > 0;
+      }
       p.mesh.instanceMatrix.needsUpdate = true;
       for (const b of p.skBufs || []) b.needsUpdate = true;
       if (fresh) p.mesh.instanceColor.needsUpdate = true;
       if (p.hi) {
-        p.hi.visible = close;
-        if (close) {
-          p.hi.count = (active - SIDELINE) * n;
+        p.hi.visible = close && end > SIDELINE;
+        if (p.hi.visible) {
+          p.hi.count = (end - SIDELINE) * n;
           p.hi.instanceMatrix.needsUpdate = true;
           if (p.hi.userData.cv !== p.mesh.instanceColor.version) {
             p.hi.userData.cv = p.mesh.instanceColor.version;  // the colors changed since it was last shown
