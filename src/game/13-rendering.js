@@ -577,8 +577,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      const saver = savingPower();
-      R3.render({ G, P, ps, cam, saver, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !saver, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !saver, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {

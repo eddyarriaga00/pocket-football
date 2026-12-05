@@ -55,7 +55,6 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
-    ['2.86', 'December 2026', ['Battery saver lightens the 3D field on slower phones. Choose Always under Settings → Look to use it from launch.', 'Plays keep pace through short frame drops, and the menu font loads from the game site.']],
     ['2.85', 'December 2026', ['The 3D library loads from the game site and can be reused on return visits. Play-call sheets draw nearby diagrams first, and coach suggestions take less work late in games.']],
     ['2.84', 'December 2026', ['Players have fuller padded jerseys, fitted shoulder caps and shaped thigh and knee pads. Close-ups show a defined jaw and nose, and cleats flex across a wider forefoot.']],
     ['2.83', 'December 2026', ['Career Home leads with your next matchup, progression target and game-day actions.', 'Training Camp lets you repeat your last game situation, set down and distance in free practice, or try five swipe field goals from 48 yards.']],

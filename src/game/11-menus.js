@@ -764,7 +764,6 @@
   <div data-pt="s1"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
-  ${R3?chip('spower','Battery saver',SET.batterySaver?'Always':'Auto'):''}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
   ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
@@ -852,12 +851,6 @@
         SET.look = SET.look !== 'classic' ? 'classic' : 'toon';
         save('pg.settings', SET);
         location.reload();
-      });
-      on('spower', () => {
-        SET.batterySaver = !SET.batterySaver;
-        autoSaver = false;
-        slowTime = fastTime = 0;
-        resize();
       });
       on('spx', () => {
         SET.px = SET.px === 'bal' ? 'hi' : 'bal';
