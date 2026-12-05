@@ -23,6 +23,7 @@ the syllables in the text, to catch a line the model swallowed part of.
 The clips are kept one by one in .voice/clips/ so a later run only records what changed. What the game loads is
 audio/vo.pack, all of them end to end in one file, and js/vo.js, the index: for every call, its clips as
 [id, offset in the pack, bytes, seconds], and the words of each clip."""
+import base64
 import hashlib
 import json
 import os
@@ -284,7 +285,8 @@ def main():
     for name in sorted(packs):
         file = 'audio/vo/' + name + '.pack' if name else 'audio/vo.pack'
         open(os.path.join(ROOT, file), 'wb').write(packs[name])
-        index[name] = [file, len(packs[name])]
+        integrity = 'sha256-' + base64.b64encode(hashlib.sha256(packs[name]).digest()).decode('ascii')
+        index[name] = [file, len(packs[name]), integrity]
         digest.update(packs[name])
     pack = b''.join(bytes(packs[n]) for n in sorted(packs))
     body = json.dumps({'v': digest.hexdigest()[:10], 'packs': index, 'clips': clips}, ensure_ascii=False, separators=(',', ':'))

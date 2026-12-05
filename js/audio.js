@@ -1362,6 +1362,25 @@
     }, Math.max(0, inSec) * 1000);
     capTs.push(t);
   };
+  async function readVoicePack([url, size, integrity]) {
+    // Reuse the offline copy only when its bytes match this release's clip offsets.
+    if (integrity && window.crypto?.subtle && window.isSecureContext) {
+      try {
+        const hit = await window.caches.match(url);
+        if (hit?.ok) {
+          const bytes = await hit.arrayBuffer();
+          if (bytes.byteLength === size) {
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            if ('sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) === integrity) return bytes;
+          }
+        }
+      } catch { /* Storage can be unavailable in private browsing. */ }
+    }
+    const response = await fetch(url, { cache: 'no-cache', integrity: integrity || '' });
+    if (!response.ok) throw new Error('Voice pack HTTP ' + response.status);
+    return response.arrayBuffer();
+  }
+
   const booth = {
     state: VO ? 'idle' : 'none',  // none: this build has no clips; idle: not asked for yet; loading; ready; failed
     got: null, packs: {}, bufs: new Map(), bags: {}, last: {}, q: [], cur: null, prev: null, ducked: false, bad: 0, log: [],
@@ -1380,7 +1399,7 @@
         VO.b64[name] = null;
         return bytes.buffer;
       };
-      e.got = (b64 ? Promise.resolve().then(inline) : fetch(P[0], { cache: 'no-cache' }).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))))
+      e.got = (b64 ? Promise.resolve().then(inline) : readVoicePack(P))
         .then(ab => {
           if (ab.byteLength !== P[1]) throw new Error('not the pack this index was written for');
           return (e.ab = ab);

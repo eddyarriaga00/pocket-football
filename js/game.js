@@ -9250,6 +9250,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.89', 'December 2026', ['Returning players can load saved commentary packs directly from their phone, including the team introductions.']],
     ['2.88', 'December 2026', ['Player animation uses fewer calculations each frame, including on replays and uniform portraits.']],
     ['2.87', 'December 2026', ['Restored the graphics and play timing from v2.85. The renderer skips unused equipment and shares leg animation data between the pants and their stripes.']],
     ['2.85', 'December 2026', ['The 3D library loads from the game site and can be reused on return visits. Play-call sheets draw nearby diagrams first, and coach suggestions take less work late in games.']],
