@@ -229,63 +229,44 @@
     }
   }
 
-  let last = 0, slow = 0;
-
-  /* Nobody can test every phone, so the game watches its own frame rate. If play stays under about 40 frames a
-     second for a few seconds it gives up the most expensive effect that is still on: first the glow pass, then
-     the sharpness; a replay that drags gives up the detailed close-up models first. A step lasts
-     for this visit only (LOW). And a step that does not buy at least a tenth of the frame time back is undone, and
-     nothing more is tried: the phone is being held to that rate (low power mode), not struggling to draw. */
-  let slowSum = 0, slowN = 0, tried = null;
+  let last = 0, slowTime = 0, fastTime = 0;
 
   function watchSpeed(raw) {
-    if (!R3 || AUTO || window.PG_TEST || LOW.stop || G.paused || document.hidden || raw > 0.25 || (G.state !== 'live' && G.state !== 'pre' && G.state !== 'replay')) return;
-    if (tried) {
-      // the 150 frames after a step: did it help?
-      tried.sum += raw;
-      if (++tried.n < 150) return;
-      if (tried.sum / tried.n > tried.was * 0.9) {
-        LOW[tried.what] = false;
-        LOW.stop = true;
-        if (tried.what === 'px') resize();
-      }
-      tried = null;
-      slow = slowSum = slowN = 0;
-      return;
-    }
-    if (raw > 1 / 40) {
-      slow++;
-      slowN++;
-      slowSum += raw;
+    if (!R3 || SET.batterySaver || AUTO || window.PG_TEST || G.paused || document.hidden || raw > 0.25 ||
+        !['live', 'pre', 'replay', 'kickm', 'kicka'].includes(G.state)) return;
+    // A steady 30 Hz cadence calls for less GPU work even when the display cannot
+    // present any faster. A single missed frame contributes at most 100 ms.
+    const sample = Math.min(raw, 0.1);
+    if (autoSaver) {
+      fastTime = Math.max(0, fastTime + (raw < 1 / 48 ? sample : -3 * sample));
+      if (fastTime < 20) return;
     } else {
-      slow = Math.max(0, slow - 2);
-      if (!slow) slowSum = slowN = 0;
+      slowTime = Math.max(0, slowTime + (raw > 1 / 38 ? sample : -2 * sample));
+      if (slowTime < 2) return;
     }
-    if (slow < 150) return;
-    const was = slowSum / slowN;
-    slow = slowSum = slowN = 0;
-    let what = '';
-    if (G.state === 'replay' && SET.detail !== false && !LOW.detail) what = 'detail';
-    else if (SET.fx !== false && !LOW.fx) what = 'fx';
-    else if (SET.px !== 'bal' && !LOW.px) what = 'px';
-    if (!what) return;
-    LOW[what] = true;
-    if (what === 'px') resize();
-    tried = { what, was, sum: 0, n: 0 };
+    autoSaver = !autoSaver;
+    slowTime = fastTime = 0;
+    resize();
   }
 
   function frame(ts) {
-    const raw = (ts - last) / 1000 || 0.016, dt = Math.min(0.034, raw);
+    const raw = last ? (ts - last) / 1000 : 0.016;
     last = ts;
-    FDT = dt;
+    // Cover a 20–25 Hz frame with two short physics steps. Bound catch-up work,
+    // and retain the normal single step after a background pause.
+    const steps = raw > 0.038 && raw <= 0.25 ? 2 : 1;
+    const dt = Math.min(0.034, raw / steps), elapsed = steps * dt;
+    FDT = elapsed;
     watchSpeed(raw);
     const n = window.FAST || 3;
     try {
-      if (!AUTO) pollPad(dt);
-      if (G.netGuest) netGuestTick(dt);  // head to head, the guest: the host's phone runs the game (13z-net)
+      if (!AUTO) pollPad(elapsed);
+      if (G.netGuest) netGuestTick(elapsed);  // head to head, the guest: the host's phone runs the game (13z-net)
       else {
-        for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching() && !G.net)) step(dt);  // fast forward: three steps a frame while you are only watching
-        netFrame(dt);
+        for (let tick = 0; tick < steps; tick++) {
+          for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching() && !G.net)) step(dt);
+        }  // fast forward: three steps a frame while you are only watching
+        netFrame(elapsed);
       }
       render();
     } catch (e) {

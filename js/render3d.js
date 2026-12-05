@@ -18,7 +18,7 @@
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const v3 = new T.Vector3(), v3b = new T.Vector3(), col = new T.Color(), col2 = new T.Color(), zAxis = new T.Vector3(0, 0, 1);
 
-  let renderer, scene, camera, post = null, glowAmount = 0.8, W = 1, H = 1;
+  let renderer, scene, camera, post, glowAmount = 0.8, W = 1, H = 1;
   let figHolder = null, worldFast = true;  // the group every figure hangs from; worldFast: see before the draw in render (2.72)
   let fieldTex, fieldCanvas, crowdMat, skyMat, skyDome, ribbonTex, ribbonCanvas, boardTex, boardCanvas, boardKey = '';
   let tee = null, rimMat = null, padsMat = null, padsCanvas = null, padsTex = null, holNow = '';  // the padded wall round the field, and what is painted on it
@@ -35,6 +35,7 @@
   const towerGlow = [], towerPanels = [], towerPoles = [], refs = [];
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
+  let benchPhase = 0;
   const FLASHES = 48, flashLife = new Float32Array(FLASHES);
   const TOWER_H = 80;
   const TOWERS = [[-70, -78], [FW + 70, -78], [-70, 178], [FW + 70, 178]];  // the four light towers, as field [x, y]
@@ -6725,7 +6726,7 @@
     renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     camera = new T.PerspectiveCamera(76, 1, 2, 900);
     renderer.info.autoReset = false;  // the finishing pass renders several times a frame; count them all
-    post = SH.post(renderer);
+    post = undefined;  // Create the finishing pass on the first frame that uses it.
     buildScene();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
       teamsKey = '';
@@ -6738,8 +6739,7 @@
   function resize(w, h, dpr) {
     W = w;
     H = h;
-    renderer.setPixelRatio(Math.min(dpr, 2));
-    renderer.setSize(w, h, false);
+    renderer.setDrawingBufferSize(w, h, Math.min(dpr, 2));
     camera.aspect = w / h;
     /* upright, a 76-degree lens; on a wide screen a narrower one, so the view across stays near 96 degrees and the stands
        at the edges do not stretch */
@@ -7343,9 +7343,18 @@
     /* the benches, then the officials */
     const scored = G.celeb && G.state === 'dead' ? G.celeb.team : -1;
     const seen = ps ? ps.air || ps.loose || ps.carrier || (ps.bx === undefined ? null : { x: ps.bx, y: ps.los }) : null;
+    // Reserves are background animation. Spread their skeleton updates over two
+    // frames in saver mode and carry elapsed time into the next pose for each man.
+    benchPhase ^= 1;
     for (let i = 0; i < SIDELINE; i++) {
       const f = figs[i];
-      poseBench(f, (i < SIDELINE / 2 ? 0 : 1) === scored, dt, seen ? seen.x : null, seen ? seen.y : 0);
+      if (s.saver && !fresh && !f.snap && (i & 1) === benchPhase) {
+        f.benchElapsed = dt;
+        continue;
+      }
+      const benchDt = dt + (f.benchElapsed || 0);
+      f.benchElapsed = 0;
+      poseBench(f, (i < SIDELINE / 2 ? 0 : 1) === scored, benchDt, seen ? seen.x : null, seen ? seen.y : 0);
       writeFigure(f, i);
     }
     if (ps && G.state !== 'menu' && G.state !== 'scene') updateRefs(G, ps, dt);
@@ -7488,6 +7497,7 @@
       scene.matrixWorldNeedsUpdate = false;
       for (const ch of scene.children) if (ch !== figHolder) ch.updateMatrixWorld(true);
     }
+    if (s.fx !== false && post === undefined) post = SH.post(renderer);
     if (post && s.fx !== false) {
       post.glow.value = glowAmount;
       post.render(scene, camera);

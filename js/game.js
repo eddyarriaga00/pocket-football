@@ -71,11 +71,9 @@
   }
 
   const SET = Object.assign({ snd: true, mus: true, ql: 180, diff: 1, me: 0, opp: 5, acc: 'white', cap: true }, load('pg.settings', {}));  // cap: commentary captions, on unless switched off (1.97)
-  /* What the game has given up by itself to keep the frame rate (watchSpeed): for this visit only, never saved. Until
-     1.14 each step was written into the settings for good, so one slow minute (or a phone in its low power mode,
-     which is held to 30 frames a second whatever is drawn) left the players plain from then on. Settings saved
-     before 1.14 get the full look back once. */
-  const LOW = { detail: false, fx: false, px: false, stop: false };
+  // A slow stretch affects this session. Only the player's explicit override is saved.
+  let autoSaver = false;
+  const savingPower = () => SET.batterySaver || autoSaver;
   delete SET.shad;  // discard the retired graphics preference from older saves
   if (!SET.q14) {
     delete SET.fx;
@@ -208,11 +206,11 @@
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = r.width || 1;
     H = r.height || 1;
-    cv.width = W * DPR;
-    cv.height = H * DPR;
+    if (cv.width !== Math.floor(W * DPR)) cv.width = W * DPR;
+    if (cv.height !== Math.floor(H * DPR)) cv.height = H * DPR;
     F = Math.min(W, H * 0.62) * 0.62;  // on a wide screen the flat field fits the height
     CY = H * 0.5;
-    if (R3) R3.resize(W, H, SET.px === 'bal' || LOW.px ? Math.min(DPR, 1.5) : DPR);
+    if (R3) R3.resize(W, H, Math.min(DPR, savingPower() ? 1 : SET.px === 'bal' ? 1.5 : 2));
   }
 
   addEventListener('resize', resize);
@@ -8829,6 +8827,7 @@
   <div data-pt="s1"><div class="grp">
   <div class="opt"><span>Accent color</span><div class="sw" id="acc">${Object.entries(ACCENTS).map(([k,c])=>`<button data-a="${k}" class="${k===SET.acc?'on':''}${accOpen(k)?'':' lock'}" style="--c:${c}" aria-label="${k} accent${accOpen(k)?'':', opens at '+ACC_EARN[k][1]+' milestones'}"></button>`).join('')}</div></div>
   ${chip('sgf','Graphics',R3?'3D':'Classic 2D')}
+  ${R3?chip('spower','Battery saver',SET.batterySaver?'Always':'Auto'):''}
   ${R3?chip('slk','Style',SET.look!=='classic'?'Stylized':'Classic'):''}
   ${R3?chip('spx','Sharpness',SET.px==='bal'?'Balanced':'High')+`<div class="opt"><span>Camera zoom</span><div class="step"><button class="chip" id="szo" aria-label="Zoom out">−</button><b>${zoomTxt()}</b><button class="chip" id="szi" aria-label="Zoom in">+</button></div></div>`+chip('scn','Camera before the snap',SET.cin===false?'Standard':'Cinematic')+chip('scut','Cutscenes',SET.cuts!==false?'On':'Off')+chip('sfx','Glow and color pass',SET.fx!==false?'On':'Off')+chip('sdt','Close-up player models',SET.detail!==false?'Detailed':'Simple'):''}
   ${chip('smv','Stadium behind the menus',MENV[menvAt()][1])}
@@ -8916,6 +8915,12 @@
         SET.look = SET.look !== 'classic' ? 'classic' : 'toon';
         save('pg.settings', SET);
         location.reload();
+      });
+      on('spower', () => {
+        SET.batterySaver = !SET.batterySaver;
+        autoSaver = false;
+        slowTime = fastTime = 0;
+        resize();
       });
       on('spx', () => {
         SET.px = SET.px === 'bal' ? 'hi' : 'bal';
@@ -9250,6 +9255,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.86', 'December 2026', ['Battery saver lightens the 3D field on slower phones. Choose Always under Settings → Look to use it from launch.', 'Plays keep pace through short frame drops, and the menu font loads from the game site.']],
     ['2.85', 'December 2026', ['The 3D library loads from the game site and can be reused on return visits. Play-call sheets draw nearby diagrams first, and coach suggestions take less work late in games.']],
     ['2.84', 'December 2026', ['Players have fuller padded jerseys, fitted shoulder caps and shaped thigh and knee pads. Close-ups show a defined jaw and nose, and cleats flex across a wider forefoot.']],
     ['2.83', 'December 2026', ['Career Home leads with your next matchup, progression target and game-day actions.', 'Training Camp lets you repeat your last game situation, set down and distance in free practice, or try five swipe field goals from 48 yards.']],
@@ -10446,7 +10452,8 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      const saver = savingPower();
+      R3.render({ G, P, ps, cam, saver, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !saver, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !saver, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {
@@ -11540,63 +11547,44 @@
     }
   }
 
-  let last = 0, slow = 0;
-
-  /* Nobody can test every phone, so the game watches its own frame rate. If play stays under about 40 frames a
-     second for a few seconds it gives up the most expensive effect that is still on: first the glow pass, then
-     the sharpness; a replay that drags gives up the detailed close-up models first. A step lasts
-     for this visit only (LOW). And a step that does not buy at least a tenth of the frame time back is undone, and
-     nothing more is tried: the phone is being held to that rate (low power mode), not struggling to draw. */
-  let slowSum = 0, slowN = 0, tried = null;
+  let last = 0, slowTime = 0, fastTime = 0;
 
   function watchSpeed(raw) {
-    if (!R3 || AUTO || window.PG_TEST || LOW.stop || G.paused || document.hidden || raw > 0.25 || (G.state !== 'live' && G.state !== 'pre' && G.state !== 'replay')) return;
-    if (tried) {
-      // the 150 frames after a step: did it help?
-      tried.sum += raw;
-      if (++tried.n < 150) return;
-      if (tried.sum / tried.n > tried.was * 0.9) {
-        LOW[tried.what] = false;
-        LOW.stop = true;
-        if (tried.what === 'px') resize();
-      }
-      tried = null;
-      slow = slowSum = slowN = 0;
-      return;
-    }
-    if (raw > 1 / 40) {
-      slow++;
-      slowN++;
-      slowSum += raw;
+    if (!R3 || SET.batterySaver || AUTO || window.PG_TEST || G.paused || document.hidden || raw > 0.25 ||
+        !['live', 'pre', 'replay', 'kickm', 'kicka'].includes(G.state)) return;
+    // A steady 30 Hz cadence calls for less GPU work even when the display cannot
+    // present any faster. A single missed frame contributes at most 100 ms.
+    const sample = Math.min(raw, 0.1);
+    if (autoSaver) {
+      fastTime = Math.max(0, fastTime + (raw < 1 / 48 ? sample : -3 * sample));
+      if (fastTime < 20) return;
     } else {
-      slow = Math.max(0, slow - 2);
-      if (!slow) slowSum = slowN = 0;
+      slowTime = Math.max(0, slowTime + (raw > 1 / 38 ? sample : -2 * sample));
+      if (slowTime < 2) return;
     }
-    if (slow < 150) return;
-    const was = slowSum / slowN;
-    slow = slowSum = slowN = 0;
-    let what = '';
-    if (G.state === 'replay' && SET.detail !== false && !LOW.detail) what = 'detail';
-    else if (SET.fx !== false && !LOW.fx) what = 'fx';
-    else if (SET.px !== 'bal' && !LOW.px) what = 'px';
-    if (!what) return;
-    LOW[what] = true;
-    if (what === 'px') resize();
-    tried = { what, was, sum: 0, n: 0 };
+    autoSaver = !autoSaver;
+    slowTime = fastTime = 0;
+    resize();
   }
 
   function frame(ts) {
-    const raw = (ts - last) / 1000 || 0.016, dt = Math.min(0.034, raw);
+    const raw = last ? (ts - last) / 1000 : 0.016;
     last = ts;
-    FDT = dt;
+    // Cover a 20–25 Hz frame with two short physics steps. Bound catch-up work,
+    // and retain the normal single step after a background pause.
+    const steps = raw > 0.038 && raw <= 0.25 ? 2 : 1;
+    const dt = Math.min(0.034, raw / steps), elapsed = steps * dt;
+    FDT = elapsed;
     watchSpeed(raw);
     const n = window.FAST || 3;
     try {
-      if (!AUTO) pollPad(dt);
-      if (G.netGuest) netGuestTick(dt);  // head to head, the guest: the host's phone runs the game (13z-net)
+      if (!AUTO) pollPad(elapsed);
+      if (G.netGuest) netGuestTick(elapsed);  // head to head, the guest: the host's phone runs the game (13z-net)
       else {
-        for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching() && !G.net)) step(dt);  // fast forward: three steps a frame while you are only watching
-        netFrame(dt);
+        for (let tick = 0; tick < steps; tick++) {
+          for (let i = 0; i < n; i++) if (i === 0 || window.FAST || (SET.wff && watching() && !G.net)) step(dt);
+        }  // fast forward: three steps a frame while you are only watching
+        netFrame(elapsed);
       }
       render();
     } catch (e) {

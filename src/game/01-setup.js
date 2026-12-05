@@ -70,11 +70,9 @@
   }
 
   const SET = Object.assign({ snd: true, mus: true, ql: 180, diff: 1, me: 0, opp: 5, acc: 'white', cap: true }, load('pg.settings', {}));  // cap: commentary captions, on unless switched off (1.97)
-  /* What the game has given up by itself to keep the frame rate (watchSpeed): for this visit only, never saved. Until
-     1.14 each step was written into the settings for good, so one slow minute (or a phone in its low power mode,
-     which is held to 30 frames a second whatever is drawn) left the players plain from then on. Settings saved
-     before 1.14 get the full look back once. */
-  const LOW = { detail: false, fx: false, px: false, stop: false };
+  // A slow stretch affects this session. Only the player's explicit override is saved.
+  let autoSaver = false;
+  const savingPower = () => SET.batterySaver || autoSaver;
   delete SET.shad;  // discard the retired graphics preference from older saves
   if (!SET.q14) {
     delete SET.fx;
@@ -207,11 +205,11 @@
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = r.width || 1;
     H = r.height || 1;
-    cv.width = W * DPR;
-    cv.height = H * DPR;
+    if (cv.width !== Math.floor(W * DPR)) cv.width = W * DPR;
+    if (cv.height !== Math.floor(H * DPR)) cv.height = H * DPR;
     F = Math.min(W, H * 0.62) * 0.62;  // on a wide screen the flat field fits the height
     CY = H * 0.5;
-    if (R3) R3.resize(W, H, SET.px === 'bal' || LOW.px ? Math.min(DPR, 1.5) : DPR);
+    if (R3) R3.resize(W, H, Math.min(DPR, savingPower() ? 1 : SET.px === 'bal' ? 1.5 : 2));
   }
 
   addEventListener('resize', resize);
