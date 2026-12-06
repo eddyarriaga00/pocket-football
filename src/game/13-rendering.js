@@ -726,7 +726,7 @@
       const punt = !ko && G.op?.n === 'Punt';
       const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17) + ' yards';
       kickHint(what, Math.ceil(lockLeft()));
-      if (punt) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
+      if (punt || meterKick()) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
     }
   }
 

@@ -123,7 +123,8 @@
       }
       return;
     }
-    if (kind === 'snap' || kind === 'ready' || kind === 'kick') tap('A');
+    if ((kind === 'snap' || kind === 'ready' || /^kick/.test(kind)) && d().lockLeft && d().lockLeft() > 0) return;  // the red count: a press now is a false start
+    if (kind === 'snap' || kind === 'ready' || /^kick/.test(kind)) tap('A');
     else if (/^watch/.test(kind)) tap('B');
     else if (kind === 'pass' && !ps.air && ps.t > 1.6 + Math.random()) {
       hold = ['A', 'B', 'X', 'Y', 'RB'][Math.floor(Math.random() * ps.recs.length)];
@@ -152,7 +153,8 @@
       }
       return;
     }
-    if (kind === 'snap' || kind === 'ready' || kind === 'kick') press('Space', ' ');
+    if ((kind === 'snap' || kind === 'ready' || /^kick/.test(kind)) && d().lockLeft && d().lockLeft() > 0) return;  // the red count: a press now is a false start
+    if (kind === 'snap' || kind === 'ready' || /^kick/.test(kind)) press('Space', ' ');
     else if (/^watch/.test(kind)) press('KeyK', 'k');
     else if (kind === 'pass' && !ps.air && ps.t > 1.6 + Math.random()) {
       kheld = String(1 + Math.floor(Math.random() * ps.recs.length));
@@ -183,9 +185,10 @@
       }
       return;
     }
-    const b = padBtn(kind === 'snap' ? 'snap' : kind === 'ready' ? 'ready' : kind === 'kick' ? 'kick' : /^watch/.test(kind) ? (/K/.test(kind) ? 'skip' : 'skip drive') : '');
+    if ((kind === 'snap' || kind === 'ready' || /^kick/.test(kind)) && d().lockLeft && d().lockLeft() > 0) return;  // the red count: a press now is a false start
+    const b = padBtn(kind === 'snap' ? 'snap' : kind === 'ready' ? 'ready' : /^kick/.test(kind) ? 'kick' : /^watch/.test(kind) ? (/K/.test(kind) ? 'skip' : 'skip drive') : '');
     if (b) return down(b);
-    if (kind === 'snap' || kind === 'ready' || kind === 'kick' || /^watch/.test(kind)) return fail('no button for the mouse', [kind, qa('#pad button').map(x => x.textContent).join('|')]);
+    if (kind === 'snap' || kind === 'ready' || /^kick/.test(kind) || /^watch/.test(kind)) return fail('no button for the mouse', [kind, qa('#pad button').map(x => x.textContent).join('|')]);
     if (kind === 'pass' && !ps.air && ps.t > 1.6 + Math.random()) {
       const rs = ps.recs.filter(r => r.hx !== undefined), r = rs[Math.floor(Math.random() * rs.length)], c = cv.getBoundingClientRect();
       if (!r) return;

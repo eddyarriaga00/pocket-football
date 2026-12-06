@@ -4641,8 +4641,9 @@
   function flag(name, team) {
     const off = ps.offTeam, dir = off === 0 ? 1 : -1, onOff = team === off;
     const room = onOff ? (off === 0 ? G.los : 100 - G.los) : (off === 0 ? 100 - G.los : G.los);
-    const yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
-    G.los = clamp(G.los + (onOff ? -dir : dir) * yd, 1, 99);
+    const was = G.los;
+    G.los = clamp(G.los + (onOff ? -dir : dir) * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
+    const yd = Math.abs(G.los - was);  // what the ball really moved (none, against the offense at its own 1)
     G.togo += onOff ? yd : -yd;
     G.adm = true;
     ts(team).pen++;
@@ -4654,10 +4655,10 @@
     G.runoff = 0;
     G.state = 'dead';
     G.deadT = 1.9;
-    banner('Flag', `${name}, ${tname(team)} · ${yd} yard${yd === 1 ? '' : 's'}`, 1700);
+    banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
     const fresh = G.down === 1 && G.togo === 10;
-    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd} yard penalty. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], 'ref.yd.' + yd, fresh ? 'ref.first' : 'ref.rep' + G.down]);
+    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : null, fresh ? 'ref.first' : 'ref.rep' + G.down].filter(Boolean));
     updHud();
   }
 
@@ -5259,8 +5260,9 @@
   }
 
   function delayOfGame() {
-    const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
-    G.los = clamp(G.los - dir * yd, 1, 99);
+    const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, was = G.los;
+    G.los = clamp(G.los - dir * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
+    const yd = Math.abs(G.los - was);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
     G.togo += yd;
     G.adm = true;
     ts(off).pen++;
@@ -5271,9 +5273,9 @@
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
-    banner('Flag', `Delay of game, ${tname(off)} · ${yd} yard${yd === 1 ? '' : 's'}`, 1700);
+    banner('Flag', `Delay of game, ${tname(off)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
-    refCall(`Delay of game, offense. ${yd} yard penalty. Replay the down.`, off, 0.4, ['ref.delay', 'ref.yd.' + yd, 'ref.rep' + G.down]);
+    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : null, 'ref.rep' + G.down].filter(Boolean));
     analyst('a.delay', 0.5, { big: true, ttl: 9 });
     hudKey = '';
     updHud();
@@ -5400,8 +5402,9 @@
     scr.innerHTML = '';
     G.down++;
     if (kneel) {
+      const was = G.los;
       G.los = clamp(G.los - dir, 1, 99);
-      G.togo += 1;
+      G.togo += Math.abs(G.los - was);
       G.runoff = Math.min(40, G.clock);
       G.clock -= G.runoff;
       twoMinute();
@@ -5459,7 +5462,7 @@
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
         G.kGo = null;
-        if (!fg) G.meter = rnd(3);
+        if (!fg || meterKick()) G.meter = rnd(3);
         voPre();
         return;
       }
@@ -6663,11 +6666,19 @@
         endIntro();
         return;
       }
-      if (koMine() || (G.state === 'kickm' && G.op.n !== 'Punt')) return;
+      if ((koMine() || (G.state === 'kickm' && G.op.n !== 'Punt')) && !meterKick()) return;  // a touch screen kicks these with a swipe
       if ((G.state === 'pre' || G.state === 'kickm') && early()) return;  // before the count is done: a flag
       if (G.state === 'replay') {
         voSkip();
         endReplay();
+        return;
+      }
+      if (koMine()) {
+        // the kickoff on the meter (keyboard and controller): the middle of the green is a deep, straight kick into the
+        // landing zone; further from the middle, shorter and off to the side
+        const pos = 0.5 + 0.5 * Math.sin(G.meter * 4.2), acc = 1 - Math.abs(pos - 0.5) * 2;
+        kickoffTo(lerp(23, 2, acc), (pos - 0.5) * 0.5 * (1 - acc * 0.6));
+        toast(acc > 0.8 ? 'Deep kick' : acc > 0.45 ? 'Kick is away' : 'Short kick');
         return;
       }
       if (G.state === 'pre') {
@@ -6752,12 +6763,12 @@
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
     if (G.state === 'pre') {
-      if (koMine()) return onsideOk() ? 'onside' : 'none';
+      if (koMine()) return meterKick() ? (onsideOk() ? 'kickO' : 'kick') : onsideOk() ? 'onside' : 'none';
       if (ps.mode === 'kick' || ps.mode === 'ko') return 'none';
       if (lk) return me && me === ps.qb ? 'snap' : me ? 'ready' : 'none';
       return G.poss === 0 ? 'snap' : 'defpre';
     }
-    if (G.state === 'kickm') return G.op.n === 'Punt' ? 'kick' : 'none';
+    if (G.state === 'kickm') return G.op.n === 'Punt' || meterKick() ? 'kick' : 'none';
     if (G.state === 'kicka') return ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb ? 'fair' : 'none';  // your returner is under a punt
     if (G.state === 'live') {
       const c = ps.carrier;
@@ -6771,7 +6782,7 @@
 
   const TIPS = { snap: 'Snap is red until your players are set: tapping it then is a false start. Tap a receiver\u2019s letter to change his route. Motion sends a man across: a defender who follows him means man coverage.', pass: 'Hold a letter and a ring fills round him: let go in the green and it is caught. The farther he is, the longer the hold. Away throws it out of bounds; Pump fakes a throw.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Dive reaches, Hit jars it loose. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars it loose, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', onside: 'Swipe up to kick. Choose Onside before the run-up to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick your man. Audible changes the coverage; Cushion moves the corners up or back; Double puts a safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Kick when the marker is in the green. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', onside: 'Swipe up to kick. Choose Onside before the run-up to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick your man. Audible changes the coverage; Cushion moves the corners up or back; Double puts a safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -6781,7 +6792,7 @@
        seen before, and after that the coaching card has the corner to itself */
     const coached = !!(G.drill && G.drill.script), seen = coached ? G.drill.tips || (G.drill.tips = {}) : SET.tips || (SET.tips = {});
     /* the tutorial's coach cards teach these, and its game does not count them as seen (2.71) */
-    const taught = G.tut && /^(snap|pass|carry|def|deflock|defpre|kick|onside)$/.test(String(kind).replace(/F$/, ''));
+    const taught = G.tut && /^(snap|pass|carry|def|deflock|defpre|kick|kickO|onside)$/.test(String(kind).replace(/F$/, ''));
     if (!t || AUTO || taught || (seen[kind] || 0) >= (coached ? 1 : 2)) {
       el.hidden = true;
       return;
@@ -6838,6 +6849,10 @@
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
     else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
     else if (kind === 'onside') B('Onside', 'hc', () => act('onside'), null, 'onside');
+    else if (kind === 'kickO') {
+      B('KICK', 'big', () => act('main'), null, 'main');
+      B('Onside', 'hc', () => act('onside'), null, 'onside');
+    }
     else if (kind === 'pass') {
       ps.recs.forEach((r, i) => {
         const b = B(r.let, 'rc', () => startCharge(i), () => endCharge(i));  // hold to build power, let go to throw
@@ -6985,6 +7000,9 @@
   const swipe = { id: null, x: 0, y: 0, t: 0 };
   const swipeKick = () => !AUTO && !G.paused && (G.state === 'kickm' || koMine());
   const koMine = () => G.state === 'pre' && !!ps && ps.mode === 'ko' && ps.offTeam === 1 && !G.drill && !G.coach;  // your team is kicking off (in a career too)
+  /* A keyboard or a controller cannot swipe: with one in hand, field goals, extra points and kickoffs keep the timing
+     meter (Space, or A) as punts do. A touch screen stays swipe only (2.80). */
+  const meterKick = () => IN.mode === 'kb' || IN.mode === 'pad';
   /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
      Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
   const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && !ps.ko.onside && G.kGo == null;
@@ -7369,7 +7387,7 @@
     for (const b in map) if (map[b] === k || (k === 'main' && map[b] === 'main')) return glyph(physOf(b));
     return k === 'timeout' ? glyph('VIEW') : '';
   }
-  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, onside: { Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
+  const GMAP = { snap: { A: 'main', X: 'motion', Y: 'hard', LB: 'audible', RB: 'flip', LT: 'protect' }, ready: { A: 'main' }, kick: { A: 'main' }, kickO: { A: 'main', Y: 'onside' }, onside: { Y: 'onside' }, fair: { A: 'fair' }, carry: { A: 'power', B: 'juke', X: 'spin', Y: 'hurdle' }, carryq: { A: 'power', B: 'juke', X: 'spin', Y: 'slide' },
     def: { A: 'dive', B: 'switch', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, deflock: { A: 'dive', X: 'hit', Y: 'strip', LB: 'wrap', RB: 'cut' }, rush: { A: 'power', B: 'juke', X: 'spin', LB: 'switch' }, rushlock: { A: 'power', B: 'juke', X: 'spin' }, route: { A: 'call' }, watch: { A: 'ff', B: 'skipd' }, watchF: { A: 'ff', B: 'skipd' }, watchK: { A: 'ff', B: 'skipd' }, watchKF: { A: 'ff', B: 'skipd' }, defpre: { B: 'switch', LB: 'audible', X: 'press', Y: 'double' }, loose: { A: 'dive' }, timeout: { A: 'timeout' } };
   addEventListener('gamepadconnected', e => toast('Controller connected' + (e.gamepad && e.gamepad.mapping === 'standard' ? '' : ' · buttons may differ')));
   addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -9250,6 +9268,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.91', 'December 2026', ['With a keyboard or controller you can kick field goals, extra points and kickoffs again: stop the marker in the green with Space or A. On a touch screen they stay swipe only.', 'Repeated flags at your own 1-yard line no longer add to the yards you need for a first down.', 'Repeating a field goal from your last game shows a whole number of yards, and the field goal button in Training camp no longer touches Free practice.']],
     ['2.90', 'December 2026', ['The 3D stadium and uniforms need less temporary memory to load. Players share the shapes used for jersey names and numbers.']],
     ['2.89', 'December 2026', ['Returning players can load saved commentary packs directly from their phone, including the team introductions.']],
     ['2.88', 'December 2026', ['Player animation uses fewer calculations each frame, including on replays and uniform portraits.']],
@@ -9598,7 +9617,7 @@
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
       ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
-      ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts), kneel and spike.'],
+      ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts; with a keyboard or controller, stop the marker in the green), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
@@ -9616,7 +9635,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint, kick'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -9660,12 +9679,11 @@
      narrow phone) */
   function kickHint(what, wait) {
     const m = $('#mtxt');
-    const key = what + wait;
+    const bar = what === 'Punt' || meterKick(), key = what + wait + bar;
     if (m.dataset.k === key) return;
-    const punt = what === 'Punt';
-    $('#meter .bar').hidden = !punt;
+    $('#meter .bar').hidden = !bar;
     m.dataset.k = key;
-    m.innerHTML = `<b>${what}</b><span>${wait ? 'Wait · ' + wait : punt ? 'Swipe up, or stop in the green' : 'Swipe up to kick · angle to aim'}</span>`;
+    m.innerHTML = `<b>${what}</b><span>${wait ? 'Wait · ' + wait : bar ? 'Swipe up, or stop in the green' : 'Swipe up to kick · angle to aim'}</span>`;
   }
 
   function showExh() {
@@ -10599,7 +10617,7 @@
       const punt = !ko && G.op?.n === 'Punt';
       const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17) + ' yards';
       kickHint(what, Math.ceil(lockLeft()));
-      if (punt) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
+      if (punt || meterKick()) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
     }
   }
 
@@ -11374,7 +11392,7 @@
     } else if (st === 'call' || st === 'kickm') {
       jogIn(dt);  // the walk to the huddle, and the kicking unit running on
       if (st === 'kickm') {
-        if (G.op.n === 'Punt') G.meter += dt;
+        if (G.op.n === 'Punt' || meterKick()) G.meter += dt;
         G.preT += dt;  // and the set count runs (lockLeft)
         kickGoTick(dt);  // then the snap goes on its own (2.49)
       }
@@ -11398,6 +11416,7 @@
       }
       if (ps.mode === 'ko') {
         if (koMine() && !AUTO) {
+          if (meterKick()) G.meter += dt;
           if (G.preT > 8) kickoffBy(0.82, 0);  // nobody swiped: a standard kick
         } else if (G.preT > 1.5 && !(tween() && G.preT < 6 && P.some(p => p.jog))) kickNow();
       } else {

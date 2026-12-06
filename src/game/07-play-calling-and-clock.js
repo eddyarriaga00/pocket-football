@@ -326,8 +326,9 @@
   }
 
   function delayOfGame() {
-    const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
-    G.los = clamp(G.los - dir * yd, 1, 99);
+    const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, was = G.los;
+    G.los = clamp(G.los - dir * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
+    const yd = Math.abs(G.los - was);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
     G.togo += yd;
     G.adm = true;
     ts(off).pen++;
@@ -338,9 +339,9 @@
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
-    banner('Flag', `Delay of game, ${tname(off)} · ${yd} yard${yd === 1 ? '' : 's'}`, 1700);
+    banner('Flag', `Delay of game, ${tname(off)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
-    refCall(`Delay of game, offense. ${yd} yard penalty. Replay the down.`, off, 0.4, ['ref.delay', 'ref.yd.' + yd, 'ref.rep' + G.down]);
+    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : null, 'ref.rep' + G.down].filter(Boolean));
     analyst('a.delay', 0.5, { big: true, ttl: 9 });
     hudKey = '';
     updHud();
@@ -467,8 +468,9 @@
     scr.innerHTML = '';
     G.down++;
     if (kneel) {
+      const was = G.los;
       G.los = clamp(G.los - dir, 1, 99);
-      G.togo += 1;
+      G.togo += Math.abs(G.los - was);
       G.runoff = Math.min(40, G.clock);
       G.clock -= G.runoff;
       twoMinute();
@@ -526,7 +528,7 @@
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
         G.kGo = null;
-        if (!fg) G.meter = rnd(3);
+        if (!fg || meterKick()) G.meter = rnd(3);
         voPre();
         return;
       }

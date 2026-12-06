@@ -27,7 +27,7 @@ window.X = (() => {
     if (maybe('#g4G', 0.6, 'go for it') || maybe('#p2', 0.5, 'two-point try') || maybe('#k2', 0.6, 'onside kick') || maybe('#chal', 0.5, 'challenge') ||
       maybe('#tmo', 0.3, 'time out') || maybe('#fpD', 0.5, 'free play declined')) return;
     if (G.state === 'call' && q('#screen .tabs') && Math.random() < 0.4) {
-      const tabs = qa('#screen .tabs button');
+      const tabs = qa('#screen .tabs button').filter(b => b.textContent.trim() !== 'Favorites');  // empty until the player saves a play (2.75)
       tabs[Math.random() * tabs.length | 0].click();
       const cards = qa('#screen .card');
       if (cards.length) {

@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.91', 'December 2026', ['With a keyboard or controller you can kick field goals, extra points and kickoffs again: stop the marker in the green with Space or A. On a touch screen they stay swipe only.', 'Repeated flags at your own 1-yard line no longer add to the yards you need for a first down.', 'Repeating a field goal from your last game shows a whole number of yards, and the field goal button in Training camp no longer touches Free practice.']],
     ['2.90', 'December 2026', ['The 3D stadium and uniforms need less temporary memory to load. Players share the shapes used for jersey names and numbers.']],
     ['2.89', 'December 2026', ['Returning players can load saved commentary packs directly from their phone, including the team introductions.']],
     ['2.88', 'December 2026', ['Player animation uses fewer calculations each frame, including on replays and uniform portraits.']],
@@ -403,7 +404,7 @@
       ['route', 'Before the snap', 'Before the snap, tap a receiver’s letter to change his route, Audible to step through other plays from the same formation, Flip to mirror the play.'],
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
       ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
-      ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts), kneel and spike.'],
+      ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts; with a keyboard or controller, stop the marker in the green), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
@@ -421,7 +422,7 @@
       ['route', 'Get open', 'Receivers and backs: follow the route on the field and tap Call when you are open.'],
       ['star', 'XP', 'Stats and goals earn XP. Spend it on ratings and abilities, and practice each week for a bonus.']]]
   ];
-  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
+  const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint, kick'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
     ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
@@ -465,12 +466,11 @@
      narrow phone) */
   function kickHint(what, wait) {
     const m = $('#mtxt');
-    const key = what + wait;
+    const bar = what === 'Punt' || meterKick(), key = what + wait + bar;
     if (m.dataset.k === key) return;
-    const punt = what === 'Punt';
-    $('#meter .bar').hidden = !punt;
+    $('#meter .bar').hidden = !bar;
     m.dataset.k = key;
-    m.innerHTML = `<b>${what}</b><span>${wait ? 'Wait · ' + wait : punt ? 'Swipe up, or stop in the green' : 'Swipe up to kick · angle to aim'}</span>`;
+    m.innerHTML = `<b>${what}</b><span>${wait ? 'Wait · ' + wait : bar ? 'Swipe up, or stop in the green' : 'Swipe up to kick · angle to aim'}</span>`;
   }
 
   function showExh() {

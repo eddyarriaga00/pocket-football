@@ -1182,6 +1182,7 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 @container (max-height:90px){.mhero>*{display:none}}
 .mode.cmd .mkb{grid-column:1/-1;margin-top:8px;padding:0}
 .campm .mhero{margin-top:0}
+.campm>.btn2{margin-top:10px}  /* the field goal and repeat buttons: the same gap as the drills, so their touch areas do not meet */
 /* milestones: a picture on every tile, and when it was earned */
 .tro.ms{gap:8px}
 .tro.ms div{padding:10px 10px 9px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 9px;align-content:start}

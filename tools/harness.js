@@ -278,6 +278,8 @@ window.H = (() => {
           if (C().phase === 'done') {
             out.push(C().po.finish + ' ' + C().tab[C().team].w + '-' + C().tab[C().team].l);
             if (out.length < seasons) {
+              for (let k = 0; k < 8 && (q('#scn') || q('#awgo') || q('#sno')) && !q('#nxs') && !q('#fa'); k++) q(q('#scn') ? '#scn' : q('#awgo') ? '#awgo' : '#sno').click();  // awards night's stage and its ceremony, and an all-star invitation, come first
+              if (!q('#nxs') && !q('#fa')) { const h = [...document.querySelectorAll('#screen button')].find(b => b.textContent.trim() === 'Home'); if (h) h.click(); }  // the hub opens on the final standings; the next step is on Home
               if (q('#nxs')) q('#nxs').click();
               else {
                 // the contract is up: take the current team's offer

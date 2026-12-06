@@ -886,8 +886,9 @@
   function flag(name, team) {
     const off = ps.offTeam, dir = off === 0 ? 1 : -1, onOff = team === off;
     const room = onOff ? (off === 0 ? G.los : 100 - G.los) : (off === 0 ? 100 - G.los : G.los);
-    const yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
-    G.los = clamp(G.los + (onOff ? -dir : dir) * yd, 1, 99);
+    const was = G.los;
+    G.los = clamp(G.los + (onOff ? -dir : dir) * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
+    const yd = Math.abs(G.los - was);  // what the ball really moved (none, against the offense at its own 1)
     G.togo += onOff ? yd : -yd;
     G.adm = true;
     ts(team).pen++;
@@ -899,10 +900,10 @@
     G.runoff = 0;
     G.state = 'dead';
     G.deadT = 1.9;
-    banner('Flag', `${name}, ${tname(team)} · ${yd} yard${yd === 1 ? '' : 's'}`, 1700);
+    banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
     const fresh = G.down === 1 && G.togo === 10;
-    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd} yard penalty. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], 'ref.yd.' + yd, fresh ? 'ref.first' : 'ref.rep' + G.down]);
+    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : null, fresh ? 'ref.first' : 'ref.rep' + G.down].filter(Boolean));
     updHud();
   }
 

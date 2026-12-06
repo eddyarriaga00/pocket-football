@@ -59,7 +59,7 @@
     } else if (st === 'call' || st === 'kickm') {
       jogIn(dt);  // the walk to the huddle, and the kicking unit running on
       if (st === 'kickm') {
-        if (G.op.n === 'Punt') G.meter += dt;
+        if (G.op.n === 'Punt' || meterKick()) G.meter += dt;
         G.preT += dt;  // and the set count runs (lockLeft)
         kickGoTick(dt);  // then the snap goes on its own (2.49)
       }
@@ -83,6 +83,7 @@
       }
       if (ps.mode === 'ko') {
         if (koMine() && !AUTO) {
+          if (meterKick()) G.meter += dt;
           if (G.preT > 8) kickoffBy(0.82, 0);  // nobody swiped: a standard kick
         } else if (G.preT > 1.5 && !(tween() && G.preT < 6 && P.some(p => p.jog))) kickNow();
       } else {

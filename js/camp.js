@@ -118,7 +118,7 @@
     const me = p.a ?? (SET.me || 0), kicking = p.play === 'Field Goal';
     let reps = [];
     PG.snd('whistle');
-    PG.startGame({ a: me, b: p.b ?? ((me + 3) % TEAMS.length), mode: 'camp', diff: p.diff ?? PG.lvlOf(SET), drill: kicking ? 5 : 999, side: p.side, title: kicking ? (117 - p.spot) + '-yard field goal' : 'Free practice', env: p.env || { time: SET.tod || 'day', weather: SET.wx || 'clear' },
+    PG.startGame({ a: me, b: p.b ?? ((me + 3) % TEAMS.length), mode: 'camp', diff: p.diff ?? PG.lvlOf(SET), drill: kicking ? 5 : 999, side: p.side, title: kicking ? Math.round(117 - p.spot) + '-yard field goal' : 'Free practice', env: p.env || { time: SET.tod || 'day', weather: SET.wx || 'clear' },
       prac: { ...p },
       line: (my, dr) => {
         if (!dr) return '';
@@ -129,7 +129,7 @@
 
   /* how the reps went, in a line: completions and yards on offense, stops on defense */
   function pracLine(p, reps) {
-    if (p.play === 'Field Goal') return `${117 - p.spot} yards · ${count(reps, x => x.kick === 'Good')}/${reps.length} made${reps.length ? ' · ' + reps[reps.length - 1].kick : ''}`;
+    if (p.play === 'Field Goal') return `${Math.round(117 - p.spot)} yards · ${count(reps, x => x.kick === 'Good')}/${reps.length} made${reps.length ? ' · ' + reps[reps.length - 1].kick : ''}`;
     if (!reps.length) return 'Rep 1';
     if (p.side === 'off') {
       const pass = reps.filter(x => x.caught || /Incomplete|Interception|Sack/.test(x.big || ''));

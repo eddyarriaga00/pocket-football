@@ -469,11 +469,19 @@
         endIntro();
         return;
       }
-      if (koMine() || (G.state === 'kickm' && G.op.n !== 'Punt')) return;
+      if ((koMine() || (G.state === 'kickm' && G.op.n !== 'Punt')) && !meterKick()) return;  // a touch screen kicks these with a swipe
       if ((G.state === 'pre' || G.state === 'kickm') && early()) return;  // before the count is done: a flag
       if (G.state === 'replay') {
         voSkip();
         endReplay();
+        return;
+      }
+      if (koMine()) {
+        // the kickoff on the meter (keyboard and controller): the middle of the green is a deep, straight kick into the
+        // landing zone; further from the middle, shorter and off to the side
+        const pos = 0.5 + 0.5 * Math.sin(G.meter * 4.2), acc = 1 - Math.abs(pos - 0.5) * 2;
+        kickoffTo(lerp(23, 2, acc), (pos - 0.5) * 0.5 * (1 - acc * 0.6));
+        toast(acc > 0.8 ? 'Deep kick' : acc > 0.45 ? 'Kick is away' : 'Short kick');
         return;
       }
       if (G.state === 'pre') {
@@ -558,12 +566,12 @@
     if (!ps) return 'none';
     const lk = G.lock, me = G.me;
     if (G.state === 'pre') {
-      if (koMine()) return onsideOk() ? 'onside' : 'none';
+      if (koMine()) return meterKick() ? (onsideOk() ? 'kickO' : 'kick') : onsideOk() ? 'onside' : 'none';
       if (ps.mode === 'kick' || ps.mode === 'ko') return 'none';
       if (lk) return me && me === ps.qb ? 'snap' : me ? 'ready' : 'none';
       return G.poss === 0 ? 'snap' : 'defpre';
     }
-    if (G.state === 'kickm') return G.op.n === 'Punt' ? 'kick' : 'none';
+    if (G.state === 'kickm') return G.op.n === 'Punt' || meterKick() ? 'kick' : 'none';
     if (G.state === 'kicka') return ps.mode === 'kick' && ps.ret && ps.ret.team === 0 && !ps.fair && ps.air && !ps.kick.arg.tb ? 'fair' : 'none';  // your returner is under a punt
     if (G.state === 'live') {
       const c = ps.carrier;
@@ -577,7 +585,7 @@
 
   const TIPS = { snap: 'Snap is red until your players are set: tapping it then is a false start. Tap a receiver\u2019s letter to change his route. Motion sends a man across: a defender who follows him means man coverage.', pass: 'Hold a letter and a ring fills round him: let go in the green and it is caught. The farther he is, the longer the hold. Away throws it out of bounds; Pump fakes a throw.', carryq: 'Past the line your quarterback can Slide: the play ends there, and nobody may hit him.', carry: 'Drag to run. Juke or Spin slips a tackle, Power runs through one, Hurdle clears a diver.',
     def: 'Drag to chase the ball. Wrap is the sure tackle, Dive reaches, Hit jars it loose. Tap a defender, or Switch, to change player.', deflock: 'Drag to chase the ball. Wrap is the sure tackle, Cut goes low, Dive reaches, Hit jars it loose, Strip goes for the ball.', route: 'Follow your route. Tap Call when you are open.', rush: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.', rushlock: 'Locked up in a block: Swim or Spin to get past him, Bull to drive him back.',
-    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', onside: 'Swipe up to kick. Choose Onside before the run-up to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick your man. Audible changes the coverage; Cushion moves the corners up or back; Double puts a safety over their best receiver.' };
+    offball: 'Drag to block for the ball carrier.', timeout: 'Time out stops the clock: you get back the seconds that just ran off.', fair: 'Fair catch: the ball is yours where it lands, with no return and no hit. Tap it if tacklers are closing in.', loose: 'Loose ball! Run to it and Dive on it.', ready: 'Tap Ready, or wait for the snap.', watch: 'You watch the plays you are not on the field for. Fast fwd runs them at three times the speed; Skip drive goes straight to the result.', watchK: 'Their kickoff, with your returner back deep. Skip starts your offense from the touchback spot.', kick: 'Tap Kick when the marker is in the green.', kickO: 'Kick when the marker is in the green. Onside kicks it short to try to get it back: about 1 in 11 is recovered.', onside: 'Swipe up to kick. Choose Onside before the run-up to try to get it back: about 1 in 11 is recovered.', coach: 'Coach mode: you call every play and the computer runs it. Fast fwd speeds it up; time outs and challenges are still yours.', defpre: 'Tap a defender, or Switch, to pick your man. Audible changes the coverage; Cushion moves the corners up or back; Double puts a safety over their best receiver.' };
   let tipT;
 
   function tip(kind) {
@@ -587,7 +595,7 @@
        seen before, and after that the coaching card has the corner to itself */
     const coached = !!(G.drill && G.drill.script), seen = coached ? G.drill.tips || (G.drill.tips = {}) : SET.tips || (SET.tips = {});
     /* the tutorial's coach cards teach these, and its game does not count them as seen (2.71) */
-    const taught = G.tut && /^(snap|pass|carry|def|deflock|defpre|kick|onside)$/.test(String(kind).replace(/F$/, ''));
+    const taught = G.tut && /^(snap|pass|carry|def|deflock|defpre|kick|kickO|onside)$/.test(String(kind).replace(/F$/, ''));
     if (!t || AUTO || taught || (seen[kind] || 0) >= (coached ? 1 : 2)) {
       el.hidden = true;
       return;
@@ -644,6 +652,10 @@
     else if (kind === 'ready') B('READY', 'big', () => act('main'), null, 'main');
     else if (kind === 'kick') B('KICK', 'big', () => act('main'), null, 'main');
     else if (kind === 'onside') B('Onside', 'hc', () => act('onside'), null, 'onside');
+    else if (kind === 'kickO') {
+      B('KICK', 'big', () => act('main'), null, 'main');
+      B('Onside', 'hc', () => act('onside'), null, 'onside');
+    }
     else if (kind === 'pass') {
       ps.recs.forEach((r, i) => {
         const b = B(r.let, 'rc', () => startCharge(i), () => endCharge(i));  // hold to build power, let go to throw
