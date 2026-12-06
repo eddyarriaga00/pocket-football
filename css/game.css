@@ -472,7 +472,7 @@ tr.me td{color:var(--acc);font-weight:700}
 .gm span.w{color:var(--ink);font-weight:700}
 .gm span.me{border-left:3px solid var(--acc)}
 .axp{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 2px}   /* the auto XP spender: spend now, or after every game (career.js autoSpend) */
-.axp .opt{margin:0;padding:0;border:0;gap:10px}
+.axp .opt{flex:1 1 auto;margin:0;padding:0;border:0;gap:10px}  /* it fills its line, so the switch sits at the right edge as everywhere else (3.11) */
 .axp .btn2{width:auto;flex:none;padding:0 16px}
 .axp .btn2:disabled{opacity:.45}
 .at{display:grid;grid-template-columns:1fr auto auto;gap:5px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}

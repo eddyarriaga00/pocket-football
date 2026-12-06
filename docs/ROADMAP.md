@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2368ad7`, before 3.11 the Upgrade tab's switch (2026-12-06)
   - `a0bde70`, before 3.10 the Online screen's two fixes (2026-12-06)
   - `c3ce571`, before 3.09 the career News week groups (2026-12-06)
   - `210f797`, before 3.08 the running clock after offensive pre-snap fouls (2026-12-06)
@@ -4236,6 +4237,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:33 3.10 (loop 2026-12-06, 19): the audit on the Online screen at 320x568 (read only: nothing posted, nobody signed in): (1) your own message (.msg.me, a bubble in the accent color) had its name and time in the default white, 1.03 to 1 on the white accent; they take --acc-ink as the words do. (2) Play a friend (.mode.vsb) put its title in the arrow's column because .mode b sets grid-column 2; the title and its line are column 1 now. Audit on the screen clean after; looked at by eye.
 
+- 03:34 3.11 (loop 2026-12-06, 20): the Upgrade tab's .axp row wraps on a narrow phone, and its .opt (the label and the switch) kept its content's width, so the switch sat just after the words in the middle of the line. .axp .opt fills its line: at 320x568 the switch ends at the row's right edge (302 of 302) on its own line; at 390x844 it shares the line with Auto spend and still ends at the edge (372 of 372). Audit clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5229,6 +5232,8 @@ Done (count, release, what):
 - 17. 3.08: the offense's own pre-snap foul (false start, illegal formation, delay of game) no longer stops a running clock, so it cannot be used to save time.
 - 18. 3.09: career News files chapter stories under the game's week, so a week is one group (it showed Week 1 and Wk 1 apart).
 - 19. 3.10: Online: your own chat messages show your name and time in the accent's ink (they were white on a light accent), and Play a friend lays out title, line and arrow as meant.
+- 20. 3.11: career Upgrade: the Spend for me after games switch sits at the right edge, as every other switch does.
+- Summary after twenty (written 3.11): the untimed down and the running clock after the offense's own pre-snap foul (NFL), career News weeks kept together, the Online screen's chat names and Play a friend, the Upgrade switch. Trace unchanged; audits clean; nothing on a real phone.
 - (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
@@ -5239,8 +5244,8 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 19 done by 03:33, the next summary is due after 20):
-- Career screens still to look at by eye: Upgrade, the draft.
+Queue (look first, then fix what is real; 20 done by 03:34, the next summary is due after 25):
+- Career screens still to look at by eye: the draft.
 - The free play's Accept / Decline sheet at 320x568 (stage it: the chaos player answers it before a check).
 - NFL rules still to check against the rulebook before touching: a fair catch on a kickoff; the ten-second runoff.
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
