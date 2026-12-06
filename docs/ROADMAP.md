@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `907dbde`, before 3.15 the Social section buttons' spacing (2026-12-06)
   - `a8ae11c`, before 3.14 even spacing for five-tab rows (2026-12-06)
   - `ea9cfe3`, before 3.13 the controller page of How to play (2026-12-06)
   - `92184cd`, before 3.12 the free play's yards (2026-12-06)
@@ -4248,6 +4249,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:21 3.14 (loop 2026-12-06, 23): at 320x568 the season hub's five tabs (.tabs.five) had Standings 3 px from Schedule, and the career Stats sub-tabs (.seg.five) Records 4 px from Trophies: equal widths left long labels no room. The narrow-phone rule from 2.99 (flex 1 1 auto under 381 px) now covers .tabs.five and .seg.five: every gap 10 and 8 px. Menu walk clean at severity 2. Larger phones unchanged (the rule is under 381 px).
 
+- 04:26 3.15 (loop 2026-12-06, 24): measured every tab and segment row the menu walk reaches at 320x568 for neighbouring labels under 6 px apart: only the Social feed's four buttons were left (Mentions 5 px from Messages). Sizing them from their labels did not help (On the record took its full width before wrapping), and a 56 px floor let Mentions overlap; the fix is .seg.stab at .02em letter spacing under 381 px: Mentions 9 px from Messages, all four 67 px wide again; News and Stats unchanged. Menu walk clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5246,6 +5249,7 @@ Done (count, release, what):
 - 21. 3.12: the free play's Decline button gives the yards as the play's banner does (it said keep +14 under a +15 banner).
 - 22. 3.13: How to play's Controller page lists what the buttons really do (A kicks, LB wrap and RB cut on defense, the pass-rush moves, fast forward and skip drive).
 - 23. 3.14: on a narrow phone the season hub's five tabs and the career Stats sub-tabs space their labels evenly (Standings ran into Schedule, Records into Trophies), as 2.99 did for the career tabs.
+- 24. 3.15: on a narrow phone the Social feed's section buttons (Mentions, Messages, On the record, Partners) no longer run their words together.
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
 - (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
@@ -5257,7 +5261,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 23 done by 04:21, the next summary is due after 25):
+Queue (look first, then fix what is real; 24 done by 04:26, the next summary is due after 25):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)
