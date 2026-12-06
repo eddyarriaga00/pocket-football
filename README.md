@@ -170,6 +170,10 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 - Kickoffs follow the current rules: a kick into the end zone on the fly comes out to the 35. A kick that lands in the landing zone first and becomes a touchback comes out to the 20. A kick that lands short of the landing
   zone (outside the receiving 20) gives them the ball at their 40.
 - Both feet in: a ball caught out of bounds is incomplete, and a catch at the sideline or end line needs a toe tap.
+- End-of-half and goal-line rules: a half cannot end on an accepted defensive foul (the untimed down); the offense's own
+  false start does not stop a running clock; a kneel-down or intentional grounding from your own end zone is a safety;
+  a fumble out of bounds through the end zone you attack is a touchback; and the momentum rule decides a turnover
+  downed in the defense's own end zone (back to the spot inside the 5, a safety from farther out).
 - As a receiver, your route is painted on the field before the snap and as you run it: bright from where you are to
   the end, a dot on each cut to come, the part already run fading behind you. Steer through a cut and it counts.
 - The feed is drawn as well as written: players post with their helmet as a face, the final is a scoreboard, stat
