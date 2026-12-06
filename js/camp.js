@@ -96,7 +96,7 @@
   <h2>Down</h2>${seg('pdown', [[1,'1st'],[2,'2nd'],[3,'3rd'],[4,'4th']], p.down)}
   <h2>Yards to go</h2>${seg('ptogo', [1,2,4,7,10,15].map(n => [n,n]), p.togo)}
   <p class="note">After each rep, repeat the same calls or choose a new play. Pause to end practice.</p>
-  <button class="go" id="go">Start practice</button></div>`;
+  <button class="go dock" id="go">Start practice</button></div>`;
     const pickIn = (id, k, num) => scr.querySelectorAll(`#${id} button`).forEach(b => (b.onclick = () => {
       p[k] = num ? +b.dataset.v : b.dataset.v;
       persist();

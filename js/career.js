@@ -805,7 +805,7 @@
    <h2>Into the league</h2><button class="btn2" id="cedt" style="margin:0 0 8px">Edit team names and colors</button><div class="teams" id="ct"><button class="tm ${st.team<0?'on':''}" data-i="-1" style="--c:var(--acc);grid-column:1/3"><i></i><b>${st.start === 'combine' ? 'Enter the draft' : 'Any team'}</b><span>${st.start === 'combine' ? 'Work out at the combine first' : 'The league decides where you land'}</span><u>›</u></button>
    <p class="note" style="grid-column:1/3;margin:2px 0">${st.start === 'combine' ? 'Or walk on with a team: no draft, no signing bonus, and you start in the rotation.' : 'Or pick the team you start with.'}</p></div>
    ${PG.confSeg('ccf', st.conf)}<div class="teams" id="ct2">${PG.teamGrid(st.team, st.conf)}</div>
-   <button class="go" id="cgo">Start career</button></div>`;
+   <button class="go dock" id="cgo">Start career</button></div>`;
       const keep = () => {
         st.name = $('#cn').value;
         st.num = $('#cj').value.replace(/\D/g, '');

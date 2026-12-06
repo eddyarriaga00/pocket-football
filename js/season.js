@@ -101,7 +101,7 @@
         <h2>Difficulty</h2>${PG.diffSlider('sd', st.dl)}
         <h2>Quarter length</h2><div class="seg" id="sq">${[60, 120, 180, 300].map(q => `<button data-q="${q}" class="${q === st.ql ? 'on' : ''}">${q / 60} min</button>`).join('')}</div>
         ${PG.franchise ? `<h2>Front office</h2><div class="seg" id="sfr"><button data-f="0" class="${st.fr ? '' : 'on'}">Just the games</button><button data-f="1" class="${st.fr ? 'on' : ''}">Franchise</button></div>${st.fr ? '<p class="note">You run the team too: contracts and the cap, the depth chart, free agency and the draft, season after season.</p>' : ''}` : ''}
-        <button class="go" id="sgo">Start ${st.fr ? 'franchise' : 'season'}</button></div>`;
+        <button class="go dock" id="sgo">Start ${st.fr ? 'franchise' : 'season'}</button></div>`;
       $('#bk').onclick = PG.showMenu;
       scr.querySelectorAll('#st button').forEach(b => b.onclick = () => {
         st.team = +b.dataset.i;
