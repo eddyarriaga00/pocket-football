@@ -5304,6 +5304,15 @@ Queue (look first, then fix what is real; 32 done by 08:17, the next summary is 
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
 - (Checked 07:48: the coach's fourth-down prompts at 320x568 audit clean and call as the pro game does; a chaos season on 3.22 clean, league table adding up. The README lists tonight's goal-line and end-of-half rules.)
-- The job's last run is 08:43 (it fires at :13 and :43 from 2 to 8): that run writes the night's final summary and deletes the job.
   under 12 ms with 95 cards.)
 - (Checked: the Season tile's "NO" is that team's abbreviation, as the NFL writes it. Left.)
+
+Final summary (09:13, job deleted): 32 improvements, 2.92 to 3.23, all live. Reach and fit: pinned start and exit
+buttons on long setup and results screens, Career so far's Back and erase check, evenly spaced tab rows on small
+phones, long names that fit, numbers kept with their words, the Online screen's chat names and Play a friend, the
+Upgrade switch, the sideways call sheet. Battery: a paused game holds its picture, the menus draw half as often, a
+loading screen on first visits. NFL rules: the untimed down, the running clock after the offense's own pre-snap
+foul, kneel and grounding safeties from your own end zone, the fumble touchback, the momentum rule, a field goal's
+distance on its card, the computer not kneeling a lead away. Also career News weeks, the free play's yards, the
+controller guide, the tutorial's kick hint. The trace stayed 1112154124 throughout. Not done: anything on a real
+phone; overtime ties (about a third of overtimes) are the owner's call.
