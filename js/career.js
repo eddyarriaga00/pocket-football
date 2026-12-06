@@ -2660,7 +2660,7 @@
   function showRetire() {
     const m = C.career, fame = fameCase();
     scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Back</button><h1 class="sm">Career <em>so far</em></h1>
-  <div class="pc" style="--c:${team(C.team).c1};margin-top:14px"><div><h3>${esc(C.name)}</h3><p>#${C.num} · ${POS[C.pos].label} · age ${age()}<br>${C.season} season${C.season>1?'s':''} · ${m.g} games · ${rank()}</p></div><div class="ovr">${ovr()}<small>OVR</small></div></div>
+  <div class="pc" style="--c:${team(C.team).c1};margin-top:14px"><div><h3>${esc(C.name)}</h3><p>#${C.num} · ${POS[C.pos].label} · age&nbsp;${age()}<br>${C.season} season${C.season>1?'s':''} · ${m.g} games · ${rank()}</p></div><div class="ovr">${ovr()}<small>OVR</small></div></div>
   <div class="nx"><small>Career totals</small><h4>${line(m)}</h4><div class="sdn" style="margin:8px 0 0"><span><b>${C.rings}</b>Title${C.rings===1?'':'s'}</span><span><b>${(C.awards||[]).length}</b>Honor${(C.awards||[]).length===1?'':'s'}</span><span><b>${short(C.xpTotal)}</b>XP</span><span><b>${money(C.cash || 0)}</b>Salary</span></div></div>
   <div class="nx"><small>Hall of fame case</small><h4>${fame.verdict}</h4>
   <div class="trust" style="margin:8px 0 6px"><span>Score · 100 is a first-ballot career</span><b>${fame.score}</b><div class="bar"><i style="width:${Math.min(100,fame.score)}%"></i></div></div>
@@ -3083,7 +3083,7 @@
     let lookOpen = false;  // and so is the player's look
     const draw = () => {
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button>
-  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · ${htWt()} · age ${age()}<br>${full(C.team)} · Season ${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
+  <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3>${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · ${htWt()} · age&nbsp;${age()}<br>${full(C.team)} · Season&nbsp;${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
   <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
   ${tab==='home'?`${nextCard()}

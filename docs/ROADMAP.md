@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `daf66b2`, before 2.99 the evenly spaced career tabs (2026-12-06)
   - `384f702`, before 2.98 the Back button and the erase check on Career so far (2026-12-06)
   - `b589a4e`, before 2.97 drawing the menu stadium every other frame (2026-12-06)
   - `5468dbd`, before 2.96 career season end leading to Home (2026-12-06)
@@ -4200,6 +4201,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:38 2.98 (loop 2026-12-06, 7): measured every menu page's length at 390x844; the longest was Career so far (2.38 to 2.6 screens), opened by Retire, with no way back but Keep playing at 1780 px. Added ‹ Back (same as Keep playing) and a second tap on Erase (its first says Sure? Tap again to erase it, as the save list's Delete does); one tap had deleted the save. harness.js and audit.js tap Erase twice. Checked: Back keeps the career, one tap on Erase keeps it, the menu walk (which erases) clean.
 
+- 02:42 2.99 (loop 2026-12-06, 8): at 320x568 the career hub's six icon tabs had equal widths (flex 1 1 0) and Upgrade's label filled its 51 px tab, 3.5 px from Season's. Under 381 px wide they now start from their labels (flex 1 1 auto): every label 10 px apart; the shortest tabs are 38 px wide (60 px tall to touch), down from 44 (a 40 px floor put Upgrade and Season back to 5 px apart, so not used; the audit's target note is the same either way). age&nbsp; and Season&nbsp; keep the numbers with their words on the player card and Career so far. Menu walk clean but for that note.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5179,6 +5182,7 @@ Done (count, release, what):
 - Summary after five (written 2.96): the setup and results screens keep their main button in reach at every phone size, a paused game stops drawing, and the season's end leads to Home. Trace unchanged throughout; audits clean; nothing tried on a real phone.
 - 6. 2.97: the stadium behind the menus is drawn every other frame (it drifts slowly under a 56 to 95% veil); the camera keeps its pace.
 - 7. 2.98: Career so far (from Retire) has a Back button at the top, and Erase asks Sure? before deleting the career.
+- 8. 2.99: on a narrow phone the six career tabs space their labels evenly (Upgrade ran into Season), and age and season numbers stay on their line.
 
 Queue (look first, then fix what is real):
 - In-game screens at 320x568: the play-call sheet, the results, the press conference.
