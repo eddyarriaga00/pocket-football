@@ -235,9 +235,11 @@
   const ORD = ['1st', '2nd', '3rd', '4th'];
 
   /* the number Settings › About shows: raise it when a release changes what players see */
-  const VERSION = '3.16';
+  const VERSION = '3.17';
   /* Text into markup, safely: the one place it is done (1.39: six files each had a copy). Anything a person typed,
      and anything that came from the network, goes through this before it is written into the page. */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  window.PG = { esc, data: { VERSION, TEAMS, CONF, DIV, SUR, OLR, OLX, OFFR, DEFR, BASE, QUICK, NUM, FORM, FNAME, ROUTES, RNAME, OFF, DPOS, DEF, STYLES, SCHEME, LCOL, ORD } };
+  /* a number stays on the line of the word it counts: "140 yards", "50 games" (3.17) */
+  const nb = s => String(s).replace(/(\d) (yards?|yds|games?|points?|seasons?|touchdowns?|TDs?|wins?|sacks?|catches|carries|XP|stars?|in a row)\b/g, '$1\u00a0$2');
+  window.PG = { esc, nb, data: { VERSION, TEAMS, CONF, DIV, SUR, OLR, OLX, OFFR, DEFR, BASE, QUICK, NUM, FORM, FNAME, ROUTES, RNAME, OFF, DPOS, DEF, STYLES, SCHEME, LCOL, ORD } };
 })();

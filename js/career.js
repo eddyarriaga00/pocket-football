@@ -2610,7 +2610,7 @@
   function trophiesHtml() {
     const have = C.troph || {}, n = TROPHIES.filter(t => have[t[0]]).length;
     const list = TROPHIES.filter(t => have[t[0]]).concat(TROPHIES.filter(t => !have[t[0]]));  // the ones you have first
-    return `<h2>Trophies · ${n} of ${TROPHIES.length}</h2><div class="trp"><i style="width:${n / TROPHIES.length * 100}%"></i></div><div class="tro">${list.map(([id,name,how])=>`<div class="${have[id]?'on':''}"><b>${name}</b><span>${howOf(how)}</span></div>`).join('')}</div>`;
+    return `<h2>Trophies · ${n} of ${TROPHIES.length}</h2><div class="trp"><i style="width:${n / TROPHIES.length * 100}%"></i></div><div class="tro">${list.map(([id,name,how])=>`<div class="${have[id]?'on':''}"><b>${name}</b><span>${PG.nb(howOf(how))}</span></div>`).join('')}</div>`;
   }
 
   /* the end of a career: one last look, then a clean slate */

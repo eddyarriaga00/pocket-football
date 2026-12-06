@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `51c6f09`, before 3.17 numbers kept with their units (2026-12-06)
   - `cac961e`, before 3.16 the home lines' numbers (2026-12-06)
   - `907dbde`, before 3.15 the Social section buttons' spacing (2026-12-06)
   - `a8ae11c`, before 3.14 even spacing for five-tab rows (2026-12-06)
@@ -4254,6 +4255,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:29 3.16 (loop 2026-12-06, 25): the home career tile's line broke as season / 1 at 390x844 (and week / 1 on the Season tile); nbNum puts a no-break space between season, week or year and its number on both. Read back line by line: 320x568 'Highlanders, season 1, / week 2'; 390x844 'Highlanders, / season 1, week 2' and '0-0 · Year 1 · / Week 1'. Home audit clean, trace unchanged.
 
+- 04:48 3.17 (loop 2026-12-06, 26): a scan over every screen the audit reaches (menus at 320x568 and 390x844, an exhibition and a career game) for a number split from its word, both ways (season / 1, 50 / points): at 320x568 six, on Milestones (50 points, 50 games, 100 games), Training camp's drill bests (140 yards, 34 yards) and the career trophies (1,000 yards). PG.nb (data.js) puts a no-break space between a number and the unit after it; used on those three. The scan finds none after, at both sizes, in menus and games.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5255,6 +5258,7 @@ Done (count, release, what):
 - 24. 3.15: on a narrow phone the Social feed's section buttons (Mentions, Messages, On the record, Partners) no longer run their words together.
 - 25. 3.16: on the home screen the career and season lines keep each number with its word ("season / 1" broke apart).
 - Summary after twenty-five (written 3.16): the free play's yards, the controller page, evenly spaced tab rows on small phones (season, stats, Social), home lines that keep their numbers. Checked: sound on, franchise mode, the free play sheet, the combine and draft, every tab row's spacing in menus and games. Trace unchanged; nothing on a real phone.
+- 26. 3.17: milestones, career trophies and camp drills keep a number on the line of its unit ("50 / points", "1,000 / yards", "140 / yards" broke apart).
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
 - (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
@@ -5266,7 +5270,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 25 done by 04:29, the next summary is due after 30):
+Queue (look first, then fix what is real; 26 done by 04:48, the next summary is due after 30):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)

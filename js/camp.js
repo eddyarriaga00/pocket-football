@@ -63,7 +63,7 @@
   <p class="tag">Three short drills, five plays each. Earn up to three stars in every one.</p>
   <div class="cmt" role="img" aria-label="${n} of 9 stars"><div>${DRILLS.map(d=>`<span>${[0,1,2].map(i=>`<u class="${i<bestStars(d)?'on':''}"></u>`).join('')}</span>`).join('')}</div><b>${n}<small> / 9</small></b></div>
   ${PG.hero ? PG.hero(TEAMS[SET.me || 0], false, 12, null, '') : ''}
-  ${DRILLS.map(d=>`<button class="mode cmd" data-d="${d.id}">${dIcon(d)}<b>${d.name}</b><span>${S.best[d.id]?S.best[d.id].text:d.what}</span>${starsHtml(bestStars(d))}${marksBar(d, S.best[d.id] ? S.best[d.id].score : 0)}</button>`).join('')}
+  ${DRILLS.map(d=>`<button class="mode cmd" data-d="${d.id}">${dIcon(d)}<b>${d.name}</b><span>${PG.nb(S.best[d.id]?S.best[d.id].text:d.what)}</span>${starsHtml(bestStars(d))}${marksBar(d, S.best[d.id] ? S.best[d.id].score : 0)}</button>`).join('')}
   <button class="mode cmd prc" id="cpr"><i class="dic"><svg viewBox="0 0 24 24" aria-hidden="true">${PRAC_ICON}</svg></i><b>Free practice</b><span>Any play against the coverage you pick, as often as you like.</span></button>
   ${S.last ? `<button class="btn2" id="lastSnap">Repeat last game situation · ${esc(S.last.play)}</button>` : ''}
   <button class="btn2" id="fieldGoals">Field goals · five swipe kicks</button>
