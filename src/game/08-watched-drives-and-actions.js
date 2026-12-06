@@ -275,7 +275,7 @@
       G.koBack = 5;
       banner('Flag', `Offside, ${tname(1 - recv)} · 5 yards`, 1700);
       snd('whistle');
-      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, [REF.Offside, 'ref.yd.5']);
+      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, ['ref.offk', 'ref.yd.5', 'ref.rekick']);
       beginKickoff(recv, free);
     } else flag('False start', ps.offTeam);
     return true;
@@ -291,7 +291,7 @@
     const r = Math.random(), pen = SET.pen !== false && !G.drill, road = G.home === 1 && ps.offTeam === 0;  // on the road the crowd drowns the count out
     if (pen && r < (road ? 0.03 : 0.12)) {
       toast('They jumped!');
-      flag('Offside', 1 - ps.offTeam);
+      flag('Neutral zone infraction', 1 - ps.offTeam);  // he drew the flinch (3.32)
     } else if (pen && r < (road ? 0.09 : 0.16)) flag('False start', ps.offTeam);
     else toast(road ? 'Hard count · the crowd drowned it out' : 'Hard count · nobody jumped');
   }

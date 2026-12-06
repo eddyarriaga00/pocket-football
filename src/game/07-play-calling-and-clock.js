@@ -273,7 +273,7 @@
     if (!AUTO && !QUIET) {
       snd('whistle');
       if (!booth) vo('challenge', { pri: 1, ttl: 4 });
-      if (PG.audio) PG.audio.pa((booth ? 'The previous play is under review.' : `The ${tname(t)} are challenging the spot.`) + ' After review, the ruling on the field ' + (r.wrong ? 'is reversed.' : 'stands.'), { wait: 1.6, clips: [booth ? null : 'ref.chal.' + tab(t), r.wrong ? 'ref.over' : 'ref.stands'].filter(Boolean) });
+      if (PG.audio) PG.audio.pa((booth ? 'The previous play is under review.' : `The ${tname(t)} are challenging the spot.`) + ' After review, the ruling on the field ' + (r.wrong ? 'is reversed.' : 'stands.'), { wait: 1.6, clips: [booth ? 'ref.review' : 'ref.chal.' + tab(t), r.wrong ? 'ref.over' : 'ref.stands'].filter(Boolean) });
       if (r.wrong) setTimeout(() => {
         if (PG.audio && G.ros) PG.audio.crowd[t === 0 ? 'cheer' : 'boo'](0.6, 2);
       }, 3000);
@@ -337,14 +337,14 @@
     ts(off).peny += yd;
     G.last = 'Delay of game';
     G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
-    if (G.runoff > 0) tenSecond(off);  // and in the last minute it can cost ten seconds (3.24)
+    const ten = G.runoff > 0 ? tenSecond(off) : '';  // and in the last minute it can cost ten seconds (3.24)
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
     banner('Flag', `Delay of game, ${tname(off)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
-    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : null, 'ref.rep' + G.down].filter(Boolean));
-    analyst('a.delay', 0.5, { big: true, ttl: 9 });
+    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : 'ref.half', 'ref.rep' + G.down, ten].filter(Boolean));
+    analyst(ten === 'ref.runoff' ? 'a.runoff' : 'a.delay', 0.5, { big: true, ttl: 9 });
     hudKey = '';
     updHud();
   }
@@ -635,7 +635,7 @@
       // once in a long while somebody jumps
       const r = rnd(), loud = G.home === 1 && ps.offTeam === 0 ? 0.008 : 0;  // on the road the crowd is at full voice when you snap it
       if (r < 0.011 + loud) return flag('False start', ps.offTeam);
-      if (r < 0.02 + loud) return flag('Offside', 1 - ps.offTeam);
+      if (r < 0.02 + loud) return flag(r < 0.0155 + loud ? 'Encroachment' : 'Neutral zone infraction', 1 - ps.offTeam);  // a defender's foul before the snap blows it dead (3.32): offside at the snap is the free play below
       if (watched() && (ps.mode === 'pass' || ps.mode === 'run')) {
         const w = Math.random();
         if (w < 0.004) return flag('Illegal formation', ps.offTeam);  // not enough men on the line
@@ -1196,6 +1196,11 @@
       G.voHalf = true;
       vo('half.back', { pri: 0 });
     } else vo('kickoff', { pri: 0 });
+    if (G.q === 3 && !G.paBack && !AUTO && !QUIET && PG.audio) {
+      G.paBack = true;  // the second half: the home side is welcomed back out (3.32)
+      const h = G.tm[G.home || 0];
+      PG.audio.pa('Ladies and gentlemen, please welcome back your ' + TEAMS[h].name + '!', { announcer: true, wait: 2.8, clips: ['pa.back.' + vk(h)] });
+    }
   }
 
   /* A kickoff nobody sees (simulations, and the drives a career plays out of sight): 2.68. It used to be a touchback

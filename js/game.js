@@ -1662,7 +1662,13 @@
       G.bookNote = null;
     }
     if (look) kickLook(o, op, kick, off, bx, los, dir);
-    if (fck) ps.fck = true;
+    if (fck) {
+      ps.fck = true;
+      if (!AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('After the fair catch, the receiving team has elected to try a fair catch kick.', { wait: 0.3, clips: ['ref.fck'] });
+        vo('fck', { pri: 1, ttl: 8 });
+      }
+    }
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
       ps.runner = rn;
@@ -3897,7 +3903,7 @@
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `${f}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
     snd('whistle');
-    refCall(`${f}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, [REF[f], yd === 15 ? 'ref.fifteen' : yd <= 10 ? 'ref.yd.' + yd : null, 'ref.auto'].filter(Boolean));
+    refCall(`${f}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, [REF[f], yd === 15 ? 'ref.fifteen' : 'ref.yd.' + yd, 'ref.auto']);
     hudKey = '';
     updHud();
   }
@@ -4035,6 +4041,10 @@
     if (ten) {
       G.clock = Math.max(0, G.clock - 10);
       setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+      if (!AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('Injury on the offense, with no timeouts. There will be a ten second runoff.', { wait: 4.2, clips: ['ref.injrun'] });
+        analyst('a.runoff', 0.7, { big: true, ttl: 14 });
+      }
     }
     const at = { x: c.x, y: c.y }, cart = Math.random() < 0.18;  // about one in six: the cart
     setTimeout(() => {
@@ -4072,7 +4082,7 @@
     if (made || !(first || fg)) {
       banner('Flag declined', `Running into the kicker, ${tname(1 - off)} · the kick stands`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
-      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.decl'] });
+      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.rik', 'ref.decl'] });
       return;
     }
     Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
@@ -4092,7 +4102,7 @@
     G.deadT = 2.3;
     banner('Flag', `Running into the kicker, ${tname(1 - off)} · ${yd} yards, ${first ? 'first down' : 'replay the down'}`, 2000);
     snd('whistle');
-    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
+    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.rik', 'ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
     hudKey = '';
     updHud();
   }
@@ -4120,7 +4130,7 @@
     G.deadT = 2.4;
     banner('Flag', `Roughing the kicker, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
     snd('whistle');
-    refCall(`Roughing the kicker, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, ['ref.rk', yd === 15 ? 'ref.fifteen' : yd <= 10 ? 'ref.yd.' + yd : null, 'ref.auto'].filter(Boolean));
+    refCall(`Roughing the kicker, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, ['ref.rk', yd === 15 ? 'ref.fifteen' : 'ref.yd.' + yd, 'ref.auto']);
     hudKey = '';
     updHud();
   }
@@ -4128,7 +4138,7 @@
   /* defensive holding: five yards from the old spot and a first down, unless the play did better (a touchdown, or a
      first down farther on): then the offense declines it */
   function defHold(p0, s0) {
-    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? null : 'ref.dhold';
+    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? 'ref.ic' : 'ref.dhold';
     const kept = G.poss === off && G.score[1 - off] === s0[1 - off] && G.pendKO == null, td = G.score[off] > s0[off];
     const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
     if (td || (kept && G.down === 1 && (G.los - S.los) * dir >= yd)) {
@@ -4168,12 +4178,12 @@
       G.deadT = Math.max(G.deadT, 2.4);
       banner('Flag', `Intentional grounding in the end zone · safety, ${tname(1 - off)} +2`, 2300);
       snd('whistle');
-      refCall('Intentional grounding, offense. In the end zone. Safety.', off, 0.6, ['ref.ground']);
+      refCall('Intentional grounding, offense. In the end zone. Safety.', off, 0.6, ['ref.ground', 'ref.saf']);
       hudKey = '';
       updHud();
       return;
     }
-    tenSecond(off);
+    const ten = tenSecond(off);
     /* the spot of the throw, or ten yards back if that is farther, and no more than half the way to the goal line */
     const room = off === 0 ? p0.los : 100 - p0.los, back = Math.min(10, room / 2);
     G.los = clamp(off === 0 ? Math.min(p0.los - back, p0.ground) : Math.max(p0.los + back, p0.ground), 1, 99);
@@ -4183,7 +4193,7 @@
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `Intentional grounding, ${tname(off)} · loss of down, ${yd} yards`, 2100);
     snd('whistle');
-    refCall('Intentional grounding, offense. Loss of down.', off, 0.6, ['ref.ground', 'ref.lod']);
+    refCall('Intentional grounding, offense. Loss of down.', off, 0.6, ['ref.ground', 'ref.lod', ten].filter(Boolean));
     hudKey = '';
     updHud();
   }
@@ -4311,7 +4321,7 @@
       ts(t).pen++;
       ts(t).peny += yd;
       G.adm = true;
-      refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
+      refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.ibb', 'ref.yd.' + yd]);
     }
   }
 
@@ -4683,17 +4693,18 @@
      game, intentional grounding) lets the defense take ten seconds off; the offense may spend a timeout instead. A
      defense that is behind declines it. Too few seconds left and the half is over (3.24). */
   function tenSecond(off) {
-    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return;
+    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return '';
     const d = 1 - off;
-    if (G.score[d] < G.score[off]) return;
+    if (G.score[d] < G.score[off]) return '';
     if (G.to && G.to[off] > 0) {
       G.to[off]--;
       G.runoff = 0;
       if (!AUTO && !QUIET) toast(`Timeout, ${tname(off)} · instead of the ten-second runoff · ${G.to[off]} left`);
-      return;
+      return 'ref.torun';  // what the referee adds to his call (3.32)
     }
     G.clock = Math.max(0, G.clock - 10);
     if (!AUTO && !QUIET) toast(G.clock > 0 ? 'Ten-second runoff' : 'Ten-second runoff · time has run out');
+    return 'ref.runoff';
   }
 
   function timeout(t) {
@@ -4782,7 +4793,10 @@
      ("ten yard penalty"), because the speakers' voice works from spelling. */
   const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
+  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.opi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face',
+    'Illegal contact': 'ref.ic', 'Too many men on the field': 'ref.tmm', 'Horse-collar tackle': 'ref.hc', 'Hip-drop tackle': 'ref.hd', 'Running into the kicker': 'ref.rik', Encroachment: 'ref.enc', 'Neutral zone infraction': 'ref.nzi' };
+  /* the analyst on the fouls he has something particular to say about (3.32); the rest get his general remark */
+  const AN = { 'ref.opi': 'a.opi', 'ref.ic': 'a.ic', 'ref.tmm': 'a.tmm', 'ref.hc': 'a.hc', 'ref.hd': 'a.hd', 'ref.rik': 'a.rik', 'ref.enc': 'a.enc', 'ref.nzi': 'a.nzi', 'ref.ibb': 'a.ibb' };
 
   function refCall(text, team, size, clips) {
     if (AUTO || QUIET || !PG.audio) return;
@@ -4796,7 +4810,8 @@
         a.crowd.cheer(size, 2);
         if (R3) R3.cheer(size);
       }
-      analyst('a.flag', 0.35);
+      const an = clips && AN[clips[0]];
+      analyst(an || 'a.flag', an ? 0.6 : 0.35);
     }, len ? Math.max(500, len * 1000 - 450) : 350);
   }
 
@@ -4830,7 +4845,7 @@
       G.deadT = 2.1;
       banner('Flags', `Offsetting fouls · ${name}, ${tname(team)} · ${other}, ${tname(1 - team)} · replay the down`, 2200);
       snd('whistle');
-      refCall('Offsetting fouls. Replay the down.', G.home === 0 ? 1 : 0, 0.3, ['ref.rep' + G.down]);
+      refCall('Offsetting fouls. Replay the down.', G.home === 0 ? 1 : 0, 0.3, ['ref.offset', 'ref.rep' + G.down]);
       hudKey = '';
       updHud();
       return;
@@ -4873,15 +4888,15 @@
     G.rp = false;
     /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
        set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
-    const running = onOff && G.runoff > 0;
+    const running = onOff && G.runoff > 0, ten = running ? tenSecond(off) : '';
     if (!running) G.runoff = 0;
-    else tenSecond(off);
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
     const fresh = G.down === 1 && G.togo === 10;
-    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : null, fresh ? 'ref.first' : 'ref.rep' + G.down].filter(Boolean));
+    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : 'ref.half', fresh ? 'ref.first' : 'ref.rep' + G.down, ten].filter(Boolean));
+    if (ten === 'ref.runoff') analyst('a.runoff', 0.7, { big: true, ttl: 12 });
     updHud();
   }
 
@@ -4917,6 +4932,10 @@
       const f = G.untimed === 'fck';
       G.untimed = false;
       banner('Untimed down', f ? 'A fair catch kick' : 'The period cannot end on a defensive foul', 1800);
+      if (!f && !AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('A period cannot end on a defensive foul. There will be one untimed down.', { wait: 0.8, clips: ['ref.untimed'] });
+        vo('untimed', { pri: 1, ttl: 8 });
+      }
       return false;
     }
     if (G.clock <= 0) {
@@ -4960,6 +4979,7 @@
           banner('Overtime', `Both sides get the ball · ${tname(otr)} won the toss`, 1600);
           if (!AUTO && !QUIET && PG.audio) PG.audio.pa(`The ${tname(otr)} have won the toss, and will receive.`, { wait: 2.2, clips: ['ref.toss.' + tab(otr)] });
           vo('ot', { pri: 2 });
+          if (!AUTO && !QUIET && PG.audio) PG.audio.pa('Ladies and gentlemen, we are going to overtime!', { announcer: true, wait: 5.5, clips: ['pa.ot'] });
         } else {
           G.final = true;
           return true;
@@ -5169,6 +5189,7 @@
       else vo(w === 0 ? 'final.tie' : chance(0.5) ? 'win.team.' + tab(w > 0 ? 0 : 1) : w > 0 ? 'final.win' : 'final.loss', { pri: 2 });
       if (G.callout && w !== 0) analyst(w > 0 ? 'call.won' : 'call.lost', 1, { big: true, ttl: 12 });
       else analyst('a.final', 0.8, { big: true, ttl: 10 });
+      if (!QUIET && PG.audio) PG.audio.pa('Thank you for coming out today. Please drive home safely.', { announcer: true, wait: 7, clips: ['pa.thanks'] });  // the stadium empties (3.32)
     }
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.locker) PG.locker.game({ team: G.tm[0], won: G.score[0] > G.score[1], title: !!G.title });
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.daily) PG.daily.game({ us: G.score[0], them: G.score[1], stats: G.stats, mode: G.mode, perf: G.perfN || 0 });
@@ -5464,7 +5485,7 @@
     if (!AUTO && !QUIET) {
       snd('whistle');
       if (!booth) vo('challenge', { pri: 1, ttl: 4 });
-      if (PG.audio) PG.audio.pa((booth ? 'The previous play is under review.' : `The ${tname(t)} are challenging the spot.`) + ' After review, the ruling on the field ' + (r.wrong ? 'is reversed.' : 'stands.'), { wait: 1.6, clips: [booth ? null : 'ref.chal.' + tab(t), r.wrong ? 'ref.over' : 'ref.stands'].filter(Boolean) });
+      if (PG.audio) PG.audio.pa((booth ? 'The previous play is under review.' : `The ${tname(t)} are challenging the spot.`) + ' After review, the ruling on the field ' + (r.wrong ? 'is reversed.' : 'stands.'), { wait: 1.6, clips: [booth ? 'ref.review' : 'ref.chal.' + tab(t), r.wrong ? 'ref.over' : 'ref.stands'].filter(Boolean) });
       if (r.wrong) setTimeout(() => {
         if (PG.audio && G.ros) PG.audio.crowd[t === 0 ? 'cheer' : 'boo'](0.6, 2);
       }, 3000);
@@ -5528,14 +5549,14 @@
     ts(off).peny += yd;
     G.last = 'Delay of game';
     G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
-    if (G.runoff > 0) tenSecond(off);  // and in the last minute it can cost ten seconds (3.24)
+    const ten = G.runoff > 0 ? tenSecond(off) : '';  // and in the last minute it can cost ten seconds (3.24)
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
     banner('Flag', `Delay of game, ${tname(off)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
-    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : null, 'ref.rep' + G.down].filter(Boolean));
-    analyst('a.delay', 0.5, { big: true, ttl: 9 });
+    refCall(`Delay of game, offense. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. Replay the down.`, off, 0.4, ['ref.delay', yd ? 'ref.yd.' + yd : 'ref.half', 'ref.rep' + G.down, ten].filter(Boolean));
+    analyst(ten === 'ref.runoff' ? 'a.runoff' : 'a.delay', 0.5, { big: true, ttl: 9 });
     hudKey = '';
     updHud();
   }
@@ -5826,7 +5847,7 @@
       // once in a long while somebody jumps
       const r = rnd(), loud = G.home === 1 && ps.offTeam === 0 ? 0.008 : 0;  // on the road the crowd is at full voice when you snap it
       if (r < 0.011 + loud) return flag('False start', ps.offTeam);
-      if (r < 0.02 + loud) return flag('Offside', 1 - ps.offTeam);
+      if (r < 0.02 + loud) return flag(r < 0.0155 + loud ? 'Encroachment' : 'Neutral zone infraction', 1 - ps.offTeam);  // a defender's foul before the snap blows it dead (3.32): offside at the snap is the free play below
       if (watched() && (ps.mode === 'pass' || ps.mode === 'run')) {
         const w = Math.random();
         if (w < 0.004) return flag('Illegal formation', ps.offTeam);  // not enough men on the line
@@ -6387,6 +6408,11 @@
       G.voHalf = true;
       vo('half.back', { pri: 0 });
     } else vo('kickoff', { pri: 0 });
+    if (G.q === 3 && !G.paBack && !AUTO && !QUIET && PG.audio) {
+      G.paBack = true;  // the second half: the home side is welcomed back out (3.32)
+      const h = G.tm[G.home || 0];
+      PG.audio.pa('Ladies and gentlemen, please welcome back your ' + TEAMS[h].name + '!', { announcer: true, wait: 2.8, clips: ['pa.back.' + vk(h)] });
+    }
   }
 
   /* A kickoff nobody sees (simulations, and the drives a career plays out of sight): 2.68. It used to be a touchback
@@ -6768,7 +6794,7 @@
       G.koBack = 5;
       banner('Flag', `Offside, ${tname(1 - recv)} · 5 yards`, 1700);
       snd('whistle');
-      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, [REF.Offside, 'ref.yd.5']);
+      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, ['ref.offk', 'ref.yd.5', 'ref.rekick']);
       beginKickoff(recv, free);
     } else flag('False start', ps.offTeam);
     return true;
@@ -6784,7 +6810,7 @@
     const r = Math.random(), pen = SET.pen !== false && !G.drill, road = G.home === 1 && ps.offTeam === 0;  // on the road the crowd drowns the count out
     if (pen && r < (road ? 0.03 : 0.12)) {
       toast('They jumped!');
-      flag('Offside', 1 - ps.offTeam);
+      flag('Neutral zone infraction', 1 - ps.offTeam);  // he drew the flinch (3.32)
     } else if (pen && r < (road ? 0.09 : 0.16)) flag('False start', ps.offTeam);
     else toast(road ? 'Hard count · the crowd drowned it out' : 'Hard count · nobody jumped');
   }
@@ -8001,6 +8027,18 @@
       G.voHalf = true;  // a career has no kickoff to say it over
       if (vo('half.back', { pri: 0 })) return;
     }
+    /* the stadium announcer (3.32): the last minute of each half, and a third down for the visitors gets the crowd going */
+    if (PG.audio && PG.audio.pa) {
+      const h = (G.q === 2 || G.q === 4) && !G.ot && G.clock <= 60 && G.clock > 0 ? G.q : 0;
+      if (h && !(G.paMin || (G.paMin = {}))[h]) {
+        G.paMin[h] = true;
+        PG.audio.pa(`One minute remaining in the ${h === 2 ? 'half' : 'game'}.`, { announcer: true, wait: 0.2, clips: [h === 2 ? 'pa.min.half' : 'pa.min.game'] });
+      } else if (d === 3 && !kick && G.poss !== (G.home || 0) && G.try2 == null && voClock - (G.paThird == null ? -1e9 : G.paThird) > 150 && chance(0.6)) {
+        G.paThird = voClock;
+        PG.audio.pa("It's third down! Let's get loud!", { announcer: true, wait: 0.3, clips: ['pa.third'] });
+        if (PG.audio.crowd && PG.audio.crowd.cheer) PG.audio.crowd.cheer(0.5, 2.5);
+      }
+    }
     if (G.q === 4 && G.clock < 60 && Math.abs(G.score[0] - G.score[1]) <= 8 && !G.voLate) {
       G.voLate = true;
       vo('late');
@@ -8248,6 +8286,13 @@
   <table>${row('Total yards', s[0].pass + s[0].rush, s[1].pass + s[1].rush)}${row('Passing', s[0].pass, s[1].pass)}${row('Rushing', s[0].rush, s[1].rush)}${row('Completions', `${s[0].comp}/${s[0].att}`, `${s[1].comp}/${s[1].att}`)}${row('Turnovers', s[0].to, s[1].to)}</table></div>`, 5600);
   }
 
+  /* the stadium announcer when the home side scores (3.32): he says it over the crowd, after the booth's call */
+  function paScore(t, key, text, wait) {
+    const h = G.home || 0;
+    if (t !== h || !PG.audio || !PG.audio.pa) return;
+    PG.audio.pa(text, { announcer: true, wait, clips: [key + '.' + tab(h)] });
+  }
+
   /* The call of the play that just ended: the play-by-play man says what happened, and the analyst, some of the time,
      says why. `good` is the kick's result, the punt's, or (after a touchdown) how the try went when it was settled on
      the spot; s0 is the score before the play. */
@@ -8258,6 +8303,8 @@
       const back = ko || t !== off;  // a return, or the defense's score
       const far = !back && Math.abs((off === 0 ? 100 : 0) - ps.los) >= 40;  // a touchdown from forty yards or more out
       vo(back && chance(0.6) ? 'td.return' : far && chance(0.7) ? 'td.long' : chance(0.45) ? 'td.team.' + tab(t) : 'td', { pri: 2 });
+      if (sub && sub.includes('no try')) vo('notry', { pri: 1, ttl: 10 });  // the game is decided: no try (3.26)
+      paScore(t, 'pa.td', 'Touchdown, ' + tname(t) + '!', 3.2);
       if (!back) voDrive(off, 'a.td');
       if (G.callout && t === 0 && !G.voCallTd && G.score[0] > G.score[1] && chance(0.75)) {
         G.voCallTd = true;  // the first time your side scores to lead, in the game you talked about all week
@@ -8274,7 +8321,7 @@
     } else if (ps.fum && ps.fum.scoop && down) {
       if (chance(0.6)) vo('ball.team.' + tab(t), { ttl: 5 });  // "Scooped up!" was called as it happened
       analyst('a.fumble', 0.6, { big: true });
-    } else if (ps.fum && down) vo('fumble.off');
+    } else if (ps.fum && down) vo(ps.fum.back ? (kind === 'oob' ? 'fum.back' : 'fum.late') : 'fumble.off', { ttl: 6 });  // came back to the spot (3.27)
     else if (big === 'Interception!') {
       if (chance(0.6)) vo('ball.team.' + tab(t), { ttl: 5 });  // "Intercepted!" was called as it happened
       analyst('a.int', 0.7, { big: true, ttl: 8 });
@@ -8291,6 +8338,7 @@
       const post = ps.kick && ps.kick.post;
       vo(post ? (good ? 'fg.post.good' : 'fg.post.miss') : good ? 'fg.good' : 'fg.miss', { pri: 2 });
       if (good) voDrive(off, 'a.fggood');
+      if (good) paScore(off, 'pa.fg', 'The kick is good! Three more points for your ' + tname(off) + '!', 2.6);
       else analyst('a.fgmiss', 0.4, { big: true });
       if (good) voScore(off, s0);
     } else if (kind === 'kotb' || big === 'Touchback') vo('touchback', { pri: 0 });
@@ -9557,7 +9605,7 @@
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
-      ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
+      ['flag', 'Before the snap · 5 yards', 'False start, encroachment, neutral zone infraction, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
       ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. The same after the two-minute warning when the offense, with no timeouts left, has a man hurt on a running clock. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down, the same as illegal contact (a hand on a receiver more than five yards out before the throw).'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone). On a receiver who pushes off: 10 yards and the down again.'],
@@ -9583,6 +9631,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.32', 'December 2026', ['The referee now calls every flag by name, including the newer ones: horse-collar, hip-drop, illegal contact, offensive pass interference, too many men, running into the kicker, illegal block in the back and offside on a kickoff', 'New referee calls for offsetting fouls, half the distance, rekicks, ten-second runoffs, untimed downs, replay reviews and fair catch kicks', 'Defensive fouls before the snap are now called encroachment or neutral zone infraction, as in the NFL', 'The stadium announcer calls home touchdowns and field goals, welcomes the home team back for the second half, warns of the last minute of each half, gets the crowd loud on the visitors\' third downs, and announces overtime', 'The booth has new lines for fair catch kicks, fumbles brought back to the spot, untimed downs and games that end without a try', 'Penalties of 11 to 14 yards were announced in silence; they are spoken now']],
     ['3.31', 'December 2026', ['The NFL\'s fair catch kick: after a fair catch, your next snap may be a free kick for three from the spot of the catch, with nobody rushing. The Field Goal card shows it. If the catch is made as time runs out in a half, you get one untimed down to try it.', 'Punts and field goals now take time off the clock, as in the NFL: a punt with a second left ends the half, and a field goal takes about three seconds.', 'The Field Goal card always shows the right distance, also on the first snap after the ball changes hands.']],
     ['3.30', 'December 2026', ['The NFL\'s injury runoff: after the two-minute warning, an offense with no timeouts left that has a man hurt on a running clock loses ten more seconds, unless the defense is behind.']],
     ['3.29', 'December 2026', ['Four more NFL flags: offensive pass interference (10 yards and the down again), illegal contact (5 yards and a first down), too many men on the field (5 yards) and running into the kicker (5 yards, taken only when it gives a first down or another try at a missed field goal).', 'The referee no longer reads out a five-yard flag as five point seven yards.']],
@@ -9973,7 +10022,7 @@
       ['book', 'Playbooks', 'Every team has its own offense (air raid, power run, pistol option, spread and more) and nine formations to call from, and coaches do not like to repeat themselves: expect a different look most snaps.'],
       ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
       ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts; with a keyboard or controller, stop the marker in the green), kneel and spike.'],
-      ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
+      ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps for a neutral zone infraction, five free yards, and once in a while your own lineman flinches instead. One try a play.'],
       ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Before any kickoff you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
     ['Defense', 'shield', [

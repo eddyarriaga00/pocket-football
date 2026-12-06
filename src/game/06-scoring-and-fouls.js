@@ -81,7 +81,7 @@
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `${f}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
     snd('whistle');
-    refCall(`${f}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, [REF[f], yd === 15 ? 'ref.fifteen' : yd <= 10 ? 'ref.yd.' + yd : null, 'ref.auto'].filter(Boolean));
+    refCall(`${f}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, [REF[f], yd === 15 ? 'ref.fifteen' : 'ref.yd.' + yd, 'ref.auto']);
     hudKey = '';
     updHud();
   }
@@ -219,6 +219,10 @@
     if (ten) {
       G.clock = Math.max(0, G.clock - 10);
       setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+      if (!AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('Injury on the offense, with no timeouts. There will be a ten second runoff.', { wait: 4.2, clips: ['ref.injrun'] });
+        analyst('a.runoff', 0.7, { big: true, ttl: 14 });
+      }
     }
     const at = { x: c.x, y: c.y }, cart = Math.random() < 0.18;  // about one in six: the cart
     setTimeout(() => {
@@ -256,7 +260,7 @@
     if (made || !(first || fg)) {
       banner('Flag declined', `Running into the kicker, ${tname(1 - off)} · the kick stands`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
-      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.decl'] });
+      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.rik', 'ref.decl'] });
       return;
     }
     Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
@@ -276,7 +280,7 @@
     G.deadT = 2.3;
     banner('Flag', `Running into the kicker, ${tname(1 - off)} · ${yd} yards, ${first ? 'first down' : 'replay the down'}`, 2000);
     snd('whistle');
-    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
+    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.rik', 'ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
     hudKey = '';
     updHud();
   }
@@ -304,7 +308,7 @@
     G.deadT = 2.4;
     banner('Flag', `Roughing the kicker, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
     snd('whistle');
-    refCall(`Roughing the kicker, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, ['ref.rk', yd === 15 ? 'ref.fifteen' : yd <= 10 ? 'ref.yd.' + yd : null, 'ref.auto'].filter(Boolean));
+    refCall(`Roughing the kicker, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.75, ['ref.rk', yd === 15 ? 'ref.fifteen' : 'ref.yd.' + yd, 'ref.auto']);
     hudKey = '';
     updHud();
   }
@@ -312,7 +316,7 @@
   /* defensive holding: five yards from the old spot and a first down, unless the play did better (a touchdown, or a
      first down farther on): then the offense declines it */
   function defHold(p0, s0) {
-    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? null : 'ref.dhold';
+    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? 'ref.ic' : 'ref.dhold';
     const kept = G.poss === off && G.score[1 - off] === s0[1 - off] && G.pendKO == null, td = G.score[off] > s0[off];
     const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
     if (td || (kept && G.down === 1 && (G.los - S.los) * dir >= yd)) {
@@ -352,12 +356,12 @@
       G.deadT = Math.max(G.deadT, 2.4);
       banner('Flag', `Intentional grounding in the end zone · safety, ${tname(1 - off)} +2`, 2300);
       snd('whistle');
-      refCall('Intentional grounding, offense. In the end zone. Safety.', off, 0.6, ['ref.ground']);
+      refCall('Intentional grounding, offense. In the end zone. Safety.', off, 0.6, ['ref.ground', 'ref.saf']);
       hudKey = '';
       updHud();
       return;
     }
-    tenSecond(off);
+    const ten = tenSecond(off);
     /* the spot of the throw, or ten yards back if that is farther, and no more than half the way to the goal line */
     const room = off === 0 ? p0.los : 100 - p0.los, back = Math.min(10, room / 2);
     G.los = clamp(off === 0 ? Math.min(p0.los - back, p0.ground) : Math.max(p0.los + back, p0.ground), 1, 99);
@@ -367,7 +371,7 @@
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `Intentional grounding, ${tname(off)} · loss of down, ${yd} yards`, 2100);
     snd('whistle');
-    refCall('Intentional grounding, offense. Loss of down.', off, 0.6, ['ref.ground', 'ref.lod']);
+    refCall('Intentional grounding, offense. Loss of down.', off, 0.6, ['ref.ground', 'ref.lod', ten].filter(Boolean));
     hudKey = '';
     updHud();
   }
@@ -495,7 +499,7 @@
       ts(t).pen++;
       ts(t).peny += yd;
       G.adm = true;
-      refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.yd.' + yd]);
+      refCall(`Illegal block in the back, receiving team. ${yd} yard penalty.`, t, 0.6, ['ref.ibb', 'ref.yd.' + yd]);
     }
   }
 
@@ -867,17 +871,18 @@
      game, intentional grounding) lets the defense take ten seconds off; the offense may spend a timeout instead. A
      defense that is behind declines it. Too few seconds left and the half is over (3.24). */
   function tenSecond(off) {
-    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return;
+    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return '';
     const d = 1 - off;
-    if (G.score[d] < G.score[off]) return;
+    if (G.score[d] < G.score[off]) return '';
     if (G.to && G.to[off] > 0) {
       G.to[off]--;
       G.runoff = 0;
       if (!AUTO && !QUIET) toast(`Timeout, ${tname(off)} · instead of the ten-second runoff · ${G.to[off]} left`);
-      return;
+      return 'ref.torun';  // what the referee adds to his call (3.32)
     }
     G.clock = Math.max(0, G.clock - 10);
     if (!AUTO && !QUIET) toast(G.clock > 0 ? 'Ten-second runoff' : 'Ten-second runoff · time has run out');
+    return 'ref.runoff';
   }
 
   function timeout(t) {
@@ -966,7 +971,10 @@
      ("ten yard penalty"), because the speakers' voice works from spelling. */
   const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
+  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.opi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face',
+    'Illegal contact': 'ref.ic', 'Too many men on the field': 'ref.tmm', 'Horse-collar tackle': 'ref.hc', 'Hip-drop tackle': 'ref.hd', 'Running into the kicker': 'ref.rik', Encroachment: 'ref.enc', 'Neutral zone infraction': 'ref.nzi' };
+  /* the analyst on the fouls he has something particular to say about (3.32); the rest get his general remark */
+  const AN = { 'ref.opi': 'a.opi', 'ref.ic': 'a.ic', 'ref.tmm': 'a.tmm', 'ref.hc': 'a.hc', 'ref.hd': 'a.hd', 'ref.rik': 'a.rik', 'ref.enc': 'a.enc', 'ref.nzi': 'a.nzi', 'ref.ibb': 'a.ibb' };
 
   function refCall(text, team, size, clips) {
     if (AUTO || QUIET || !PG.audio) return;
@@ -980,7 +988,8 @@
         a.crowd.cheer(size, 2);
         if (R3) R3.cheer(size);
       }
-      analyst('a.flag', 0.35);
+      const an = clips && AN[clips[0]];
+      analyst(an || 'a.flag', an ? 0.6 : 0.35);
     }, len ? Math.max(500, len * 1000 - 450) : 350);
   }
 
@@ -1014,7 +1023,7 @@
       G.deadT = 2.1;
       banner('Flags', `Offsetting fouls · ${name}, ${tname(team)} · ${other}, ${tname(1 - team)} · replay the down`, 2200);
       snd('whistle');
-      refCall('Offsetting fouls. Replay the down.', G.home === 0 ? 1 : 0, 0.3, ['ref.rep' + G.down]);
+      refCall('Offsetting fouls. Replay the down.', G.home === 0 ? 1 : 0, 0.3, ['ref.offset', 'ref.rep' + G.down]);
       hudKey = '';
       updHud();
       return;
@@ -1057,15 +1066,15 @@
     G.rp = false;
     /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
        set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
-    const running = onOff && G.runoff > 0;
+    const running = onOff && G.runoff > 0, ten = running ? tenSecond(off) : '';
     if (!running) G.runoff = 0;
-    else tenSecond(off);
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
     snd('whistle');
     const fresh = G.down === 1 && G.togo === 10;
-    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : null, fresh ? 'ref.first' : 'ref.rep' + G.down].filter(Boolean));
+    refCall(`${name}, ${onOff ? 'offense' : 'defense'}. ${yd ? `${yd} yard penalty` : 'Half the distance to the goal'}. ${fresh ? 'First down' : 'Replay the down'}.`, team, 0.55, [REF[name], yd ? 'ref.yd.' + yd : 'ref.half', fresh ? 'ref.first' : 'ref.rep' + G.down, ten].filter(Boolean));
+    if (ten === 'ref.runoff') analyst('a.runoff', 0.7, { big: true, ttl: 12 });
     updHud();
   }
 
@@ -1101,6 +1110,10 @@
       const f = G.untimed === 'fck';
       G.untimed = false;
       banner('Untimed down', f ? 'A fair catch kick' : 'The period cannot end on a defensive foul', 1800);
+      if (!f && !AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('A period cannot end on a defensive foul. There will be one untimed down.', { wait: 0.8, clips: ['ref.untimed'] });
+        vo('untimed', { pri: 1, ttl: 8 });
+      }
       return false;
     }
     if (G.clock <= 0) {
@@ -1144,6 +1157,7 @@
           banner('Overtime', `Both sides get the ball · ${tname(otr)} won the toss`, 1600);
           if (!AUTO && !QUIET && PG.audio) PG.audio.pa(`The ${tname(otr)} have won the toss, and will receive.`, { wait: 2.2, clips: ['ref.toss.' + tab(otr)] });
           vo('ot', { pri: 2 });
+          if (!AUTO && !QUIET && PG.audio) PG.audio.pa('Ladies and gentlemen, we are going to overtime!', { announcer: true, wait: 5.5, clips: ['pa.ot'] });
         } else {
           G.final = true;
           return true;
@@ -1353,6 +1367,7 @@
       else vo(w === 0 ? 'final.tie' : chance(0.5) ? 'win.team.' + tab(w > 0 ? 0 : 1) : w > 0 ? 'final.win' : 'final.loss', { pri: 2 });
       if (G.callout && w !== 0) analyst(w > 0 ? 'call.won' : 'call.lost', 1, { big: true, ttl: 12 });
       else analyst('a.final', 0.8, { big: true, ttl: 10 });
+      if (!QUIET && PG.audio) PG.audio.pa('Thank you for coming out today. Please drive home safely.', { announcer: true, wait: 7, clips: ['pa.thanks'] });  // the stadium empties (3.32)
     }
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.locker) PG.locker.game({ team: G.tm[0], won: G.score[0] > G.score[1], title: !!G.title });
     if (!AUTO && !G.drill && G.mode !== 'camp' && PG.daily) PG.daily.game({ us: G.score[0], them: G.score[1], stats: G.stats, mode: G.mode, perf: G.perfN || 0 });

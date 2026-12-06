@@ -101,6 +101,18 @@
       G.voHalf = true;  // a career has no kickoff to say it over
       if (vo('half.back', { pri: 0 })) return;
     }
+    /* the stadium announcer (3.32): the last minute of each half, and a third down for the visitors gets the crowd going */
+    if (PG.audio && PG.audio.pa) {
+      const h = (G.q === 2 || G.q === 4) && !G.ot && G.clock <= 60 && G.clock > 0 ? G.q : 0;
+      if (h && !(G.paMin || (G.paMin = {}))[h]) {
+        G.paMin[h] = true;
+        PG.audio.pa(`One minute remaining in the ${h === 2 ? 'half' : 'game'}.`, { announcer: true, wait: 0.2, clips: [h === 2 ? 'pa.min.half' : 'pa.min.game'] });
+      } else if (d === 3 && !kick && G.poss !== (G.home || 0) && G.try2 == null && voClock - (G.paThird == null ? -1e9 : G.paThird) > 150 && chance(0.6)) {
+        G.paThird = voClock;
+        PG.audio.pa("It's third down! Let's get loud!", { announcer: true, wait: 0.3, clips: ['pa.third'] });
+        if (PG.audio.crowd && PG.audio.crowd.cheer) PG.audio.crowd.cheer(0.5, 2.5);
+      }
+    }
     if (G.q === 4 && G.clock < 60 && Math.abs(G.score[0] - G.score[1]) <= 8 && !G.voLate) {
       G.voLate = true;
       vo('late');
@@ -348,6 +360,13 @@
   <table>${row('Total yards', s[0].pass + s[0].rush, s[1].pass + s[1].rush)}${row('Passing', s[0].pass, s[1].pass)}${row('Rushing', s[0].rush, s[1].rush)}${row('Completions', `${s[0].comp}/${s[0].att}`, `${s[1].comp}/${s[1].att}`)}${row('Turnovers', s[0].to, s[1].to)}</table></div>`, 5600);
   }
 
+  /* the stadium announcer when the home side scores (3.32): he says it over the crowd, after the booth's call */
+  function paScore(t, key, text, wait) {
+    const h = G.home || 0;
+    if (t !== h || !PG.audio || !PG.audio.pa) return;
+    PG.audio.pa(text, { announcer: true, wait, clips: [key + '.' + tab(h)] });
+  }
+
   /* The call of the play that just ended: the play-by-play man says what happened, and the analyst, some of the time,
      says why. `good` is the kick's result, the punt's, or (after a touchdown) how the try went when it was settled on
      the spot; s0 is the score before the play. */
@@ -358,6 +377,8 @@
       const back = ko || t !== off;  // a return, or the defense's score
       const far = !back && Math.abs((off === 0 ? 100 : 0) - ps.los) >= 40;  // a touchdown from forty yards or more out
       vo(back && chance(0.6) ? 'td.return' : far && chance(0.7) ? 'td.long' : chance(0.45) ? 'td.team.' + tab(t) : 'td', { pri: 2 });
+      if (sub && sub.includes('no try')) vo('notry', { pri: 1, ttl: 10 });  // the game is decided: no try (3.26)
+      paScore(t, 'pa.td', 'Touchdown, ' + tname(t) + '!', 3.2);
       if (!back) voDrive(off, 'a.td');
       if (G.callout && t === 0 && !G.voCallTd && G.score[0] > G.score[1] && chance(0.75)) {
         G.voCallTd = true;  // the first time your side scores to lead, in the game you talked about all week
@@ -374,7 +395,7 @@
     } else if (ps.fum && ps.fum.scoop && down) {
       if (chance(0.6)) vo('ball.team.' + tab(t), { ttl: 5 });  // "Scooped up!" was called as it happened
       analyst('a.fumble', 0.6, { big: true });
-    } else if (ps.fum && down) vo('fumble.off');
+    } else if (ps.fum && down) vo(ps.fum.back ? (kind === 'oob' ? 'fum.back' : 'fum.late') : 'fumble.off', { ttl: 6 });  // came back to the spot (3.27)
     else if (big === 'Interception!') {
       if (chance(0.6)) vo('ball.team.' + tab(t), { ttl: 5 });  // "Intercepted!" was called as it happened
       analyst('a.int', 0.7, { big: true, ttl: 8 });
@@ -391,6 +412,7 @@
       const post = ps.kick && ps.kick.post;
       vo(post ? (good ? 'fg.post.good' : 'fg.post.miss') : good ? 'fg.good' : 'fg.miss', { pri: 2 });
       if (good) voDrive(off, 'a.fggood');
+      if (good) paScore(off, 'pa.fg', 'The kick is good! Three more points for your ' + tname(off) + '!', 2.6);
       else analyst('a.fgmiss', 0.4, { big: true });
       if (good) voScore(off, s0);
     } else if (kind === 'kotb' || big === 'Touchback') vo('touchback', { pri: 0 });

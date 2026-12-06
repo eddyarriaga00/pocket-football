@@ -366,7 +366,13 @@
       G.bookNote = null;
     }
     if (look) kickLook(o, op, kick, off, bx, los, dir);
-    if (fck) ps.fck = true;
+    if (fck) {
+      ps.fck = true;
+      if (!AUTO && !QUIET && PG.audio) {
+        PG.audio.pa('After the fair catch, the receiving team has elected to try a fair catch kick.', { wait: 0.3, clips: ['ref.fck'] });
+        vo('fck', { pri: 1, ttl: 8 });
+      }
+    }
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
       ps.runner = rn;

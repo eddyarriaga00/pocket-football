@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `00fbab6`, before 3.32 190 new voice clips (2026-12-06)
   - `f8a06d8`, before 3.31 (fair catch kick, kick clock) (2026-12-06)
   - `41716fa`, before 3.30 (injury ten-second runoff) (2026-12-06)
   - `7d0f045`, before 3.29 (four more flags) (2026-12-06)
@@ -4300,6 +4301,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 16:20 3.31: fair catch kick (G.fck; laid out as a field goal seven yards on so every distance sum holds; defense in a row 11 yards off, no rush or block; untimed down at 0:00 — your choice sheet, or the computer in range when three points help; a miss is a touchback at the 20). Kicks now run the clock: 1.3 s for snap and hold plus the flight. Card caption no longer uses the previous play's direction. Checked: computer FCK from 55 good x3; 30 punts at 0:01 from the 4 → 8 fair caught near midfield and kicked untimed (6 good), the rest ended the half; your sheet → kick good 3-0 then halftime; Go to halftime ends it; regular FG at 0:30 now leaves 26.7. Trace unchanged; chaos, impatient, scripted, sim and career runs clean.
 
 - 16:21 The owner asked for anything else the NFL has that the game lacked (2026-12-06 afternoon). Checked against the 2026 rule changes (onside kick at any score: already in; kickoff alignment of five on the 35: already in; third challenge after one win: already in). Built 3.26–3.31: no try after a game-ending touchdown, the fumble rules, horse-collar and hip-drop, offensive pass interference, illegal contact, too many men, running into the kicker, the injury runoff, kicks running the clock and the fair catch kick. Still not in, on purpose or for later: laterals and backward passes (a feature of its own), taunting and other dead-ball fouls with no play, offensive holding in the end zone as a safety (holds are not placed), a returner's fair catch on a kickoff, the new flags have no recorded referee clip for their names (the referee gives the yards only).
+
+- 17:49 3.32: recorded about 190 new clips with the local open speech model (tools/voice.py): 20 referee calls, yards 11 to 15, stadium announcer lines for every team, booth and analyst lines for the 3.26 to 3.31 rules. Pre-snap defensive fouls renamed encroachment and neutral zone infraction. Checked: every clip key in the source exists in js/vo.js, all 191 new clips decode at the right length, fingerprint unchanged, chaos and impatient runs clean.
 
 ## Morning hand-off
 
