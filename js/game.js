@@ -8542,7 +8542,7 @@
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
       const card = (p, i) => {
-        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?`${Math.round(((G.poss===0?100:0)-G.los)*G.dir+17)} yards · 3 points`:p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
+        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?`${Math.round(((G.poss===0?100:0)-G.los)*G.dir+17)} yards · 3 points`:p.quick==='kneel'&&(G.poss===0?G.los:100-G.los)<=1?'From your own 1: a safety':p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
@@ -9368,6 +9368,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
     ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],
     ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],
     ['3.20', 'December 2026', ['The NFL\'s momentum rule: a defender who intercepts near his own goal line and is carried into the end zone keeps the ball where he caught it, and one who runs back into his end zone from farther out and is downed there gives up a safety.']],

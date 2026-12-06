@@ -57,6 +57,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
     ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],
     ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],
     ['3.20', 'December 2026', ['The NFL\'s momentum rule: a defender who intercepts near his own goal line and is carried into the end zone keeps the ball where he caught it, and one who runs back into his end zone from farther out and is downed there gives up a safety.']],

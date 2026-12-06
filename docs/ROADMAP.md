@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `504e5d4`, before 3.23 the kneel card's warning (2026-12-06)
   - `8710da6`, before 3.22 grounding's safety and half the distance (2026-12-06)
   - `a64a2d9`, before 3.21 the computer's kneel at its own 1 (2026-12-06)
   - `a559e89`, before 3.20 the momentum rule on returns (2026-12-06)
@@ -4272,6 +4273,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 07:19 3.22 (loop 2026-12-06, 31): grounding() put the ball at the farther of the spot of the throw and ten yards back, then clamped it at the 1: a quarterback who threw it away from his own end zone kept the ball at the 1 with loss of down. In the NFL that is a safety, and a distance penalty stops at half the way to the goal. Now: thrown from the end zone, a safety (2 points, the free kick from his 20); otherwise the farther of the spot and ten yards, the ten capped at half the distance. Staged with the throw-away forced as grounding: from the 3 (passer at -5.5) Safety, 0-2; from the 15 the spot, 6.5; from the 40, ten yards to the 30. Grounding is called in played games only: trace unchanged; two chaos games clean. Rule book line.
 
+- 08:17 3.23 (loop 2026-12-06, 32): since 3.04 a kneel from your own 1 is a safety, but the call sheet's QB Kneel card still read Burn 40 seconds there. At your own 1 it reads From your own 1: a safety; anywhere else as before. Checked on the Special tab at 320x568 from the 1 and the 2; audit clean; trace unchanged.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5281,6 +5284,7 @@ Done (count, release, what):
 - 30. 3.21: the computer no longer kneels from its own 1 when it leads by two or less (since 3.04 that kneel is a safety that ties or loses the game); with a bigger lead it still takes the safety.
 - Summary after thirty (written 3.21): numbers kept with their units on every screen, the fumble out of the end zone a touchback, the momentum rule, the computer's kneel at its own 1, a shorter Hall of Fame note. Checked: no undefined, NaN, plural slips or stray decimals on any screen or through a career season; contrast with every dark accent; the screens the walk skips. Trace unchanged throughout; nothing on a real phone.
 - 31. 3.22: intentional grounding from the passer's own end zone is a safety, and its ten yards stop at half the distance to the goal (it put the ball at the 1).
+- 32. 3.23: the QB Kneel card says From your own 1: a safety when it would be one (it said Burn 40 seconds).
 - (Checked 07:19: a full regression pass on 3.21: trace, twenty simulations, the impatient and chaos players, whole games by controller, keyboard and mouse: clean.)
 - (Checked 07:20, left alone: holding already stops at half the distance; the 3D view after a game animates the celebration behind the results, so it is not slowed or held.)
 - (Checked: the menus' contrast with each of the five darkest accents, clean; Escape and P already pause.)
@@ -5296,7 +5300,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 31 done by 07:19, the next summary is due after 35):
+Queue (look first, then fix what is real; 32 done by 08:17, the next summary is due after 35):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
 - (Checked 07:48: the coach's fourth-down prompts at 320x568 audit clean and call as the pro game does; a chaos season on 3.22 clean, league table adding up. The README lists tonight's goal-line and end-of-half rules.)
