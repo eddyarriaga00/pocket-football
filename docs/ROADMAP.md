@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `1a6720f`, before 3.03 the loading screen (2026-12-06)
   - `d218165`, before 3.02 toMenu closing the overlay and the coach card (2026-12-06)
   - `ad09cd9`, before 3.01 the tutorial's kick hint for keyboards and controllers (2026-12-06)
   - `3b35656`, before 3.00 the landscape call-sheet spacing (2026-12-06)
@@ -4212,6 +4213,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:53 3.02 (loop 2026-12-06, 11): toMenu cleared the banner, toast, meter and replay badge but not #ov or the tutorial's #tutc. Reachable: a head-to-head guest with Leave the game? open when the host's game ends (netOver calls toMenu, and the dialog sat over the result). The coach card cannot be reached now (openPause refuses while a card holds G.paused) but goes too. Checked: pause then toMenu leaves the menu clear; Leave game works; the new player's tutorial prompt still opens from Exhibition on cleared storage and Play the tutorial starts it; trace unchanged.
 
+- 02:58 3.03 (loop 2026-12-06, 12): a first visit fetches about 650 KB compressed before the game draws anything; until then #app was an empty dark box. CSS only (no script in the page, docs/SECURITY.md): #app:empty::before the name on two lines, ::after a 72 px bar in the accent color that pulses (still under Reduce Motion). Gone as soon as the game puts anything in #app. Looked at in a CSS-only copy of the page at 320x568. Also checked with nothing to change: the watch player (two exhibitions and a career game through every scene and replay) clean; JS memory 62 to 78 MB over eight games with no climb; the 3D scene's 1977 objects, 236 shapes and 111 textures the same after three games.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5196,6 +5199,8 @@ Done (count, release, what):
 - 10. 3.01: the tutorial's kick and kickoff cards tell a keyboard or controller player how they kick (the marker, with Space or A).
 - Summary after ten (written 3.01): menus draw half as often, Career so far has Back and an erase check, narrow-phone tabs and the sideways call sheet are spaced right, and the tutorial teaches meter kicks to keyboard and controller players. Trace unchanged; audits clean at 320x568, 390x844 and 667x375; nothing on a real phone.
 - 11. 3.02: leaving a game closes any sheet or coach card still up (a friend's game ending under your Leave the game? left it over the result).
+- 12. 3.03: a first visit shows the game's name and a loading bar while its files download, not a blank screen.
+- (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 
 For the owner (found, not changed, because it changes results): overtime ties. 24 computer games forced level late:

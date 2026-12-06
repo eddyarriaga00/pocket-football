@@ -9278,6 +9278,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.03', 'December 2026', ['On a first visit the game\'s name and a loading bar show while it downloads, instead of a blank screen.']],
     ['3.02', 'December 2026', ['Leaving a game now closes anything still open on top of it. Before, if a friend\'s game ended while your Leave the game? box was open, the box stayed over the result.']],
     ['3.01', 'December 2026', ['The tutorial now tells keyboard and controller players how to kick field goals and kickoffs: stop the marker in the green with Space or A.']],
     ['3.00', 'December 2026', ['With your phone sideways, the formation filters on the play-call sheet no longer crowd the tabs above them.']],
