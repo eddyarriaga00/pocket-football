@@ -24,8 +24,8 @@
     pass: { pic: 'hold', h: 'A pass', t: ['Each receiver gets a letter. Hold his letter or its button and a ring fills.', 'Let go in the green to complete it. The farther he is, the longer you hold.'] },
     downs: { pic: 'field', h: 'Downs', t: ['The bar at the top keeps count: “2nd & 6” is your second try, with 6 yards to go.', 'Gain the 10 and it is first down again.'] },
     jump: { pic: 'swipe', h: 'Jump ahead: a field goal', t: ['Fourth down near their end zone: kick it through the posts for 3 points.'] },
-    kick: { pic: 'swipe', h: 'Kick it', t: ['After the count the snap comes on its own: then kick. Swipe up on the field toward the posts.', 'Swipe longer and faster for distance. Wait too long and the rush can block it.'] },
-    ko: { pic: 'swipe', h: 'Your kickoff', t: ['After you score, you kick off. A long, quick swipe up kicks it deep.', 'Angle your swipe to place the ball left or right as your kicker runs up.'] },
+    kick: { pic: 'swipe', h: 'Kick it', t: ['After the count the snap comes on its own: then kick. Swipe up on the field toward the posts.', 'Swipe longer and faster for distance. Wait too long and the rush can block it.'], key: ['kick', 'main'], keyT: 'Or stop the marker in the green with' },
+    ko: { pic: 'swipe', h: 'Your kickoff', t: ['After you score, you kick off. A long, quick swipe up kicks it deep.', 'Angle your swipe to place the ball left or right as your kicker runs up.'], key: ['kick', 'main'], keyT: 'Or stop the marker in the green with' },
     dcall: { pic: 'card', h: 'Now you defend', t: ['Pick a defense. Zone guards an area, Man follows one receiver, Blitz sends extra rushers.'] },
     def: { pic: 'def', h: 'Stop them', t: ['You play the defender with the ring: tap any defender to take him, or Switch for the one nearest the ball.', 'After the snap drag to chase the ball carrier, then tap Wrap to tackle (Dive reaches farther).'], key: ['def', 'wrap'] },
   };
@@ -47,7 +47,7 @@
       ($('#ov') || scr).parentNode.appendChild(el);
     }
     el.className = 'tutw' + (k === 'welcome' ? ' big' : '');  // a light backdrop: nothing under the card takes a tap while it is up
-    el.innerHTML = `<div class="tutc"><div class="tcd"><svg class="tpic" viewBox="0 0 72 56" aria-hidden="true">${TUT_PIC[c.pic]}</svg><div><small>Tutorial · ${Math.min(n, 9)} of 9</small><b>${c.h}</b>${c.t.map(s => `<p>${s}</p>`).join('')}${keyH ? `<p class="tky">Or press <kbd>${esc(keyH)}</kbd></p>` : ''}</div></div>
+    el.innerHTML = `<div class="tutc"><div class="tcd"><svg class="tpic" viewBox="0 0 72 56" aria-hidden="true">${TUT_PIC[c.pic]}</svg><div><small>Tutorial · ${Math.min(n, 9)} of 9</small><b>${c.h}</b>${c.t.map(s => `<p>${s}</p>`).join('')}${keyH ? `<p class="tky">${c.keyT || 'Or press'} <kbd>${esc(keyH)}</kbd></p>` : ''}</div></div>
   <div class="tbt"><button class="go sm" id="tutok">${c.go || 'Got it'}</button><button class="btn2" id="tutsk">Skip tutorial</button></div></div>`;
     el.hidden = false;
     snd('tick');

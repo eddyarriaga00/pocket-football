@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ad09cd9`, before 3.01 the tutorial's kick hint for keyboards and controllers (2026-12-06)
   - `3b35656`, before 3.00 the landscape call-sheet spacing (2026-12-06)
   - `daf66b2`, before 2.99 the evenly spaced career tabs (2026-12-06)
   - `384f702`, before 2.98 the Back button and the erase check on Career so far (2026-12-06)
@@ -4206,6 +4207,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:45 3.00 (loop 2026-12-06, 9): the audit at 667x375 (a phone sideways): menus clean; on the call sheet the tabs' touch areas (7 px below) met the formation chips' (8 px above) by 3 px, because the landscape rule cuts .sheet .tabs to a 6 px margin. .sheet .tabs+.fms gets margin-top -2px (was -5) in that rule only. Exhibition and career audits at 667x375 clean after. Also checked with nothing to change: two 2D-graphics games clean, every control has an accessible name over the menu walk and a game, Reduce Motion already honored (no shake, no fireworks, calmer CSS), first visit about 650 KB compressed.
 
+- 02:48 3.01 (loop 2026-12-06, 10): the tutorial's kick and ko cards only taught the swipe, which a keyboard or controller cannot make (they have the meter since 2.91). Both cards get key ['kick', 'main'] and keyT, so tutCard adds 'Or stop the marker in the green with Space' (the A glyph on a controller); on touch hintOf is empty and the line is not shown. Ran the tutorial with the keyboard: both cards carry the line, no errors.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5187,6 +5190,8 @@ Done (count, release, what):
 - 7. 2.98: Career so far (from Retire) has a Back button at the top, and Erase asks Sure? before deleting the career.
 - 8. 2.99: on a narrow phone the six career tabs space their labels evenly (Upgrade ran into Season), and age and season numbers stay on their line.
 - 9. 3.00: sideways, the play-call sheet's formation chips keep clear of the tabs' touch areas.
+- 10. 3.01: the tutorial's kick and kickoff cards tell a keyboard or controller player how they kick (the marker, with Space or A).
+- Summary after ten (written 3.01): menus draw half as often, Career so far has Back and an erase check, narrow-phone tabs and the sideways call sheet are spaced right, and the tutorial teaches meter kicks to keyboard and controller players. Trace unchanged; audits clean at 320x568, 390x844 and 667x375; nothing on a real phone.
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 
 Queue (look first, then fix what is real):
