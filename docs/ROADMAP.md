@@ -5322,3 +5322,5 @@ foul, kneel and grounding safeties from your own end zone, the fumble touchback,
 distance on its card, the computer not kneeling a lead away. Also career News weeks, the free play's yards, the
 controller guide, the tutorial's kick hint. The trace stayed 1112154124 throughout. Not done: anything on a real
 phone; overtime ties (about a third of overtimes) are the owner's call.
+
+After the loop (09:15): the owner answered the overtime question with "if it's in the nfl you include it and do it": overtime keeps the NFL length, and the two NFL rules left out went in: 3.24 the ten-second runoff, 3.25 the momentum rule on kick and punt returns.
