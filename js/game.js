@@ -2587,7 +2587,12 @@
       T = d / 20;
     }
     ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, q0: tq0, ideal, sure: sure && !!r, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
-    if (r && watched() && !ps.free && Math.random() < 0.015) ps.dhold = freeSnap();  // a defender had a fistful of jersey downfield
+    if (r && watched() && !ps.free) {
+      /* a defender had a fistful of jersey downfield; or (3.29) put a hand on a receiver more than five yards out
+         before the ball was thrown, illegal contact: the same 5 yards and a first down */
+      const h = Math.random();
+      if (h < 0.021) ps.dhold = Object.assign(freeSnap(), { ic: h >= 0.015 });
+    }
     ps.rel = { q, t: ps.t };
     if (q === G.me && !AUTO) {
       let pz = 99;  // how close the nearest rusher was as it left his hand
@@ -2912,6 +2917,12 @@
     /* pass interference: a defender on the receiver's back when a catchable ball falls incomplete */
     if (flagsOn() && nd && ndd < 2.2 && dr <= 2.2 && (a.y1 - ps.los) * G.dir > 1 && rnd() < 0.15) {
       dropBall(a);
+      if (watched() && Math.random() < 0.3) {
+        /* (3.29) now and then it is the receiver who pushed off: offensive pass interference, 10 yards from where the
+           play started and the down again (half the distance near his own goal) */
+        const room = off === 0 ? ps.los : 100 - ps.los, yd = Math.min(10, Math.max(1, Math.floor(room / 2)));
+        return flagAfter('Offensive pass interference', off, ps.los - G.dir * yd, ps.bx, false, `${yd} yard${yd === 1 ? '' : 's'}, replay the down`);
+      }
       const ez = off === 0 ? a.y1 >= 99 : a.y1 <= 1;
       return flagAfter('Pass interference', 1 - off, ez ? (off === 0 ? 99 : 1) : a.y1, a.x1, true, 'first down at the spot');
     }
@@ -4024,10 +4035,45 @@
     }
   }
 
+  /* running into the kicker (3.29): 5 yards from the old spot and the down again. The kicking side takes it only when
+     it is worth more than the kick: a first down, or another try at a field goal that missed. */
+  function runInto(p0, s0) {
+    const S = p0.rk, off = S.poss, dir = off === 0 ? 1 : -1, fg = p0.kick && p0.kick.type !== 'punt';
+    const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
+    const made = G.score[off] > s0[off], first = S.togo <= yd;
+    if (made || !(first || fg)) {
+      banner('Flag declined', `Running into the kicker, ${tname(1 - off)} · the kick stands`, 1700);
+      G.deadT = Math.max(G.deadT, 1.8);
+      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.decl'] });
+      return;
+    }
+    Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
+    if (G.scores) G.scores.length = S.nScores;
+    if (first) setBall(off, S.los + dir * yd, S.bx);
+    else {
+      G.los = clamp(S.los + dir * yd, 1, 99);
+      G.togo = S.togo - yd;
+    }
+    ts(1 - off).pen++;
+    ts(1 - off).peny += yd;
+    G.sig = first ? 'fd' : null;
+    G.last = 'Running into the kicker';
+    G.rp = false;
+    G.celeb = null;
+    G.state = 'dead';
+    G.deadT = 2.3;
+    banner('Flag', `Running into the kicker, ${tname(1 - off)} · ${yd} yards, ${first ? 'first down' : 'replay the down'}`, 2000);
+    snd('whistle');
+    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
+    hudKey = '';
+    updHud();
+  }
+
   /* roughing the kicker: fifteen yards from the old spot and a first down for the kicking team, the kick and any
      return wiped out; a field goal that was good stands */
   function roughKick(p0, s0) {
     const S = p0.rk, off = S.poss, dir = off === 0 ? 1 : -1;
+    if (S.into) return runInto(p0, s0);
     if (G.score[off] > s0[off]) {
       banner('Flag declined', `Roughing the kicker, ${tname(1 - off)} · the kick is good`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
@@ -4054,13 +4100,13 @@
   /* defensive holding: five yards from the old spot and a first down, unless the play did better (a touchdown, or a
      first down farther on): then the offense declines it */
   function defHold(p0, s0) {
-    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1;
+    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? null : 'ref.dhold';
     const kept = G.poss === off && G.score[1 - off] === s0[1 - off] && G.pendKO == null, td = G.score[off] > s0[off];
     const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
     if (td || (kept && G.down === 1 && (G.los - S.los) * dir >= yd)) {
-      banner('Flag declined', `Holding, ${tname(1 - off)} · the play stands`, 1700);
+      banner('Flag declined', `${nm}, ${tname(1 - off)} · the play stands`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
-      if (PG.audio) PG.audio.pa('Holding, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.dhold', 'ref.decl'] });
+      if (PG.audio) PG.audio.pa(`${nm}, defense. The penalty is declined.`, { wait: 0.6, clips: [clip, 'ref.decl'].filter(Boolean) });
       return;
     }
     Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
@@ -4068,13 +4114,13 @@
     setBall(off, S.los + dir * yd, S.bx);
     G.sig = 'fd';
     G.untimed = true;
-    G.last = 'Holding, defense';
+    G.last = S.ic ? nm : 'Holding, defense';
     G.rp = false;
     G.state = 'dead';
     G.deadT = 2.3;
-    banner('Flag', `Holding, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2000);
+    banner('Flag', `${nm}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2000);
     snd('whistle');
-    refCall(`Holding, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.6, ['ref.dhold', 'ref.yd.' + yd, 'ref.auto']);
+    refCall(`${nm}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.6, [clip, 'ref.yd.' + yd, 'ref.auto'].filter(Boolean));
     hudKey = '';
     updHud();
   }
@@ -4695,7 +4741,7 @@
      ("ten yard penalty"), because the speakers' voice works from spelling. */
   const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
+  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
 
   function refCall(text, team, size, clips) {
     if (AUTO || QUIET || !PG.audio) return;
@@ -4775,8 +4821,8 @@
     const room = onOff ? (off === 0 ? G.los : 100 - G.los) : (off === 0 ? 100 - G.los : G.los);
     const was = G.los;
     G.los = clamp(G.los + (onOff ? -dir : dir) * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
-    const yd = Math.abs(G.los - was);  // what the ball really moved (none, against the offense at its own 1)
-    G.togo += onOff ? yd : -yd;
+    const mv = Math.abs(G.los - was), yd = Math.round(mv);  // what the ball really moved (none, against the offense at its own 1); said in whole yards (5.000000000000007 was read out as five point seven)
+    G.togo += onOff ? mv : -mv;
     G.adm = true;
     ts(team).pen++;
     ts(team).peny += yd;
@@ -5405,8 +5451,8 @@
   function delayOfGame() {
     const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, was = G.los;
     G.los = clamp(G.los - dir * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
-    const yd = Math.abs(G.los - was);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
-    G.togo += yd;
+    const mv = Math.abs(G.los - was), yd = Math.round(mv);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
+    G.togo += mv;
     G.adm = true;
     ts(off).pen++;
     ts(off).peny += yd;
@@ -5713,6 +5759,7 @@
       if (watched() && (ps.mode === 'pass' || ps.mode === 'run')) {
         const w = Math.random();
         if (w < 0.004) return flag('Illegal formation', ps.offTeam);  // not enough men on the line
+        if (w > 0.9985) return flag('Too many men on the field', 1 - ps.offTeam);  // twelve defenders at the snap (3.29)
         if (w < 0.016) {
           ps.free = freeSnap();  // he jumped, but the play goes on
           toast('Flag at the snap · free play!');
@@ -5783,7 +5830,13 @@
   function doKick(acc, aim, late) {
     rememberSituation();
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
-    if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
+    if (watched() && G.patKick == null) {
+      /* a rusher hits the kicker after the ball is away (roughing); or (3.29) only brushes into him, running into the
+         kicker: 5 yards from the old spot, no automatic first down */
+      const r = Math.random();
+      if (r < 0.012) ps.rk = freeSnap();
+      else if (r < 0.03) ps.rk = Object.assign(freeSnap(), { into: true });
+    }
     const { x1, y1, T, h } = G.op.n === 'Field Goal' ? fgFlight(acc, aim, late, off, dir, los, k) : puntFlight(acc, aim, late, off, dir, los);
     ps.air = { x0: k.x, y0: k.y, x1, y1, t: t0, T: T + t0, h, kick: true, x: k.x, y: k.y, z: 0 };
     ps.carrier = null;
@@ -9420,11 +9473,12 @@
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
-      ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
+      ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
       ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
-      ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
-      ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
+      ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down, the same as illegal contact (a hand on a receiver more than five yards out before the throw).'],
+      ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone). On a receiver who pushes off: 10 yards and the down again.'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask, a horse-collar tackle (pulling a runner down by the back of his collar), a hip-drop tackle (dropping the hips onto his legs) and unnecessary roughness (a late hit out of bounds).'],
+      ['post', 'Running into the kicker', 'Brushing the kicker after the kick, where roughing is a hard hit: 5 yards and the down again. The kicking side takes it only for a first down or another try at a missed field goal.'],
       ['ball', 'Intentional grounding', 'A throw to nobody from inside the pocket to escape a sack: loss of down and the ball back where he threw it, at least 10 yards. From his own end zone it is a safety.'],
       ['run', 'Block in the back', 'On a kick or punt return: 10 yards from where the return ended. A return for a touchdown can be called back.'],
       ['split', 'Half the distance', 'No penalty moves the ball more than half way to the goal line.'],
@@ -9445,6 +9499,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.29', 'December 2026', ['Four more NFL flags: offensive pass interference (10 yards and the down again), illegal contact (5 yards and a first down), too many men on the field (5 yards) and running into the kicker (5 yards, taken only when it gives a first down or another try at a missed field goal).', 'The referee no longer reads out a five-yard flag as five point seven yards.']],
     ['3.28', 'December 2026', ['Two more NFL personal fouls: the horse-collar tackle (pulling a runner down from behind by his collar) and the hip-drop tackle. Each is 15 yards and an automatic first down.']],
     ['3.27', 'December 2026', ['Two NFL fumble rules: a fumble that goes forward and out of bounds comes back to where it came out, and on fourth down or after the two-minute warning a team-mate who falls on a fumble ahead of the spot has it where it came out, so no touchdown from a fumble forward into the end zone.']],
     ['3.26', 'December 2026', ['No try after a touchdown that ends the game, as in the NFL: an overtime touchdown wins it at once, and a touchdown on the last play of the game skips the kick when one or two more points cannot change who wins.']],

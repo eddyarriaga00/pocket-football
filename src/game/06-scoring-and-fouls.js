@@ -240,10 +240,45 @@
     }
   }
 
+  /* running into the kicker (3.29): 5 yards from the old spot and the down again. The kicking side takes it only when
+     it is worth more than the kick: a first down, or another try at a field goal that missed. */
+  function runInto(p0, s0) {
+    const S = p0.rk, off = S.poss, dir = off === 0 ? 1 : -1, fg = p0.kick && p0.kick.type !== 'punt';
+    const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
+    const made = G.score[off] > s0[off], first = S.togo <= yd;
+    if (made || !(first || fg)) {
+      banner('Flag declined', `Running into the kicker, ${tname(1 - off)} · the kick stands`, 1700);
+      G.deadT = Math.max(G.deadT, 1.8);
+      if (PG.audio && !AUTO && !QUIET) PG.audio.pa('Running into the kicker, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.decl'] });
+      return;
+    }
+    Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
+    if (G.scores) G.scores.length = S.nScores;
+    if (first) setBall(off, S.los + dir * yd, S.bx);
+    else {
+      G.los = clamp(S.los + dir * yd, 1, 99);
+      G.togo = S.togo - yd;
+    }
+    ts(1 - off).pen++;
+    ts(1 - off).peny += yd;
+    G.sig = first ? 'fd' : null;
+    G.last = 'Running into the kicker';
+    G.rp = false;
+    G.celeb = null;
+    G.state = 'dead';
+    G.deadT = 2.3;
+    banner('Flag', `Running into the kicker, ${tname(1 - off)} · ${yd} yards, ${first ? 'first down' : 'replay the down'}`, 2000);
+    snd('whistle');
+    refCall(`Running into the kicker, defense. ${yd} yard penalty. ${first ? 'First down' : 'Replay the down'}.`, 1 - off, 0.5, ['ref.yd.' + yd, first ? 'ref.first' : 'ref.rep' + S.down]);
+    hudKey = '';
+    updHud();
+  }
+
   /* roughing the kicker: fifteen yards from the old spot and a first down for the kicking team, the kick and any
      return wiped out; a field goal that was good stands */
   function roughKick(p0, s0) {
     const S = p0.rk, off = S.poss, dir = off === 0 ? 1 : -1;
+    if (S.into) return runInto(p0, s0);
     if (G.score[off] > s0[off]) {
       banner('Flag declined', `Roughing the kicker, ${tname(1 - off)} · the kick is good`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
@@ -270,13 +305,13 @@
   /* defensive holding: five yards from the old spot and a first down, unless the play did better (a touchdown, or a
      first down farther on): then the offense declines it */
   function defHold(p0, s0) {
-    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1;
+    const S = p0.dhold, off = p0.offTeam, dir = off === 0 ? 1 : -1, nm = S.ic ? 'Illegal contact' : 'Holding', clip = S.ic ? null : 'ref.dhold';
     const kept = G.poss === off && G.score[1 - off] === s0[1 - off] && G.pendKO == null, td = G.score[off] > s0[off];
     const room = off === 0 ? 100 - S.los : S.los, yd = Math.min(5, Math.max(1, Math.floor(room / 2)));
     if (td || (kept && G.down === 1 && (G.los - S.los) * dir >= yd)) {
-      banner('Flag declined', `Holding, ${tname(1 - off)} · the play stands`, 1700);
+      banner('Flag declined', `${nm}, ${tname(1 - off)} · the play stands`, 1700);
       G.deadT = Math.max(G.deadT, 1.8);
-      if (PG.audio) PG.audio.pa('Holding, defense. The penalty is declined.', { wait: 0.6, clips: ['ref.dhold', 'ref.decl'] });
+      if (PG.audio) PG.audio.pa(`${nm}, defense. The penalty is declined.`, { wait: 0.6, clips: [clip, 'ref.decl'].filter(Boolean) });
       return;
     }
     Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat });
@@ -284,13 +319,13 @@
     setBall(off, S.los + dir * yd, S.bx);
     G.sig = 'fd';
     G.untimed = true;
-    G.last = 'Holding, defense';
+    G.last = S.ic ? nm : 'Holding, defense';
     G.rp = false;
     G.state = 'dead';
     G.deadT = 2.3;
-    banner('Flag', `Holding, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2000);
+    banner('Flag', `${nm}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2000);
     snd('whistle');
-    refCall(`Holding, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.6, ['ref.dhold', 'ref.yd.' + yd, 'ref.auto']);
+    refCall(`${nm}, defense. ${yd} yard penalty. Automatic first down.`, 1 - off, 0.6, [clip, 'ref.yd.' + yd, 'ref.auto'].filter(Boolean));
     hudKey = '';
     updHud();
   }
@@ -911,7 +946,7 @@
      ("ten yard penalty"), because the speakers' voice works from spelling. */
   const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
+  const REF = { 'False start': 'ref.false', Offside: 'ref.offside', Holding: 'ref.hold', 'Pass interference': 'ref.pi', 'Offensive pass interference': 'ref.pi', 'Roughing the passer': 'ref.rough', 'Unnecessary roughness': 'ref.unr', 'Illegal formation': 'ref.illf', Facemask: 'ref.face' };
 
   function refCall(text, team, size, clips) {
     if (AUTO || QUIET || !PG.audio) return;
@@ -991,8 +1026,8 @@
     const room = onOff ? (off === 0 ? G.los : 100 - G.los) : (off === 0 ? 100 - G.los : G.los);
     const was = G.los;
     G.los = clamp(G.los + (onOff ? -dir : dir) * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
-    const yd = Math.abs(G.los - was);  // what the ball really moved (none, against the offense at its own 1)
-    G.togo += onOff ? yd : -yd;
+    const mv = Math.abs(G.los - was), yd = Math.round(mv);  // what the ball really moved (none, against the offense at its own 1); said in whole yards (5.000000000000007 was read out as five point seven)
+    G.togo += onOff ? mv : -mv;
     G.adm = true;
     ts(team).pen++;
     ts(team).peny += yd;

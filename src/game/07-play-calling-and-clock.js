@@ -328,8 +328,8 @@
   function delayOfGame() {
     const off = G.poss, dir = off === 0 ? 1 : -1, room = off === 0 ? G.los : 100 - G.los, was = G.los;
     G.los = clamp(G.los - dir * Math.min(5, Math.max(1, Math.floor(room / 2))), 1, 99);
-    const yd = Math.abs(G.los - was);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
-    G.togo += yd;
+    const mv = Math.abs(G.los - was), yd = Math.round(mv);  // what the ball really moved: at its own 1 it cannot go back, and the distance does not grow
+    G.togo += mv;
     G.adm = true;
     ts(off).pen++;
     ts(off).peny += yd;
@@ -636,6 +636,7 @@
       if (watched() && (ps.mode === 'pass' || ps.mode === 'run')) {
         const w = Math.random();
         if (w < 0.004) return flag('Illegal formation', ps.offTeam);  // not enough men on the line
+        if (w > 0.9985) return flag('Too many men on the field', 1 - ps.offTeam);  // twelve defenders at the snap (3.29)
         if (w < 0.016) {
           ps.free = freeSnap();  // he jumped, but the play goes on
           toast('Flag at the snap · free play!');
@@ -706,7 +707,13 @@
   function doKick(acc, aim, late) {
     rememberSituation();
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
-    if (watched() && G.patKick == null && Math.random() < 0.012) ps.rk = freeSnap();  // a rusher runs into the kicker after the ball is away
+    if (watched() && G.patKick == null) {
+      /* a rusher hits the kicker after the ball is away (roughing); or (3.29) only brushes into him, running into the
+         kicker: 5 yards from the old spot, no automatic first down */
+      const r = Math.random();
+      if (r < 0.012) ps.rk = freeSnap();
+      else if (r < 0.03) ps.rk = Object.assign(freeSnap(), { into: true });
+    }
     const { x1, y1, T, h } = G.op.n === 'Field Goal' ? fgFlight(acc, aim, late, off, dir, los, k) : puntFlight(acc, aim, late, off, dir, los);
     ps.air = { x0: k.x, y0: k.y, x1, y1, t: t0, T: T + t0, h, kick: true, x: k.x, y: k.y, z: 0 };
     ps.carrier = null;

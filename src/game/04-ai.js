@@ -650,7 +650,12 @@
       T = d / 20;
     }
     ps.air = { x0: q.x, y0: q.y, x1: tx, y1: ty, t: 0, T, h: (1.2 + d * 0.11) * hf, target: r, x: q.x, y: q.y, z: 1.8, dist: d, q: tq, q0: tq0, ideal, sure: sure && !!r, ...(offT ? { off: true, ix: offT.ix, iy: offT.iy } : {}) };
-    if (r && watched() && !ps.free && Math.random() < 0.015) ps.dhold = freeSnap();  // a defender had a fistful of jersey downfield
+    if (r && watched() && !ps.free) {
+      /* a defender had a fistful of jersey downfield; or (3.29) put a hand on a receiver more than five yards out
+         before the ball was thrown, illegal contact: the same 5 yards and a first down */
+      const h = Math.random();
+      if (h < 0.021) ps.dhold = Object.assign(freeSnap(), { ic: h >= 0.015 });
+    }
     ps.rel = { q, t: ps.t };
     if (q === G.me && !AUTO) {
       let pz = 99;  // how close the nearest rusher was as it left his hand
@@ -975,6 +980,12 @@
     /* pass interference: a defender on the receiver's back when a catchable ball falls incomplete */
     if (flagsOn() && nd && ndd < 2.2 && dr <= 2.2 && (a.y1 - ps.los) * G.dir > 1 && rnd() < 0.15) {
       dropBall(a);
+      if (watched() && Math.random() < 0.3) {
+        /* (3.29) now and then it is the receiver who pushed off: offensive pass interference, 10 yards from where the
+           play started and the down again (half the distance near his own goal) */
+        const room = off === 0 ? ps.los : 100 - ps.los, yd = Math.min(10, Math.max(1, Math.floor(room / 2)));
+        return flagAfter('Offensive pass interference', off, ps.los - G.dir * yd, ps.bx, false, `${yd} yard${yd === 1 ? '' : 's'}, replay the down`);
+      }
       const ez = off === 0 ? a.y1 >= 99 : a.y1 <= 1;
       return flagAfter('Pass interference', 1 - off, ez ? (off === 0 ? 99 : 1) : a.y1, a.x1, true, 'first down at the spot');
     }
