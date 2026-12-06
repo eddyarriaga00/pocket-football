@@ -1621,7 +1621,7 @@ button.arow:active{background:rgba(255,255,255,.05)}.arow.sure b{color:#ff8a96}
 .tabs.stick button{position:relative}
 .tabs.six button span{font-size:10px;letter-spacing:0}
 /* a narrow phone: each of six tabs starts from its own label and the room left is shared, so a long one (Upgrade) does not run into the next */
-@media (max-width:380px){.tabs.six button{flex:1 1 auto}}
+@media (max-width:380px){.tabs.six button,.tabs.five button,.seg.five button{flex:1 1 auto}}
 .tabs .dotn{position:absolute;top:6px;right:calc(50% - 15px);width:7px;height:7px;border-radius:50%;background:var(--acc)}
 .seg.subt{margin-top:0}
 .seg.subt button{font-size:10px;letter-spacing:.04em}
