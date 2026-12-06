@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a559e89`, before 3.20 the momentum rule on returns (2026-12-06)
   - `22601a7`, before 3.19 the Hall of Fame's empty note (2026-12-06)
   - `6a21480`, before 3.18 the fumble out of the end zone (2026-12-06)
   - `51c6f09`, before 3.17 numbers kept with their units (2026-12-06)
@@ -4263,6 +4264,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:58 3.19 (loop 2026-12-06, 28): the Hall of Fame with nobody in it read 'Retire a career to put it to the vote' and under it 'A career you retire from its Retire screen is put to the vote here'; the note is now Nobody yet. Audit on the screen clean. Also checked with nothing to change: the menus' contrast with the red, violet, blue, magenta and orange accents (no findings); Escape and P pause and resume.
 
+- 05:19 3.20 (loop 2026-12-06, 29): an interception or scooped fumble returned and downed in the defender's own end zone was always a touchback at the 20, wherever he got the ball. ps.gotY now keeps where the defense gained it (pickedOff, scoop) and defDowned applies the pro rule: got it in the end zone, a touchback; in the field within his 5, back to that spot; farther out, a safety (defSafety: 2 points, the free kick from his 20). Staged by handing a defender the ball out of bounds in his end zone: caught at 100.5, touchback at his 20; at his 3, the ball at his 3; at his 10, Safety and 2-0 with his side kicking. Trace unchanged; three chaos games and ten simulations clean. Rule book line.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5267,6 +5270,8 @@ Done (count, release, what):
 - 26. 3.17: milestones, career trophies and camp drills keep a number on the line of its unit ("50 / points", "1,000 / yards", "140 / yards" broke apart).
 - 27. 3.18: a fumble by the offense that goes out of bounds in the end zone it is attacking is a touchback, the defense's ball at its 20, as in the NFL (it was the offense's ball at the 1).
 - 28. 3.19: the empty Hall of Fame says Nobody yet, once (it said how a career gets there twice).
+- 29. 3.20: the momentum rule: a defender who intercepts or recovers in the field and is downed in his own end zone gets the ball back where he got it if inside his 5, and gives up a safety if farther out (it was always a touchback at the 20).
+- (Checked: the exhibition Rosters, Controls and Edit teams screens, which the menu walk skips, audit clean at 320x568.)
 - (Checked: the menus' contrast with each of the five darkest accents, clean; Escape and P already pause.)
 - (Checked, nothing to change: scans over every screen and a 17-game career season for undefined, NaN or null on screen, for 1 games and the like, and for long decimals: only versions and dash times; a missed field goal is spotted at the kick or the 20 as in the NFL.)
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
@@ -5280,7 +5285,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 28 done by 04:58, the next summary is due after 30):
+Queue (look first, then fix what is real; 29 done by 05:19, the next summary is due after 30):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)

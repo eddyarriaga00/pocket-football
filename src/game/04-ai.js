@@ -957,6 +957,7 @@
   function pickedOff(nd, pm, my, me) {
     unblock();
     ps.carrier = nd;
+    ps.gotY = nd.y;  // where the defense gained it: the momentum rule (defDowned)
     ps.turnover = true;
     ps.open = true;
     toast('Intercepted!');

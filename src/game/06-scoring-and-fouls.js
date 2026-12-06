@@ -462,6 +462,28 @@
     }
   }
 
+  /* A defender who has taken the ball away is down in his own end zone (3.20). Taken in the end zone: a touchback.
+     Taken in the field and carried in: the NFL's momentum rule puts the ball back where he got it if that was inside
+     his 5; from farther out it is a safety. True when it is a safety (the caller scores it). */
+  function defDowned(t, y, x) {
+    const g = ps.gotY, from = g == null ? 0 : t === 0 ? g : 100 - g;
+    if (!(t === 0 ? y <= 0 : y >= 100)) setBall(t, y, x);
+    else if (from <= 0) setBall(t, t === 0 ? 20 : 80, x);
+    else if (from <= 5) setBall(t, g, x);
+    else return true;
+    return false;
+  }
+  function defSafety(t) {
+    G.score[1 - t] += 2;
+    FIN.big = 'Safety!';
+    FIN.sub = `${tname(1 - t)} +2 · downed in his own end zone`;
+    FIN.score = true;
+    logScore(1 - t, 'SAF', 'Return downed in the end zone', null);
+    setBall(1 - t, t === 0 ? 65 : 35, FW / 2);
+    G.pendKO = 1 - t;
+    G.freeK = true;
+  }
+
   function finishTackleOrOut(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team, x = c.x;
@@ -488,8 +510,7 @@
       if (!ps.fum.blk) G.stats[off].to++;
       react(t, 1.2, 3);
       snd('whoop', { x, delay: 0.4 });
-      const ez = t === 0 ? y <= 0 : y >= 100;
-      setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
+      if (defDowned(t, y, x)) defSafety(t);
     } else if (t !== off) {
       FIN.stop = true;
       FIN.big = 'Interception!';
@@ -501,8 +522,7 @@
       credit(ps.passer, 'pint', 1);
       react(t, 1.2, 3);
       snd('whoop', { x, delay: 0.4 });
-      const ez = t === 0 ? y <= 0 : y >= 100;
-      setBall(t, ez ? (t === 0 ? 20 : 80) : y, x);
+      if (defDowned(t, y, x)) defSafety(t);
     } else if (off === 0 ? y <= 0 : y >= 100) {
       G.score[1 - off] += 2;
       FIN.big = 'Safety!';

@@ -563,6 +563,7 @@
     f.own = false;
     ps.loose = null;
     ps.carrier = p;
+    ps.gotY = p.y;  // where the defense gained it: the momentum rule (defDowned)
     ps.turnover = true;
     ps.open = true;
     p.dive = 0;
