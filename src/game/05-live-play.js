@@ -243,7 +243,7 @@
     let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
     if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
       out = true;
-      ps.fum = { t: 0, by: c2, forced: o };
+      ps.fum = { t: 0, by: c2, forced: o, y0: c2.y };  // y0: the spot of the fumble (fumbleBack)
       ps.loose = { x: c2.x, y: c2.y, z: 1.1, vx: c2.vx * 0.4 + rnd(-3, 3), vy: c2.vy * 0.4 + rnd(-3, 3), vz: 3.2 };
       if (!AUTO && G.me && o === G.me) G.my.ff = (G.my.ff || 0) + 1;
       credit(o, 'ff', 1);
@@ -584,6 +584,19 @@
     return false;
   }
 
+  /* NFL (3.27): an offense's fumble that goes forward and out of bounds comes back to the spot of the fumble; and on
+     fourth down, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
+     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. Not on a
+     kick or a return; the out of the end zone touchback is f.tb. Sets f.back when it applies. */
+  function fumbleBack(f, b, p) {
+    if (f.y0 == null || f.muff || f.blk || f.tb || ps.mode === 'ko' || ps.turnover || f.by.team !== ps.offTeam) return false;
+    const ahead = (b.y - f.y0) * (f.by.team === 0 ? 1 : -1) > 0.05;
+    if (!ahead) return false;
+    if (p && !(G.down === 4 || (G.warned && G.warned[G.q]))) return false;  // fallen on in the field early in a half: his team-mate keeps it where it is
+    f.back = true;
+    return true;
+  }
+
   /* p falls on the ball; null means it went out of bounds and goes back to the team that fumbled */
   function recover(p) {
     const f = ps.fum, b = ps.loose, own = !p || p.team === f.by.team;
@@ -600,6 +613,12 @@
     }
     /* the play is scored from where the ball ended up, by whoever has it */
     ps.carrier = p || Object.assign({}, f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: clamp(b.y, -9.5, 109.5) });
+    if (own && fumbleBack(f, b, p)) {
+      ps.carrier = Object.assign({}, p || f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: f.y0 });
+      ps.fall = 0;
+      finish(p ? 'tackle' : 'oob');
+      return true;
+    }
     /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
        side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
     f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);

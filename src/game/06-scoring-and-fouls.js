@@ -767,7 +767,7 @@
       react(1 - off, 0.9, 2.5);
     }
     if ((kind === 'tackle' || kind === 'oob') && ps.fum && ps.fum.blk && c && c.team === off) FIN.big = 'Blocked kick';  // the kicking side fell on it: on fourth down that is still the other side's ball (below)
-    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop && !ps.fum.blk) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
+    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop && !ps.fum.blk) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ps.fum.back ? ' · fumble, back to where it came out' : ' · fumble, recovered';
     if (G.review && youChallenge() && !AUTO && !QUIET) setTimeout(() => {
       if (G.review && G.state !== 'menu') toast('Close spot · challenge it on the next screen · a timeout if it stands');
     }, 1300);

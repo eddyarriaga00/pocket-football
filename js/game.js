@@ -3202,7 +3202,7 @@
     let out = false;  // this tackle knocks the ball loose (ps.fum may already be set: a scooped fumble being returned)
     if (rnd() < fum && !(ps.fum && ps.fum.scoop)) {
       out = true;
-      ps.fum = { t: 0, by: c2, forced: o };
+      ps.fum = { t: 0, by: c2, forced: o, y0: c2.y };  // y0: the spot of the fumble (fumbleBack)
       ps.loose = { x: c2.x, y: c2.y, z: 1.1, vx: c2.vx * 0.4 + rnd(-3, 3), vy: c2.vy * 0.4 + rnd(-3, 3), vz: 3.2 };
       if (!AUTO && G.me && o === G.me) G.my.ff = (G.my.ff || 0) + 1;
       credit(o, 'ff', 1);
@@ -3543,6 +3543,19 @@
     return false;
   }
 
+  /* NFL (3.27): an offense's fumble that goes forward and out of bounds comes back to the spot of the fumble; and on
+     fourth down, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
+     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. Not on a
+     kick or a return; the out of the end zone touchback is f.tb. Sets f.back when it applies. */
+  function fumbleBack(f, b, p) {
+    if (f.y0 == null || f.muff || f.blk || f.tb || ps.mode === 'ko' || ps.turnover || f.by.team !== ps.offTeam) return false;
+    const ahead = (b.y - f.y0) * (f.by.team === 0 ? 1 : -1) > 0.05;
+    if (!ahead) return false;
+    if (p && !(G.down === 4 || (G.warned && G.warned[G.q]))) return false;  // fallen on in the field early in a half: his team-mate keeps it where it is
+    f.back = true;
+    return true;
+  }
+
   /* p falls on the ball; null means it went out of bounds and goes back to the team that fumbled */
   function recover(p) {
     const f = ps.fum, b = ps.loose, own = !p || p.team === f.by.team;
@@ -3559,6 +3572,12 @@
     }
     /* the play is scored from where the ball ended up, by whoever has it */
     ps.carrier = p || Object.assign({}, f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: clamp(b.y, -9.5, 109.5) });
+    if (own && fumbleBack(f, b, p)) {
+      ps.carrier = Object.assign({}, p || f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: f.y0 });
+      ps.fall = 0;
+      finish(p ? 'tackle' : 'oob');
+      return true;
+    }
     /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
        side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
     f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
@@ -4532,7 +4551,7 @@
       react(1 - off, 0.9, 2.5);
     }
     if ((kind === 'tackle' || kind === 'oob') && ps.fum && ps.fum.blk && c && c.team === off) FIN.big = 'Blocked kick';  // the kicking side fell on it: on fourth down that is still the other side's ball (below)
-    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop && !ps.fum.blk) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ' · fumble, recovered';
+    if ((kind === 'tackle' || kind === 'oob') && ps.fum && !ps.fum.scoop && !ps.fum.blk) FIN.sub += ps.fum.muff ? ' · muffed, recovered' : ps.fum.back ? ' · fumble, back to where it came out' : ' · fumble, recovered';
     if (G.review && youChallenge() && !AUTO && !QUIET) setTimeout(() => {
       if (G.review && G.state !== 'menu') toast('Close spot · challenge it on the next screen · a timeout if it stands');
     }, 1300);
@@ -9387,6 +9406,7 @@
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked extra point is live too: the try is over once the kicking side has it, but the defense may run it back into the other end zone for two points of its own. A blocked punt is dead.'],
+      ['loose', 'Fumble rules', 'A fumble that goes forward and out of bounds comes back to where it came out. On fourth down, and after the two-minute warning, only the man who fumbled may recover and advance it: a team-mate who falls on it ahead of that spot has it at the spot of the fumble, and in the end zone that is no touchdown.'],
       ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20. A fumble that goes out of bounds in the end zone the offense is attacking is a touchback too: the defense’s ball at its 20.'],
       ['shield', 'Momentum', 'A defender who intercepts or recovers, or a returner who fields a kick or punt, in the field and is downed in his own end zone: the ball goes back to where he got it if that was inside his 5, and it is a safety if he got it farther out.']]],
     ['Overtime', 'clock', [
@@ -9418,6 +9438,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.27', 'December 2026', ['Two NFL fumble rules: a fumble that goes forward and out of bounds comes back to where it came out, and on fourth down or after the two-minute warning a team-mate who falls on a fumble ahead of the spot has it where it came out, so no touchdown from a fumble forward into the end zone.']],
     ['3.26', 'December 2026', ['No try after a touchdown that ends the game, as in the NFL: an overtime touchdown wins it at once, and a touchdown on the last play of the game skips the kick when one or two more points cannot change who wins.']],
     ['3.25', 'December 2026', ['The NFL\'s momentum rule now covers kick and punt returns: a returner carried into his end zone from inside his 5 keeps the ball where he caught it, and one who backs into the end zone from farther out and is downed there gives up a safety.']],
     ['3.24', 'December 2026', ['The NFL\'s ten-second runoff: in the last minute of a half, a false start, delay of game or intentional grounding by the offense takes ten more seconds off the clock, unless the offense uses a timeout.']],
