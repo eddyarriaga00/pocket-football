@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `384f702`, before 2.98 the Back button and the erase check on Career so far (2026-12-06)
   - `b589a4e`, before 2.97 drawing the menu stadium every other frame (2026-12-06)
   - `5468dbd`, before 2.96 career season end leading to Home (2026-12-06)
   - `37c85bd`, before 2.95 the pinned exits on the results sheets (2026-12-06)
@@ -4197,6 +4198,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:35 2.97 (loop 2026-12-06, 6): on menus (G.state 'menu', field not covered by a solid screen) render() draws every other frame and hands the left-out frame's time on (menuDt), so frameCamera0's sixteen-second shots keep their pace; play, intro, scenes and replays draw every frame as before. Counted: R3.render calls halved on the home screen and the time passed equals the frames' time. Trace unchanged (render is not in it). Not looked at on a phone at 60 Hz or 120 Hz.
 
+- 02:38 2.98 (loop 2026-12-06, 7): measured every menu page's length at 390x844; the longest was Career so far (2.38 to 2.6 screens), opened by Retire, with no way back but Keep playing at 1780 px. Added ‹ Back (same as Keep playing) and a second tap on Erase (its first says Sure? Tap again to erase it, as the save list's Delete does); one tap had deleted the save. harness.js and audit.js tap Erase twice. Checked: Back keeps the career, one tap on Erase keeps it, the menu walk (which erases) clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5175,6 +5178,7 @@ Done (count, release, what):
 - 5. 2.96: after awards night, the All-Star Game and contract offers the career opens on Home (the next step), not the standings.
 - Summary after five (written 2.96): the setup and results screens keep their main button in reach at every phone size, a paused game stops drawing, and the season's end leads to Home. Trace unchanged throughout; audits clean; nothing tried on a real phone.
 - 6. 2.97: the stadium behind the menus is drawn every other frame (it drifts slowly under a 56 to 95% veil); the camera keeps its pace.
+- 7. 2.98: Career so far (from Retire) has a Back button at the top, and Erase asks Sure? before deleting the career.
 
 Queue (look first, then fix what is real):
 - In-game screens at 320x568: the play-call sheet, the results, the press conference.

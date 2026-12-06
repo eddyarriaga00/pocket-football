@@ -2659,7 +2659,7 @@
 
   function showRetire() {
     const m = C.career, fame = fameCase();
-    scr.innerHTML = `<div class="menu solid"><h1 class="sm">Career <em>so far</em></h1>
+    scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Back</button><h1 class="sm">Career <em>so far</em></h1>
   <div class="pc" style="--c:${team(C.team).c1};margin-top:14px"><div><h3>${esc(C.name)}</h3><p>#${C.num} · ${POS[C.pos].label} · age ${age()}<br>${C.season} season${C.season>1?'s':''} · ${m.g} games · ${rank()}</p></div><div class="ovr">${ovr()}<small>OVR</small></div></div>
   <div class="nx"><small>Career totals</small><h4>${line(m)}</h4><div class="sdn" style="margin:8px 0 0"><span><b>${C.rings}</b>Title${C.rings===1?'':'s'}</span><span><b>${(C.awards||[]).length}</b>Honor${(C.awards||[]).length===1?'':'s'}</span><span><b>${short(C.xpTotal)}</b>XP</span><span><b>${money(C.cash || 0)}</b>Salary</span></div></div>
   <div class="nx"><small>Hall of fame case</small><h4>${fame.verdict}</h4>
@@ -2668,7 +2668,13 @@
   ${historyHtml()}${trophiesHtml()}
   ${legacyHtml()}<button class="go" id="keep">Keep playing</button><div class="stack"><button class="btn2" id="rt">Retire · put it to the hall of fame vote</button><button class="btn2 warn" id="nc">Erase and start a new career</button></div>
   <p class="note">Either way this career ends, and it cannot be undone. Retiring keeps it in the hall of fame; erasing does not. Your other saved careers are not touched.</p></div>`;
+    let erase = false;  // erasing loses the career for good: the first tap asks, the second erases
     $('#nc').onclick = () => {
+      if (!erase) {
+        erase = true;
+        $('#nc').textContent = 'Sure? Tap again to erase it';
+        return;
+      }
       dropSave(C.sid);
       C = null;
       try {
@@ -2676,7 +2682,7 @@
       } catch (_) {}
       showCreate();
     };
-    $('#keep').onclick = () => showHub('up');
+    $('#keep').onclick = $('#bk').onclick = () => showHub('up');
     $('#rt').onclick = () => {
       const tm = C.team, e = retireToHall();
       if (e.inducted && PG.milestones) PG.milestones.earn('hof');

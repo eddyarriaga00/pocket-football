@@ -463,6 +463,7 @@ window.A = (() => {
         click('#ret');
         scan('career so far');
         click('#nc');
+        if (q('#nc')) click('#nc');  // erasing asks twice (2.98)
       } else if (!q('#cgo')) {
         PG.showMenu();
         throw new Error('career is in the combine: finish or skip it first');

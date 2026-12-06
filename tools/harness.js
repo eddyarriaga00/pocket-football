@@ -214,6 +214,7 @@ window.H = (() => {
       if (q('#ret')) {
         q('#ret').click();
         q('#nc').click();
+        if (q('#nc')) q('#nc').click();  // erasing asks twice (2.98)
       }
       q('#cn').value = 'Test';
       q('#cn').dispatchEvent(new Event('input'));

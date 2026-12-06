@@ -9272,6 +9272,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.98', 'December 2026', ['Career so far has a Back button at the top. Erase and start a new career now asks you to tap again before deleting your career.']],
     ['2.97', 'December 2026', ['Lighter on your battery in the menus: the stadium behind them is drawn half as often, at the same slow pace.']],
     ['2.96', 'December 2026', ['When a career season ends, awards night, the All-Star Game and the contract offers lead back to Career Home, where the next step is.']],
     ['2.95', 'December 2026', ['After a game, Back to menu and Continue stay on screen while you scroll the box score, in exhibitions, seasons, careers and the All-Star Game.']],
