@@ -5230,6 +5230,11 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real):
-- In-game screens at 320x568: the play-call sheet, the results, the press conference.
+Queue (look first, then fix what is real; 17 done by 03:25, the next summary is due after 20):
+- Career screens at 390x844 and 320x568 by eye: News, Social, Stats, Upgrade, the draft, the press conference.
+- The free play's Accept / Decline sheet and the challenge sheet at 320x568 (staged).
+- The Online screen's layout, read only (it reads the live chat: never post, never sign in).
+- NFL rules still to check against the rulebook before touching: a fair catch on a kickoff; the ten-second runoff.
+- (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
+  under 12 ms with 95 cards.)
 - (Checked: the Season tile's "NO" is that team's abbreviation, as the NFL writes it. Left.)
