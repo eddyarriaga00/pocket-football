@@ -5282,6 +5282,7 @@ Done (count, release, what):
 - Summary after thirty (written 3.21): numbers kept with their units on every screen, the fumble out of the end zone a touchback, the momentum rule, the computer's kneel at its own 1, a shorter Hall of Fame note. Checked: no undefined, NaN, plural slips or stray decimals on any screen or through a career season; contrast with every dark accent; the screens the walk skips. Trace unchanged throughout; nothing on a real phone.
 - 31. 3.22: intentional grounding from the passer's own end zone is a safety, and its ten yards stop at half the distance to the goal (it put the ball at the 1).
 - (Checked 07:19: a full regression pass on 3.21: trace, twenty simulations, the impatient and chaos players, whole games by controller, keyboard and mouse: clean.)
+- (Checked 07:20, left alone: holding already stops at half the distance; the 3D view after a game animates the celebration behind the results, so it is not slowed or held.)
 - (Checked: the menus' contrast with each of the five darkest accents, clean; Escape and P already pause.)
 - (Checked, nothing to change: scans over every screen and a 17-game career season for undefined, NaN or null on screen, for 1 games and the like, and for long decimals: only versions and dash times; a missed field goal is spotted at the kick or the 20 as in the NFL.)
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
