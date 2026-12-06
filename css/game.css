@@ -1326,6 +1326,7 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
   .intro p{margin-top:6px}
   .shd{margin-bottom:6px}
   .sheet .tabs,.sheet .seg{margin-bottom:6px}
+  .sheet .tabs+.fms{margin-top:-2px}  /* the tabs sit closer: the formation chips keep clear of their touch areas */
   .grid.row .card canvas{aspect-ratio:7/4}
   #pad{max-width:300px}   /* fewer, wider rows: the buttons keep below the middle of a short screen */
   #banner b{font-size:22px}
