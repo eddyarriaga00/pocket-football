@@ -332,6 +332,7 @@
   }
 
   function setupPlay(shift) {
+    G.untimed = false;  // a flag on an earlier down does not carry over (advance)
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) countSnap();
     const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;

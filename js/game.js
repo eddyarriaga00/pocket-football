@@ -1624,6 +1624,7 @@
   }
 
   function setupPlay(shift) {
+    G.untimed = false;  // a flag on an earlier down does not carry over (advance)
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) countSnap();
     const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;
@@ -3835,6 +3836,7 @@
     const room = off === 0 ? 100 - G.los : G.los, yd = Math.min(15, Math.max(1, Math.floor(room / 2)));
     setBall(off, G.los + dir * yd, G.bx);  // from where the play ended, and a first down
     G.sig = 'fd';
+    if (f !== 'Unnecessary roughness') G.untimed = true;  // a foul during the down: the period is not over (see advance)
     G.last = f;
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `${f}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
@@ -3860,6 +3862,7 @@
       Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat, sig: null });
       if (G.scores) G.scores.length = S.nScores;
       flag('Offside', 1 - off);
+      G.untimed = true;
       G.last = 'Offside · free play';
     };
     const decline = () => {
@@ -4040,6 +4043,7 @@
     if (G.scores) G.scores.length = S.nScores;
     setBall(off, S.los + dir * yd, S.bx);
     G.sig = 'fd';
+    G.untimed = true;
     G.last = 'Holding, defense';
     G.rp = false;
     G.state = 'dead';
@@ -4595,6 +4599,7 @@
     /* Now and then both sides have fouled on the same play: the fouls offset, no yards are walked off and the down is
        played again from where it started (watched games only, off the game's generator). */
     const offs = watched() && Math.random() < 0.06;
+    if (offs || team !== off) G.untimed = true;  // the defense's foul, or offsetting ones: the period is not over (see advance)
     ts(team).pen++;
     if (offs) ts(1 - team).pen++;
     else {
@@ -4670,6 +4675,13 @@
   function advance() {
     if (G.final) return true;
     if (G.drill) return false;
+    /* NFL: a period cannot end on a play with an accepted foul by the defense during the down (or offsetting fouls):
+       the offense gets one more play with no time on the clock, an untimed down (3.07) */
+    if (G.clock <= 0 && G.untimed) {
+      G.untimed = false;
+      banner('Untimed down', 'The period cannot end on a defensive foul', 1800);
+      return false;
+    }
     if (G.clock <= 0) {
       const tie = G.score[0] === G.score[1];
       G.runoff = 0;  // too late for a timeout: the period is over
@@ -9282,7 +9294,8 @@
       ['run', 'Block in the back', 'On a kick or punt return: 10 yards from where the return ended. A return for a touchdown can be called back.'],
       ['split', 'Half the distance', 'No penalty moves the ball more than half way to the goal line.'],
       ['flag', 'Offsetting fouls', 'When both sides foul on one play nothing is walked off and the down is played again.'],
-      ['voice', 'Free play', 'A defender who jumps offside as the ball is snapped gives the offense a play with nothing to lose: keep the result or take the 5 yards.']]],
+      ['voice', 'Free play', 'A defender who jumps offside as the ball is snapped gives the offense a play with nothing to lose: keep the result or take the 5 yards.'],
+      ['clock', 'Untimed down', 'A half or the game cannot end on a play where the defense fouls and the flag is taken, or both sides foul: the offense gets one more play with no time on the clock.']]],
     ['Replay', 'eye', [
       ['eye', 'Challenges', 'A spot within half a yard of the line to gain can be challenged by the side it went against. Two a game; win one and you get a third. Lose one and it costs a timeout.'],
       ['tag', 'Booth review', 'After the two-minute warning of either half and in overtime nobody may challenge: the booth looks itself and puts a wrong spot right for free.']]],
@@ -9297,6 +9310,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.07', 'December 2026', ['Untimed downs, as in the NFL: a half or the game no longer ends on a play where the defense fouls and you take the flag. Pass interference on a last-second throw now gives you one more play from the spot.']],
     ['3.06', 'December 2026', ['Long one-word names fit on your career card and the home screen. Before, they broke in the middle of the word or pushed your rating off the card.']],
     ['3.05', 'December 2026', ['The Field Goal card on the play-call sheet shows how long the kick would be, so you can decide on fourth down before you line up.']],
     ['3.04', 'December 2026', ['A kneel-down from your own 1-yard line is now a safety, as in the NFL: the quarterback goes down in his own end zone, 2 points to the other side, and you kick off from your 20.']],

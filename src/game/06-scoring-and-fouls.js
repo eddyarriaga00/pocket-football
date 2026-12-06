@@ -76,6 +76,7 @@
     const room = off === 0 ? 100 - G.los : G.los, yd = Math.min(15, Math.max(1, Math.floor(room / 2)));
     setBall(off, G.los + dir * yd, G.bx);  // from where the play ended, and a first down
     G.sig = 'fd';
+    if (f !== 'Unnecessary roughness') G.untimed = true;  // a foul during the down: the period is not over (see advance)
     G.last = f;
     G.deadT = Math.max(G.deadT, 2.4);
     banner('Flag', `${f}, ${tname(1 - off)} · ${yd} yards, automatic first down`, 2100);
@@ -101,6 +102,7 @@
       Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat, sig: null });
       if (G.scores) G.scores.length = S.nScores;
       flag('Offside', 1 - off);
+      G.untimed = true;
       G.last = 'Offside · free play';
     };
     const decline = () => {
@@ -281,6 +283,7 @@
     if (G.scores) G.scores.length = S.nScores;
     setBall(off, S.los + dir * yd, S.bx);
     G.sig = 'fd';
+    G.untimed = true;
     G.last = 'Holding, defense';
     G.rp = false;
     G.state = 'dead';
@@ -836,6 +839,7 @@
     /* Now and then both sides have fouled on the same play: the fouls offset, no yards are walked off and the down is
        played again from where it started (watched games only, off the game's generator). */
     const offs = watched() && Math.random() < 0.06;
+    if (offs || team !== off) G.untimed = true;  // the defense's foul, or offsetting ones: the period is not over (see advance)
     ts(team).pen++;
     if (offs) ts(1 - team).pen++;
     else {
@@ -911,6 +915,13 @@
   function advance() {
     if (G.final) return true;
     if (G.drill) return false;
+    /* NFL: a period cannot end on a play with an accepted foul by the defense during the down (or offsetting fouls):
+       the offense gets one more play with no time on the clock, an untimed down (3.07) */
+    if (G.clock <= 0 && G.untimed) {
+      G.untimed = false;
+      banner('Untimed down', 'The period cannot end on a defensive foul', 1800);
+      return false;
+    }
     if (G.clock <= 0) {
       const tie = G.score[0] === G.score[1];
       G.runoff = 0;  // too late for a timeout: the period is over

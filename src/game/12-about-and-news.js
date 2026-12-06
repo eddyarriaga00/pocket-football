@@ -40,7 +40,8 @@
       ['run', 'Block in the back', 'On a kick or punt return: 10 yards from where the return ended. A return for a touchdown can be called back.'],
       ['split', 'Half the distance', 'No penalty moves the ball more than half way to the goal line.'],
       ['flag', 'Offsetting fouls', 'When both sides foul on one play nothing is walked off and the down is played again.'],
-      ['voice', 'Free play', 'A defender who jumps offside as the ball is snapped gives the offense a play with nothing to lose: keep the result or take the 5 yards.']]],
+      ['voice', 'Free play', 'A defender who jumps offside as the ball is snapped gives the offense a play with nothing to lose: keep the result or take the 5 yards.'],
+      ['clock', 'Untimed down', 'A half or the game cannot end on a play where the defense fouls and the flag is taken, or both sides foul: the offense gets one more play with no time on the clock.']]],
     ['Replay', 'eye', [
       ['eye', 'Challenges', 'A spot within half a yard of the line to gain can be challenged by the side it went against. Two a game; win one and you get a third. Lose one and it costs a timeout.'],
       ['tag', 'Booth review', 'After the two-minute warning of either half and in overtime nobody may challenge: the booth looks itself and puts a wrong spot right for free.']]],
@@ -55,6 +56,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.07', 'December 2026', ['Untimed downs, as in the NFL: a half or the game no longer ends on a play where the defense fouls and you take the flag. Pass interference on a last-second throw now gives you one more play from the spot.']],
     ['3.06', 'December 2026', ['Long one-word names fit on your career card and the home screen. Before, they broke in the middle of the word or pushed your rating off the card.']],
     ['3.05', 'December 2026', ['The Field Goal card on the play-call sheet shows how long the kick would be, so you can decide on fourth down before you line up.']],
     ['3.04', 'December 2026', ['A kneel-down from your own 1-yard line is now a safety, as in the NFL: the quarterback goes down in his own end zone, 2 points to the other side, and you kick off from your 20.']],

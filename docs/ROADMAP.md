@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2106e1e`, before 3.07 the untimed down (2026-12-06)
   - `89e765d`, before 3.06 fitting long names (2026-12-06)
   - `77e117d`, before 3.05 the field goal distance on its card (2026-12-06)
   - `3e19a63`, before 3.04 the kneel-down safety (2026-12-06)
@@ -4224,6 +4225,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:06 3.06 (loop 2026-12-06, 15): a 16-letter one-word name (the name field allows 16) pushed the career card's rating 86 px off at 320x568 (the name column was a plain 1fr, which cannot shrink below its longest word), and Christopherson broke mid-word there and on the home tile. .pc columns are minmax(0,1fr); the name gets --n (its longest word's length, longWord in career.js) and its size is min(the old size, max(12px, the box over --n letters at .82 em each; .88 on the home tile)) in container units (.pc's name block and .hcard are inline-size containers; without container units the old size stands). At 320x568: Christopherson 12.6 px on the card and 13.3 on the tile, whole; Vanderbeekhuizen 12 px, whole; Miller and Montgomery-Okafor unchanged; only sixteen W's still break, at 12 px. Menu walk at 390x844 clean; the home tile keeps its 354x228.
 
+- 03:15 3.07 (loop 2026-12-06, 16): a defensive foul on the last play ended the half anyway (a Hail Mary with pass interference in the end zone: halftime). Now G.untimed is set when the defense's foul is accepted during the down (flagAfter for the defense or offsetting fouls, defHold, the free play taken, lateFoul's roughing the passer and facemask, not the late hit out of bounds after the whistle), cleared at every setupPlay, and advance() gives one more play at 0:00 with an Untimed down banner. Fouls are called in played games only, so simulations and the trace are untouched (unchanged 1112154124). Staged: flag and 0:00 at the half gave the call sheet, the down was played (Loss of 2), then halftime; without the flag, halftime at once. Six chaos games and an impatient one clean after. A Rule book line under Flags. (One TypeError in mkP during testing came from my forcing the state to dead in the middle of the halftime scene; leaving mid-scene through Pause, or straight into a new game, did not reproduce it.)
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5213,6 +5216,7 @@ Done (count, release, what):
 - 14. 3.05: the Field Goal card on the call sheet says how long the kick is (47 yards · 3 points).
 - 15. 3.06: a long one-word name (Christopherson) fits the career card and the home tile instead of breaking mid-word or pushing the rating off the card.
 - Summary after fifteen (written 3.06): leaving a game closes stray sheets, a loading screen on first visits, the kneel-down safety, the field goal distance on its card, long names that fit. Overtime ties logged for the owner. Trace unchanged; audits clean; nothing on a real phone.
+- 16. 3.07: the untimed down: a half or the game cannot end on an accepted defensive foul (pass interference on a last-play throw, and the rest), as in the NFL.
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 
