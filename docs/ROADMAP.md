@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `41716fa`, before 3.30 (injury ten-second runoff) (2026-12-06)
   - `7d0f045`, before 3.29 (four more flags) (2026-12-06)
   - `098a0b8`, before 3.28 (horse-collar and hip-drop fouls) (2026-12-06)
   - `0744e52`, before 3.27 (fumble rules) (2026-12-06)
@@ -4292,6 +4293,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 15:55 3.28: horse-collar tackle (tackles from behind, about 1 in 100) and hip-drop tackle (1 in 2,000 tackles), 15 yards and a first down through lateFoul; watched games only, so simulations and the trace are unchanged. Forced through a stubbed roll in two scripted exhibitions: both called and walked off, half the distance near the goal. The referee has no recorded clip for their names: he gives the yards and the first down.
 
 - 16:03 3.29: offensive pass interference (3 in 10 interference calls on a contested incompletion), illegal contact (alongside defensive holding at the throw), too many men on the field (pre-snap, defense), running into the kicker (5 yards, declined unless it gives a first down or a re-try at a missed field goal). All watched games only; trace unchanged; a chaos exhibition to overtime clean. Each forced with a stubbed roll and seen walked off. Fixed: flag() and delay of game read 5.000000000000007 yards aloud as five point seven; the yards are now said whole.
+
+- 16:08 3.30: injury runoff after the two-minute warning (offense hurt, clock running, no timeouts; declined when the defense trails). Forced injuries in a staged fourth quarter: trailing offense 96→73 (13 + 10), tied 66.7→48.7 (8 + 10), leading offense 15.6→2.6 (runoff only); defensive injuries unchanged. Trace unchanged.
 
 ## Morning hand-off
 

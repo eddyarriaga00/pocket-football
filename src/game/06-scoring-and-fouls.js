@@ -212,7 +212,14 @@
     G.ros[c.team][c.role] = { ...orig, ...(bk ? { name: bk.last, first: bk.first, num: bk.num } : { name: freeName(new Set([...namesOf(G.ros[0]), ...namesOf(G.ros[1])]), a => Math.random() * a), num: (orig.num * 7 + 13) % 89 + 1 }), spd: orig.spd * 0.97, rt: orig.rt - 6 };
     c.flat = 4;  // he stays down
     G.deadT += 2.6;
+    /* NFL (3.30): after the two-minute warning, an injury to the offense with the clock running and no timeouts left
+       costs ten seconds, unless the defense is behind (then it declines the runoff) */
+    const off = G.poss, ten = G.runoff > 0 && c.team === off && G.warned && G.warned[G.q] && G.to && !G.to[off] && G.score[1 - off] >= G.score[off];
     G.runoff = 0;  // an injury timeout: the clock waits
+    if (ten) {
+      G.clock = Math.max(0, G.clock - 10);
+      setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+    }
     const at = { x: c.x, y: c.y }, cart = Math.random() < 0.18;  // about one in six: the cart
     setTimeout(() => {
       if (!G.ros || G.state === 'menu' || G.state === 'over') return;

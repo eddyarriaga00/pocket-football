@@ -4007,7 +4007,14 @@
     G.ros[c.team][c.role] = { ...orig, ...(bk ? { name: bk.last, first: bk.first, num: bk.num } : { name: freeName(new Set([...namesOf(G.ros[0]), ...namesOf(G.ros[1])]), a => Math.random() * a), num: (orig.num * 7 + 13) % 89 + 1 }), spd: orig.spd * 0.97, rt: orig.rt - 6 };
     c.flat = 4;  // he stays down
     G.deadT += 2.6;
+    /* NFL (3.30): after the two-minute warning, an injury to the offense with the clock running and no timeouts left
+       costs ten seconds, unless the defense is behind (then it declines the runoff) */
+    const off = G.poss, ten = G.runoff > 0 && c.team === off && G.warned && G.warned[G.q] && G.to && !G.to[off] && G.score[1 - off] >= G.score[off];
     G.runoff = 0;  // an injury timeout: the clock waits
+    if (ten) {
+      G.clock = Math.max(0, G.clock - 10);
+      setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+    }
     const at = { x: c.x, y: c.y }, cart = Math.random() < 0.18;  // about one in six: the cart
     setTimeout(() => {
       if (!G.ros || G.state === 'menu' || G.state === 'over') return;
@@ -9474,7 +9481,7 @@
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
       ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
-      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
+      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. The same after the two-minute warning when the offense, with no timeouts left, has a man hurt on a running clock. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down, the same as illegal contact (a hand on a receiver more than five yards out before the throw).'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone). On a receiver who pushes off: 10 yards and the down again.'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask, a horse-collar tackle (pulling a runner down by the back of his collar), a hip-drop tackle (dropping the hips onto his legs) and unnecessary roughness (a late hit out of bounds).'],
@@ -9499,6 +9506,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.30', 'December 2026', ['The NFL\'s injury runoff: after the two-minute warning, an offense with no timeouts left that has a man hurt on a running clock loses ten more seconds, unless the defense is behind.']],
     ['3.29', 'December 2026', ['Four more NFL flags: offensive pass interference (10 yards and the down again), illegal contact (5 yards and a first down), too many men on the field (5 yards) and running into the kicker (5 yards, taken only when it gives a first down or another try at a missed field goal).', 'The referee no longer reads out a five-yard flag as five point seven yards.']],
     ['3.28', 'December 2026', ['Two more NFL personal fouls: the horse-collar tackle (pulling a runner down from behind by his collar) and the hip-drop tackle. Each is 15 yards and an automatic first down.']],
     ['3.27', 'December 2026', ['Two NFL fumble rules: a fumble that goes forward and out of bounds comes back to where it came out, and on fourth down or after the two-minute warning a team-mate who falls on a fumble ahead of the spot has it where it came out, so no touchdown from a fumble forward into the end zone.']],

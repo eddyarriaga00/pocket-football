@@ -36,7 +36,7 @@
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
       ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
-      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
+      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. The same after the two-minute warning when the offense, with no timeouts left, has a man hurt on a running clock. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down, the same as illegal contact (a hand on a receiver more than five yards out before the throw).'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone). On a receiver who pushes off: 10 yards and the down again.'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask, a horse-collar tackle (pulling a runner down by the back of his collar), a hip-drop tackle (dropping the hips onto his legs) and unnecessary roughness (a late hit out of bounds).'],
@@ -61,6 +61,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.30', 'December 2026', ['The NFL\'s injury runoff: after the two-minute warning, an offense with no timeouts left that has a man hurt on a running clock loses ten more seconds, unless the defense is behind.']],
     ['3.29', 'December 2026', ['Four more NFL flags: offensive pass interference (10 yards and the down again), illegal contact (5 yards and a first down), too many men on the field (5 yards) and running into the kicker (5 yards, taken only when it gives a first down or another try at a missed field goal).', 'The referee no longer reads out a five-yard flag as five point seven yards.']],
     ['3.28', 'December 2026', ['Two more NFL personal fouls: the horse-collar tackle (pulling a runner down from behind by his collar) and the hip-drop tackle. Each is 15 yards and an automatic first down.']],
     ['3.27', 'December 2026', ['Two NFL fumble rules: a fumble that goes forward and out of bounds comes back to where it came out, and on fourth down or after the two-minute warning a team-mate who falls on a fumble ahead of the spot has it where it came out, so no touchdown from a fumble forward into the end zone.']],
