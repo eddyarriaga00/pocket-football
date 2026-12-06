@@ -84,6 +84,12 @@
     $('#pgr').hidden = true;
     $('#meter').hidden = true;
     $('#rp').hidden = true;  // leaving in the middle of a replay used to leave its badge on the menu
+    if ($('#tutc')) $('#tutc').hidden = true;  // a tutorial coach card does not follow you out of the game (3.02)
+    const ov = $('#ov');
+    if (!ov.hidden) {  // nor a pause or leave sheet: a friend's game ending under your "Leave the game?" left it over the result (3.02)
+      ov.hidden = true;
+      ov.innerHTML = '';
+    }
     CONF.length = 0;
   }
 

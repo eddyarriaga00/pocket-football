@@ -8171,6 +8171,12 @@
     $('#pgr').hidden = true;
     $('#meter').hidden = true;
     $('#rp').hidden = true;  // leaving in the middle of a replay used to leave its badge on the menu
+    if ($('#tutc')) $('#tutc').hidden = true;  // a tutorial coach card does not follow you out of the game (3.02)
+    const ov = $('#ov');
+    if (!ov.hidden) {  // nor a pause or leave sheet: a friend's game ending under your "Leave the game?" left it over the result (3.02)
+      ov.hidden = true;
+      ov.innerHTML = '';
+    }
     CONF.length = 0;
   }
 
@@ -9272,6 +9278,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.02', 'December 2026', ['Leaving a game now closes anything still open on top of it. Before, if a friend\'s game ended while your Leave the game? box was open, the box stayed over the result.']],
     ['3.01', 'December 2026', ['The tutorial now tells keyboard and controller players how to kick field goals and kickoffs: stop the marker in the green with Space or A.']],
     ['3.00', 'December 2026', ['With your phone sideways, the formation filters on the play-call sheet no longer crowd the tabs above them.']],
     ['2.99', 'December 2026', ['On narrow phones the career tabs no longer run their labels together, and your age and season stay on one line.']],
