@@ -467,6 +467,25 @@
     ps = null;
     scr.innerHTML = '';
     G.down++;
+    if (kneel && (off === 0 ? G.los : 100 - G.los) <= 1) {
+      /* at its own 1 the quarterback goes down behind the goal line: a safety, as any ball carrier downed in his own
+         end zone (3.04). Two points, the clock stops, and his side kicks off from its own 20. */
+      G.runoff = Math.min(3, G.clock);
+      G.clock -= G.runoff;
+      G.score[1 - off] += 2;
+      logScore(1 - off, 'SAF', 'Kneel-down in the end zone', null);
+      setBall(1 - off, off === 0 ? 65 : 35, FW / 2);
+      G.pendKO = 1 - off;
+      G.freeK = true;
+      G.last = 'Safety!';
+      G.rp = false;
+      G.state = 'dead';
+      G.deadT = 1.6;
+      banner('Safety!', tname(1 - off) + ' +2', 1500);
+      snd('whistle');
+      updHud();
+      return;
+    }
     if (kneel) {
       const was = G.los;
       G.los = clamp(G.los - dir, 1, 99);

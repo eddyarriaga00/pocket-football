@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3e19a63`, before 3.04 the kneel-down safety (2026-12-06)
   - `1a6720f`, before 3.03 the loading screen (2026-12-06)
   - `d218165`, before 3.02 toMenu closing the overlay and the coach card (2026-12-06)
   - `ad09cd9`, before 3.01 the tutorial's kick hint for keyboards and controllers (2026-12-06)
@@ -4215,6 +4216,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:58 3.03 (loop 2026-12-06, 12): a first visit fetches about 650 KB compressed before the game draws anything; until then #app was an empty dark box. CSS only (no script in the page, docs/SECURITY.md): #app:empty::before the name on two lines, ::after a 72 px bar in the accent color that pulses (still under Reduce Motion). Gone as soon as the game puts anything in #app. Looked at in a CSS-only copy of the page at 320x568. Also checked with nothing to change: the watch player (two exhibitions and a career game through every scene and replay) clean; JS memory 62 to 78 MB over eight games with no climb; the 3D scene's 1977 objects, 236 shapes and 111 textures the same after three games.
 
+- 03:01 3.04 (loop 2026-12-06, 13): quickPlay's kneel took the ball a yard back and clamped it at the 1, so kneeling at your own 1 never gave up a safety. Now, from the 1, it is scored as any carrier downed in his end zone (the same as finishTackleOrOut's safety branch): +2 to the defense, logScore SAF 'Kneel-down in the end zone', setBall at 65 or 35, pendKO to the defense, freeK, three seconds off and the clock stopped. Staged for the user's team: from the 1 a safety (7-3 to 7-5) and the free kick lines up; from the 2 a kneel to the 1, 40 seconds off. The computer kneels only ahead late, so a safety there is its own choice, as pro teams take intentional safeties. Trace unchanged.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5200,6 +5203,7 @@ Done (count, release, what):
 - Summary after ten (written 3.01): menus draw half as often, Career so far has Back and an erase check, narrow-phone tabs and the sideways call sheet are spaced right, and the tutorial teaches meter kicks to keyboard and controller players. Trace unchanged; audits clean at 320x568, 390x844 and 667x375; nothing on a real phone.
 - 11. 3.02: leaving a game closes any sheet or coach card still up (a friend's game ending under your Leave the game? left it over the result).
 - 12. 3.03: a first visit shows the game's name and a loading bar while its files download, not a blank screen.
+- 13. 3.04: a kneel-down at your own 1 is a safety, as in the NFL (the quarterback goes down in his end zone).
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 
