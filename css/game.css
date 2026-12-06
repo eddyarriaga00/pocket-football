@@ -380,7 +380,7 @@ html.big .pc{flex-wrap:wrap}
 .seg.sds button{display:flex;align-items:center;justify-content:center;gap:7px;height:34px}
 .seg.sds i{width:9px;height:9px;border-radius:50%;outline:1.5px solid rgba(255,255,255,.35);flex:none}
 .kits em{align-self:center;font-style:normal;font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
-.pc.k{grid-template-columns:auto 1fr auto}
+.pc.k{grid-template-columns:auto minmax(0,1fr) auto}
 .pc.k .ovr{grid-column:3}
 .pc .kit{grid-row:1/3;width:48px;height:64px;margin:-4px 0 -4px -4px}
 .fin{text-align:center}
@@ -412,9 +412,10 @@ table.lg.wd tr:nth-child(2) td:first-child{font-weight:700}
 tr.me td{color:var(--acc);font-weight:700}
 
 /* career */
-.pc{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 18px}
+.pc{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 18px}
 .pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--acc))}
-.pc h3{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(14px,5.2vw,19px);line-height:1.1;letter-spacing:.01em;text-transform:uppercase;overflow-wrap:break-word}   /* a long double name breaks at its hyphen on a small phone, not in the middle of a word (it was "Montgomer / y-Okafor" at 320 wide) */
+.pc>div:not(.ovr){container-type:inline-size}
+.pc h3{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(14px,5.2vw,19px);font-size:min(clamp(14px,5.2vw,19px),max(12px,calc(100cqi / (var(--n,8) * .82))));line-height:1.1;letter-spacing:.01em;text-transform:uppercase;overflow-wrap:break-word}   /* a long double name breaks at its hyphen on a small phone, not in the middle of a word (it was "Montgomer / y-Okafor" at 320 wide) */
 .pc p{margin:3px 0 0;color:var(--mute);font-size:12px;line-height:1.45}
 .pc .ovr{grid-row:1/3;grid-column:2;text-align:center;font-family:var(--display);font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .pc .ovr small{display:block;margin-top:3px;font-size:10px;letter-spacing:.14em;color:var(--mute);font-weight:700}
@@ -1403,7 +1404,8 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .hcard img{position:absolute;z-index:0;right:-4%;bottom:-6%;height:124%;width:auto;max-width:62%;object-fit:contain;object-position:50% 100%;pointer-events:none}
 .hcard .hk{font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 .hcard b{max-width:64%;font-family:var(--display);font-stretch:108%;font-weight:800;font-size:clamp(20px,6.6vw,30px);line-height:1;text-transform:uppercase;color:#fff;overflow-wrap:break-word}
-.hcard b.long{font-size:clamp(15px,5vw,22px)}   /* a long double name: smaller, so it breaks at its hyphen and not inside a word */
+.hcard b.long{font-size:clamp(15px,5vw,22px);font-size:min(clamp(15px,5vw,22px),max(12px,calc(64cqi / (var(--n,9) * .88))))}   /* a long name: smaller, so it breaks at its hyphen and not inside a word; a long single word shrinks to fit the tile (3.06; where container units are missing the first size stands) */
+.hcard{container-type:inline-size}
 .hcard .hs{max-width:60%;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.86)}
 .hcard .hgo{margin-top:10px;padding:8px 15px;border-radius:999px;background:#fff;color:#06101f;font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .hcard:active{transform:scale(.99)}
