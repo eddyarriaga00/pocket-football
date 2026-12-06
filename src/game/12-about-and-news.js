@@ -56,6 +56,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.16', 'December 2026', ['On the home screen, your career and season lines keep each number with its word, so season 1 no longer breaks across two lines.']],
     ['3.15', 'December 2026', ['On narrow phones the Social feed\'s section buttons no longer run their words together.']],
     ['3.14', 'December 2026', ['On narrow phones the season tabs and your career\'s stats tabs no longer run their labels together.']],
     ['3.13', 'December 2026', ['How to play: the Controller page now shows every button, including A to kick, LB and RB tackles on defense, the pass-rush moves, and fast forward and skip while you watch a drive.']],
