@@ -599,6 +599,9 @@
     }
     /* the play is scored from where the ball ended up, by whoever has it */
     ps.carrier = p || Object.assign({}, f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: clamp(b.y, -9.5, 109.5) });
+    /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
+       side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
+    f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
     if (p && (p.team === 0 ? b.y >= 100 : b.y <= 0)) finish('td');  // fallen on in the end zone he is attacking
     else if (own) finish(p ? 'tackle' : 'oob');
     else finish('fumble', { team: p.team });

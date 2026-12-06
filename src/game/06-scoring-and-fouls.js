@@ -468,6 +468,17 @@
     const y = c.y + (kind === 'tackle' && ps.fall ? ps.fall : 0);  // where the officials spot him (see the challenge below): where his fall forward ends (2.62)
     if (me && ps.tackler === me) G.my.tkl++;
     credit(ps.tackler, 'tkl', 1);
+    if (kind === 'oob' && ps.fum && ps.fum.tb) {
+      // fumbled out of the end zone it was attacking: a touchback, the defense's ball at its 20 (see recover)
+      const d = 1 - off;
+      FIN.stop = true;
+      FIN.big = 'Touchback';
+      FIN.sub = `Fumbled out of the end zone · ${tname(d)} ball`;
+      G.stats[off].to++;
+      react(d, 1.1, 3);
+      setBall(d, d === 0 ? 20 : 80, FW / 2);
+      return;
+    }
     if (ps.mode === 'ko') {
       finishReturn(c, t, x, y, dir, me);
     } else if (t !== off && ps.fum && ps.fum.scoop) {

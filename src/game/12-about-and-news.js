@@ -27,7 +27,7 @@
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked extra point is live too: the try is over once the kicking side has it, but the defense may run it back into the other end zone for two points of its own. A blocked punt is dead.'],
-      ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20.']]],
+      ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20. A fumble that goes out of bounds in the end zone the offense is attacking is a touchback too: the defense’s ball at its 20.']]],
     ['Overtime', 'clock', [
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
@@ -56,6 +56,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.18', 'December 2026', ['A fumble that goes out of bounds in the end zone the offense is attacking is now a touchback, the defense\'s ball at its 20, as in the NFL.']],
     ['3.17', 'December 2026', ['Milestones, career trophies and Training camp keep each number on the same line as what it counts, like 50 points or 1,000 yards.']],
     ['3.16', 'December 2026', ['On the home screen, your career and season lines keep each number with its word, so season 1 no longer breaks across two lines.']],
     ['3.15', 'December 2026', ['On narrow phones the Social feed\'s section buttons no longer run their words together.']],
