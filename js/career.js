@@ -1162,7 +1162,8 @@
     const all = (C.lnews || []).filter(n => n.s === C.season), list = newsTab === 'mine' ? all.filter(n => n.t === C.team) : newsTab === 'league' ? all.filter(n => n.t !== C.team) : all;
     const weeks = [];
     for (const n of list) {
-      if (!weeks.length || weeks[weeks.length - 1].w !== n.w) weeks.push({ w: n.w, items: [] });
+      const w = String(n.w).replace(/^Week (\d+)$/, 'Wk $1');  // a save from before 3.09 filed chapter stories as "Week 1"
+      if (!weeks.length || weeks[weeks.length - 1].w !== w) weeks.push({ w, items: [] });
       weeks[weeks.length - 1].items.push(n);
     }
     const row = n => {
@@ -1494,6 +1495,8 @@
     star: 'The whole league knows your name. Play like it every week.',
     veteran: 'Older than most of the room. Show them how it is done.' })[c.stage];
   /* goals met since the hub was last open: paid and said once */
+  /* the week a chapter story belongs to: the last game's, as the game's own stories are filed (3.09: it was "Week 1" beside "Wk 1", two groups for one week) */
+  const lastWk = () => (C.log[C.log.length - 1] || {}).wk || LG.short(C);
   function chapterPay() {
     const c = chapter(), got = c.list.filter(g => g.v >= g.of && !C.chap.done.includes(g.id));
     if (!got.length) return;
@@ -1502,12 +1505,12 @@
     const has = id => got.some(g => g.id === id);
     if (c.stage === 'camp' && has('job')) {
       C.trust = clamp(C.trust + 8, 5, 100);
-      addNews([{ s: C.season, w: `Week ${C.log.length}`, k: 'you', t: C.team, x: `${C.name} wins the camp battle and is named the starter.` }]);
+      addNews([{ s: C.season, w: lastWk(), k: 'you', t: C.team, x: `${C.name} wins the camp battle and is named the starter.` }]);
     }
     if (c.stage === 'mentor' && has('men')) {
       const so = social();
       so.hype = clamp(so.hype + 5, 0, 100);
-      addNews([{ s: C.season, w: `Week ${C.log.length}`, k: 'you', t: C.team, x: `Rookie ${C.chap.rookie} credits ${C.name}: \u201cHe taught me how to be a pro.\u201d` }]);
+      addNews([{ s: C.season, w: lastWk(), k: 'you', t: C.team, x: `Rookie ${C.chap.rookie} credits ${C.name}: \u201cHe taught me how to be a pro.\u201d` }]);
     }
     C.xp += CHAP_XP * got.length;
     C.xpTotal += CHAP_XP * got.length;

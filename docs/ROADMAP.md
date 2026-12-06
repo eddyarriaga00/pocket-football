@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c3ce571`, before 3.09 the career News week groups (2026-12-06)
   - `210f797`, before 3.08 the running clock after offensive pre-snap fouls (2026-12-06)
   - `2106e1e`, before 3.07 the untimed down (2026-12-06)
   - `89e765d`, before 3.06 fitting long names (2026-12-06)
@@ -4230,6 +4231,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:24 3.08 (loop 2026-12-06, 17): flag() and delayOfGame() set G.runoff = 0, which stops the game clock until the snap: a false start late in a half with no timeouts saved time for 5 yards. In the NFL the offense's foul before the snap leaves a running clock running (it restarts once the ball is set); the defense's (offside) stops it. flag() keeps G.runoff when the foul is the offense's and the clock was running; delayOfGame keeps it. The ten-second runoff in the last minute is not modelled (scaled to these quarters it is under two seconds). Measured over six bot-played games: offensive fouls on a running clock kept it running on the next call sheet, on a stopped clock left it stopped; the defense's offside stopped it. Trace unchanged (the clock between plays runs in played games only). Rule book line updated.
 
+- 03:28 3.09 (loop 2026-12-06, 18): the News tab groups stories by their week label; game stories carry LG.short (Wk 1) and the chapter stories (camp battle won, the rookie's thanks) wrote Week ${C.log.length}, so Week 1 and Wk 1 sat as two groups. Chapter stories take the last game's own label (lastWk, from C.log), and the grouping reads an old Week N as Wk N, so saves made before this merge too. Checked on a save with both: one Wk 1 group of 8; two career games after, no errors.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5221,6 +5224,7 @@ Done (count, release, what):
 - Summary after fifteen (written 3.06): leaving a game closes stray sheets, a loading screen on first visits, the kneel-down safety, the field goal distance on its card, long names that fit. Overtime ties logged for the owner. Trace unchanged; audits clean; nothing on a real phone.
 - 16. 3.07: the untimed down: a half or the game cannot end on an accepted defensive foul (pass interference on a last-play throw, and the rest), as in the NFL.
 - 17. 3.08: the offense's own pre-snap foul (false start, illegal formation, delay of game) no longer stops a running clock, so it cannot be used to save time.
+- 18. 3.09: career News files chapter stories under the game's week, so a week is one group (it showed Week 1 and Wk 1 apart).
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
@@ -5230,7 +5234,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 17 done by 03:25, the next summary is due after 20):
+Queue (look first, then fix what is real; 18 done by 03:33, the next summary is due after 20):
 - Career screens at 390x844 and 320x568 by eye: News, Social, Stats, Upgrade, the draft, the press conference.
 - The free play's Accept / Decline sheet and the challenge sheet at 320x568 (staged).
 - The Online screen's layout, read only (it reads the live chat: never post, never sign in).
