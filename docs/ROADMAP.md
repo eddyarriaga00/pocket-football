@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `67e31f4`, before 2.93 holding the picture while paused (2026-12-06)
   - `ef41bb4`, before 2.92 the pinned Exhibition Kick off button (2026-12-06)
   - `92ca68a`, before 2.91 fixes from a full bug test: keyboard and controller kicks, yards to go at the 1, camp (2026-12-06)
   - `bd35fe0`, before 2.72 speed-ups: pose and draw work trimmed, player spacing check (2026-12-01)
@@ -4182,6 +4183,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:24 2.92 (loop 2026-12-06, 1 of 5): Exhibition's Kick off sat 1.6 phone screens down at 390x844, under both team lists and the settings; .go.dock keeps it sticky at the foot of the scrolling .menu with a backing below and a fade above. Audit at 320x568 top, middle and bottom clean; the controller ring reaches all 36 buttons (I.reach).
 
+- 02:26 2.93 (loop 2026-12-06, 2 of 5): render() returns while G.paused once the picture is drawn (heldPic, in 01 beside resize, which clears it because a new size clears the canvases); covers the pause sheet (80% veil over the field) and the tutorial's coach cards. Counted R3.render calls: one on pausing, one after a resize while paused, drawing again on Resume. Trace unchanged 1112154124; the skip player clean. Not measured on a phone's battery.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5154,9 +5157,9 @@ fires at :13 and :43 and stops at 9:00.
 
 Done (count, release, what):
 - 1. 2.92: Exhibition's Kick off button stays at the foot of the screen (it was 1.6 screens down at 390x844).
+- 2. 2.93: a paused game holds its last picture instead of drawing the stadium 60 times a second behind the sheet.
 
 Queue (look first, then fix what is real):
-- The paused game redraws the whole stadium 60 times a second: hold the picture while the pause sheet is up.
 - Other long setup screens (camp drill, season setup, career creation): is their start button off screen?
 - In-game screens at 320x568: the play-call sheet, the results, the press conference.
 - Season tile icon shows the team's abbreviation "NO" in a circle, which reads as the word "no".

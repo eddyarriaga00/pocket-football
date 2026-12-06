@@ -202,7 +202,11 @@
 
   applyTheme();
 
+  /* While the game is paused the field does not move: it is drawn once and the picture held (2.93), not drawn again
+     sixty times a second behind the pause sheet. A new size clears the canvases, so it is drawn again then. */
+  let heldPic = false;
   function resize() {
+    heldPic = false;
     const r = app.getBoundingClientRect();
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = r.width || 1;

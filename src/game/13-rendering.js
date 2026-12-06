@@ -573,6 +573,8 @@
   function render() {
     const top = scr.firstElementChild;
     if (top && top.classList.contains('solid')) return;  // a full screen is covering the field
+    if (G.paused && heldPic) return;  // paused: the picture drawn when it stopped is still up
+    heldPic = !!G.paused;
     TAGS.length = 0;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {

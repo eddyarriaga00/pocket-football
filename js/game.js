@@ -203,7 +203,11 @@
 
   applyTheme();
 
+  /* While the game is paused the field does not move: it is drawn once and the picture held (2.93), not drawn again
+     sixty times a second behind the pause sheet. A new size clears the canvases, so it is drawn again then. */
+  let heldPic = false;
   function resize() {
+    heldPic = false;
     const r = app.getBoundingClientRect();
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = r.width || 1;
@@ -9268,6 +9272,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.93', 'December 2026', ['Lighter on your battery while paused: the field is drawn once and held, instead of 60 times a second behind the pause menu.']],
     ['2.92', 'December 2026', ['The Kick off button on the Exhibition screen stays in reach at the bottom while you pick teams and settings.']],
     ['2.91', 'December 2026', ['With a keyboard or controller you can kick field goals, extra points and kickoffs again: stop the marker in the green with Space or A. On a touch screen they stay swipe only.', 'Repeated flags at your own 1-yard line no longer add to the yards you need for a first down.', 'Repeating a field goal from your last game shows a whole number of yards, and the field goal button in Training camp no longer touches Free practice.']],
     ['2.90', 'December 2026', ['The 3D stadium and uniforms need less temporary memory to load. Players share the shapes used for jersey names and numbers.']],
@@ -10465,6 +10470,8 @@
   function render() {
     const top = scr.firstElementChild;
     if (top && top.classList.contains('solid')) return;  // a full screen is covering the field
+    if (G.paused && heldPic) return;  // paused: the picture drawn when it stopped is still up
+    heldPic = !!G.paused;
     TAGS.length = 0;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
