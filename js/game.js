@@ -9272,6 +9272,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.96', 'December 2026', ['When a career season ends, awards night, the All-Star Game and the contract offers lead back to Career Home, where the next step is.']],
     ['2.95', 'December 2026', ['After a game, Back to menu and Continue stay on screen while you scroll the box score, in exhibitions, seasons, careers and the All-Star Game.']],
     ['2.94', 'December 2026', ['Start practice, Start season and Start career also stay in reach at the bottom of their screens.']],
     ['2.93', 'December 2026', ['Lighter on your battery while paused: the field is drawn once and held, instead of 60 times a second behind the pause menu.']],
