@@ -39,7 +39,7 @@
       ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
-      ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask and unnecessary roughness (a late hit out of bounds).'],
+      ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask, a horse-collar tackle (pulling a runner down by the back of his collar), a hip-drop tackle (dropping the hips onto his legs) and unnecessary roughness (a late hit out of bounds).'],
       ['ball', 'Intentional grounding', 'A throw to nobody from inside the pocket to escape a sack: loss of down and the ball back where he threw it, at least 10 yards. From his own end zone it is a safety.'],
       ['run', 'Block in the back', 'On a kick or punt return: 10 yards from where the return ended. A return for a touchdown can be called back.'],
       ['split', 'Half the distance', 'No penalty moves the ball more than half way to the goal line.'],
@@ -60,6 +60,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.28', 'December 2026', ['Two more NFL personal fouls: the horse-collar tackle (pulling a runner down from behind by his collar) and the hip-drop tackle. Each is 15 yards and an automatic first down.']],
     ['3.27', 'December 2026', ['Two NFL fumble rules: a fumble that goes forward and out of bounds comes back to where it came out, and on fourth down or after the two-minute warning a team-mate who falls on a fumble ahead of the spot has it where it came out, so no touchdown from a fumble forward into the end zone.']],
     ['3.26', 'December 2026', ['No try after a touchdown that ends the game, as in the NFL: an overtime touchdown wins it at once, and a touchdown on the last play of the game skips the kick when one or two more points cannot change who wins.']],
     ['3.25', 'December 2026', ['The NFL\'s momentum rule now covers kick and punt returns: a returner carried into his end zone from inside his 5 keeps the ball where he caught it, and one who backs into the end zone from farther out and is downed there gives up a safety.']],

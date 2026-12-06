@@ -622,7 +622,14 @@
 
   /* a flag after the whistle on the man with the ball (watched games): a facemask on the tackle, a shove out of bounds */
   function lateFlags(kind, c, off) {
-    if (kind === 'tackle' && c && c.team === off && !ps.turnover && !ps.lateFlag && ps.tackler && watched() && Math.random() < 0.012) ps.lateFlag = 'Facemask';  // a hand in the bars on the way down
+    if (kind === 'tackle' && c && c.team === off && !ps.turnover && !ps.lateFlag && ps.tackler && watched()) {
+      /* a hand in the bars on the way down; and (3.28) the two banned tackles: grabbing the back of the collar to pull
+         a runner down from behind, and dropping the hips and full weight onto his legs. 15 yards and a first down. */
+      const r = Math.random(), behind = (ps.tackler.y - c.y) * (off === 0 ? 1 : -1) < -0.3;
+      if (r < 0.012) ps.lateFlag = 'Facemask';
+      else if (behind && r < 0.022) ps.lateFlag = 'Horse-collar tackle';
+      else if (r > 0.9995) ps.lateFlag = 'Hip-drop tackle';
+    }
     if (kind === 'oob' && c && c.team === off && !ps.turnover && !ps.lateFlag && watched() && P.some(o => o.team !== off && !o.down && hyp(o.x - c.x, o.y - c.y) < 1.4) && Math.random() < 0.1) ps.lateFlag = 'Unnecessary roughness';  // a shove after he is out
   }
 

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `098a0b8`, before 3.28 (horse-collar and hip-drop fouls) (2026-12-06)
   - `0744e52`, before 3.27 (fumble rules) (2026-12-06)
   - `3e7d85d`, before 3.26 (no try after a game-ending touchdown) (2026-12-06)
   - `581d97d`, before 3.25 the momentum rule on kick and punt returns (2026-12-06)
@@ -4286,6 +4287,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 15:51 3.26: no try after a game-ending touchdown (overtime, or the last play of regulation when the try cannot change the result). Staged: OT second possession 0-3 → TD 6-3 final; OT first possession → 7-0 and play on; last play down 3 → 6-3; last play down 7 → try played. Trace unchanged. Rule book line added; How to play's onside line now says before any kickoff (2026 rule).
 
 - 15:53 3.27: forward fumble out of bounds back to the spot of the fumble; fourth-down and two-minute fumble rule (only the fumbler may advance). Measured with fumbles forced 40x over 300 plays: early in a half 4 brought back (2 on fourth down, turned over on downs), 5 team-mate recoveries ahead kept; after the warning 3 brought back, none ahead kept. Trace unchanged.
+
+- 15:55 3.28: horse-collar tackle (tackles from behind, about 1 in 100) and hip-drop tackle (1 in 2,000 tackles), 15 yards and a first down through lateFoul; watched games only, so simulations and the trace are unchanged. Forced through a stubbed roll in two scripted exhibitions: both called and walked off, half the distance near the goal. The referee has no recorded clip for their names: he gives the yards and the first down.
 
 ## Morning hand-off
 
