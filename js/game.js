@@ -4101,13 +4101,23 @@
      whether it was a score) is written as FIN.name. */
   const FIN = {};
 
+  /* NFL: no try after a touchdown that ends the game, in overtime (it wins it) or on the last play of regulation when
+     one or two more points cannot change who wins (3.26) */
+  function tdEnds(t) {
+    if (G.drill || G.try2 != null) return false;
+    const ld = G.score[t] - G.score[1 - t], o = G.otS;  // the six already counted
+    if (G.ot) return !o || (ld > 0 && (t !== o.first || o.b));
+    return G.q === 4 && G.clock <= 0 && !G.untimed && (ld > 0 || ld < -2);
+  }
+
   function finishTouchdown(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team;
     G.score[t] += 6;
     /* the try: when you run the whole team you choose after the celebration; everyone else decides right here */
     let tryTxt = '';
-    if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
+    if (tdEnds(t)) tryTxt = ' · no try';  // NFL: the game is decided, so the try is not played
+    else if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
     else if (wantsTwo(t)) {
       const ok = rnd() < 0.48;  // the league converts a little under half
       if (ok) G.score[t] += 2;
@@ -9366,6 +9376,7 @@
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
       ['post', 'Extra point · 1', 'A kick snapped from the 15: a 33-yard kick.'],
       ['two', 'Two-point try · 2', 'One play from the 2-yard line in place of the kick. No clock, no flags.'],
+      ['flag', 'No try', 'After a touchdown that wins in overtime, or one on the last play of the game when one or two more points cannot change who wins, the try is not played.'],
       ['post', 'Field goal · 3', 'Snapped seven yards back to the holder, so the kick is 17 yards longer than the line is from the goal line. A miss gives the other side the ball where it was kicked from, or at its own 20 if that is better for it.'],
       ['shield', 'Kick formation', 'On a field goal or extra point the defense may put no more than six men on the line on either side of the snapper, and none may line up over him.'],
       ['shield', 'Safety · 2', 'The ball carrier is downed in his own end zone. His side then kicks the ball away from its own 20: a free kick.']]],
@@ -9407,6 +9418,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.26', 'December 2026', ['No try after a touchdown that ends the game, as in the NFL: an overtime touchdown wins it at once, and a touchdown on the last play of the game skips the kick when one or two more points cannot change who wins.']],
     ['3.25', 'December 2026', ['The NFL\'s momentum rule now covers kick and punt returns: a returner carried into his end zone from inside his 5 keeps the ball where he caught it, and one who backs into the end zone from farther out and is downed there gives up a safety.']],
     ['3.24', 'December 2026', ['The NFL\'s ten-second runoff: in the last minute of a half, a false start, delay of game or intentional grounding by the offense takes ten more seconds off the clock, unless the offense uses a timeout.']],
     ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
@@ -9792,7 +9804,7 @@
       ['shield', 'Their coach adapts', 'The other coach learns your game plan as you go. Lean on the run and he loads the box; throw every down and he plays two deep. Call the same play again and again and he keys on it: his men read it sooner. A note tells you when he does.'],
       ['post', 'Special', 'The Special tab has punts, field goals (swipe up toward the posts; with a keyboard or controller, stop the marker in the green), kneel and spike.'],
       ['voice', 'Hard count', 'Hard count, before the snap, barks a fake snap count: now and then a defender jumps offside for five free yards, and once in a while your own lineman flinches instead. One try a play.'],
-      ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Whenever you are behind, you can try an onside kick.'],
+      ['two', 'After a touchdown', 'After your touchdown you choose: kick for one point, or one play from the 2-yard line for two. Before any kickoff you can try an onside kick.'],
       ['clock', 'Time out', 'Time out (three a half) gives back the seconds that ran off after a play. Tap it right after the whistle or on the play-call sheet.']]],
     ['Defense', 'shield', [
       ['shield', 'Coverage', 'Before the snap, Audible steps through the coverage calls. Tap any of your defenders to play him, before the snap or during the play; Switch jumps to the one nearest the ball. Dive makes the tackle.'],

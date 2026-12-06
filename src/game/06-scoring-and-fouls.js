@@ -336,13 +336,23 @@
      whether it was a score) is written as FIN.name. */
   const FIN = {};
 
+  /* NFL: no try after a touchdown that ends the game, in overtime (it wins it) or on the last play of regulation when
+     one or two more points cannot change who wins (3.26) */
+  function tdEnds(t) {
+    if (G.drill || G.try2 != null) return false;
+    const ld = G.score[t] - G.score[1 - t], o = G.otS;  // the six already counted
+    if (G.ot) return !o || (ld > 0 && (t !== o.first || o.b));
+    return G.q === 4 && G.clock <= 0 && !G.untimed && (ld > 0 || ld < -2);
+  }
+
   function finishTouchdown(kind, arg) {
     const { c, los, dir, off, me } = FIN;
     const t = c.team;
     G.score[t] += 6;
     /* the try: when you run the whole team you choose after the celebration; everyone else decides right here */
     let tryTxt = '';
-    if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
+    if (tdEnds(t)) tryTxt = ' · no try';  // NFL: the game is decided, so the try is not played
+    else if (t === 0 && !AUTO && !QUIET && !G.drill && (!G.lock || !wantsTwo(t))) G.pat = t;  // your extra point is kicked by you (a career's coach still decides when to go for two)
     else if (wantsTwo(t)) {
       const ok = rnd() < 0.48;  // the league converts a little under half
       if (ok) G.score[t] += 2;

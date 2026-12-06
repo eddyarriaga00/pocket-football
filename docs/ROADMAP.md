@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `3e7d85d`, before 3.26 (no try after a game-ending touchdown) (2026-12-06)
   - `581d97d`, before 3.25 the momentum rule on kick and punt returns (2026-12-06)
   - `0f41e77`, before 3.24 the ten-second runoff (2026-12-06)
   - `504e5d4`, before 3.23 the kneel card's warning (2026-12-06)
@@ -4280,6 +4281,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 10:07 3.24 (asked: "if it's in the nfl you include it and do it", so the NFL rules left out tonight go in): tenSecond(off) in 06: in the last minute of the second or fourth quarter or overtime, a foul by the offense that stops the clock (flag() on a running clock, delayOfGame on a running clock, grounding) takes ten seconds off; an offense with a timeout spends it instead and the clock stops; a defense that is behind declines; out of time, the period ends. Staged by forcing a false start at the snap with 40 seconds left: trailing without timeouts 40 to 29.7 and running; with one, the timeout spent and the clock stopped; leading, nothing; at 1:30, nothing; at 0:06, the clock to 0. Trace unchanged; three chaos games clean. Rule book line.
 
 - 10:10 3.25 (asked: NFL rules in): finishReturn gave a touchback whenever the returner was downed in his own end zone, wherever he got the ball (a kickoff caught at the 12 and taken back into the end zone came out to the 35). ps.gotY now records where the returner gained it (a kickoff caught in the air, a bouncing kickoff picked up, a punt caught), and finishReturn applies the momentum rule as 3.20 does for the defense: got it in the end zone, the touchback as before; in the field within his 5, back to that spot; farther out, a safety (defSafety). Staged on a kickoff (the real catch spots were recorded: 0.9, 8.8, 1.2): got it at -1, touchback at the 35; at the 3, the ball at the 3; at the 12, Safety, 0-2. Trace unchanged; three chaos games, a watched game and two career games clean. The rule book's Momentum line covers kicks.
+
+- 15:51 3.26: no try after a game-ending touchdown (overtime, or the last play of regulation when the try cannot change the result). Staged: OT second possession 0-3 → TD 6-3 final; OT first possession → 7-0 and play on; last play down 3 → 6-3; last play down 7 → try played. Trace unchanged. Rule book line added; How to play's onside line now says before any kickoff (2026 rule).
 
 ## Morning hand-off
 
