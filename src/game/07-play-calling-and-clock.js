@@ -520,6 +520,7 @@
     return OFF.find(p => p.n === name) || PG.playbook?.calls().find(p => p.n === name);
   }
   function begin(repeat) {
+    if (!G.ros) return;  // a card from a sheet the game has already left behind (3.13)
     if (repeat !== true) pracCalls();
     if (G.op.quick) return quickPlay();
     scr.innerHTML = '';

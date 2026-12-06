@@ -56,6 +56,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.13', 'December 2026', ['How to play: the Controller page now shows every button, including A to kick, LB and RB tackles on defense, the pass-rush moves, and fast forward and skip while you watch a drive.']],
     ['3.12', 'December 2026', ['After a free play, the Decline choice shows the same yards as the play\'s result above it.']],
     ['3.11', 'December 2026', ['In your career\'s Upgrade tab, the Spend for me after games switch sits at the right edge like every other switch.']],
     ['3.10', 'December 2026', ['Online: your own chat messages show your name and the time clearly on any accent color, and the Play a friend button is laid out properly.']],
@@ -447,10 +448,11 @@
   const HOW_KEYS = [['Arrows', 'Move'], ['W A S D', 'Move'], ['Space', 'Snap, sprint, kick'], ['1–5', 'Hold, let go: throw'], ['J', 'Juke, swim'], ['K', 'Spin'], ['L', 'Power, bull rush'], ['H', 'Hurdle'], ['Q', 'Switch'], ['E', 'Dive'], ['F', 'Hit'], ['R', 'Strip'], ['T', 'Time out'], ['V', 'Audible'], ['X', 'Flip'], ['Y', 'Press or off, wrap tackle'], ['I', 'Cut tackle'], ['U', 'Double team'], ['G', 'Hard count, onside kick'], ['C', 'Call for the ball'], ['B', 'Pump fake'], ['N', 'Slide'], ['O', 'Protection'], ['P', 'Pause'], ['− =', 'Zoom']];
   const HOW_PAD = [
     ['Any time', [['Stick', 'Move'], ['RT', 'Sprint'], ['R stick', 'Zoom'], ['Start', 'Pause'], ['View', 'Time out']]],
-    ['Before the snap', [['A', 'Snap'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
+    ['Before the snap', [['A', 'Snap, kick'], ['Y', 'Hard count, onside'], ['X', 'Motion'], ['LB', 'Audible'], ['RB', 'Flip'], ['LT', 'Protect']]],
     ['Passing', [['A B X Y RB', 'Hold, let go: throw'], ['LB', 'Away'], ['LT', 'Pump']]],
-    ['Running', [['A', 'Power'], ['B', 'Juke'], ['X', 'Spin'], ['Y', 'Hurdle']]],
-    ['Defense', [['A', 'Dive'], ['B', 'Switch'], ['X', 'Hit'], ['Y', 'Strip']]]
+    ['Running, pass rush', [['A', 'Power, bull rush'], ['B', 'Juke, swim'], ['X', 'Spin'], ['Y', 'Hurdle']]],
+    ['Defense', [['A', 'Dive'], ['B', 'Switch'], ['X', 'Hit'], ['Y', 'Strip'], ['LB', 'Wrap'], ['RB', 'Cut']]],
+    ['Watching a drive', [['A', 'Fast forward'], ['B', 'Skip drive']]]
   ];
   function showHow() {
     const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HOW_ICON[k]}</svg>`, caps = l => `<div class="kcs">${l.map(([k, a]) => `<span class="kc"><kbd>${k}</kbd>${a}</span>`).join('')}</div>`;

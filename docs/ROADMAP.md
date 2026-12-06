@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ea9cfe3`, before 3.13 the controller page of How to play (2026-12-06)
   - `92184cd`, before 3.12 the free play's yards (2026-12-06)
   - `2368ad7`, before 3.11 the Upgrade tab's switch (2026-12-06)
   - `a0bde70`, before 3.10 the Online screen's two fixes (2026-12-06)
@@ -4242,6 +4243,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:48 3.12 (loop 2026-12-06, 21): staged the free play's Accept / Decline sheet at 320x568 (dev.html, Math.random answering 0.01 except under rnd, so the defense jumps at the snap and nothing else is forced): it fits and the audit is clean, but the play's banner rounded the gain (+15 yards) while Decline floored it (keep +14, 3rd & 1). Decline rounds too: three staged sheets read +14 / keep +14, +13 / keep +13. Trace unchanged.
 
+- 04:18 3.13 (loop 2026-12-06, 22): HOW_PAD against GMAP: A also kicks (since 2.91), defense has LB wrap and RB cut, the running buttons are the pass-rush moves too (A bull, B swim, X spin), and watching a drive A is fast forward and B skip drive; none of it was on the page. Rows updated, a Watching a drive row added; at 320x568 the page audits clean. With it, begin() returns when the game is gone (G.ros), the one TypeError seen tonight, which only a test forcing the state mid-scene produced. Trace unchanged, an exhibition clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5238,6 +5241,7 @@ Done (count, release, what):
 - 20. 3.11: career Upgrade: the Spend for me after games switch sits at the right edge, as every other switch does.
 - Summary after twenty (written 3.11): the untimed down and the running clock after the offense's own pre-snap foul (NFL), career News weeks kept together, the Online screen's chat names and Play a friend, the Upgrade switch. Trace unchanged; audits clean; nothing on a real phone.
 - 21. 3.12: the free play's Decline button gives the yards as the play's banner does (it said keep +14 under a +15 banner).
+- 22. 3.13: How to play's Controller page lists what the buttons really do (A kicks, LB wrap and RB cut on defense, the pass-rush moves, fast forward and skip drive).
 - (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
@@ -5248,8 +5252,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 21 done by 03:48, the next summary is due after 25):
-- With the next fix: begin() could return when G.ros is gone (a play card clicked after the game state was reset; seen only when a test forced the state mid-scene, stack mkP < mkRel < setupPlay < begin).
+Queue (look first, then fix what is real; 22 done by 04:18, the next summary is due after 25):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)
