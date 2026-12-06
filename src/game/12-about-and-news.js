@@ -56,6 +56,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.19', 'December 2026', ['The empty Hall of Fame is shorter: it no longer says twice how a retired career gets in.']],
     ['3.18', 'December 2026', ['A fumble that goes out of bounds in the end zone the offense is attacking is now a touchback, the defense\'s ball at its 20, as in the NFL.']],
     ['3.17', 'December 2026', ['Milestones, career trophies and Training camp keep each number on the same line as what it counts, like 50 points or 1,000 yards.']],
     ['3.16', 'December 2026', ['On the home screen, your career and season lines keep each number with its word, so season 1 no longer breaks across two lines.']],

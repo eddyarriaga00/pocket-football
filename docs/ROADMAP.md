@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `22601a7`, before 3.19 the Hall of Fame's empty note (2026-12-06)
   - `6a21480`, before 3.18 the fumble out of the end zone (2026-12-06)
   - `51c6f09`, before 3.17 numbers kept with their units (2026-12-06)
   - `cac961e`, before 3.16 the home lines' numbers (2026-12-06)
@@ -4260,6 +4261,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:55 3.18 (loop 2026-12-06, 27): recover(null) gave a loose ball out of bounds back to the fumbling side at the spot, which setBall clamps to the 1: a fumble out through the end zone the offense attacks kept the ball at the 1. In the pro game it is a touchback. recover marks ps.fum.tb (not on a kick or a blocked kick, only the offense's own fumble, out beyond its goal line); finishTackleOrOut turns it into a touchback, the defense's ball at its own 20, a turnover. Staged at the 5: out of the end zone, Touchback, defense at its 20, a turnover on the sheet (twice); out at the 3, the offense keeps it; out of its own end zone, a safety, as before. Trace unchanged (no such fumble in it); two chaos games clean. Rule book line.
 
+- 04:58 3.19 (loop 2026-12-06, 28): the Hall of Fame with nobody in it read 'Retire a career to put it to the vote' and under it 'A career you retire from its Retire screen is put to the vote here'; the note is now Nobody yet. Audit on the screen clean. Also checked with nothing to change: the menus' contrast with the red, violet, blue, magenta and orange accents (no findings); Escape and P pause and resume.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5263,6 +5266,8 @@ Done (count, release, what):
 - Summary after twenty-five (written 3.16): the free play's yards, the controller page, evenly spaced tab rows on small phones (season, stats, Social), home lines that keep their numbers. Checked: sound on, franchise mode, the free play sheet, the combine and draft, every tab row's spacing in menus and games. Trace unchanged; nothing on a real phone.
 - 26. 3.17: milestones, career trophies and camp drills keep a number on the line of its unit ("50 / points", "1,000 / yards", "140 / yards" broke apart).
 - 27. 3.18: a fumble by the offense that goes out of bounds in the end zone it is attacking is a touchback, the defense's ball at its 20, as in the NFL (it was the offense's ball at the 1).
+- 28. 3.19: the empty Hall of Fame says Nobody yet, once (it said how a career gets there twice).
+- (Checked: the menus' contrast with each of the five darkest accents, clean; Escape and P already pause.)
 - (Checked, nothing to change: scans over every screen and a 17-game career season for undefined, NaN or null on screen, for 1 games and the like, and for long decimals: only versions and dash times; a missed field goal is spotted at the kick or the 20 as in the NFL.)
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
 - (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
@@ -5275,7 +5280,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 27 done by 04:55, the next summary is due after 30):
+Queue (look first, then fix what is real; 28 done by 04:58, the next summary is due after 30):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)

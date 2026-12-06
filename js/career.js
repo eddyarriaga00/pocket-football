@@ -2882,7 +2882,7 @@
   ${fresh ? `<div class="nx aw${fresh.inducted ? ' won' : ''}"><small>The vote · class of ${fresh.cls}</small><h4>${fresh.inducted ? `${esc(fresh.name)} is a hall of famer` : `${esc(fresh.name)} falls short`}</h4>
   <p>${esc(fresh.verdict)} · case ${fresh.score}${fresh.inducted ? '' : ' of the 70 it takes'}</p></div>` : ''}
   ${hall.length ? hall.map(e => `<div class="pc hof${hofKit(e) ? ' k' : ''}" style="--c:${e.c1}">${hofKit(e)}<div><h3>${esc(e.name)}</h3><p>#${e.num} · ${esc(e.pos)} · ${esc(e.team)}<br>${esc(e.line)}${e.honors && e.honors.length ? `<br>${esc(honors(e))}` : ''}</p><div class="pcc"><span>${e.seasons} season${e.seasons === 1 ? '' : 's'}</span><span>${e.games} game${e.games === 1 ? '' : 's'}</span><span>${e.rings} title${e.rings === 1 ? '' : 's'}</span>${e.age ? `<span>retired at ${e.age}</span>` : ''}</div></div><div class="ovr">${e.score}<small>${e.inducted ? 'HOF' : 'CASE'}</small></div></div>`).join('')
-    : '<p class="note">Nobody yet. A career you retire from its Retire screen is put to the vote here.</p>'}
+    : '<p class="note">Nobody yet.</p>'}
   ${'<div class="pc hof ghost" aria-hidden="true"><i></i></div>'.repeat(Math.max(0, 3 - hall.length))}
   ${fresh ? '<button class="go" id="hnew">Start a new career</button>' : ''}</div>`;
     $('#bk').onclick = fresh ? () => showCreate() : () => PG.showMenu();
