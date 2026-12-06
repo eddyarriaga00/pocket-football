@@ -570,16 +570,24 @@
     } else if (me.asg === 'rush') gline(me.x, me.y, ps.qb.x, ps.qb.y, 0.12, 'rgba(255,107,107,.8)');
   }
 
+  let menuOdd = false, menuDt = 0;
   function render() {
     const top = scr.firstElementChild;
     if (top && top.classList.contains('solid')) return;  // a full screen is covering the field
     if (G.paused && heldPic) return;  // paused: the picture drawn when it stopped is still up
     heldPic = !!G.paused;
+    /* behind the menus the stadium drifts slowly under a dark veil: every other frame is enough (2.97). The time of
+       the frame left out is handed on, so the camera keeps its pace. */
+    if (R3 && G.state === 'menu') {
+      menuDt += FDT;
+      if ((menuOdd = !menuOdd)) return;
+    }
     TAGS.length = 0;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3) {
       ctx.clearRect(0, 0, W, H);
-      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, FDT);
+      R3.render({ G, P, ps, cam, flipView: !!G.netGuest, scene: G.state === 'scene' ? G.scene : null, teams: TEAMS, acc: ACC, shake, isCtl, down: G.dnTxt || '', plain: SET.cin === false, env: G.env, fx: SET.fx !== false && !LOW.fx, alt: G.alt || null, zoom: SET.zoom, detail: SET.detail !== false && !LOW.detail, charge: G.chg && G.state === 'live' ? pwOf(G.chg.t) : -1 }, G.state === 'menu' ? menuDt : FDT);
+      menuDt = 0;
       if (shake > 0) shake -= FDT;
     } else {
       if (shake > 0) {

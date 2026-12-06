@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b589a4e`, before 2.97 drawing the menu stadium every other frame (2026-12-06)
   - `5468dbd`, before 2.96 career season end leading to Home (2026-12-06)
   - `37c85bd`, before 2.95 the pinned exits on the results sheets (2026-12-06)
   - `a586b53`, before 2.94 the pinned start buttons on practice, season and career setup (2026-12-06)
@@ -4194,6 +4195,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:32 2.96 (loop 2026-12-06, 5 of 5): five showHub('season') calls from before Career Home existed (after awards night, declining or finishing the All-Star Game, quitting it, Back from the contract offers) now showHub('home'): the standings tab left the player looking for the offers. Played a career season to its end: scene, awards, invite declined, then Home with See the offers; Back from the offers returns to Home. No errors.
 
+- 02:35 2.97 (loop 2026-12-06, 6): on menus (G.state 'menu', field not covered by a solid screen) render() draws every other frame and hands the left-out frame's time on (menuDt), so frameCamera0's sixteen-second shots keep their pace; play, intro, scenes and replays draw every frame as before. Counted: R3.render calls halved on the home screen and the time passed equals the frames' time. Trace unchanged (render is not in it). Not looked at on a phone at 60 Hz or 120 Hz.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5171,6 +5174,7 @@ Done (count, release, what):
 - 4. 2.95: the way out of a finished game (Back to menu, Continue, To the podium) stays on screen on the results sheets.
 - 5. 2.96: after awards night, the All-Star Game and contract offers the career opens on Home (the next step), not the standings.
 - Summary after five (written 2.96): the setup and results screens keep their main button in reach at every phone size, a paused game stops drawing, and the season's end leads to Home. Trace unchanged throughout; audits clean; nothing tried on a real phone.
+- 6. 2.97: the stadium behind the menus is drawn every other frame (it drifts slowly under a 56 to 95% veil); the camera keeps its pace.
 
 Queue (look first, then fix what is real):
 - In-game screens at 320x568: the play-call sheet, the results, the press conference.
