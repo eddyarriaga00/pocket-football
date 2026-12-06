@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a0bde70`, before 3.10 the Online screen's two fixes (2026-12-06)
   - `c3ce571`, before 3.09 the career News week groups (2026-12-06)
   - `210f797`, before 3.08 the running clock after offensive pre-snap fouls (2026-12-06)
   - `2106e1e`, before 3.07 the untimed down (2026-12-06)
@@ -4233,6 +4234,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:28 3.09 (loop 2026-12-06, 18): the News tab groups stories by their week label; game stories carry LG.short (Wk 1) and the chapter stories (camp battle won, the rookie's thanks) wrote Week ${C.log.length}, so Week 1 and Wk 1 sat as two groups. Chapter stories take the last game's own label (lastWk, from C.log), and the grouping reads an old Week N as Wk N, so saves made before this merge too. Checked on a save with both: one Wk 1 group of 8; two career games after, no errors.
 
+- 03:33 3.10 (loop 2026-12-06, 19): the audit on the Online screen at 320x568 (read only: nothing posted, nobody signed in): (1) your own message (.msg.me, a bubble in the accent color) had its name and time in the default white, 1.03 to 1 on the white accent; they take --acc-ink as the words do. (2) Play a friend (.mode.vsb) put its title in the arrow's column because .mode b sets grid-column 2; the title and its line are column 1 now. Audit on the screen clean after; looked at by eye.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5225,6 +5228,8 @@ Done (count, release, what):
 - 16. 3.07: the untimed down: a half or the game cannot end on an accepted defensive foul (pass interference on a last-play throw, and the rest), as in the NFL.
 - 17. 3.08: the offense's own pre-snap foul (false start, illegal formation, delay of game) no longer stops a running clock, so it cannot be used to save time.
 - 18. 3.09: career News files chapter stories under the game's week, so a week is one group (it showed Week 1 and Wk 1 apart).
+- 19. 3.10: Online: your own chat messages show your name and time in the accent's ink (they were white on a light accent), and Play a friend lays out title, line and arrow as meant.
+- (Checked by eye at 390x844 and 320x568: career News, Social, Stats, the press conference; the timeout, two-point and challenge prompts audited clean at 320x568. The free play's Accept / Decline sheet did not come up in nine chaos games: not seen.)
 - (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
@@ -5234,10 +5239,9 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 18 done by 03:33, the next summary is due after 20):
-- Career screens at 390x844 and 320x568 by eye: News, Social, Stats, Upgrade, the draft, the press conference.
-- The free play's Accept / Decline sheet and the challenge sheet at 320x568 (staged).
-- The Online screen's layout, read only (it reads the live chat: never post, never sign in).
+Queue (look first, then fix what is real; 19 done by 03:33, the next summary is due after 20):
+- Career screens still to look at by eye: Upgrade, the draft.
+- The free play's Accept / Decline sheet at 320x568 (stage it: the chaos player answers it before a check).
 - NFL rules still to check against the rulebook before touching: a fair catch on a kickoff; the ten-second runoff.
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)

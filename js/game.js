@@ -9311,6 +9311,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.10', 'December 2026', ['Online: your own chat messages show your name and the time clearly on any accent color, and the Play a friend button is laid out properly.']],
     ['3.09', 'December 2026', ['Career News keeps each week\'s stories together. A chapter story, like winning the camp battle, used to start its own Week 1 group beside the Wk 1 stories.']],
     ['3.08', 'December 2026', ['A false start, illegal formation or delay of game by the offense no longer stops a running clock, as in the NFL, so you can\'t jump early on purpose to save time late in a half.']],
     ['3.07', 'December 2026', ['Untimed downs, as in the NFL: a half or the game no longer ends on a play where the defense fouls and you take the flag. Pass interference on a last-second throw now gives you one more play from the spot.']],
