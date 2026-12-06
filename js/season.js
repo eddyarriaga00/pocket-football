@@ -427,7 +427,7 @@
       scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>${won ? 'Victory' : res === 'T' ? 'Tie game' : 'Final'}</b><span>${wk} vs ${TEAMS[opp].ab}</span></div>
         ${top}${PG.partsHtml('sn', [['Team stats', stats], ['Scoring', (r.potdHtml || '') + (r.scoringHtml || '')], ['Player of the game', r.potgHtml || '']])}
         ${fin ? `<p class="note">${fin === 'Champion' ? 'Champions. The title is yours.' : 'Season over: ' + fin.toLowerCase() + '.'}</p>` : ''}${S.bye ? `<p class="note">Week ${S.bye.week + 1} is your bye week: the league plays on without you.</p>` : ''}
-        <button class="go" id="rc">Continue</button></div>`;
+        <button class="go dock" id="rc">Continue</button></div>`;
       PG.parts('sres', fresh);
       $('#rc').onclick = () => {
         PG.toMenu();

@@ -2835,7 +2835,7 @@
   ${mvp ? '<p class="note hi rec">All-Star Game MVP.</p>' : ''}
   <ul class="gl">${items.map(([l, v]) => `<li><span>${esc(l)}</span><b>+${fmt(v)}</b></li>`).join('')}<li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul>
   <p class="note">All-Star selections: ${C.allstars}. The game counts for no standings and no season line.</p>
-  <button class="go" id="rc">Continue</button></div>`;
+  <button class="go dock" id="rc">Continue</button></div>`;
     $('#rc').onclick = () => {
       PG.toMenu();  // off the field first: it is drawn from the team list the two sides are about to leave
       starOff();
@@ -3334,7 +3334,7 @@
         persist();
         scr.innerHTML = `<div class="sheet"><div class="shd"><b>Practice done</b><span>${line(m)}</span></div>
     <ul class="gl">${items.map(([l,v])=>`<li><span>${l}</span><b>+${fmt(v)}</b></li>`).join('')}<li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul>
-    <p class="note">Coach trust +3 (now ${C.trust}).</p><button class="go" id="rc">Continue</button></div>`;
+    <p class="note">Coach trust +3 (now ${C.trust}).</p><button class="go dock" id="rc">Continue</button></div>`;
         $('#rc').onclick = () => {
           PG.toMenu();
           showHub('up');
@@ -3567,7 +3567,7 @@
   ${items.map(([l,v])=>`<li><span>${l}</span><b>+${fmt(v)}</b></li>`).join('')}
   <li class="tot"><span>XP earned</span><b>+${fmt(xp)}</b></li></ul></div>
   <div data-pt="r2">${(r.potgHtml || '') + (r.potdHtml || '') + (r.scoringHtml || '') || '<p class="note">Nobody scored.</p>'}</div>
-  <button class="go" id="rc">To the podium</button></div>`;
+  <button class="go dock" id="rc">To the podium</button></div>`;
       PG.parts('res', fresh);
       $('#rc').onclick = () => {
         PG.toMenu();

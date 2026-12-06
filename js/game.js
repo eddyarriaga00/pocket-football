@@ -9272,6 +9272,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.95', 'December 2026', ['After a game, Back to menu and Continue stay on screen while you scroll the box score, in exhibitions, seasons, careers and the All-Star Game.']],
     ['2.94', 'December 2026', ['Start practice, Start season and Start career also stay in reach at the bottom of their screens.']],
     ['2.93', 'December 2026', ['Lighter on your battery while paused: the field is drawn once and held, instead of 60 times a second behind the pause menu.']],
     ['2.92', 'December 2026', ['The Kick off button on the Exhibition screen stays in reach at the bottom while you pick teams and settings.']],
@@ -9890,7 +9891,7 @@
     const s = G.score, a = G.stats, won = s[0] > s[1], tie = s[0] === s[1];
     scr.innerHTML = `<div class="sheet fin"><div class="shd"><b>${tie?'Final · tie':won?'You win':'Final'}</b><span>${G.ot?'Overtime':''}</span></div>
   ${finTop(G.ot ? 'Final · OT' : 'Final', 4)}
-  ${partsHtml('fn', [['Team stats', statTable()], ['Scoring', potdHtml() + scoringHtml(G.scores)], ['Leaders', potgHtml() + leadersHtml()]])}<button class="go" id="again">Back to menu</button></div>`;
+  ${partsHtml('fn', [['Team stats', statTable()], ['Scoring', potdHtml() + scoringHtml(G.scores)], ['Leaders', potgHtml() + leadersHtml()]])}<button class="go dock" id="again">Back to menu</button></div>`;
     parts('fin', keep !== true);
     $('#again').onclick = showMenu;
     if ($('#potd')) $('#potd').onclick = () => watchPotd(() => showFinal(true));
