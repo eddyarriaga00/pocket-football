@@ -5299,5 +5299,7 @@ holds about two: both fail and it is a tie. Keeping the pro tie rate would need 
 Queue (look first, then fix what is real; 31 done by 07:19, the next summary is due after 35):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
+- (Checked 07:48: the coach's fourth-down prompts at 320x568 audit clean and call as the pro game does; a chaos season on 3.22 clean, league table adding up. The README lists tonight's goal-line and end-of-half rules.)
+- The job's last run is 08:43 (it fires at :13 and :43 from 2 to 8): that run writes the night's final summary and deletes the job.
   under 12 ms with 95 cards.)
 - (Checked: the Season tile's "NO" is that team's abbreviation, as the NFL writes it. Left.)
