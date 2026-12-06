@@ -176,6 +176,12 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   a fumble out of bounds through the end zone you attack is a touchback; and the momentum rule decides a turnover
   downed in the defense's own end zone, and a kick or punt return downed in the returner's (back to the spot inside
   the 5, a safety from farther out).
+- More NFL rules: no try after a touchdown that wins in overtime or decides the game on the last play; a forward
+  fumble out of bounds comes back to where it came out, and on fourth down or after the two-minute warning only the
+  man who fumbled may advance it; horse-collar and hip-drop tackles, offensive pass interference, illegal contact, too
+  many men on the field and running into the kicker are flagged; an injury to an offense with no timeouts after the
+  two-minute warning costs ten seconds; punts and field goals run the clock; and after a fair catch the next snap may
+  be a fair catch kick from the spot, with an untimed down for it when the half has run out.
 - As a receiver, your route is painted on the field before the snap and as you run it: bright from where you are to
   the end, a dot on each cut to come, the part already run fading behind you. Steer through a cut and it counts.
 - The feed is drawn as well as written: players post with their helmet as a face, the final is a scoreboard, stat
