@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `77e117d`, before 3.05 the field goal distance on its card (2026-12-06)
   - `3e19a63`, before 3.04 the kneel-down safety (2026-12-06)
   - `1a6720f`, before 3.03 the loading screen (2026-12-06)
   - `d218165`, before 3.02 toMenu closing the overlay and the coach card (2026-12-06)
@@ -4218,6 +4219,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:01 3.04 (loop 2026-12-06, 13): quickPlay's kneel took the ball a yard back and clamped it at the 1, so kneeling at your own 1 never gave up a safety. Now, from the 1, it is scored as any carrier downed in his end zone (the same as finishTackleOrOut's safety branch): +2 to the defense, logScore SAF 'Kneel-down in the end zone', setBall at 65 or 35, pendKO to the defense, freeK, three seconds off and the clock stopped. Staged for the user's team: from the 1 a safety (7-3 to 7-5) and the free kick lines up; from the 2 a kneel to the 1, 40 seconds off. The computer kneels only ahead late, so a safety there is its own choice, as pro teams take intentional safeties. Trace unchanged.
 
+- 03:02 3.05 (loop 2026-12-06, 14): the call sheet's Field Goal card said only '3 points'; the distance first showed on the kick meter after lining up. Its caption is now the kick's length (line to goal plus 17, the meter's formula) and the points: '47 yards · 3 points' from their 30, on the Coach and Special tabs alike; not on an extra point. Audit at 320x568 clean (no cut text).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5204,6 +5207,7 @@ Done (count, release, what):
 - 11. 3.02: leaving a game closes any sheet or coach card still up (a friend's game ending under your Leave the game? left it over the result).
 - 12. 3.03: a first visit shows the game's name and a loading bar while its files download, not a blank screen.
 - 13. 3.04: a kneel-down at your own 1 is a safety, as in the NFL (the quarterback goes down in his end zone).
+- 14. 3.05: the Field Goal card on the call sheet says how long the kick is (47 yards · 3 points).
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 

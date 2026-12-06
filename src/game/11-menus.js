@@ -368,7 +368,7 @@
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
       const card = (p, i) => {
-        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d||FNAME[p.f]||'')}</small></button>`;
+        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?`${Math.round(((G.poss===0?100:0)-G.los)*G.dir+17)} yards · 3 points`:p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };

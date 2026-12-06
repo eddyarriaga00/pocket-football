@@ -8474,7 +8474,7 @@
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
       const card = (p, i) => {
-        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d||FNAME[p.f]||'')}</small></button>`;
+        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?`${Math.round(((G.poss===0?100:0)-G.los)*G.dir+17)} yards · 3 points`:p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
@@ -9297,6 +9297,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.05', 'December 2026', ['The Field Goal card on the play-call sheet shows how long the kick would be, so you can decide on fourth down before you line up.']],
     ['3.04', 'December 2026', ['A kneel-down from your own 1-yard line is now a safety, as in the NFL: the quarterback goes down in his own end zone, 2 points to the other side, and you kick off from your 20.']],
     ['3.03', 'December 2026', ['On a first visit the game\'s name and a loading bar show while it downloads, instead of a blank screen.']],
     ['3.02', 'December 2026', ['Leaving a game now closes anything still open on top of it. Before, if a friend\'s game ended while your Leave the game? box was open, the box stayed over the result.']],

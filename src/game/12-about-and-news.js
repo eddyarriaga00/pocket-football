@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.05', 'December 2026', ['The Field Goal card on the play-call sheet shows how long the kick would be, so you can decide on fourth down before you line up.']],
     ['3.04', 'December 2026', ['A kneel-down from your own 1-yard line is now a safety, as in the NFL: the quarterback goes down in his own end zone, 2 points to the other side, and you kick off from your 20.']],
     ['3.03', 'December 2026', ['On a first visit the game\'s name and a loading bar show while it downloads, instead of a blank screen.']],
     ['3.02', 'December 2026', ['Leaving a game now closes anything still open on top of it. Before, if a friend\'s game ended while your Leave the game? box was open, the box stayed over the result.']],
