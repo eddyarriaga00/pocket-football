@@ -67,7 +67,7 @@
      (rpoQ) and of a deep pass when it is a pass (deep) */
   function callPlan(t) {
     const toGoal = t === 0 ? 100 - G.los : G.los, ld = G.score[t] - G.score[1 - t], S = schemeOf(t), c = { fixed: null };
-    if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out
+    if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40 && !(toGoal >= 99 && ld <= 2)) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out (not from its own 1 with two points or less in hand: that kneel is a safety, 3.04)
     else if (G.down === 4 && !(G.go4 && t === 0)) {
       const desp = G.q >= 4 && ld < 0 && G.clock < 100, inRange = toGoal + 17 <= (desp ? 60 : 55);  // 2.68: the range kickers have now (it was 52 either way)
       /* the modern fourth-down chart: go on 4th and 1 from your own 35 on (inside field goal range too), on 4th and 2

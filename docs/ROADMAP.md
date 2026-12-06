@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a64a2d9`, before 3.21 the computer's kneel at its own 1 (2026-12-06)
   - `a559e89`, before 3.20 the momentum rule on returns (2026-12-06)
   - `22601a7`, before 3.19 the Hall of Fame's empty note (2026-12-06)
   - `6a21480`, before 3.18 the fumble out of the end zone (2026-12-06)
@@ -4266,6 +4267,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:19 3.20 (loop 2026-12-06, 29): an interception or scooped fumble returned and downed in the defender's own end zone was always a touchback at the 20, wherever he got the ball. ps.gotY now keeps where the defense gained it (pickedOff, scoop) and defDowned applies the pro rule: got it in the end zone, a touchback; in the field within his 5, back to that spot; farther out, a safety (defSafety: 2 points, the free kick from his 20). Staged by handing a defender the ball out of bounds in his end zone: caught at 100.5, touchback at his 20; at his 3, the ball at his 3; at his 10, Safety and 2-0 with his side kicking. Trace unchanged; three chaos games and ten simulations clean. Rule book line.
 
+- 05:21 3.21 (loop 2026-12-06, 30): callPlan's run-out-the-clock kneel took no account of the spot; since 3.04 a kneel from your own 1 is a safety, so a computer side up by one or two at its 1 would kneel the lead away. It kneels there now only with more than two points in hand. Staged, computer ball at its own 1 in the last 30 seconds: up 1, it ran a play; up 5, it knelt and took the safety (15-12, still ahead); up 1 at its 30, it knelt. Trace unchanged.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5272,6 +5275,8 @@ Done (count, release, what):
 - 28. 3.19: the empty Hall of Fame says Nobody yet, once (it said how a career gets there twice).
 - 29. 3.20: the momentum rule: a defender who intercepts or recovers in the field and is downed in his own end zone gets the ball back where he got it if inside his 5, and gives up a safety if farther out (it was always a touchback at the 20).
 - (Checked: the exhibition Rosters, Controls and Edit teams screens, which the menu walk skips, audit clean at 320x568.)
+- 30. 3.21: the computer no longer kneels from its own 1 when it leads by two or less (since 3.04 that kneel is a safety that ties or loses the game); with a bigger lead it still takes the safety.
+- Summary after thirty (written 3.21): numbers kept with their units on every screen, the fumble out of the end zone a touchback, the momentum rule, the computer's kneel at its own 1, a shorter Hall of Fame note. Checked: no undefined, NaN, plural slips or stray decimals on any screen or through a career season; contrast with every dark accent; the screens the walk skips. Trace unchanged throughout; nothing on a real phone.
 - (Checked: the menus' contrast with each of the five darkest accents, clean; Escape and P already pause.)
 - (Checked, nothing to change: scans over every screen and a 17-game career season for undefined, NaN or null on screen, for 1 games and the like, and for long decimals: only versions and dash times; a missed field goal is spotted at the kick or the 20 as in the NFL.)
 - (Checked: sound and music on through a watched game and two chaos games, no errors; franchise mode's tabs, front office included, audit clean at 320x568.)
@@ -5285,7 +5290,7 @@ For the owner (found, not changed, because it changes results): overtime ties. 2
 quarter as in the NFL, but a game of three-minute quarters has about 12 drives where the pro game has 22, so overtime
 holds about two: both fail and it is a tie. Keeping the pro tie rate would need an overtime of about 1.2 quarters.
 
-Queue (look first, then fix what is real; 29 done by 05:19, the next summary is due after 30):
+Queue (look first, then fix what is real; 30 done by 05:21, the next summary is due after 35):
 - (Checked 03:51, nothing to change: the 2025 rules have no fair catch on a kickoff, and the game offers one only on punts; touchbacks as the guide says. The ten-second runoff scales to under two seconds: left. The combine and the draft at 320x568 by eye; the audit clean at 375x667 but for the call sheet's short tabs at 42.6 px, which Favorites and Special leave no room to widen.)
 - (Checked 03:25, nothing to change: a controller reaches every button on 61 screens; a call-sheet tab switch is
   under 12 ms with 95 cards.)

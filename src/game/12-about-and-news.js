@@ -57,6 +57,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],
     ['3.20', 'December 2026', ['The NFL\'s momentum rule: a defender who intercepts near his own goal line and is carried into the end zone keeps the ball where he caught it, and one who runs back into his end zone from farther out and is downed there gives up a safety.']],
     ['3.19', 'December 2026', ['The empty Hall of Fame is shorter: it no longer says twice how a retired career gets in.']],
     ['3.18', 'December 2026', ['A fumble that goes out of bounds in the end zone the offense is attacking is now a touchback, the defense\'s ball at its 20, as in the NFL.']],
