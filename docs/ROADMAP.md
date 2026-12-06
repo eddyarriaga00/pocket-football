@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `210f797`, before 3.08 the running clock after offensive pre-snap fouls (2026-12-06)
   - `2106e1e`, before 3.07 the untimed down (2026-12-06)
   - `89e765d`, before 3.06 fitting long names (2026-12-06)
   - `77e117d`, before 3.05 the field goal distance on its card (2026-12-06)
@@ -4227,6 +4228,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 03:15 3.07 (loop 2026-12-06, 16): a defensive foul on the last play ended the half anyway (a Hail Mary with pass interference in the end zone: halftime). Now G.untimed is set when the defense's foul is accepted during the down (flagAfter for the defense or offsetting fouls, defHold, the free play taken, lateFoul's roughing the passer and facemask, not the late hit out of bounds after the whistle), cleared at every setupPlay, and advance() gives one more play at 0:00 with an Untimed down banner. Fouls are called in played games only, so simulations and the trace are untouched (unchanged 1112154124). Staged: flag and 0:00 at the half gave the call sheet, the down was played (Loss of 2), then halftime; without the flag, halftime at once. Six chaos games and an impatient one clean after. A Rule book line under Flags. (One TypeError in mkP during testing came from my forcing the state to dead in the middle of the halftime scene; leaving mid-scene through Pause, or straight into a new game, did not reproduce it.)
 
+- 03:24 3.08 (loop 2026-12-06, 17): flag() and delayOfGame() set G.runoff = 0, which stops the game clock until the snap: a false start late in a half with no timeouts saved time for 5 yards. In the NFL the offense's foul before the snap leaves a running clock running (it restarts once the ball is set); the defense's (offside) stops it. flag() keeps G.runoff when the foul is the offense's and the clock was running; delayOfGame keeps it. The ten-second runoff in the last minute is not modelled (scaled to these quarters it is under two seconds). Measured over six bot-played games: offensive fouls on a running clock kept it running on the next call sheet, on a stopped clock left it stopped; the defense's offside stopped it. Trace unchanged (the clock between plays runs in played games only). Rule book line updated.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5217,6 +5220,8 @@ Done (count, release, what):
 - 15. 3.06: a long one-word name (Christopherson) fits the career card and the home tile instead of breaking mid-word or pushing the rating off the card.
 - Summary after fifteen (written 3.06): leaving a game closes stray sheets, a loading screen on first visits, the kneel-down safety, the field goal distance on its card, long names that fit. Overtime ties logged for the owner. Trace unchanged; audits clean; nothing on a real phone.
 - 16. 3.07: the untimed down: a half or the game cannot end on an accepted defensive foul (pass interference on a last-play throw, and the rest), as in the NFL.
+- 17. 3.08: the offense's own pre-snap foul (false start, illegal formation, delay of game) no longer stops a running clock, so it cannot be used to save time.
+- (Checked, nothing to change: the tutorial from a fresh phone at 320x568 runs to the end; audits clean at 360x740 and 768x1024; the standings already break ties as the NFL does (head to head, division, conference, points): the old note in the 13:40 log is out of date.)
 - (Checked, nothing to change: the watch player through every scene and replay; memory flat over eight games, the 3D scene's shapes and textures flat over three.)
 - (Checked, nothing to change: 2D graphics play two clean games; every button has a name for screen readers; Reduce Motion already calms shake, fireworks and screens; a first visit is about 650 KB compressed.)
 

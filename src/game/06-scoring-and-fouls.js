@@ -901,7 +901,9 @@
     if (G.togo <= 0) setBall(off, G.los, G.bx);  // enough for a first down
     G.last = name;
     G.rp = false;
-    G.runoff = 0;
+    /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
+       set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
+    if (!(onOff && G.runoff > 0)) G.runoff = 0;
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);

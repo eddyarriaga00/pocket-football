@@ -4661,7 +4661,9 @@
     if (G.togo <= 0) setBall(off, G.los, G.bx);  // enough for a first down
     G.last = name;
     G.rp = false;
-    G.runoff = 0;
+    /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
+       set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
+    if (!(onOff && G.runoff > 0)) G.runoff = 0;
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
@@ -5284,8 +5286,7 @@
     ts(off).pen++;
     ts(off).peny += yd;
     G.last = 'Delay of game';
-    G.rp = false;
-    G.runoff = 0;
+    G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
@@ -9286,7 +9287,7 @@
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
-      ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation and delay of game. The down is played again.'],
+      ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask and unnecessary roughness (a late hit out of bounds).'],
@@ -9310,6 +9311,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.08', 'December 2026', ['A false start, illegal formation or delay of game by the offense no longer stops a running clock, as in the NFL, so you can\'t jump early on purpose to save time late in a half.']],
     ['3.07', 'December 2026', ['Untimed downs, as in the NFL: a half or the game no longer ends on a play where the defense fouls and you take the flag. Pass interference on a last-second throw now gives you one more play from the spot.']],
     ['3.06', 'December 2026', ['Long one-word names fit on your career card and the home screen. Before, they broke in the middle of the word or pushed your rating off the card.']],
     ['3.05', 'December 2026', ['The Field Goal card on the play-call sheet shows how long the kick would be, so you can decide on fourth down before you line up.']],

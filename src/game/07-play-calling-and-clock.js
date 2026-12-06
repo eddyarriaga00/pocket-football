@@ -334,8 +334,7 @@
     ts(off).pen++;
     ts(off).peny += yd;
     G.last = 'Delay of game';
-    G.rp = false;
-    G.runoff = 0;
+    G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
