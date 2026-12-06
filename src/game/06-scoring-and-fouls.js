@@ -96,7 +96,7 @@
     const kept = G.poss === off && G.score[1 - off] === s0[1 - off] && G.pendKO == null, td = G.score[off] > s0[off];
     const gain = kept ? Math.round((G.los - S.los) * dir) : -99, first = kept && !td && G.down === 1;
     const yd5 = Math.min(5, Math.max(1, Math.floor((off === 0 ? 100 - S.los : S.los) / 2))), left = S.togo - yd5;
-    const acc = left <= 0 ? '5 yards, first down' : `5 yards, ${ORD[S.down - 1]} & ${left}`, g2 = Math.floor((G.los - S.los) * dir), dec = first ? `keep +${gain}, first down` : `keep ${g2 >= 0 ? '+' : ''}${g2}, ${ORD[Math.min(3, G.down - 1)]} & ${Math.max(1, Math.round(G.togo))}`;  // short of the marker: the yards it really gained
+    const acc = left <= 0 ? '5 yards, first down' : `5 yards, ${ORD[S.down - 1]} & ${left}`, g2 = Math.round((G.los - S.los) * dir), dec = first ? `keep +${gain}, first down` : `keep ${g2 >= 0 ? '+' : ''}${g2}, ${ORD[Math.min(3, G.down - 1)]} & ${Math.max(1, Math.round(G.togo))}`;  // short of the marker: the yards it really gained
     const accept = () => {
       // the play is wiped out: back to the snap, then five yards and the down again
       Object.assign(G, { los: S.los, bx: S.bx, down: S.down, togo: S.togo, fd: S.fd, poss: S.poss, score: S.score, stats: JSON.parse(S.stats), my: JSON.parse(S.my), box: JSON.parse(S.box), pendKO: S.pendKO, pat: S.pat, sig: null });
