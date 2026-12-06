@@ -299,7 +299,25 @@
   function grounding(p0, s0) {
     const off = p0.offTeam, dir = off === 0 ? 1 : -1;
     if (G.poss !== off || G.score[0] !== s0[0] || G.score[1] !== s0[1]) return;  // on fourth down the ball went over anyway
-    G.los = clamp(off === 0 ? Math.min(p0.los - 10, p0.ground) : Math.max(p0.los + 10, p0.ground), 1, 99);
+    if (off === 0 ? p0.ground <= 0 : p0.ground >= 100) {
+      /* thrown away from his own end zone: a safety, as the NFL has it (3.22; the ball used to go to the 1) */
+      G.score[1 - off] += 2;
+      logScore(1 - off, 'SAF', 'Intentional grounding in the end zone', null);
+      setBall(1 - off, off === 0 ? 65 : 35, FW / 2);
+      G.pendKO = 1 - off;
+      G.freeK = true;
+      G.last = 'Safety!';
+      G.deadT = Math.max(G.deadT, 2.4);
+      banner('Flag', `Intentional grounding in the end zone · safety, ${tname(1 - off)} +2`, 2300);
+      snd('whistle');
+      refCall('Intentional grounding, offense. In the end zone. Safety.', off, 0.6, ['ref.ground']);
+      hudKey = '';
+      updHud();
+      return;
+    }
+    /* the spot of the throw, or ten yards back if that is farther, and no more than half the way to the goal line */
+    const room = off === 0 ? p0.los : 100 - p0.los, back = Math.min(10, room / 2);
+    G.los = clamp(off === 0 ? Math.min(p0.los - back, p0.ground) : Math.max(p0.los + back, p0.ground), 1, 99);
     G.togo = Math.max(1, Math.round((G.fd - G.los) * dir));
     const yd = Math.round((p0.los - G.los) * dir);
     G.last = 'Intentional grounding';

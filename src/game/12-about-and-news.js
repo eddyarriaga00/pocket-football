@@ -37,7 +37,7 @@
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask and unnecessary roughness (a late hit out of bounds).'],
-      ['ball', 'Intentional grounding', 'A throw to nobody from inside the pocket to escape a sack: loss of down and the ball back where he threw it, at least 10 yards.'],
+      ['ball', 'Intentional grounding', 'A throw to nobody from inside the pocket to escape a sack: loss of down and the ball back where he threw it, at least 10 yards. From his own end zone it is a safety.'],
       ['run', 'Block in the back', 'On a kick or punt return: 10 yards from where the return ended. A return for a touchdown can be called back.'],
       ['split', 'Half the distance', 'No penalty moves the ball more than half way to the goal line.'],
       ['flag', 'Offsetting fouls', 'When both sides foul on one play nothing is walked off and the down is played again.'],
@@ -57,6 +57,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],
     ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],
     ['3.20', 'December 2026', ['The NFL\'s momentum rule: a defender who intercepts near his own goal line and is carried into the end zone keeps the ball where he caught it, and one who runs back into his end zone from farther out and is downed there gives up a safety.']],
     ['3.19', 'December 2026', ['The empty Hall of Fame is shorter: it no longer says twice how a retired career gets in.']],
