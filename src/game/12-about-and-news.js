@@ -28,7 +28,7 @@
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked extra point is live too: the try is over once the kicking side has it, but the defense may run it back into the other end zone for two points of its own. A blocked punt is dead.'],
       ['shield', 'Turnover in the end zone', 'An interception or fumble downed in the end zone comes out to the 20. A fumble that goes out of bounds in the end zone the offense is attacking is a touchback too: the defense’s ball at its 20.'],
-      ['shield', 'Momentum', 'A defender who intercepts or recovers in the field and is downed in his own end zone: the ball goes back to where he got it if that was inside his 5, and it is a safety if he got it farther out.']]],
+      ['shield', 'Momentum', 'A defender who intercepts or recovers, or a returner who fields a kick or punt, in the field and is downed in his own end zone: the ball goes back to where he got it if that was inside his 5, and it is a safety if he got it farther out.']]],
     ['Overtime', 'clock', [
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
@@ -58,6 +58,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.25', 'December 2026', ['The NFL\'s momentum rule now covers kick and punt returns: a returner carried into his end zone from inside his 5 keeps the ball where he caught it, and one who backs into the end zone from farther out and is downed there gives up a safety.']],
     ['3.24', 'December 2026', ['The NFL\'s ten-second runoff: in the last minute of a half, a false start, delay of game or intentional grounding by the offense takes ten more seconds off the clock, unless the offense uses a timeout.']],
     ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
     ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],

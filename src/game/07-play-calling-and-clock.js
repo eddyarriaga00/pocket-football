@@ -846,7 +846,7 @@
           return true;
         }
         // caught (or dropped): from here it is a return, played like a kickoff return
-        Object.assign(ps, { mode: 'ko', punt: true, offTeam: recv, qb: null, carrier: muff ? null : r, open: true, turnover: true, handoff: true, land: a.y1, t: 0 });
+        Object.assign(ps, { mode: 'ko', punt: true, offTeam: recv, qb: null, carrier: muff ? null : r, open: true, turnover: true, handoff: true, land: a.y1, gotY: a.y1, t: 0 });
         r.fc = 0;
         G.dir = dir;
         G.sel = null;
@@ -907,6 +907,7 @@
           return true;
         }
         ps.carrier = r;
+        ps.gotY = a.y1;  // where the returner got it: the momentum rule (finishReturn)
         if (!tween() || hyp(r.x - a.x1, r.y - a.y1) > 3) {
           // a game being watched: he catches it where he stands, a step from the spot, and is not moved onto it
           r.x = a.x1;
@@ -1039,6 +1040,7 @@
         return;
       }
       ps.carrier = r;
+      ps.gotY = r.y;  // picked up where it rolled to: the momentum rule (finishReturn)
       G.state = 'live';
       ps.t = 0;
       snd('catch');

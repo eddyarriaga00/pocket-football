@@ -415,6 +415,21 @@
     G.adm = true;  // a change of possession: the play clock starts at 25
     FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
     const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
+    /* the NFL's momentum rule (3.25): a returner who got the kick in the field and is downed in his own end zone gets
+       it back where he got it if that was inside his 5, and gives up a safety from farther out; only a kick he
+       got in the end zone is a touchback */
+    const from = ps.gotY == null ? 0 : t === 0 ? ps.gotY : 100 - ps.gotY;
+    if (ez && from > 5) {
+      defSafety(t);
+      FIN.sub = `${tname(1 - t)} +2 · ${c.name} down in his own end zone`;
+      return;
+    }
+    if (ez && from > 0) {
+      setBall(t, ps.gotY, x);
+      FIN.big = ps.punt ? 'Punt return' : 'Kick return';
+      FIN.sub = `${c.name} · carried into the end zone: the ball at the ${Math.round(from)}`;
+      return;
+    }
     setBall(t, ez ? (t === 0 ? tb : 100 - tb) : y, x);
     if (ry >= 30) react(t, 0.8, 2.5);
     if (me && c === me && !ez) retStat(ry, false);
