@@ -254,6 +254,8 @@ input[type=color]{width:100%;height:44px;padding:3px;border-radius:8px;border:1p
 .row .tm{flex:1;border-color:var(--line)}
 .go{display:block;width:100%;margin-top:18px;height:44px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
 .go:active{transform:scale(.985);filter:brightness(.92)}
+/* a start button that stays at the foot of a long setup screen while the choices scroll under it */
+.go.dock{position:sticky;bottom:0;z-index:4;box-shadow:0 20px 0 12px rgb(7,11,20),0 -14px 20px 8px rgba(6,10,19,.9)}
 .go.sm{margin-top:0;height:38px;font-size:12px}
 .btn2{display:block;width:100%;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
 .btn2.warn{color:var(--red)}

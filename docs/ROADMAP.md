@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `ef41bb4`, before 2.92 the pinned Exhibition Kick off button (2026-12-06)
   - `92ca68a`, before 2.91 fixes from a full bug test: keyboard and controller kicks, yards to go at the 1, camp (2026-12-06)
   - `bd35fe0`, before 2.72 speed-ups: pose and draw work trimmed, player spacing check (2026-12-01)
   - `44c003d`, before 2.71 mobile fixes: back pauses a game, tutorial taps, shorter tips, menu tiles (2026-12-01)
@@ -4179,6 +4180,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 02:19 2.91 (asked: bug test the full game and stress test, it had been a while; 20 commits from other sessions since 2.72, now 2.90). Ran: build reproduces the committed files, undef, dupes, playcheck; the trace (unchanged 1112154124); 40 simulated games; exhibitions, careers at every position, three whole career seasons (awards night, the all-star invite, contracts); all three camp drills; the audit (tools/audit.js) on the menus, exhibition, camp, career and season at 320x568 (157 screens); the impatient player (skip, mash, flip, a career), the chaos player (14 games, 13 overtimes, timeouts, challenges, fourth downs, two-point tries); whole games with only a controller, only the keyboard and only a mouse (tools/inputs.js); and a read-only review of the 20 commits. Found and fixed: (1) since 2.80 a keyboard or controller had no way to kick a field goal, extra point or kickoff (the Kick button and Space/A were taken away with the touch button): every field goal was blocked and every kickoff went short to their 40. meterKick() (IN.mode kb or pad) brings back the timing meter for those devices only; a touch screen stays swipe only. (2) a false start or delay of game at your own 1 could not move the ball but still added a yard to go each time (a keyboard game reached 4th and 103): flag(), delayOfGame() and the kneel add what the ball really moved, and at the 1 the flag reads half the distance. (3) Repeat last game situation titled a field goal with decimals (47.38-yard): rounded. (4) Training camp's Field goals button touched Free practice (audit overlap): 10 px above. Test tools: the audit had seen only the fresh save's tutorial prompt (boot with PG.SET.tut = 1 and #tfn); the season test now skips awards night, the all-star invite and opens Home; the chaos player skips the empty Favorites tab; the input players wait out the red count. Not changed, for the owner: since 2.81 the rookie name pool is larger, and rosters are rebuilt from their seed each time, so careers and seasons past year 1 saw their rookies renamed once on updating (saved teammates keep the old names); going back would rename them a second time. Not on a real phone.
 
+- 02:24 2.92 (loop 2026-12-06, 1 of 5): Exhibition's Kick off sat 1.6 phone screens down at 390x844, under both team lists and the settings; .go.dock keeps it sticky at the foot of the scrolling .menu with a backing below and a fade above. Audit at 320x568 top, middle and bottom clean; the controller ring reaches all 36 buttons (I.reach).
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5141,3 +5144,19 @@ What is still genuinely open, easiest first. The stale stock-takes above were cl
   frame rate, sound, pinch zoom, head to head over the real link) and the voice items, which need new recordings.
 
 Only the owner can do: touch feel, frame rate and sound on a real phone.
+
+## Improvement loop 2026-12-06
+
+The owner, 02:20: "work until 9am improving this game in all ways, every 5 improvements summarize and work again".
+Read as: polish, bugs, speed, mobile fit, visuals and NFL faithfulness of what exists; no large new features. Each
+improvement ships as its own release after the trace, the audit at 320x568 and 390x844 and the test players. The job
+fires at :13 and :43 and stops at 9:00.
+
+Done (count, release, what):
+- 1. 2.92: Exhibition's Kick off button stays at the foot of the screen (it was 1.6 screens down at 390x844).
+
+Queue (look first, then fix what is real):
+- The paused game redraws the whole stadium 60 times a second: hold the picture while the pause sheet is up.
+- Other long setup screens (camp drill, season setup, career creation): is their start button off screen?
+- In-game screens at 320x568: the play-call sheet, the results, the press conference.
+- Season tile icon shows the team's abbreviation "NO" in a circle, which reads as the word "no".

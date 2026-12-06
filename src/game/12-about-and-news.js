@@ -55,6 +55,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['2.92', 'December 2026', ['The Kick off button on the Exhibition screen stays in reach at the bottom while you pick teams and settings.']],
     ['2.91', 'December 2026', ['With a keyboard or controller you can kick field goals, extra points and kickoffs again: stop the marker in the green with Space or A. On a touch screen they stay swipe only.', 'Repeated flags at your own 1-yard line no longer add to the yards you need for a first down.', 'Repeating a field goal from your last game shows a whole number of yards, and the field goal button in Training camp no longer touches Free practice.']],
     ['2.90', 'December 2026', ['The 3D stadium and uniforms need less temporary memory to load. Players share the shapes used for jersey names and numbers.']],
     ['2.89', 'December 2026', ['Returning players can load saved commentary packs directly from their phone, including the team introductions.']],
@@ -492,7 +493,7 @@
   <h2>Quarter length</h2><div class="seg" id="qls">${[60,120,180,300].map(q=>`<button data-q="${q}" class="${q===ql?'on':''}">${q/60} min</button>`).join('')}</div>
   <h2>Kickoff time</h2><div class="seg pic" id="tod">${[['day','Day'],['dusk','Dusk'],['night','Night']].map(([k,l])=>`<button data-v="${k}" class="${k===tod?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
   <h2>Weather</h2><div class="seg pic" id="wx">${[['clear','Clear'],['rain','Rain'],['snow','Snow']].map(([k,l])=>`<button data-v="${k}" class="${k===wx?'on':''}">${ENV_ICON[k]}${l}</button>`).join('')}</div>
-  <button class="go" id="go">Kick off</button></div>`;
+  <button class="go dock" id="go">Kick off</button></div>`;
       const pickSide = n => {
         side = n;
         conf = TEAMS[side ? opp : me].conf;
