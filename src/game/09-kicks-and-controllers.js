@@ -106,9 +106,14 @@
       integrate(dt);
     }
     if (G.kGo > KGO[kKind()] + KLATE[kKind()]) {
-      // too late: the rush is on him
-      doKick(0, undefined, true);
-      toast('Too late · blocked');
+      // too late: the rush is on him (a fair catch kick has no rush: he hurries it, and it is a poor one)
+      if (ps.fck) {
+        doKick(0.25, (Math.random() - 0.5) * 0.4);
+        toast('Too late · a hurried kick');
+      } else {
+        doKick(0, undefined, true);
+        toast('Too late · blocked');
+      }
     }
   }
   /* The rush on a field goal or extra point (2.68). The men inside drive into the line in their own gaps and get

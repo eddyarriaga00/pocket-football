@@ -108,7 +108,7 @@
       return;
     }
     if (kick && G.op.n === 'Field Goal' && G.patKick == null) {
-      const yards = Math.round(toGoal + 17);
+      const yards = Math.round(toGoal + (ps && ps.fck ? 10 : 17));
       const call = yards >= 50 ? 'fg.long' : yards <= 30 ? 'fg.short' : '';
       if (call && vo(call, { every: 45, ttl: 3 })) return;
     }

@@ -6816,7 +6816,7 @@
           RX.kickHit = 0.8;
           RX.kickAt = [a.x0 + ux * 1.2, a.y0 + uy * 1.2, ux, uy];
         } else {
-          RX.kickSnap = 0.3;
+          RX.kickSnap = ps.fck ? 0 : 0.3;  // a fair catch kick is not snapped: the holder has it down on the spot already (3.31)
           RX.kickHit = 0.6;
           RX.kickSpot = RX.holder ? [RX.holder.x + (ps.bx - RX.holder.x) * 0.85, ps.los - (G.dir || 1) * 7] : [ps.bx, ps.los - (G.dir || 1) * 7];
           RX.kickAt = [RX.kickSpot[0] - ux * 0.35 - uy * 0.18, RX.kickSpot[1] - uy * 0.35 + ux * 0.18, ux, uy];  // 0.18 to the side (it was 0.3: measured, the kicking toe passed 0.12 wide of the ball)
@@ -7129,8 +7129,8 @@
         }
       } else if (ps.mode !== 'ko' || G.state === 'pre') {
         RX.bx = ps.bx;
-        RX.by = ps.los;
-        RX.bz = ps.mode === 'ko' ? 0.36 : 0.18;
+        RX.by = ps.fck ? ps.los - (G.dir || 1) * 7 : ps.los;  // a fair catch kick: already down on the spot under the holder's finger (3.31)
+        RX.bz = ps.mode === 'ko' ? 0.36 : ps.fck ? 0.2 : 0.18;
         ball.rotation.set(ps.mode === 'ko' ? 1.25 * (G.dir || 1) : 0, 0, 0);  // a kickoff: stood up on the tee, leaning back a little toward the kicker
       }
       if (RX.bx === null) ball.visible = false;
@@ -7423,7 +7423,7 @@
 
     /* down markers */
     const showLines = G.state !== 'menu' && G.state !== 'over' && G.state !== 'intro' && !(ps && ps.mode === 'ko');
-    const L = ps ? ps.los : G.los;
+    const L = ps ? ps.los - (ps.fck ? (G.dir || 1) * 7 : 0) : G.los;  // a fair catch kick's line is the spot of the catch (3.31)
     const FD = ps ? ps.fd : G.fd;
     losLine.visible = showLines;
     fdLine.visible = showLines && FD > 0.1 && FD < 99.9;

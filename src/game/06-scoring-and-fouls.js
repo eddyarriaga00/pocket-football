@@ -631,8 +631,9 @@
       G.score[off] += 3;
       FIN.big = 'It’s good!';
       G.sig = 'td';
-      FIN.sub = `${d}-yard field goal` + (ps.kick.post ? ' · in off the upright' : '');
-      G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd field goal${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
+      const what = ps.fck ? 'fair catch kick' : 'field goal';
+      FIN.sub = `${d}-yard ${what}` + (ps.kick.post ? ' · in off the upright' : '');
+      G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd ${what}${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
       if (!AUTO) driveCard('Field goal drive', G.lastScore.drive);
       FIN.score = true;
       kickoff(1 - off);
@@ -641,10 +642,11 @@
     } else {
       FIN.big = ps.kick.blocked ? 'Blocked!' : 'No good';
       G.sig = 'inc';
-      FIN.sub = `${d}-yard attempt` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
+      FIN.sub = `${d}-yard ${ps.fck ? 'fair catch kick' : 'attempt'}` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
       FIN.stop = true;
       react(1 - off, 0.7, 2);
-      setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
+      if (ps.fck) setBall(1 - off, off === 0 ? 80 : 20, FW / 2);  // a missed fair catch kick is a free kick out of the end zone: a touchback
+      else setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
     }
   }
 
@@ -704,6 +706,17 @@
     credit(ps.qb, 'puntyd', arg.d || 0);
     if (!arg.tb && (off === 0 ? arg.y >= 80 : arg.y <= 20)) credit(ps.qb, 'in20', 1);
     setBall(1 - off, arg.y, arg.x);
+    if (arg.fair && !arg.blocked && !G.net && !G.drill) {
+      /* the fair catch kick (3.31): the side that made the catch may kick from its spot on the next snap. With no
+         time left in a half it gets one untimed down for it: you are asked; the computer takes it in range when
+         three points are worth having (callPlan kicks). */
+      const t = 1 - off, dk = (t === 0 ? 100 - arg.y : arg.y) + 10, ld = G.score[t] - G.score[1 - t];
+      G.fck = t;
+      if (G.clock <= 0 && (G.q === 2 || G.q >= 4) && dk <= 65) {
+        if (t === 0 && !AUTO && !QUIET && !G.lock) G.fckAsk = true;
+        else if (dk <= 60 && (G.q === 2 || ld >= -3)) G.untimed = 'fck';
+      }
+    }
   }
 
   /* after a play by the offense, in a watched game: the broadcast's tracking card for an unlikely catch or a fast
@@ -1056,6 +1069,28 @@
     updHud();
   }
 
+  /* your fair catch with no time left (3.31): one untimed down for a fair catch kick, or the half ends */
+  function showFck() {
+    G.state = 'call';
+    P = [];
+    ps = null;
+    const d = Math.round(100 - G.los + 10);
+    scr.innerHTML = `<div class="sheet"><div class="shd"><b>Fair catch · no time left</b><span>${ab(0)} ${G.score[0]} · ${ab(1)} ${G.score[1]}</span></div>
+  <div class="cols"><button class="go sm" id="fk1">Kick it<br><small>${d} yards · 3 points</small></button><button class="go sm" id="fk2">${G.q === 2 ? 'Go to halftime' : 'Let it end'}<br><small>No kick</small></button></div></div>`;
+    $('#fk1').onclick = () => {
+      scr.innerHTML = '';
+      G.op = OFF.find(p => p.n === 'Field Goal');
+      G.dp = DEF[0];
+      hudKey = '';
+      begin();
+    };
+    $('#fk2').onclick = () => {
+      scr.innerHTML = '';
+      G.fck = null;
+      next();
+    };
+  }
+
   /* Quarter and game-end bookkeeping. Returns true when the game is over. */
   function advance() {
     if (G.final) return true;
@@ -1063,8 +1098,9 @@
     /* NFL: a period cannot end on a play with an accepted foul by the defense during the down (or offsetting fouls):
        the offense gets one more play with no time on the clock, an untimed down (3.07) */
     if (G.clock <= 0 && G.untimed) {
+      const f = G.untimed === 'fck';
       G.untimed = false;
-      banner('Untimed down', 'The period cannot end on a defensive foul', 1800);
+      banner('Untimed down', f ? 'A fair catch kick' : 'The period cannot end on a defensive foul', 1800);
       return false;
     }
     if (G.clock <= 0) {
@@ -1176,6 +1212,10 @@
       return startCall();
     }  // practice: same spot every rep
     if (G.pat != null) return G.lock ? patKick(G.pat) : showPat();  // your touchdown: one point or two? (a career's coach has chosen the kick)
+    if (G.fckAsk) {
+      G.fckAsk = false;
+      if (G.clock <= 0 && fckNow()) return showFck();  // your fair catch as the half ran out: kick for three, or let it end
+    }
     if (advance()) return endGame();
     if (G.half) {
       G.half = false;

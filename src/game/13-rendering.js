@@ -154,7 +154,7 @@
     gtext(t0.name.toUpperCase(), FW / 2, -5, 5, 'rgba(255,255,255,.85)');
     gtext(t1.name.toUpperCase(), FW / 2, 105, 5, 'rgba(255,255,255,.85)');
     if (G.state !== 'menu' && G.state !== 'over' && !(ps && ps.mode === 'ko')) {
-      const L = ps ? ps.los : G.los, FD = ps ? ps.fd : G.fd;
+      const L = ps ? ps.los - (ps.fck ? G.dir * 7 : 0) : G.los, FD = ps ? ps.fd : G.fd;  // a fair catch kick's line is the spot (3.31)
       gline(0, L, FW, L, 0.22, '#4dabf7');
       if (FD > 0.1 && FD < 99.9) gline(0, FD, FW, FD, 0.22, '#ff7a2f');
     }
@@ -734,7 +734,7 @@
     if (m.hidden === km) m.hidden = !km;
     if (km) {
       const punt = !ko && G.op?.n === 'Punt';
-      const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17) + ' yards';
+      const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - (ps ? ps.los : G.los)) * G.dir + 17) + ' yards';
       kickHint(what, Math.ceil(lockLeft()));
       if (punt || meterKick()) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
     }

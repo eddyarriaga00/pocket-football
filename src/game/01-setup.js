@@ -312,6 +312,10 @@
       G.fd = G.los + (t === 0 ? 1 : -1) * G.togo;
     }
   }
+  /* the fair catch kick (3.31): after a fair catch the side that made it may, on its next snap, kick for three from
+     the spot of the catch with nobody rushing. G.fck: the side that may. */
+  const fckNow = () => G.fck != null && G.fck === G.poss && G.patKick == null && G.try2 == null && !G.drill;
+
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession

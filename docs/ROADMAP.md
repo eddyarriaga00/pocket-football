@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `f8a06d8`, before 3.31 (fair catch kick, kick clock) (2026-12-06)
   - `41716fa`, before 3.30 (injury ten-second runoff) (2026-12-06)
   - `7d0f045`, before 3.29 (four more flags) (2026-12-06)
   - `098a0b8`, before 3.28 (horse-collar and hip-drop fouls) (2026-12-06)
@@ -4295,6 +4296,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 16:03 3.29: offensive pass interference (3 in 10 interference calls on a contested incompletion), illegal contact (alongside defensive holding at the throw), too many men on the field (pre-snap, defense), running into the kicker (5 yards, declined unless it gives a first down or a re-try at a missed field goal). All watched games only; trace unchanged; a chaos exhibition to overtime clean. Each forced with a stubbed roll and seen walked off. Fixed: flag() and delay of game read 5.000000000000007 yards aloud as five point seven; the yards are now said whole.
 
 - 16:08 3.30: injury runoff after the two-minute warning (offense hurt, clock running, no timeouts; declined when the defense trails). Forced injuries in a staged fourth quarter: trailing offense 96→73 (13 + 10), tied 66.7→48.7 (8 + 10), leading offense 15.6→2.6 (runoff only); defensive injuries unchanged. Trace unchanged.
+
+- 16:20 3.31: fair catch kick (G.fck; laid out as a field goal seven yards on so every distance sum holds; defense in a row 11 yards off, no rush or block; untimed down at 0:00 — your choice sheet, or the computer in range when three points help; a miss is a touchback at the 20). Kicks now run the clock: 1.3 s for snap and hold plus the flight. Card caption no longer uses the previous play's direction. Checked: computer FCK from 55 good x3; 30 punts at 0:01 from the 4 → 8 fair caught near midfield and kicked untimed (6 good), the rest ended the half; your sheet → kick good 3-0 then halftime; Go to halftime ends it; regular FG at 0:30 now leaves 26.7. Trace unchanged; chaos, impatient, scripted, sim and career runs clean.
 
 ## Morning hand-off
 

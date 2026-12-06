@@ -126,6 +126,18 @@
     }
   }
 
+  /* A fair catch kick is a free kick: nobody may rush it. The kicking side stands in a row a yard behind the spot,
+     the other side in a row past ten yards from it, and nobody moves until the ball is away (fgRush leaves a man more than
+     3.5 yards off the line where he is). d: the defense; the holder and kicker are already on the spot. */
+  function fckLine(d, bx, los, dir) {
+    const spot = los - dir * 7, off = G.poss, row = (list, y) => list.forEach((p, i) => {
+      p.x = p.sx = clamp(5 + (FW - 10) * (i + 0.5) / list.length, 2, FW - 2);
+      p.y = p.sy = y;
+    });
+    row(P.filter(p => p.team === off && p !== ps.qb && p.role !== 'FB'), spot - dir);
+    row(Object.values(d), spot + dir * 11);  // eleven yards: past fgRush's reach (3.5 from the line laid out seven on)
+  }
+
   /* a man placed dx across from the ball and dy upfield of the line, for the side going dir */
   const mkRel = (team, role, dx, dy, bx, los, dir) => mkP(team, role, clamp(bx + dx, 1, FW - 1), los + dir * dy);
 
@@ -228,6 +240,7 @@
       d[r] = p;
     }
     if (look && (op.fake === 'fg' || (kick && op.n === 'Field Goal'))) fgBlock(d, bx, los, dir);
+    if (ps.fck) fckLine(d, bx, los, dir);
     /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
     if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
@@ -335,7 +348,10 @@
     G.untimed = false;  // a flag on an earlier down does not carry over (advance)
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) countSnap();
-    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;
+    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, fl = G.flip ? -1 : 1;
+    /* a fair catch kick (3.31) is kicked from the spot of the catch, not seven yards behind a line: the play is laid
+       out as a field goal from seven yards on, so the hold is on the spot and every field goal sum works unchanged */
+    const fck = fckNow() && op.n === 'Field Goal', los = G.los + (fck ? dir * 7 : 0);
     G.dir = dir;
     P = [];
     for (const r of OLR) mkRel(off, r, OLX[r], -0.6, bx, los, dir);
@@ -350,6 +366,7 @@
       G.bookNote = null;
     }
     if (look) kickLook(o, op, kick, off, bx, los, dir);
+    if (fck) ps.fck = true;
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
       ps.runner = rn;

@@ -313,6 +313,10 @@
       G.fd = G.los + (t === 0 ? 1 : -1) * G.togo;
     }
   }
+  /* the fair catch kick (3.31): after a fair catch the side that made it may, on its next snap, kick for three from
+     the spot of the catch with nobody rushing. G.fck: the side that may. */
+  const fckNow = () => G.fck != null && G.fck === G.poss && G.patKick == null && G.try2 == null && !G.drill;
+
   function setBall(t, y, x) {
     y = clamp(y, 1, 99);
     if (t !== G.poss) G.possN = (G.possN || 0) + 1;  // a new possession
@@ -1418,6 +1422,18 @@
     }
   }
 
+  /* A fair catch kick is a free kick: nobody may rush it. The kicking side stands in a row a yard behind the spot,
+     the other side in a row past ten yards from it, and nobody moves until the ball is away (fgRush leaves a man more than
+     3.5 yards off the line where he is). d: the defense; the holder and kicker are already on the spot. */
+  function fckLine(d, bx, los, dir) {
+    const spot = los - dir * 7, off = G.poss, row = (list, y) => list.forEach((p, i) => {
+      p.x = p.sx = clamp(5 + (FW - 10) * (i + 0.5) / list.length, 2, FW - 2);
+      p.y = p.sy = y;
+    });
+    row(P.filter(p => p.team === off && p !== ps.qb && p.role !== 'FB'), spot - dir);
+    row(Object.values(d), spot + dir * 11);  // eleven yards: past fgRush's reach (3.5 from the line laid out seven on)
+  }
+
   /* a man placed dx across from the ball and dy upfield of the line, for the side going dir */
   const mkRel = (team, role, dx, dy, bx, los, dir) => mkP(team, role, clamp(bx + dx, 1, FW - 1), los + dir * dy);
 
@@ -1520,6 +1536,7 @@
       d[r] = p;
     }
     if (look && (op.fake === 'fg' || (kick && op.n === 'Field Goal'))) fgBlock(d, bx, los, dir);
+    if (ps.fck) fckLine(d, bx, los, dir);
     /* a keyed run (2.64): the linebackers know it is coming and come downhill at the snap instead of reading it */
     if (ps.keyed && ps.mode === 'run') for (const r of ['OLB1', 'MLB', 'OLB2']) if (d[r].asg !== 'rush' && !d[r].deep) d[r].asg = 'rush';
     /* On a run-pass option each underneath zone defender either steps up at the run fake or sits in his zone: that is
@@ -1627,7 +1644,10 @@
     G.untimed = false;  // a flag on an earlier down does not carry over (advance)
     const was = shift ? Object.fromEntries(P.map(p => [p.team + p.role, [p.x, p.y]])) : null, selRole = shift && G.sel ? G.sel.role : null, stood = shift ? null : stoodNow();
     if (!shift) countSnap();
-    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, los = G.los, fl = G.flip ? -1 : 1;
+    const off = G.poss, dir = off === 0 ? 1 : -1, op = G.op, dp = G.dp, bx = G.bx, fl = G.flip ? -1 : 1;
+    /* a fair catch kick (3.31) is kicked from the spot of the catch, not seven yards behind a line: the play is laid
+       out as a field goal from seven yards on, so the hold is on the spot and every field goal sum works unchanged */
+    const fck = fckNow() && op.n === 'Field Goal', los = G.los + (fck ? dir * 7 : 0);
     G.dir = dir;
     P = [];
     for (const r of OLR) mkRel(off, r, OLX[r], -0.6, bx, los, dir);
@@ -1642,6 +1662,7 @@
       G.bookNote = null;
     }
     if (look) kickLook(o, op, kick, off, bx, los, dir);
+    if (fck) ps.fck = true;
     if (ps.mode === 'run') {
       const rn = o[op.run.who];
       ps.runner = rn;
@@ -4426,8 +4447,9 @@
       G.score[off] += 3;
       FIN.big = 'It’s good!';
       G.sig = 'td';
-      FIN.sub = `${d}-yard field goal` + (ps.kick.post ? ' · in off the upright' : '');
-      G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd field goal${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
+      const what = ps.fck ? 'fair catch kick' : 'field goal';
+      FIN.sub = `${d}-yard ${what}` + (ps.kick.post ? ' · in off the upright' : '');
+      G.lastScore = logScore(off, 'FG', `${kname(off) ? kname(off) + ' ' : ''}${d}-yd ${what}${ps.kick.post ? ', off the upright' : ''}`, driveNow(off, los));
       if (!AUTO) driveCard('Field goal drive', G.lastScore.drive);
       FIN.score = true;
       kickoff(1 - off);
@@ -4436,10 +4458,11 @@
     } else {
       FIN.big = ps.kick.blocked ? 'Blocked!' : 'No good';
       G.sig = 'inc';
-      FIN.sub = `${d}-yard attempt` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
+      FIN.sub = `${d}-yard ${ps.fck ? 'fair catch kick' : 'attempt'}` + (ps.kick.blocked ? ' · a hand got up at the line' : ps.kick.post ? ' · off the upright' : '');
       FIN.stop = true;
       react(1 - off, 0.7, 2);
-      setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
+      if (ps.fck) setBall(1 - off, off === 0 ? 80 : 20, FW / 2);  // a missed fair catch kick is a free kick out of the end zone: a touchback
+      else setBall(1 - off, off === 0 ? Math.min(los - 7, 80) : Math.max(los + 7, 20), FW / 2);  // a miss gives the other side the ball at the spot of the kick (seven yards behind the line), or at its own 20 if that is better
     }
   }
 
@@ -4499,6 +4522,17 @@
     credit(ps.qb, 'puntyd', arg.d || 0);
     if (!arg.tb && (off === 0 ? arg.y >= 80 : arg.y <= 20)) credit(ps.qb, 'in20', 1);
     setBall(1 - off, arg.y, arg.x);
+    if (arg.fair && !arg.blocked && !G.net && !G.drill) {
+      /* the fair catch kick (3.31): the side that made the catch may kick from its spot on the next snap. With no
+         time left in a half it gets one untimed down for it: you are asked; the computer takes it in range when
+         three points are worth having (callPlan kicks). */
+      const t = 1 - off, dk = (t === 0 ? 100 - arg.y : arg.y) + 10, ld = G.score[t] - G.score[1 - t];
+      G.fck = t;
+      if (G.clock <= 0 && (G.q === 2 || G.q >= 4) && dk <= 65) {
+        if (t === 0 && !AUTO && !QUIET && !G.lock) G.fckAsk = true;
+        else if (dk <= 60 && (G.q === 2 || ld >= -3)) G.untimed = 'fck';
+      }
+    }
   }
 
   /* after a play by the offense, in a watched game: the broadcast's tracking card for an unlikely catch or a fast
@@ -4851,6 +4885,28 @@
     updHud();
   }
 
+  /* your fair catch with no time left (3.31): one untimed down for a fair catch kick, or the half ends */
+  function showFck() {
+    G.state = 'call';
+    P = [];
+    ps = null;
+    const d = Math.round(100 - G.los + 10);
+    scr.innerHTML = `<div class="sheet"><div class="shd"><b>Fair catch · no time left</b><span>${ab(0)} ${G.score[0]} · ${ab(1)} ${G.score[1]}</span></div>
+  <div class="cols"><button class="go sm" id="fk1">Kick it<br><small>${d} yards · 3 points</small></button><button class="go sm" id="fk2">${G.q === 2 ? 'Go to halftime' : 'Let it end'}<br><small>No kick</small></button></div></div>`;
+    $('#fk1').onclick = () => {
+      scr.innerHTML = '';
+      G.op = OFF.find(p => p.n === 'Field Goal');
+      G.dp = DEF[0];
+      hudKey = '';
+      begin();
+    };
+    $('#fk2').onclick = () => {
+      scr.innerHTML = '';
+      G.fck = null;
+      next();
+    };
+  }
+
   /* Quarter and game-end bookkeeping. Returns true when the game is over. */
   function advance() {
     if (G.final) return true;
@@ -4858,8 +4914,9 @@
     /* NFL: a period cannot end on a play with an accepted foul by the defense during the down (or offsetting fouls):
        the offense gets one more play with no time on the clock, an untimed down (3.07) */
     if (G.clock <= 0 && G.untimed) {
+      const f = G.untimed === 'fck';
       G.untimed = false;
-      banner('Untimed down', 'The period cannot end on a defensive foul', 1800);
+      banner('Untimed down', f ? 'A fair catch kick' : 'The period cannot end on a defensive foul', 1800);
       return false;
     }
     if (G.clock <= 0) {
@@ -4971,6 +5028,10 @@
       return startCall();
     }  // practice: same spot every rep
     if (G.pat != null) return G.lock ? patKick(G.pat) : showPat();  // your touchdown: one point or two? (a career's coach has chosen the kick)
+    if (G.fckAsk) {
+      G.fckAsk = false;
+      if (G.clock <= 0 && fckNow()) return showFck();  // your fair catch as the half ran out: kick for three, or let it end
+    }
     if (advance()) return endGame();
     if (G.half) {
       G.half = false;
@@ -5197,7 +5258,9 @@
      (rpoQ) and of a deep pass when it is a pass (deep) */
   function callPlan(t) {
     const toGoal = t === 0 ? 100 - G.los : G.los, ld = G.score[t] - G.score[1 - t], S = schemeOf(t), c = { fixed: null };
-    if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40 && !(toGoal >= 99 && ld <= 2)) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out (not from its own 1 with two points or less in hand: that kneel is a safety, 3.04)
+    /* the fair catch kick (3.31): only with the half about to end, in range, and when three points are worth having */
+    if (fckNow() && G.fck === t && (G.q === 2 || G.q >= 4) && G.clock <= 5 && toGoal + 10 <= 60 && (G.q === 2 || ld >= -3)) c.fixed = OFF.find(p => p.n === 'Field Goal');
+    else if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40 && !(toGoal >= 99 && ld <= 2)) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out (not from its own 1 with two points or less in hand: that kneel is a safety, 3.04)
     else if (G.down === 4 && !(G.go4 && t === 0)) {
       const desp = G.q >= 4 && ld < 0 && G.clock < 100, inRange = toGoal + 17 <= (desp ? 60 : 55);  // 2.68: the range kickers have now (it was 52 either way)
       /* the modern fourth-down chart: go on 4th and 1 from your own 35 on (inside field goal range too), on 4th and 2
@@ -5673,7 +5736,7 @@
     if (G.down === 3 && G.op.cat !== 'special' && !G.drill) thirdCard();
     G.preT = 0;
     if (G.op.cat === 'special') {
-      const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17);
+      const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17);  // ps.los: a fair catch kick is laid out seven yards on (setupPlay)
       if (G.poss === 0 && !AUTO && !G.coach) {
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
@@ -5717,6 +5780,7 @@
   }
   function snap() {
     rememberSituation();
+    G.fck = null;  // the fair catch kick is the first snap after the catch or never (setupPlay has read it into ps.fck)
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
     if (!AUTO && !QUIET) clearCards(true);
     G.review = null;  // too late to challenge
@@ -5834,8 +5898,14 @@
 
   /* acc: 0 to 1, how well it was struck. aim (from a swipe, radians, + to the right of the kicker): which way a field
      goal misses, and where a punt goes; without it, as before. The game's generator is drawn the same either way. */
+  /* NFL: the clock runs from the snap on a punt or a field goal: the snap and the hold or the punter's steps (about
+     1.3 seconds), then the flight (kickTick). Before 3.31 a kick took no time at all, so a punt with a second left
+     still gave the other side a play. Not on a try, a fair catch kick (a free kick: the clock waits for the receivers
+     to touch it) or in practice. */
+  const kickClock = () => ps.mode === 'kick' && G.patKick == null && G.try2 == null && !ps.fck && !G.drill;
   function doKick(acc, aim, late) {
     rememberSituation();
+    if (kickClock()) G.clock = Math.max(0, G.clock - 1.3);
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null) {
       /* a rusher hits the kicker after the ball is away (roughing); or (3.29) only brushes into him, running into the
@@ -5855,7 +5925,7 @@
   /* a field goal or extra point: good or not (and which way it misses), the flight, off the upright, or blocked */
   function fgFlight(acc, aim, late, off, dir, los, k) {
     let x1, y1, T, h;
-    const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+    const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !ps.fck && (!!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008))),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
     x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
     y1 = (off === 0 ? 110 : -10) + dir * 10;
     T = 1.5 + d * 0.014;
@@ -6189,6 +6259,7 @@
     if (ps.roll) return rollTick(dt);
     const a = ps.air;
     a.t += dt;
+    if (kickClock()) G.clock = Math.max(0, G.clock - dt);  // the game clock runs while a punt or field goal is in the air (3.31)
     if (ps.kick && ps.kick.type === 'fg' && !AUTO && !QUIET && a.t < 1.6) fgRush(dt, 1 - a.t / 1.6);  // the rush carries on as the ball goes, and dies away
     const s = Math.min(1, a.t / a.T);
     a.x = lerp(a.x0, a.x1, s);
@@ -7326,9 +7397,14 @@
       integrate(dt);
     }
     if (G.kGo > KGO[kKind()] + KLATE[kKind()]) {
-      // too late: the rush is on him
-      doKick(0, undefined, true);
-      toast('Too late · blocked');
+      // too late: the rush is on him (a fair catch kick has no rush: he hurries it, and it is a poor one)
+      if (ps.fck) {
+        doKick(0.25, (Math.random() - 0.5) * 0.4);
+        toast('Too late · a hurried kick');
+      } else {
+        doKick(0, undefined, true);
+        toast('Too late · blocked');
+      }
     }
   }
   /* The rush on a field goal or extra point (2.68). The men inside drive into the line in their own gaps and get
@@ -7932,7 +8008,7 @@
       return;
     }
     if (kick && G.op.n === 'Field Goal' && G.patKick == null) {
-      const yards = Math.round(toGoal + 17);
+      const yards = Math.round(toGoal + (ps && ps.fck ? 10 : 17));
       const call = yards >= 50 ? 'fg.long' : yards <= 30 ? 'fg.short' : '';
       if (call && vo(call, { every: 45, ttl: 3 })) return;
     }
@@ -8676,7 +8752,7 @@
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
       const card = (p, i) => {
-        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?`${Math.round(((G.poss===0?100:0)-G.los)*G.dir+17)} yards · 3 points`:p.quick==='kneel'&&(G.poss===0?G.los:100-G.los)<=1?'From your own 1: a safety':p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
+        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?(fckNow()?`Fair catch kick · ${Math.round((G.poss===0?100-G.los:G.los)+10)} yards · 3 points`:`${Math.round((G.poss===0?100-G.los:G.los)+17)} yards · 3 points`):p.quick==='kneel'&&(G.poss===0?G.los:100-G.los)<=1?'From your own 1: a safety':p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
@@ -9471,6 +9547,7 @@
       ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it, or out of bounds: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35. Down in the landing zone first and then into the end zone, or downed there: a touchback to the 20. Everyone may move once it touches the ground.'],
       ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, the receivers 10 to 15 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
+      ['post', 'Fair catch kick', 'After a fair catch, the side that made it may use its next snap to kick for three from the spot of the catch, with nobody rushing: the Field Goal card says so. With no time left in a half it gets one untimed down for it. A miss is a touchback: the other side\u2019s ball at its 20.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
       ['hit', 'Blocked kicks', 'About one field goal in fifty and one punt in 125 is blocked at the line. A blocked field goal is a live ball: either side may fall on it, and the defense may pick it up and run. If the kicking side gets it back short of the line to gain on fourth down, it is still the other side’s ball. A blocked extra point is live too: the try is over once the kicking side has it, but the defense may run it back into the other end zone for two points of its own. A blocked punt is dead.'],
       ['loose', 'Fumble rules', 'A fumble that goes forward and out of bounds comes back to where it came out. On fourth down, and after the two-minute warning, only the man who fumbled may recover and advance it: a team-mate who falls on it ahead of that spot has it at the spot of the fumble, and in the end zone that is no touchdown.'],
@@ -9506,6 +9583,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.31', 'December 2026', ['The NFL\'s fair catch kick: after a fair catch, your next snap may be a free kick for three from the spot of the catch, with nobody rushing. The Field Goal card shows it. If the catch is made as time runs out in a half, you get one untimed down to try it.', 'Punts and field goals now take time off the clock, as in the NFL: a punt with a second left ends the half, and a field goal takes about three seconds.', 'The Field Goal card always shows the right distance, also on the first snap after the ball changes hands.']],
     ['3.30', 'December 2026', ['The NFL\'s injury runoff: after the two-minute warning, an offense with no timeouts left that has a man hurt on a running clock loses ten more seconds, unless the defense is behind.']],
     ['3.29', 'December 2026', ['Four more NFL flags: offensive pass interference (10 yards and the down again), illegal contact (5 yards and a first down), too many men on the field (5 yards) and running into the kicker (5 yards, taken only when it gives a first down or another try at a missed field goal).', 'The referee no longer reads out a five-yard flag as five point seven yards.']],
     ['3.28', 'December 2026', ['Two more NFL personal fouls: the horse-collar tackle (pulling a runner down from behind by his collar) and the hip-drop tackle. Each is 15 yards and an automatic first down.']],
@@ -10323,7 +10401,7 @@
     gtext(t0.name.toUpperCase(), FW / 2, -5, 5, 'rgba(255,255,255,.85)');
     gtext(t1.name.toUpperCase(), FW / 2, 105, 5, 'rgba(255,255,255,.85)');
     if (G.state !== 'menu' && G.state !== 'over' && !(ps && ps.mode === 'ko')) {
-      const L = ps ? ps.los : G.los, FD = ps ? ps.fd : G.fd;
+      const L = ps ? ps.los - (ps.fck ? G.dir * 7 : 0) : G.los, FD = ps ? ps.fd : G.fd;  // a fair catch kick's line is the spot (3.31)
       gline(0, L, FW, L, 0.22, '#4dabf7');
       if (FD > 0.1 && FD < 99.9) gline(0, FD, FW, FD, 0.22, '#ff7a2f');
     }
@@ -10903,7 +10981,7 @@
     if (m.hidden === km) m.hidden = !km;
     if (km) {
       const punt = !ko && G.op?.n === 'Punt';
-      const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17) + ' yards';
+      const what = ko ? 'Kickoff' : punt ? 'Punt' : G.patKick != null ? 'Extra point' : Math.round(((G.poss === 0 ? 100 : 0) - (ps ? ps.los : G.los)) * G.dir + 17) + ' yards';
       kickHint(what, Math.ceil(lockLeft()));
       if (punt || meterKick()) $('#ndl').style.left = (50 + 50 * Math.sin(G.meter * 4.2)) + '%';
     }

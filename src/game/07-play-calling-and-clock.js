@@ -67,7 +67,9 @@
      (rpoQ) and of a deep pass when it is a pass (deep) */
   function callPlan(t) {
     const toGoal = t === 0 ? 100 - G.los : G.los, ld = G.score[t] - G.score[1 - t], S = schemeOf(t), c = { fixed: null };
-    if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40 && !(toGoal >= 99 && ld <= 2)) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out (not from its own 1 with two points or less in hand: that kneel is a safety, 3.04)
+    /* the fair catch kick (3.31): only with the half about to end, in range, and when three points are worth having */
+    if (fckNow() && G.fck === t && (G.q === 2 || G.q >= 4) && G.clock <= 5 && toGoal + 10 <= 60 && (G.q === 2 || ld >= -3)) c.fixed = OFF.find(p => p.n === 'Field Goal');
+    else if (G.q === 4 && ld > 0 && G.down <= 3 && G.clock <= Math.max(0, 4 - G.down - G.to[1 - t]) * 40 && !(toGoal >= 99 && ld <= 2)) c.fixed = OFF.find(p => p.quick === 'kneel');  // ahead late: run it out (not from its own 1 with two points or less in hand: that kneel is a safety, 3.04)
     else if (G.down === 4 && !(G.go4 && t === 0)) {
       const desp = G.q >= 4 && ld < 0 && G.clock < 100, inRange = toGoal + 17 <= (desp ? 60 : 55);  // 2.68: the range kickers have now (it was 52 either way)
       /* the modern fourth-down chart: go on 4th and 1 from your own 35 on (inside field goal range too), on 4th and 2
@@ -543,7 +545,7 @@
     if (G.down === 3 && G.op.cat !== 'special' && !G.drill) thirdCard();
     G.preT = 0;
     if (G.op.cat === 'special') {
-      const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - G.los) * G.dir + 17);
+      const fg = G.op.n === 'Field Goal', d = Math.round(((G.poss === 0 ? 100 : 0) - ps.los) * G.dir + 17);  // ps.los: a fair catch kick is laid out seven yards on (setupPlay)
       if (G.poss === 0 && !AUTO && !G.coach) {
         // your team's kicks are yours, in a career too (the owner: "why are field goals still automatic")
         G.state = 'kickm';
@@ -587,6 +589,7 @@
   }
   function snap() {
     rememberSituation();
+    G.fck = null;  // the fair catch kick is the first snap after the catch or never (setupPlay has read it into ps.fck)
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
     if (!AUTO && !QUIET) clearCards(true);
     G.review = null;  // too late to challenge
@@ -704,8 +707,14 @@
 
   /* acc: 0 to 1, how well it was struck. aim (from a swipe, radians, + to the right of the kicker): which way a field
      goal misses, and where a punt goes; without it, as before. The game's generator is drawn the same either way. */
+  /* NFL: the clock runs from the snap on a punt or a field goal: the snap and the hold or the punter's steps (about
+     1.3 seconds), then the flight (kickTick). Before 3.31 a kick took no time at all, so a punt with a second left
+     still gave the other side a play. Not on a try, a fair catch kick (a free kick: the clock waits for the receivers
+     to touch it) or in practice. */
+  const kickClock = () => ps.mode === 'kick' && G.patKick == null && G.try2 == null && !ps.fck && !G.drill;
   function doKick(acc, aim, late) {
     rememberSituation();
+    if (kickClock()) G.clock = Math.max(0, G.clock - 1.3);
     const off = G.poss, dir = G.dir, los = ps.los, k = ps.qb, t0 = kickGoTake() || 0;  // late: the kick went on without you and you never kicked (2.49): blocked
     if (watched() && G.patKick == null) {
       /* a rusher hits the kicker after the ball is away (roughing); or (3.29) only brushes into him, running into the
@@ -725,7 +734,7 @@
   /* a field goal or extra point: good or not (and which way it misses), the flight, off the upright, or blocked */
   function fgFlight(acc, aim, late, off, dir, los, k) {
     let x1, y1, T, h;
-    const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008)),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
+    const d = ((off === 0 ? 100 : 0) - los) * dir + 17, dw = fgWind(d, dir), thr = clamp(0.22 + Math.max(0, dw - 22) * 0.019, 0.22, 0.96), blk = !ps.fck && (!!late || (watched() && Math.random() < (G.patKick == null ? 0.02 : 0.008))),  /* 2.70: an extra point can be blocked too, about one in 125 */ good = !blk && acc >= thr + G.wx.kick && dw <= 68, sg0 = rnd() < .5 ? -1 : 1, sg = aim === undefined || Math.abs(aim) < 0.01 ? sg0 : (aim > 0) === (off === 0) ? 1 : -1;  // a swipe to the kicker's right misses right
     x1 = FW / 2 + sg * (good ? (1 - acc) * 3.5 : 4.4 + rnd(3));
     y1 = (off === 0 ? 110 : -10) + dir * 10;
     T = 1.5 + d * 0.014;
@@ -1059,6 +1068,7 @@
     if (ps.roll) return rollTick(dt);
     const a = ps.air;
     a.t += dt;
+    if (kickClock()) G.clock = Math.max(0, G.clock - dt);  // the game clock runs while a punt or field goal is in the air (3.31)
     if (ps.kick && ps.kick.type === 'fg' && !AUTO && !QUIET && a.t < 1.6) fgRush(dt, 1 - a.t / 1.6);  // the rush carries on as the ball goes, and dies away
     const s = Math.min(1, a.t / a.T);
     a.x = lerp(a.x0, a.x1, s);
