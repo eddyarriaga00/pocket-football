@@ -335,6 +335,7 @@
     ts(off).peny += yd;
     G.last = 'Delay of game';
     G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
+    if (G.runoff > 0) tenSecond(off);  // and in the last minute it can cost ten seconds (3.24)
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';

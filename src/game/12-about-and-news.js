@@ -34,6 +34,7 @@
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
       ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
+      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask and unnecessary roughness (a late hit out of bounds).'],
@@ -57,6 +58,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.24', 'December 2026', ['The NFL\'s ten-second runoff: in the last minute of a half, a false start, delay of game or intentional grounding by the offense takes ten more seconds off the clock, unless the offense uses a timeout.']],
     ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
     ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],
     ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],

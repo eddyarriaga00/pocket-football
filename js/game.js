@@ -4080,6 +4080,7 @@
       updHud();
       return;
     }
+    tenSecond(off);
     /* the spot of the throw, or ten yards back if that is farther, and no more than half the way to the goal line */
     const room = off === 0 ? p0.los : 100 - p0.los, back = Math.min(10, room / 2);
     G.los = clamp(off === 0 ? Math.min(p0.los - back, p0.ground) : Math.max(p0.los + back, p0.ground), 1, 99);
@@ -4540,6 +4541,23 @@
   }
 
   /* A timeout gives back the seconds that ran off after the last play. Three per half for each team. */
+  /* NFL: inside the last minute of either half, a foul by the offense that stops the clock (a false start, delay of
+     game, intentional grounding) lets the defense take ten seconds off; the offense may spend a timeout instead. A
+     defense that is behind declines it. Too few seconds left and the half is over (3.24). */
+  function tenSecond(off) {
+    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return;
+    const d = 1 - off;
+    if (G.score[d] < G.score[off]) return;
+    if (G.to && G.to[off] > 0) {
+      G.to[off]--;
+      G.runoff = 0;
+      if (!AUTO && !QUIET) toast(`Timeout, ${tname(off)} · instead of the ten-second runoff · ${G.to[off]} left`);
+      return;
+    }
+    G.clock = Math.max(0, G.clock - 10);
+    if (!AUTO && !QUIET) toast(G.clock > 0 ? 'Ten-second runoff' : 'Ten-second runoff · time has run out');
+  }
+
   function timeout(t) {
     if (!G.to || G.to[t] <= 0 || G.runoff <= 0 || G.drill) return false;
     G.to[t]--;
@@ -4717,7 +4735,9 @@
     G.rp = false;
     /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
        set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
-    if (!(onOff && G.runoff > 0)) G.runoff = 0;
+    const running = onOff && G.runoff > 0;
+    if (!running) G.runoff = 0;
+    else tenSecond(off);
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);
@@ -5341,6 +5361,7 @@
     ts(off).peny += yd;
     G.last = 'Delay of game';
     G.rp = false;  // a running game clock keeps running (3.08): delay of game does not stop it
+    if (G.runoff > 0) tenSecond(off);  // and in the last minute it can cost ten seconds (3.24)
     G.state = 'dead';
     G.deadT = 1.9;
     scr.innerHTML = '';
@@ -9345,6 +9366,7 @@
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
       ['flag', 'Before the snap · 5 yards', 'False start, offside, illegal formation and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
+      ['clock', 'Ten-second runoff', 'In the last minute of a half, a foul by the offense that stops the clock (a false start, delay of game, intentional grounding) takes ten more seconds off, unless the offense spends a timeout. Out of time, the half is over.'],
       ['arm', 'Holding', 'On the offense: 10 yards and the down again. On the defense: 5 yards and an automatic first down.'],
       ['eye', 'Pass interference', 'On the defense: the ball at the spot of the foul and an automatic first down (the 1 if it was in the end zone).'],
       ['hit', '15 yards and a first down', 'Roughing the passer, roughing the kicker, a facemask and unnecessary roughness (a late hit out of bounds).'],
@@ -9368,6 +9390,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.24', 'December 2026', ['The NFL\'s ten-second runoff: in the last minute of a half, a false start, delay of game or intentional grounding by the offense takes ten more seconds off the clock, unless the offense uses a timeout.']],
     ['3.23', 'December 2026', ['At your own 1-yard line the QB Kneel card warns that kneeling there is a safety.']],
     ['3.22', 'December 2026', ['Intentional grounding from your own end zone is now a safety, as in the NFL, and the 10-yard penalty never takes the ball more than half the way to your goal line.']],
     ['3.21', 'December 2026', ['The computer no longer kneels from its own 1-yard line when it leads by two or less, since that would give up a game-tying or losing safety.']],

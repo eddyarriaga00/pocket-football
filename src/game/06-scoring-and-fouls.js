@@ -315,6 +315,7 @@
       updHud();
       return;
     }
+    tenSecond(off);
     /* the spot of the throw, or ten yards back if that is farther, and no more than half the way to the goal line */
     const room = off === 0 ? p0.los : 100 - p0.los, back = Math.min(10, room / 2);
     G.los = clamp(off === 0 ? Math.min(p0.los - back, p0.ground) : Math.max(p0.los + back, p0.ground), 1, 99);
@@ -775,6 +776,23 @@
   }
 
   /* A timeout gives back the seconds that ran off after the last play. Three per half for each team. */
+  /* NFL: inside the last minute of either half, a foul by the offense that stops the clock (a false start, delay of
+     game, intentional grounding) lets the defense take ten seconds off; the offense may spend a timeout instead. A
+     defense that is behind declines it. Too few seconds left and the half is over (3.24). */
+  function tenSecond(off) {
+    if (G.drill || !(G.q === 2 || G.q >= 4) || G.clock > 60 || G.clock <= 0) return;
+    const d = 1 - off;
+    if (G.score[d] < G.score[off]) return;
+    if (G.to && G.to[off] > 0) {
+      G.to[off]--;
+      G.runoff = 0;
+      if (!AUTO && !QUIET) toast(`Timeout, ${tname(off)} · instead of the ten-second runoff · ${G.to[off]} left`);
+      return;
+    }
+    G.clock = Math.max(0, G.clock - 10);
+    if (!AUTO && !QUIET) toast(G.clock > 0 ? 'Ten-second runoff' : 'Ten-second runoff · time has run out');
+  }
+
   function timeout(t) {
     if (!G.to || G.to[t] <= 0 || G.runoff <= 0 || G.drill) return false;
     G.to[t]--;
@@ -952,7 +970,9 @@
     G.rp = false;
     /* NFL: the offense's own foul before the snap does not stop a running clock (it starts again once the ball is
        set), so a false start cannot be used to save time (3.08). The defense's stops it until the snap. */
-    if (!(onOff && G.runoff > 0)) G.runoff = 0;
+    const running = onOff && G.runoff > 0;
+    if (!running) G.runoff = 0;
+    else tenSecond(off);
     G.state = 'dead';
     G.deadT = 1.9;
     banner('Flag', `${name}, ${tname(team)} · ${yd ? `${yd} yard${yd === 1 ? '' : 's'}` : 'half the distance'}`, 1700);

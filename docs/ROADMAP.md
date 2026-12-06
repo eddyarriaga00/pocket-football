@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `0f41e77`, before 3.24 the ten-second runoff (2026-12-06)
   - `504e5d4`, before 3.23 the kneel card's warning (2026-12-06)
   - `8710da6`, before 3.22 grounding's safety and half the distance (2026-12-06)
   - `a64a2d9`, before 3.21 the computer's kneel at its own 1 (2026-12-06)
@@ -4274,6 +4275,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 07:19 3.22 (loop 2026-12-06, 31): grounding() put the ball at the farther of the spot of the throw and ten yards back, then clamped it at the 1: a quarterback who threw it away from his own end zone kept the ball at the 1 with loss of down. In the NFL that is a safety, and a distance penalty stops at half the way to the goal. Now: thrown from the end zone, a safety (2 points, the free kick from his 20); otherwise the farther of the spot and ten yards, the ten capped at half the distance. Staged with the throw-away forced as grounding: from the 3 (passer at -5.5) Safety, 0-2; from the 15 the spot, 6.5; from the 40, ten yards to the 30. Grounding is called in played games only: trace unchanged; two chaos games clean. Rule book line.
 
 - 08:17 3.23 (loop 2026-12-06, 32): since 3.04 a kneel from your own 1 is a safety, but the call sheet's QB Kneel card still read Burn 40 seconds there. At your own 1 it reads From your own 1: a safety; anywhere else as before. Checked on the Special tab at 320x568 from the 1 and the 2; audit clean; trace unchanged.
+
+- 10:07 3.24 (asked: "if it's in the nfl you include it and do it", so the NFL rules left out tonight go in): tenSecond(off) in 06: in the last minute of the second or fourth quarter or overtime, a foul by the offense that stops the clock (flag() on a running clock, delayOfGame on a running clock, grounding) takes ten seconds off; an offense with a timeout spends it instead and the clock stops; a defense that is behind declines; out of time, the period ends. Staged by forcing a false start at the snap with 40 seconds left: trailing without timeouts 40 to 29.7 and running; with one, the timeout spent and the clock stopped; leading, nothing; at 1:30, nothing; at 0:06, the clock to 0. Trace unchanged; three chaos games clean. Rule book line.
 
 ## Morning hand-off
 
