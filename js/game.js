@@ -8657,7 +8657,8 @@
     if (G.drill) return `<div class="pzs"><em>${esc(G.drill.title)} · ${G.drill.prac ? `${G.drill.reps.length} rep${G.drill.reps.length === 1 ? '' : 's'} run${G.lineFn && G.drill.reps.length ? ' · ' + esc(G.lineFn(G.my, G.drill)) : ''}` : `${G.drill.left} of ${G.drill.n} ${G.drill.left === 1 ? 'rep' : 'reps'} left`}</em></div>`;
     const s = Math.max(0, Math.ceil(G.clock)), side = t => {
       const tm = TEAMS[G.tm[t]], to = G.to ? G.to[t] : 0;
-      return `<div class="mt${t === 0 ? ' me' : ''}"><i style="--c:${tm.c1};color:${inkOn(tm.c1)}">${tm.ab}</i><b>${G.score[t]}</b><span class="tod" aria-label="${to} time outs left">${[0, 1, 2].map(i => `<u class="${i < to ? 'on' : ''}"></u>`).join('')}</span></div>`;
+      const hu = window.PG.r3d && window.PG.r3d.helmetIcon ? window.PG.r3d.helmetIcon(tm) : '';  // 3.62: the helmet, as on the result sheets
+      return `<div class="mt${t === 0 ? ' me' : ''}">${hu ? `<i class="hm"><img src="${hu}" alt=""></i><em class="hab">${esc(tm.ab)}</em>` : `<i style="--c:${tm.c1};color:${inkOn(tm.c1)}">${esc(tm.ab)}</i>`}<b>${G.score[t]}</b><span class="tod" aria-label="${to} time outs left">${[0, 1, 2].map(i => `<u class="${i < to ? 'on' : ''}"></u>`).join('')}</span></div>`;
     };
     return `<div class="pzs"><div class="mu">${side(0)}<div class="mv">${G.ot ? 'OT' : 'Q' + Math.min(4, G.q)}<b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></div>${side(1)}</div>${G.dnTxt ? `<em>${esc(G.dnTxt)}</em>` : ''}</div>`;
   }
@@ -9764,6 +9765,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.62', 'December 2026', ['The pause screen\'s scoreboard shows the team helmets too.']],
     ['3.61', 'December 2026', ['The halftime and final scores show each team\'s helmet.']],
     ['3.60', 'December 2026', ['The scoreboard shows each team\'s helmet next to its name, like a TV score bug.']],
     ['3.59', 'December 2026', ['The team pickers show each team\'s helmet with its mark.']],
