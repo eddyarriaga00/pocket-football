@@ -483,7 +483,7 @@
     const wide = full2(L), strk = k => !k ? '-' : (k > 0 ? 'W' : 'L') + Math.abs(k);
     const full = i => wide ? TEAMS[i].name : `${TEAMS[i].city} ${TEAMS[i].name}`, row = (i, n, lead) => `<tr class="${i === L.team ? 'me' : ''}"><td>${n}. ${helm(i)}${full(i)}${lead ? ' <span class="lead">leads</span>' : ''}</td><td>${recTxt(L, i)}</td>${wide ? `<td>${L.tab[i].dw || 0}-${L.tab[i].dl || 0}</td><td>${L.tab[i].cw || 0}-${L.tab[i].cl || 0}</td>` : ''}<td>${L.tab[i].pf}</td><td>${L.tab[i].pa}</td>${wide ? `<td>${strk(L.tab[i].sk)}</td>` : ''}</tr>`;
     /* last week's other scores, folded: a chip a game, the winner's side marked */
-    const sc = (t, s, w) => `<span class="${w ? 'w' : ''}"><i style="--c:${TEAMS[t].c1}"></i>${TEAMS[t].ab}<b>${s}</b></span>`;
+    const sc = (t, s, w) => `<span class="${w ? 'w' : ''}">${helm(t) || `<i style="--c:${TEAMS[t].c1}"></i>`}${TEAMS[t].ab}<b>${s}</b></span>`;
     const around = L.around.length ? `<h2>Around the league</h2><div class="arl">${L.around.map(([a, sa, b, sb]) =>
       `<div title="${TEAMS[a].name} ${sa}, ${TEAMS[b].name} ${sb}">${sc(a, sa, sa > sb)}${sc(b, sb, sb > sa)}</div>`).join('')}</div>` : '';
     if (!full2(L)) return `${bracketHtml(L)}${L.po && L.po.games ? '<h2>Final standings</h2>' : ''}<table class="lg"><tr><th>Team</th><th>W-L</th><th>PF</th><th>PA</th></tr>${seeds(L).map((i, n) => row(i, n + 1)).join('')}</table>

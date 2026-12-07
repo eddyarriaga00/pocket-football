@@ -688,6 +688,7 @@ tr.me td{color:var(--acc);font-weight:700}
 .arl span{display:flex;align-items:center;gap:6px;color:var(--mute)}
 .arl span.w{color:var(--ink);font-weight:700}
 .arl span i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.arl span .sth{flex:none;height:13px;width:auto}   /* 3.84: the helmet in place of the dot */
 .arl span b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* the season so far, a chip a game */
 .schd{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
