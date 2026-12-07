@@ -33,7 +33,7 @@
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
   const towerGlow = [], towerPanels = [], towerPoles = [], towerBeams = [], refs = [];
-  let moon = null, moonOn = false, beamAmt = 0;
+  let moon = null, moonOn = false, beamAmt = 0, suiteMat = null, canopy = null, canopyGlow = null, canopyStrip = null, canopyHome = false, lampAmt = 0, beamBase = 0;
   const MOON_DIR = new T.Vector3(0.13, 0.3, -1).normalize().multiplyScalar(700);  // low over the south end, a little to the side
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
@@ -6957,7 +6957,47 @@
     wallMat = new T.MeshBasicMaterial({ color: 0x0e1628, side: T.DoubleSide });
     crowdRing(-14, FW + 14, -24, 124, 1.6, 40, 22, 0);
     ring4(-54, FW + 54, -64, 164, 23.6, 0.01, 5, ribbonMat, 3, 1);  // ribbon board between the decks
-    crowdRing(-55, FW + 55, -65, 165, 28.6, 34, 24, 1);
+    /* 3.85: the suites. A row of glass boxes over the ribbon board, set back under the lip of the upper deck (which
+       went up three yards to make room): framed panes, the rooms behind them lit and a few people at the glass, warm
+       by night and dim by day. A ledge closes the top of the ribbon board in front of them. */
+    {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 64;
+      const x = c.getContext('2d');
+      x.fillStyle = '#1a202c';
+      x.fillRect(0, 0, 512, 64);
+      let k = 11;
+      const rnd = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646;
+      for (let i = 0; i < 8; i++) {
+        const x0 = i * 64 + 4, lit = rnd() < 0.85, g = x.createLinearGradient(0, 8, 0, 56);
+        g.addColorStop(0, lit ? '#e8e4de' : '#3b4252');
+        g.addColorStop(1, lit ? '#a7a29b' : '#262c38');
+        x.fillStyle = g;
+        x.fillRect(x0, 8, 56, 46);
+        for (let n = 0; n < 4; n++) if (lit && rnd() < 0.55) {  // someone at the glass
+          const px = x0 + 6 + rnd() * 44, ph = 16 + rnd() * 10;
+          x.fillStyle = 'rgba(25,28,36,0.75)';
+          x.fillRect(px, 54 - ph, 6, ph);
+          x.beginPath();
+          x.arc(px + 3, 54 - ph - 4, 4, 0, 7);
+          x.fill();
+        }
+        x.fillStyle = '#4a5466';  // the mullions
+        x.fillRect(x0 + 18, 8, 2, 46);
+        x.fillRect(x0 + 37, 8, 2, 46);
+      }
+      x.fillStyle = '#c9cfd8';  // the sill along the bottom
+      x.fillRect(0, 54, 512, 4);
+      const tex = new T.CanvasTexture(c);
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.wrapS = T.RepeatWrapping;
+      tex.anisotropy = 4;
+      suiteMat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
+      ring4(-55.7, FW + 55.7, -65.7, 165.7, 28.6, 0.01, 3, suiteMat, 7, 1);
+      ring4(-54, FW + 54, -64, 164, 28.6, 1.7, 0.001, wallMat);  // the ledge in front of the glass
+    }
+    crowdRing(-55, FW + 55, -65, 165, 31.6, 34, 24, 1);
     /* the rim of the bowl: a fascia over the top row with a strip of lights along it (the stands stopped in a bare edge
        against the sky) */
     const rimC = document.createElement('canvas');
@@ -6976,7 +7016,7 @@
     rimTex.colorSpace = T.SRGBColorSpace;
     rimTex.wrapS = T.RepeatWrapping;
     rimMat = new T.MeshBasicMaterial({ map: rimTex, side: T.DoubleSide });
-    ring4(-89, FW + 89, -99, 199, 52.4, 0.01, 3.4, rimMat, 14, 1);
+    ring4(-89, FW + 89, -99, 199, 55.4, 0.01, 3.4, rimMat, 14, 1);
     ring4(-14, FW + 14, -24, 124, 0, 0.01, 1.6, wallMat);  // the wall at field level
     /* and its padding: panels in the home team's colors with a few boards between them, a hand's breadth inside the wall */
     padsCanvas = document.createElement('canvas');
@@ -7084,6 +7124,7 @@
       towerBeams.push(beam);
     }
     buildRoof(glowTex, lampTex);
+    buildCanopy(glowTex);
     /* camera flashes in the lower bowl: a few all night, a burst when the crowd erupts */
     const fg = new T.BufferGeometry();
     fg.setAttribute('position', new T.BufferAttribute(new Float32Array(FLASHES * 3).fill(-999), 3));
@@ -7414,8 +7455,104 @@
   /* A roof for the eleven stadiums with one (data.js CLIM 'dome'; the game's env.roof): a shallow vault of steel
      panels from the rim of the bowl up to a crown over midfield, its underside ruled into panels by the trusses, and
      a ring of lights hung under it round the field. Built once, hidden outdoors. */
+  /* 3.86: a canopy. Some open-air stadiums have a roof that reaches in over the upper deck all the way round, with
+     the floodlights along its front edge instead of towers in the corners: steel trusses underneath, a fascia of
+     lamps facing the field, each lamp's glow one point of a single draw. Which stadiums have one goes with the home
+     team (stadiumStyle). */
+  function buildCanopy(glowTex) {
+    const g = new T.Group(), c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#1d2433';
+    x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#2e374b';
+    x.fillRect(0, 0, 128, 7);
+    x.fillRect(0, 60, 128, 4);
+    x.strokeStyle = '#283044';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(0, 7);
+    x.lineTo(64, 60);
+    x.lineTo(128, 7);
+    x.moveTo(0, 128);
+    x.lineTo(64, 64);
+    x.lineTo(128, 128);
+    x.stroke();
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    const under = new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide });
+    const lc = document.createElement('canvas');
+    lc.width = 256;
+    lc.height = 16;
+    const lx = lc.getContext('2d');
+    lx.fillStyle = '#141a26';
+    lx.fillRect(0, 0, 256, 16);
+    for (let i = 0; i < 8; i++) {
+      lx.fillStyle = '#f4f7ff';
+      lx.fillRect(i * 32 + 6, 4, 20, 8);
+    }
+    const ltex = new T.CanvasTexture(lc);
+    ltex.colorSpace = T.SRGBColorSpace;
+    ltex.wrapS = T.RepeatWrapping;
+    const strip = new T.MeshBasicMaterial({ map: ltex, side: T.DoubleSide });
+    const add = m => g.add(m);
+    const quad4 = (x0, x1, ya, yb, h0, grow, rise, mat, ru, rv) => {
+      const X0 = x0 - grow, X1 = x1 + grow, YA = ya - grow, YB = yb + grow, h1 = h0 + rise, side = ru || 9, end = ru ? ru * 0.55 : 5, v = rv || 2;
+      const q = (a, b, cc, d, u) => {
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute([...a, ...b, ...cc, ...a, ...cc, ...d], 3));
+        geo.setAttribute('normal', new T.Float32BufferAttribute(Array(18).fill(0).map((_, i) => (i % 3 === 1 ? -1 : 0)), 3));
+        geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, u, 0, u, v, 0, 0, u, v, 0, v], 2));
+        add(new T.Mesh(geo, mat));
+      };
+      q([x0, h0, -ya], [x0, h0, -yb], [X0, h1, -YB], [X0, h1, -YA], side);
+      q([x1, h0, -yb], [x1, h0, -ya], [X1, h1, -YA], [X1, h1, -YB], side);
+      q([x0, h0, -yb], [x1, h0, -yb], [X1, h1, -YB], [X0, h1, -YB], end);
+      q([x1, h0, -ya], [x0, h0, -ya], [X0, h1, -YA], [X1, h1, -YA], end);
+    };
+    quad4(-70, FW + 70, -80, 180, 61.8, 19, -3, under, 22, 4);  // the underside, from its front edge back and down to the rim
+    quad4(-70, FW + 70, -80, 180, 61.2, 0.01, 1.4, strip, 34, 1);  // the fascia of lamps
+    const pts = [];
+    const edge = (xa, ya, xb, yb, n) => {
+      for (let i = 0; i <= n; i++) pts.push(lerp(xa, xb, i / n), 61.9, -lerp(ya, yb, i / n));
+    };
+    edge(-70, -80, FW + 70, -80, 22);
+    edge(-70, 180, FW + 70, 180, 22);
+    edge(-70, -74, -70, 174, 42);
+    edge(FW + 70, -74, FW + 70, 174, 42);
+    const pg = new T.BufferGeometry();
+    pg.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    canopyGlow = new T.Points(pg, new T.PointsMaterial({ map: glowTex, size: 9, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.7 }));
+    canopyGlow.frustumCulled = false;
+    g.add(canopyGlow);
+    g.visible = false;
+    scene.add(g);
+    canopy = g;
+    canopyStrip = strip;
+  }
+
+  /* which stadium this is: whether it has a canopy (about two in five of the open-air ones), shown with its lights;
+     towers and the rain beams otherwise. Called when the teams or the weather change. */
+  function stadiumLights() {
+    const e = lastEnv || {}, covered = !!e.roof, cano = !!canopyHome && !covered;
+    if (canopy) canopy.visible = cano;
+    if (canopyGlow) canopyGlow.visible = cano && lampAmt > 0;
+    if (canopyStrip) canopyStrip.color.setScalar(lampAmt > 0 ? 1 : 0.45);
+    for (const m of [...towerPoles, ...towerPanels]) m.visible = !covered && !cano;
+    for (const sp of towerGlow) sp.visible = !covered && !cano && lampAmt > 0;
+    beamAmt = cano ? 0 : beamBase;  // the beams come from the towers
+  }
+  function stadiumStyle(home) {
+    const src = home && (home.src || home);
+    let h = 0;
+    for (const ch of String((src && src.ab) || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    canopyHome = !!src && src.clim !== 'dome' && (h >>> 5) % 5 < 2;
+    stadiumLights();
+  }
+
   function buildRoof(glowTex, lampTex) {
-    const g = new T.Group(), X0 = -89, X1 = FW + 89, Y0 = -99, Y1 = 199, H0 = 55.6, RISE = 44, N = 28;
+    const g = new T.Group(), X0 = -89, X1 = FW + 89, Y0 = -99, Y1 = 199, H0 = 58.6, RISE = 44, N = 28;
     const pos = [], uv = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const u = i / N, v = j / N, h = H0 + RISE * Math.cos(Math.PI / 2 * Math.abs(2 * u - 1)) * Math.cos(Math.PI / 2 * Math.abs(2 * v - 1));
@@ -7519,6 +7656,7 @@
     groundMat.color.set(t.ground);
     wallMat.color.set(t.wall);
     rimMat.color.setScalar(dark || bad ? 1 : 0.55);  // its lights only show once it is dark
+    if (suiteMat) suiteMat.color.setScalar(dark ? 1 : t === TIMES.dusk || bad ? 0.82 : 0.62);  // the suites glow at night, and the glass is darker by day
     padsMat.color.setScalar((dark ? 0.5 : t === TIMES.dusk ? 0.66 : 0.92) * dim);  // painted, not lit from inside: as bright as the light on it
     const lamps = bad ? Math.max(t.glow, 0.8) : t.glow;  // the lights come on when the weather closes in
     for (const sp of towerGlow) {
@@ -7529,7 +7667,7 @@
     moonOn = dark && !bad && !e.roof;
     {
       const amt = e.roof || !bad ? 0 : dark ? 0.16 : t === TIMES.dusk ? 0.08 : 0;  // the beams show only in rain and snow (they cost a phone four big see-through cones)
-      beamAmt = amt;  // shown in render, and only with the glow pass on (a phone that has to give the glow up gives these up too)
+      beamAmt = beamBase = amt;  // shown in render, and only with the glow pass on (a phone that has to give the glow up gives these up too)
       if (towerBeams.length) towerBeams[0].material.uniforms.uAmt.value = amt;
     }
     /* under a roof: no sky, no stars, no light towers in the corners (the ring of lights under the roof instead) */
@@ -7540,6 +7678,8 @@
       for (const m of [...towerPoles, ...towerPanels]) m.visible = true;
       for (const sp of towerGlow) sp.visible = lamps > 0;
     }
+    lampAmt = lamps;
+    stadiumLights();
     if (covered) {
       su.uStars.value = 0;
       su.uCloud.value = 0;
@@ -7700,6 +7840,7 @@
     hs = hs || 0;  // which side is at home: its paint at midfield, its colors in the seats, its men in their home jerseys
     paintField(t0, t1, hs ? t1 : t0, both);
     paintCrowd(hs ? t1 : t0, hs ? t0 : t1);
+    stadiumStyle(hs ? t1 : t0);
     const kinds = [BUILD.line, BUILD.big, BUILD.slim, BUILD.back, BUILD.db, BUILD.end, BUILD.qb];
     /* the reserves are the team's own (roster.js): ten of its backups a side, each in his own number and name and built
        for his position */

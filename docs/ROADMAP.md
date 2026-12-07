@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `0a9f894`, before 3.85 Some stadiums now have a roof canopy over the upper deck with a ring of floodlights instead of light towers. (2026-12-07)
   - `d96c8b0`, before 3.84 (helmets in Around the league) (2026-12-07)
   - `caf75c3`, before 3.83 (wind ribbons) (2026-12-07)
   - `df010be`, before 3.82 (sideline heaters) (2026-12-07)
@@ -4460,6 +4461,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 16:56 3.84 (visual loop 47, after the night): standingsHtml's score chips use helm(t), the dot kept as the fallback. Audit of the chips at 320x568: only the known five-tab row. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+(suites and canopies)
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5589,3 +5592,13 @@ Queue (look first, then do what shows):
 - The stadium at night: light towers, glow, the crowd.
 - Effects: turf kicked up on cuts and tackles, breath in the cold, rain and snow on the lens.
 - Menus: team pickers and cards that could show the new helmet marks.
+
+## Stadiums 2026-12-07
+
+The owner, 17:10: "improve stadiums". Done (release, what):
+- 3.85: a row of glass suites between the decks (over the ribbon board, under the lip of the upper deck, which went up
+  three yards; the rim and the dome's roof with it), lit from inside at night with people at the glass; and a canopy
+  for about two in five open-air stadiums (Green Bay, Tennessee, Seattle, Miami, New York, Buffalo, Cincinnati,
+  Pittsburgh, Denver): a roof reaching in over the upper deck with the floodlights along its edge, in place of the
+  corner towers (and their rain beams).
+
