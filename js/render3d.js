@@ -1216,6 +1216,58 @@
         }
       }
     }
+    writeShadow(f, i);
+  }
+
+  /* 3.39: a soft shadow on the turf under every figure (there were none, so the men seemed to float over the grass).
+     One instanced draw for all of them. Each runs from his feet toward his head as he lies or leans, stretched away
+     from the sun by day (long at dusk), round under the stadium lights and faint under cloud; it shrinks and fades as
+     he leaves the ground. The shade of each is its instance color's red (shadowMat makes it the alpha). */
+  let shadows = null, sunLen = 0, sunX = 0, sunZ = 0;
+  const shA = new T.Vector3(), shB = new T.Vector3(), shH = new T.Vector3(), shP = new T.Vector3(), shS = new T.Vector3(), shQ = new T.Quaternion(), shM = new T.Matrix4(), shUp = new T.Vector3(0, 1, 0);
+  function makeShadows() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.8)');
+    g.addColorStop(0.75, 'rgba(255,255,255,0.3)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    const m = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: new T.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.4 });
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n  diffuseColor.a *= vColor.r;\n#endif');
+    };
+    shadows = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, CAP);
+    for (let i = 0; i < CAP; i++) {
+      shadows.setMatrixAt(i, ZERO4);
+      shadows.setColorAt(i, col.setRGB(1, 1, 1));
+    }
+    shadows.count = 0;
+    shadows.frustumCulled = false;
+    shadows.renderOrder = -1;  // on the grass, under everything else that is see-through
+    scene.add(shadows);
+  }
+  function writeShadow(f, i) {
+    if (!shadows) return;
+    shA.setFromMatrixPosition(f.ankL.matrixWorld);
+    shB.setFromMatrixPosition(f.ankR.matrixWorld);
+    shH.setFromMatrixPosition(f.head.matrixWorld);
+    const s = f.root.scale.y, feet = Math.min(shA.y, shB.y) - 0.09 * s, mx = (shA.x + shB.x) / 2, mz = (shA.z + shB.z) / 2, tall = Math.max(0, shH.y - feet);
+    const up = feet / s;  // how far off the ground, in his own heights
+    const k = up > 1.2 ? 0 : clamp(1 - Math.max(0, up) * 0.6, 0.25, 1);
+    if (!(k > 0)) {
+      shadows.setMatrixAt(i, ZERO4);
+      return;
+    }
+    const vx = shH.x - mx + sunX * tall * sunLen, vz = shH.z - mz + sunZ * tall * sunLen, len = Math.hypot(vx, vz);
+    const wide = Math.max(0.78 * s, Math.hypot(shA.x - shB.x, shA.z - shB.z) + 0.34 * s) * (0.75 + 0.25 * k);
+    shP.set(mx + vx * 0.5, 0.018, mz + vz * 0.5);
+    shQ.setFromAxisAngle(shUp, Math.atan2(vx, vz));
+    shS.set(wide, 1, (len + 0.62 * s) * (0.75 + 0.25 * k));
+    shadows.setMatrixAt(i, shM.compose(shP, shQ, shS));
+    shadows.setColorAt(i, col.setRGB(k, k, k));
   }
 
   const FACE_C = { eyes: '#f4f1ea', pupil: '#17110d', hairc: '#17110d', pin: '#f1f1f1' };  // 3.36: the whites of the eyes, and the pupils, brows and smile
@@ -6613,6 +6665,7 @@
       figHolder.add(f.root);
       f.root.visible = false;
     }
+    makeShadows();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -6741,6 +6794,13 @@
     sunLight.intensity = t.sun[1] * (bad ? 0.45 : 1);
     sunLight.position.set(sx * t.sun[2][0], t.sun[2][1], sx * t.sun[2][2]);
     fillLight.intensity = t.fill;
+    {
+      const px = sunLight.position.x, py = sunLight.position.y, pz = sunLight.position.z, hz = Math.hypot(px, pz) || 1;
+      sunLen = dark || bad || e.roof ? 0 : Math.min(0.9, hz / py) * 0.6;  // under the lights, a roof or cloud: no one direction
+      sunX = -px / hz;
+      sunZ = -pz / hz;
+      if (shadows) shadows.material.opacity = bad ? 0.26 : dark || e.roof ? 0.34 : 0.42;
+    }
     crowdBase = t.crowd * dim * 0.62;
     groundMat.color.set(t.ground);
     wallMat.color.set(t.wall);
@@ -6904,6 +6964,7 @@
 
   function hideFigure(f, i) {
     f.root.visible = false;
+    if (shadows) shadows.setMatrixAt(i, ZERO4);
     for (const p of parts) {
       if (p.worn) {
         if (!p.worn[i]) continue;
@@ -7590,6 +7651,9 @@
     const kick = (!!ps && ps.mode === 'ko') || G.pendKO != null;
     updateCrew(gameOn, kick ? null : [toGain, toGain - way * 10, now ? ps.los : G.los], dt);
     const active = ps && G.state !== 'menu' ? (G.state === 'scene' ? SIDELINE + Math.min(MAXP, P.length) : CAP) : SIDELINE;  // a cutscene draws its own actors and the benches: the empty player slots after them are not sent to the card at all
+    shadows.count = active;
+    shadows.instanceMatrix.needsUpdate = true;
+    shadows.instanceColor.needsUpdate = true;
     for (const p of parts) {
       const n = p.joints.length, close = nearModel && !!p.hi && active > SIDELINE;
       const end = p.worn ? p.worn.lastIndexOf(1, active - 1) + 1 : active;
