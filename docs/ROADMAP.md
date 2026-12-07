@@ -18,7 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
-  - `0a9f894`, before 3.85 Some stadiums now have a roof canopy over the upper deck with a ring of floodlights instead of light towers. (2026-12-07)
+  - `0a9f894`, before 3.85 (suites and canopies) (2026-12-07)
   - `d96c8b0`, before 3.84 (helmets in Around the league) (2026-12-07)
   - `caf75c3`, before 3.83 (wind ribbons) (2026-12-07)
   - `df010be`, before 3.82 (sideline heaters) (2026-12-07)
@@ -4461,7 +4461,7 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 16:56 3.84 (visual loop 47, after the night): standingsHtml's score chips use helm(t), the dot kept as the fallback. Audit of the chips at 320x568: only the known five-tab row. Trace unchanged, X.exh and IM.exh('mash') clean.
 
-(suites and canopies)
+- 17:08 3.85 (stadiums): suites (ring4 of a canvas of framed, lit rooms at x 55.7, 28.6 to 31.6, a ledge in front; upper deck moved to 31.6, rim to 55.4, dome roof to 58.6); buildCanopy (underside, lamp fascia and one Points of glows) shown by stadiumStyle for the home team's hash, two in five open-air; stadiumLights decides towers, canopy and beams on team or weather change. Trace unchanged, X.exh and IM.exh('mash') clean; home audit clean.
 
 ## Morning hand-off
 
