@@ -33,7 +33,7 @@
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
   const towerGlow = [], towerPanels = [], towerPoles = [], towerBeams = [], refs = [];
-  let moon = null, moonOn = false;
+  let moon = null, moonOn = false, beamAmt = 0;
   const MOON_DIR = new T.Vector3(0.13, 0.3, -1).normalize().multiplyScalar(700);  // low over the south end, a little to the side
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
@@ -7494,7 +7494,7 @@
     moonOn = dark && !bad && !e.roof;
     {
       const amt = e.roof || !bad ? 0 : dark ? 0.16 : t === TIMES.dusk ? 0.08 : 0;  // the beams show only in rain and snow (they cost a phone four big see-through cones)
-      for (const b of towerBeams) b.visible = amt > 0;
+      beamAmt = amt;  // shown in render, and only with the glow pass on (a phone that has to give the glow up gives these up too)
       if (towerBeams.length) towerBeams[0].material.uniforms.uAmt.value = amt;
     }
     /* under a roof: no sky, no stars, no light towers in the corners (the ring of lights under the roof instead) */
@@ -8513,6 +8513,7 @@
       scene.matrixWorldNeedsUpdate = false;
       for (const ch of scene.children) if (ch !== figHolder) ch.updateMatrixWorld(true);
     }
+    for (const bm of towerBeams) bm.visible = beamAmt > 0 && s.fx !== false;
     if (post && s.fx !== false) {
       post.glow.value = glowAmount;
       post.render(scene, camera);
