@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `32d92be`, before 3.38 (helmet marks) (2026-12-07)
   - `4d5614a`, before 3.37 `4d5614a`, before 3.37 smaller helmets and each player's own look (2026-12-06) (2026-12-06)
   - `8dc7c22`, before 3.36 `8dc7c22`, before 3.36 the Pocket Basketball look for the players (2026-12-06) (2026-12-06)
   - `a80bf9c`, before 3.35 `a80bf9c`, before 3.35 brighter colors and the search-engine tags (2026-12-06) (2026-12-06)
@@ -4319,6 +4320,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 22:27 3.37: the owner found the helmets big and asked for more detail. HEADK 1.45 to 1.28 (HEAD_UP 0.045). New optional head parts beard, goatee, locs (hair color 'hairc'), cage (linemen, mask color) and pin (pinstripes, every player, white or dark by helmet). autoGear and autoColors give a player without a career look his own beard, locs, eye black, visor, towel, sleeves, glove and hair colors from a hash of his name, number, role and team, so he looks the same every game. Checked: portraits, the toss scene, faces of twelve defenders across three games, locs from behind; fingerprint unchanged; chaos and impatient runs clean.
 
+- 04:01 3.38 (visual loop 1): helmet marks. The plain side disc is now optional and off; a curved patch on the shell (emblemPatch) carries a canvas mark per team and kit (emblemMaterial), one draw per figure, hidden with the shoulder numbers at distance. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5362,3 +5365,20 @@ controller guide, the tutorial's kick hint. The trace stayed 1112154124 througho
 phone; overtime ties (about a third of overtimes) are the owner's call.
 
 After the loop (09:15): the owner answered the overtime question with "if it's in the nfl you include it and do it": overtime keeps the NFL length, and the two NFL rules left out went in: 3.24 the ten-second runoff, 3.25 the momentum rule on kick and punt returns.
+
+## Visual loop 2026-12-07
+
+The owner, 03:55: "work all night to improve game visually, until 10am". Looks only: players, field, stadium, light,
+effects, menus; no new features and no gameplay changes (the trace stays -1112154124, 11856 steps). Each change ships
+as its own release after pictures at 390x844 and 320x568, the trace, X.exh and IM.exh('mash'). The job fires at :13
+and :43 and stops at 10:00; a short summary after every fifth change.
+
+Done (count, release, what):
+- 1. 3.38: a team mark on both sides of every helmet (the nickname's letter, alone, in a ring or over a bar, kept per team) where a plain disc was.
+
+Queue (look first, then do what shows):
+- Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
+- The field: end zones, paint wear, the mown pattern, the sideline area.
+- The stadium at night: light towers, glow, the crowd.
+- Effects: turf kicked up on cuts and tackles, breath in the cold, rain and snow on the lens.
+- Menus: team pickers and cards that could show the new helmet marks.

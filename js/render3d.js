@@ -758,7 +758,7 @@
   const PART_DEFS = [
     ['torso', ['chest'], 'jersey', 'body'], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body'], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body'], ['towel', ['pelvis'], 'towel', 'body', 1],
-    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['beard', ['head'], 'hairc', '', 1], ['goatee', ['head'], 'hairc', '', 1], ['locs', ['head'], 'hairc', '', 1], ['cage', ['head'], 'mask', '', 1], ['pin', ['head'], 'pin', '', 1], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
+    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['beard', ['head'], 'hairc', '', 1], ['goatee', ['head'], 'hairc', '', 1], ['locs', ['head'], 'hairc', '', 1], ['cage', ['head'], 'mask', '', 1], ['pin', ['head'], 'pin', '', 1], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe', '', 1], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb'], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
@@ -910,6 +910,98 @@
 
   const TV_GEO = new T.PlaneGeometry(0.105, 0.105), PATCH_GEO = new T.PlaneGeometry(0.1, 0.1);
 
+  /* 3.38: the team's mark on both sides of the helmet (it was a plain disc). A patch of quads lying 5 mm off the shell
+     (helmetShell's own shape, worked backwards from the sphere it starts as), the same way round on both sides so the
+     letter reads. One draw per figure; gone when a shoulder number would be. */
+  let embGeometry;
+  function emblemPatch(n) {
+    const pos = [], uv = [], R = 0.17, C = [0.015, 0.012], W = 0.068;
+    const shellX = (y, z) => {
+      const y0 = y / 1.02, z0 = z / (z < 0 ? 1.12 : 1.2), up = Math.max(0, y0 / R);
+      return Math.sqrt(Math.max(0, R * R - y0 * y0 - z0 * z0)) * (1 - 0.06 * up * up);
+    };
+    for (const side of [-1, 1]) {
+      const pt = (i, j) => {
+        const u = i / n, v = j / n, z = C[1] + lerp(W, -W, u) * side, y = C[0] + lerp(-W, W, v);
+        pos.push(side * (shellX(y, z) + 0.005), y, z);
+        uv.push(u, v);
+      };
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        pt(i, j);
+        pt(i + 1, j);
+        pt(i + 1, j + 1);
+        pt(i, j);
+        pt(i + 1, j + 1);
+        pt(i, j + 1);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    return g;
+  }
+
+  /* the mark itself: the nickname's first letter in the stripe's color, edged so it reads on the shell, in one of
+     three cuts (the letter alone, inside a ring, or over a bar) that a team keeps */
+  function emblemMaterial(t, c) {
+    if (!t || !t.name) return NO_NAME;
+    const src = t.src || t, key = 'e|' + src.ab + '|' + c.helmet + '|' + c.stripe;
+    let m = numCache.get(key);
+    if (m) return m;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const x = cv.getContext('2d'), L = src.name.trim()[0].toUpperCase();
+    let hsh = 0;
+    for (const ch of src.ab) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+    const cut = hsh % 3, fill = Math.abs(lumOf(c.stripe) - lumOf(c.helmet)) > 0.2 ? c.stripe : readOn(src.c2 || SNOW, c.helmet);
+    const edge = lumOf(fill) > 0.55 ? (lumOf(src.c1) < 0.45 ? src.c1 : INK) : SNOW, dark = 'rgba(8,12,20,0.78)';
+    x.lineJoin = 'round';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    const ink = (draw, w) => {
+      x.strokeStyle = dark;
+      x.lineWidth = w + 6;
+      draw('stroke');
+      x.strokeStyle = edge;
+      x.lineWidth = w;
+      draw('stroke');
+      x.fillStyle = fill;
+      draw('fill');
+    };
+    if (cut === 1) {
+      x.beginPath();
+      x.arc(64, 64, 52, 0, 7);
+      x.strokeStyle = dark;
+      x.lineWidth = 17;
+      x.stroke();
+      x.strokeStyle = fill;
+      x.lineWidth = 11;
+      x.stroke();
+      x.strokeStyle = edge;
+      x.lineWidth = 3;
+      x.stroke();
+    }
+    if (cut === 2) ink(op => {
+      x.beginPath();
+      x.moveTo(10, 56);
+      x.lineTo(124, 50);
+      x.lineTo(118, 74);
+      x.lineTo(4, 80);
+      x.closePath();
+      x[op]();
+    }, 6);
+    x.font = `900 ${cut === 1 ? 70 : 96}px Archivo, Arial, sans-serif`;
+    ink(op => x[op + 'Text'](L, 64, 70), cut === 1 ? 8 : 10);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    m = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide });
+    m.forceSinglePass = true;
+    m.isNum = true;
+    numCache.set(key, m);
+    return m;
+  }
+
   /* ---------- figures ---------- */
   function makeFigure() {
     const g = () => new T.Group();
@@ -979,6 +1071,9 @@
       f.chest.add(q);
       return q;
     });
+    embGeometry ||= emblemPatch(6);
+    f.emb = new T.Mesh(embGeometry, NO_NAME);  // 3.38: the helmet's team mark
+    f.head.add(f.emb);
     f.patch = new T.Mesh(PATCH_GEO, NO_NAME);  // the captain's patch, high on his right chest
     f.patch.position.set(0.105, 0.505, -0.258);
     f.patch.rotation.set(0.32, Math.PI, 0, 'YXZ');
@@ -1089,6 +1184,7 @@
     }
     f.nameplate.visible = name;
     if (f.patch) f.patch.visible = tv;  // about the size of a shoulder number: gone when that is
+    if (f.emb) f.emb.visible = tv && f.emb.material !== NO_NAME && !(f.hide && f.hide.has('helmet'));
     if (f.num.material.isNum) f.num.visible = num;
     if (f.tv) {
       const nm = f.num.material, on = tv && !!nm.isNum && f.num.visible !== false && !(f.hide && f.hide.has('pads'));
@@ -6845,6 +6941,7 @@
       const c = teamColors(t, kit, SKIN[Math.floor(Math.random() * SKIN.length)]);
       f.num.material = numberMaterial(man ? man.num : Math.floor(Math.random() * 98) + 1, c.number);
       f.nameplate.material = nameMaterial(man ? man.name : PG.NAMES[Math.floor(Math.random() * PG.NAMES.length)], c.number);
+      f.emb.material = emblemMaterial(t, c);
       colorFigure(i, c);
     }
     for (const p of parts) p.mesh.instanceColor.needsUpdate = true;
@@ -6970,6 +7067,7 @@
         f.num.material = p.ref ? stripeMaterial() : p.suit || p.hoodie ? NO_NAME : numberMaterial(p.num, c.number);
         f.nameplate.material = p.ref || p.suit || p.hoodie ? NO_NAME : nameMaterial(p.name, c.number);
         f.patch.material = p.capt && !p.ref && !p.suit && !p.hoodie ? patchMaterial(c.number) : NO_NAME;
+        f.emb.material = p.ref || p.suit || p.hoodie ? NO_NAME : emblemMaterial(home ? t0 : t1, c);
         f.fall = 0;
         f.fallDir = Math.random() < 0.75 ? 1 : -1;
         f.snap = true;
@@ -7709,6 +7807,7 @@
       if (name === 'towel') m.visible = !!(look && look.towel && look.towel !== 'kit');
     }
     st.f.num.material = numberMaterial(num, c.number);
+    st.f.emb.material = emblemMaterial(team, c);
   }
 
   /* draw the studio as it stands into a canvas context at (dx, dy), w wide */
