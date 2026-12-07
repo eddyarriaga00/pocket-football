@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.70', 'December 2026', ['The touchdown banner shows the scoring team\'s helmet, edged in its color.']],
     ['3.69', 'December 2026', ['Fixed: a player card from the last game could pop up at the start of a new one.']],
     ['3.68', 'December 2026', ['Midfield shows the home team\'s mark, like the logos on real fields.']],
     ['3.67', 'December 2026', ['The stadium\'s video boards show both teams\' helmets.']],
