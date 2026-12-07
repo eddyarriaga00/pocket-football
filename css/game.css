@@ -65,6 +65,9 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .side{display:flex;align-items:center;gap:8px;min-width:0}
 .side.r{flex-direction:row-reverse}
 .side i{width:5px;align-self:stretch;background:var(--c,#888)}
+.side .lg{flex:none;width:26px;height:22px;margin-right:-2px}   /* 3.60: the team's helmet (render3d helmetIcon) */
+.side.r .lg{margin:0 0 0 -2px}
+@media (max-width:359px){.side .lg{display:none}}
 .side b{padding-block:8px;font-size:14px;font-weight:800;letter-spacing:.05em}
 .side b[data-to]::after{content:attr(data-to);display:block;margin-top:2px;font-size:7px;line-height:1;letter-spacing:2.5px;color:var(--mute)}
 .side b[data-to]{padding-block:5px}

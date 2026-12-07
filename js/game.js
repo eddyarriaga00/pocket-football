@@ -10,9 +10,9 @@
   app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="wipe" aria-hidden="true"><i></i><b>PF</b></div><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
 <div id="hud" hidden>
   <div class="bug">
-    <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>
+    <div class="side" id="sd0"><i></i><img class="lg" id="lg0" alt="" hidden><b id="a0"></b><em></em><u id="s0">0</u></div>
     <div class="mid"><span id="qt">1st</span><span class="ck"><b id="clk">3:00</b><i id="pcl" hidden></i></span></div>
-    <div class="side r" id="sd1"><i></i><b id="a1"></b><em></em><u id="s1">0</u></div>
+    <div class="side r" id="sd1"><i></i><img class="lg" id="lg1" alt="" hidden><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
   <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><span id="wind" hidden><i></i><b></b></span><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
   <div id="mine" hidden></div><div id="pgr" hidden></div>
@@ -28,6 +28,13 @@
 <div id="screen"></div><div id="ov" hidden></div>`;
 
   const cv = $('#c'), ctx = cv.getContext('2d'), pad = $('#pad'), scr = $('#screen');
+  /* 3.60: each team's helmet on the scoreboard beside its letters, as a broadcast shows the logos */
+  const bugLogos = o => [o.a, o.b].forEach((ti, k) => {
+    const im = $('#lg' + k), u = window.PG.r3d && window.PG.r3d.helmetIcon ? window.PG.r3d.helmetIcon(TEAMS[ti]) : '';
+    if (!im) return;
+    im.hidden = !u;
+    if (u) im.src = u;
+  });
   const FW = 53.33, PITCH = 48 * Math.PI / 180, CS = Math.cos(PITCH), SN = Math.sin(PITCH), PS = 1.6, CAMH = 19.3;
   let W = 1, H = 1, F = 1, CY = 1, DPR = 1, AUTO = false, QUIET = false, FDT = 0.016, SDT = 0.016, shake = 0;  // FDT: last frame time, SDT: current simulation step
   let R3 = null;  // the 3D renderer (render3d.js) when it is active; null means the 2D canvas draws everything
@@ -441,6 +448,7 @@
     $('#a1').textContent = ab(1);
     $('#sd0').style.setProperty('--c', TEAMS[o.a].c1);
     $('#sd1').style.setProperty('--c', TEAMS[o.b].c1);
+    bugLogos(o);
     try {
       navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     } catch (_) {}
@@ -9756,6 +9764,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.60', 'December 2026', ['The scoreboard shows each team\'s helmet next to its name, like a TV score bug.']],
     ['3.59', 'December 2026', ['The team pickers show each team\'s helmet with its mark.']],
     ['3.58', 'December 2026', ['Players wear their own cleats: black, white or in the team\'s color.']],
     ['3.57', 'December 2026', ['A blimp circles over the stadium on clear afternoons and evenings.']],
@@ -11795,6 +11804,7 @@
     $('#a1').textContent = ab(1);
     $('#sd0').style.setProperty('--c', TEAMS[o.a].c1);
     $('#sd1').style.setProperty('--c', TEAMS[o.b].c1);
+    bugLogos(o);
   }
 
   /* guest: the pause button asks whether to leave */

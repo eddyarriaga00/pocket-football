@@ -423,6 +423,7 @@
     $('#a1').textContent = ab(1);
     $('#sd0').style.setProperty('--c', TEAMS[o.a].c1);
     $('#sd1').style.setProperty('--c', TEAMS[o.b].c1);
+    bugLogos(o);
   }
 
   /* guest: the pause button asks whether to leave */
