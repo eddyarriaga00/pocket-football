@@ -169,8 +169,9 @@
   /* A card that comes up a moment after a play belongs to that play: if the next one has been snapped by then (a skipped
      replay, a quick huddle), or the ball is live, it is dropped instead of covering the wrong play. */
   function later(fn, ms, miss) {
-    const n = G.pn || 0;
+    const n = G.pn || 0, g0 = G;  // 3.69: and the same game (a touchdown's card turned up in a game started within two seconds of it)
     setTimeout(() => {
+      if (G !== g0) return;  // another game: neither it nor its fallback
       if (!G.ros || (G.pn || 0) !== n || G.state === 'live' || G.state === 'kicka') return miss && miss();
       fn();
     }, ms);
@@ -225,7 +226,7 @@
   function nickCall(p) {
     if (!p || !p.nick || AUTO || QUIET) return;
     const n = p.nick, l = [`${n} with the touchdown strike.`, `That is why they call him ${n}.`, `${n} does it again.`, `Another one from ${n}.`];
-    setTimeout(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
+    later(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
   }
 
   function playerCard(p, tag) {

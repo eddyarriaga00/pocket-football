@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `da4c223`, before 3.69 (stale broadcast cards) (2026-12-07)
   - `8ebcfa9`, before 3.68 (midfield mark) (2026-12-07)
   - `c97a66f`, before 3.67 (helmets on the video boards) (2026-12-07)
   - `c1f373f`, before 3.66 (locs fix) (2026-12-07)
@@ -4412,6 +4413,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:39 3.68 (visual loop 31): paintField draws emblemCanvas(home, disc colors, 512) in the midfield disc instead of the letters; emblemCanvas takes a size. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:44 3.69 (visual loop 32): later() in 10-sound-booth-broadcast keeps the game (g0) and does nothing if another has started, fallback included; the three player cards and two delayed notes now go through later(). Seen as Figueroa's touchdown card over a new game's opening. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5501,6 +5504,7 @@ Done (count, release, what):
 - 30. 3.67: the stadium's video boards show each team's helmet (in home colors, so it stands out on the team's block) beside its letters.
 - Summary after thirty (written 3.67): since twenty-five, helmets on the next-game cards, a moon on clear nights, two-bar masks for kickers and punters, locs that lie over the pads, and helmets on the video boards. The trace never moved; nothing on a real phone.
 - 31. 3.68: midfield carries the home team's mark (the same letter mark as the helmets, large) inside its rings, where it had the team's letters.
+- 32. 3.69 (a bug seen in the pictures): a broadcast card held back after a play (a touchdown's player card, a stat card, the booth's nickname line, two notes) no longer turns up in a new game started within a couple of seconds; later() now checks it is still the same game, and drops the fallback too.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

@@ -218,7 +218,7 @@
     G.runoff = 0;  // an injury timeout: the clock waits
     if (ten) {
       G.clock = Math.max(0, G.clock - 10);
-      setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+      later(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
       if (!AUTO && !QUIET && PG.audio) {
         PG.audio.pa('Injury on the offense, with no timeouts. There will be a ten second runoff.', { wait: 4.2, clips: ['ref.injrun'] });
         analyst('a.runoff', 0.7, { big: true, ttl: 14 });
@@ -454,7 +454,7 @@
     if (ps.mode === 'ko' && G.kr && me && ps.fum.by === me && t !== 0) {
       G.kr = false;  // you put it on the ground: the coach sends somebody else back for the rest of the day
       G.my.krf = (G.my.krf || 0) + 1;
-      setTimeout(() => toast('Coach: somebody else returns kicks today'), 2600);
+      later(() => toast('Coach: somebody else returns kicks today'), 2600);
     }
     FIN.sub = `${c.name} recovers for the ${tname(t)}` + (f ? ` · forced by ${f.name}` : '');
     if (!ps.fum.blk) G.stats[1 - t].to++;  // a blocked kick is not a turnover on the stat sheet
@@ -735,9 +735,9 @@
     {
       /* your man's line if he was in it (a career), otherwise the scorer's, or the runner's after 20 yards or more */
       const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = FIN.rpGain;  // read now: the play is gone by the time the card goes up
-      if (kind === 'td') setTimeout(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
-      else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) setTimeout(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
-      else if (ps.hundred && ps.hundred === c && kind !== 'td') setTimeout(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
+      if (kind === 'td') later(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
+      else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) later(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
+      else if (ps.hundred && ps.hundred === c && kind !== 'td') later(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
     }
   }
 

@@ -4118,7 +4118,7 @@
     G.runoff = 0;  // an injury timeout: the clock waits
     if (ten) {
       G.clock = Math.max(0, G.clock - 10);
-      setTimeout(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
+      later(() => toast(G.clock > 0 ? 'Injury with no timeouts · ten-second runoff' : 'Injury with no timeouts · ten-second runoff · time has run out'), 1900);
       if (!AUTO && !QUIET && PG.audio) {
         PG.audio.pa('Injury on the offense, with no timeouts. There will be a ten second runoff.', { wait: 4.2, clips: ['ref.injrun'] });
         analyst('a.runoff', 0.7, { big: true, ttl: 14 });
@@ -4354,7 +4354,7 @@
     if (ps.mode === 'ko' && G.kr && me && ps.fum.by === me && t !== 0) {
       G.kr = false;  // you put it on the ground: the coach sends somebody else back for the rest of the day
       G.my.krf = (G.my.krf || 0) + 1;
-      setTimeout(() => toast('Coach: somebody else returns kicks today'), 2600);
+      later(() => toast('Coach: somebody else returns kicks today'), 2600);
     }
     FIN.sub = `${c.name} recovers for the ${tname(t)}` + (f ? ` · forced by ${f.name}` : '');
     if (!ps.fum.blk) G.stats[1 - t].to++;  // a blocked kick is not a turnover on the stat sheet
@@ -4635,9 +4635,9 @@
     {
       /* your man's line if he was in it (a career), otherwise the scorer's, or the runner's after 20 yards or more */
       const caught = !!ps.caught, mine = G.me && (c === G.me || (ps.passer === G.me && caught)) ? G.me : null, who = mine || c, gain = FIN.rpGain;  // read now: the play is gone by the time the card goes up
-      if (kind === 'td') setTimeout(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
-      else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) setTimeout(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
-      else if (ps.hundred && ps.hundred === c && kind !== 'td') setTimeout(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
+      if (kind === 'td') later(() => playerCard(who, mine && mine !== c ? 'Touchdown pass' : 'Touchdown'), 1600);
+      else if ((kind === 'tackle' || kind === 'oob') && gain >= 20 && performance.now() - bcAt > 25000 && (mine || c.team === 0)) later(() => playerCard(who, `${gain}-yard ${mine && mine !== c ? 'completion' : caught ? 'catch' : 'run'}`), 900);
+      else if (ps.hundred && ps.hundred === c && kind !== 'td') later(() => playerCard(c, '100 yards'), 900);  // 2.63: a hundred-yard game, as the broadcast marks it
     }
   }
 
@@ -8221,8 +8221,9 @@
   /* A card that comes up a moment after a play belongs to that play: if the next one has been snapped by then (a skipped
      replay, a quick huddle), or the ball is live, it is dropped instead of covering the wrong play. */
   function later(fn, ms, miss) {
-    const n = G.pn || 0;
+    const n = G.pn || 0, g0 = G;  // 3.69: and the same game (a touchdown's card turned up in a game started within two seconds of it)
     setTimeout(() => {
+      if (G !== g0) return;  // another game: neither it nor its fallback
       if (!G.ros || (G.pn || 0) !== n || G.state === 'live' || G.state === 'kicka') return miss && miss();
       fn();
     }, ms);
@@ -8277,7 +8278,7 @@
   function nickCall(p) {
     if (!p || !p.nick || AUTO || QUIET) return;
     const n = p.nick, l = [`${n} with the touchdown strike.`, `That is why they call him ${n}.`, `${n} does it again.`, `Another one from ${n}.`];
-    setTimeout(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
+    later(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
   }
 
   function playerCard(p, tag) {
@@ -9765,6 +9766,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.69', 'December 2026', ['Fixed: a player card from the last game could pop up at the start of a new one.']],
     ['3.68', 'December 2026', ['Midfield shows the home team\'s mark, like the logos on real fields.']],
     ['3.67', 'December 2026', ['The stadium\'s video boards show both teams\' helmets.']],
     ['3.66', 'December 2026', ['Players with locs: the hair now lies over the shoulder pads instead of poking through the jersey.']],
