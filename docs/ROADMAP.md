@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `94588eb`, before 3.47 (touchdown fire) (2026-12-07)
   - `66fae9c`, before 3.46 (number edges) (2026-12-07)
   - `6745b7d`, before 3.45 (light beams) (2026-12-07)
   - `e8984de`, before 3.44 (rain splashes) (2026-12-07)
@@ -4346,6 +4347,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:31 3.46 (visual loop 9): numberMaterial strokes the digits in the number color times 0.18 (linear) instead of a half-clear grey. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 04:37 3.47 (visual loop 10): touchdown fire (makeFire, updateFire after celebT): four cannons of nine additive sprites at the end line where the score was made, two bursts in the first 2.6 s, home scores only, not in cutscenes. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after ten written.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5408,6 +5411,8 @@ Done (count, release, what):
 - 7. 3.44: rain on the field: drops land as small rings opening on the turf near the camera, and feet kick up a little water.
 - 8. 3.45: on a night of rain or snow the light towers' beams show in the air, soft cones down onto the field (a little at dusk); off on clear nights, by day and under a roof, to spare phones the cost.
 - 9. 3.46: jersey numbers have a crisp sewn edge in a deep shade of their own color (it was a grey halo that blurred them).
+- 10. 3.47: fire on a home touchdown: four cannons behind the end line shoot two bursts of flame while the scorer celebrates.
+- Summary after ten (written 3.47): weather got its own look (breath and footprints in the snow, splashes and spray in the rain, light beams on bad nights), numbers are crisper, and a home touchdown fires the cannons. Each piece one draw or a few; all off where they do not apply; the trace never moved; nothing on a real phone.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

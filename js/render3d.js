@@ -1485,6 +1485,45 @@
     splash.geometry.attributes.position.needsUpdate = true;
     splash.geometry.attributes.aAge.needsUpdate = true;
   }
+  /* 3.47: fire on a home touchdown, as many stadiums have it: four cannons behind the end line where the score was
+     made shoot two bursts of flame while the scorer celebrates. Additive sprites, no light cast. */
+  const FIRE_X = [-19, -7, 7, 19], FIRE_N = 9;
+  let fire = null;
+  function makeFire() {
+    const tex = softTex([[0, 'rgba(255,244,230,1)'], [0.25, 'rgba(255,150,60,0.95)'], [0.6, 'rgba(235,70,25,0.45)'], [1, 'rgba(170,30,10,0)']]);
+    const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+    fire = { g: new T.Group(), jets: [] };
+    const base = new T.MeshLambertMaterial({ color: 0x23262e });
+    for (const x of FIRE_X) {
+      const jet = { x, sp: [], can: new T.Mesh(new T.BoxGeometry(1.1, 0.8, 1.1), base) };
+      fire.g.add(jet.can);
+      for (let k = 0; k < FIRE_N; k++) {
+        const sp = new T.Sprite(mat);
+        fire.g.add(sp);
+        jet.sp.push(sp);
+      }
+      fire.jets.push(jet);
+    }
+    fire.g.visible = false;
+    scene.add(fire.g);
+  }
+  function updateFire(G, s) {
+    if (!fire) return;
+    const c = G && G.celeb, on = !!c && G.state === 'dead' && c.team === (G.home || 0) && !!c.who && celebT < 2.8 && !(s && s.scene);
+    fire.g.visible = on;
+    if (!on) return;
+    const t = celebT, burst = u => (u < 0 || u > 1.1 ? 0 : Math.min(1, u / 0.12) * (u > 0.8 ? 1 - (u - 0.8) / 0.3 : 1));
+    const g = Math.max(burst(t), burst(t - 1.45)), endY = c.who.y > 50 ? 111 : -11;
+    for (const jet of fire.jets) {
+      jet.can.position.set(FW / 2 + jet.x, 0.4, -endY);
+      jet.sp.forEach((sp, k) => {
+        const fl = 0.8 + 0.4 * Math.sin(time * 31 + k * 2.1 + jet.x);
+        sp.visible = g > 0.02;
+        sp.position.set(FW / 2 + jet.x + Math.sin(time * 17 + k) * 0.12 * k, 1 + k * 0.95 * g, -endY);
+        sp.scale.setScalar((4.2 - k * 0.32) * g * fl);
+      });
+    }
+  }
   function updatePrints(G) {
     if (!prints) return;
     if (printsFor !== G) {  // a new game: a fresh field
@@ -7015,6 +7054,7 @@
     makePuffs();
     makePrints();
     makeSplash();
+    makeFire();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -7958,6 +7998,7 @@
        1.25: the sacker, or whoever came up with a turnover), once he is back on his feet */
     cel = G.celeb || (G.moment && G.state === 'dead' && ps && (ps.after || 0) >= G.moment.at && P.indexOf(G.moment.who) >= 0 ? G.moment : null);
     celebT = cel && G.state === 'dead' ? celebT + dt : 0;
+    updateFire(G, s);
     celebBall = 0;
     const msg = G.ros && G.state === 'dead' && !G.celeb && BOARD_SAYS.test(G.last || '') ? G.last : '';  // the board has a word for the big ones
     const bk = G.ros ? [G.score, G.q, Math.ceil(G.clock || 0), s.down, !!G.celeb, msg].join('|') : 'menu';
