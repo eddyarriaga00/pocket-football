@@ -1739,6 +1739,8 @@
     if (r(24) < 0.18) c.arm = r(28) < 0.5 ? '#17191e' : '#f1f1f1';  // long sleeves under the jersey
     if (r(2) < 0.35) c.glove = r(6) < 0.5 ? c.jersey : '#17191e';  // gloves in the team's color or black
     if (r(12) < 0.1) c.visor = r(10) < 0.5 ? '#14161c' : '#3a4a5c';
+    const sh = r(16);  // 3.58: his own cleats: black, white, or in the team's color
+    if (sh >= 0.45) c.shoe = sh < 0.85 ? '#eceef1' : lumOf(c.trim) < 0.85 ? c.trim : c.pants;
     return c;
   }
   function gearOf(p) {

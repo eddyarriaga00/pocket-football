@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `52dee36`, before 3.58 (cleat colors) (2026-12-07)
   - `4e7637a`, before 3.57 (blimp) (2026-12-07)
   - `e068df0`, before 3.56 (helmet mark detail level) (2026-12-07)
   - `2d2f172`, before 3.55 (bench sitters) (2026-12-07)
@@ -4379,6 +4380,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:04 3.57 (visual loop 20): makeBlimp / updateBlimp: a hull, band, four fins, gondola and two name boards, 150 yards out at about 74 high, nose along its path; shown outdoors by day and at dusk in clear weather. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after twenty written.
 
+- 05:06 3.58 (visual loop 21): autoColors picks the shoe from the player's hash (45% kit black, 40% white, 15% trim or pants color); a career look is left alone. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5455,6 +5458,7 @@ Done (count, release, what):
 - 19. 3.56: helmet marks are drawn only once they are about 7 pixels across (each is a draw of its own); from the game camera that leaves the dozen or so nearest, which is where they can be made out.
 - 20. 3.57: a blimp circles high over the stadium on fair afternoons and evenings outdoors (not at night, in rain or snow, or under a roof), the game's name on its side, once round in about six minutes.
 - Summary after twenty (written 3.57): since fifteen, head coaches on the sidelines, officials in caps, reserves sitting on the benches, helmet marks drawn only where they show, and the blimp. The trace never moved; nothing on a real phone.
+- 21. 3.58: each player's own cleats: black for about half, white for most of the rest, a few in the team's color (a chosen look keeps its own).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
