@@ -1256,6 +1256,68 @@
     scene.add(ballShadow);
   }
   let ballShadow = null;
+
+  /* 3.41: turf thrown up where a man hits the ground: a spray of grass and dirt (mud and water in the rain, powder in
+     the snow) that flies out the way he fell and settles. One draw for all of them; its own little random numbers, so
+     the game's are left alone. */
+  const BITS = 240, bitP = new Float32Array(BITS * 3), bitV = new Float32Array(BITS * 3), bitL = new Float32Array(BITS), bitC = new Float32Array(BITS * 3);
+  let bits = null, bitAt = 0, bitSeed = 1, bitWx = '';
+  const bitRnd = () => ((bitSeed = (bitSeed * 16807) % 2147483647) - 1) / 2147483646;
+  const BIT_COL = { clear: ['#4f9440', '#6b5235', '#7a5f3e', '#62a04a'], rain: ['#4b3a26', '#5a4630', '#c9d6e0', '#2f5a2a'], snow: ['#f2f5f8', '#e3e9f0', '#ffffff', '#cfd8e2'] };
+  function makeBits() {
+    const g = new T.BufferGeometry();
+    bitP.fill(-50);
+    g.setAttribute('position', new T.BufferAttribute(bitP, 3));
+    g.setAttribute('color', new T.BufferAttribute(bitC, 3));
+    bits = new T.Points(g, new T.PointsMaterial({ size: 0.27, vertexColors: true, map: softTex([[0, 'rgba(255,255,255,1)'], [0.55, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]), transparent: true, depthWrite: false, alphaTest: 0.1 }));
+    bits.frustumCulled = false;
+    scene.add(bits);
+  }
+  function turfHit(f) {
+    if (!bits) return;
+    const wx = envSnow ? 'snow' : bitWx === 'rain' ? 'rain' : 'clear', cols = BIT_COL[wx], s = f.root.scale.y;
+    shP.setFromMatrixPosition(f.pelvis.matrixWorld);
+    shH.setFromMatrixPosition(f.head.matrixWorld);
+    const dx = shH.x - shP.x, dz = shH.z - shP.z, dl = Math.hypot(dx, dz) || 1, n = wx === 'snow' ? 12 : 10;
+    for (let k = 0; k < n; k++) {
+      const j = bitAt, a = bitRnd() * 6.283, sp = 1 + bitRnd() * 2.6, fw = 1.2 + bitRnd() * 2;
+      bitAt = (bitAt + 1) % BITS;
+      bitP[j * 3] = shP.x + (bitRnd() - 0.5) * 0.6 * s;
+      bitP[j * 3 + 1] = 0.05;
+      bitP[j * 3 + 2] = shP.z + (bitRnd() - 0.5) * 0.6 * s;
+      bitV[j * 3] = Math.cos(a) * sp + dx / dl * fw;
+      bitV[j * 3 + 1] = 2.4 + bitRnd() * 3.4;
+      bitV[j * 3 + 2] = Math.sin(a) * sp + dz / dl * fw;
+      bitL[j] = 1.1 + bitRnd() * 0.5;
+      col.set(cols[Math.floor(bitRnd() * cols.length)]);
+      bitC[j * 3] = col.r;
+      bitC[j * 3 + 1] = col.g;
+      bitC[j * 3 + 2] = col.b;
+    }
+    bits.geometry.attributes.color.needsUpdate = true;
+  }
+  function updateBits(dt) {
+    if (!bits) return;
+    let live = false;
+    for (let j = 0; j < BITS; j++) {
+      if (!(bitL[j] > 0)) continue;
+      live = true;
+      bitL[j] -= dt;
+      const o = j * 3;
+      if (bitL[j] <= 0) {
+        bitP[o + 1] = -50;  // gone under the field
+        continue;
+      }
+      if (bitP[o + 1] > 0.03) {
+        bitV[o + 1] -= 17 * dt;
+        bitP[o] += bitV[o] * dt;
+        bitP[o + 1] = Math.max(0.03, bitP[o + 1] + bitV[o + 1] * dt);
+        bitP[o + 2] += bitV[o + 2] * dt;
+        if (bitP[o + 1] <= 0.03) bitL[j] = Math.min(bitL[j], 0.3);  // down on the grass: gone a moment later
+      }
+    }
+    if (live) bits.geometry.attributes.position.needsUpdate = true;
+  }
   function placeBallShadow() {
     const ps = RX.ps, on = !!ballShadow && ball.visible && !!ps && (!!ps.air || !!ps.loose || !ps.carrier);
     ballShadow.visible = on;
@@ -1269,6 +1331,9 @@
   }
   function writeShadow(f, i) {
     if (!shadows) return;
+    const pf = f.pf === undefined ? f.fall : f.pf;
+    f.pf = f.fall;
+    if (pf < 0.55 && f.fall >= 0.55 && f.root.visible) turfHit(f);
     shA.setFromMatrixPosition(f.ankL.matrixWorld);
     shB.setFromMatrixPosition(f.ankR.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
@@ -6684,6 +6749,7 @@
       f.root.visible = false;
     }
     makeShadows();
+    makeBits();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -6812,6 +6878,7 @@
     sunLight.intensity = t.sun[1] * (bad ? 0.45 : 1);
     sunLight.position.set(sx * t.sun[2][0], t.sun[2][1], sx * t.sun[2][2]);
     fillLight.intensity = t.fill;
+    bitWx = e.weather;
     {
       const px = sunLight.position.x, py = sunLight.position.y, pz = sunLight.position.z, hz = Math.hypot(px, pz) || 1;
       sunLen = dark || bad || e.roof ? 0 : Math.min(0.9, hz / py) * 0.6;  // under the lights, a roof or cloud: no one direction
@@ -7703,6 +7770,7 @@
     ball.visible = !!ps && G.state !== 'scene';  // a cutscene brings its own props
     frameBallAndMarkers(s, dt);
     placeBallShadow();
+    updateBits(dt);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);

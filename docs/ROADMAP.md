@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `98974c8`, before 3.41 (turf spray) (2026-12-07)
   - `a319640`, before 3.40 (ball shadow) (2026-12-07)
   - `245d808`, before 3.39 (player shadows) (2026-12-07)
   - `32d92be`, before 3.38 (helmet marks) (2026-12-07)
@@ -4328,6 +4329,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:07 3.40 (visual loop 3): the ball's shadow (placeBallShadow after frameBallAndMarkers), shown when the ball is in the air, loose or on the ground, hidden while carried. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 04:13 3.41 (visual loop 4): turf bits (makeBits, turfHit when a figure's fall passes 0.55, updateBits each frame): 240 points in one draw, their own random numbers. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5383,6 +5386,7 @@ Done (count, release, what):
 - 1. 3.38: a team mark on both sides of every helmet (the nickname's letter, alone, in a ring or over a bar, kept per team) where a plain disc was.
 - 2. 3.39: a soft shadow on the turf under every figure (there were none): toward his head as he leans or lies, long and away from the sun at dusk, round under the lights, faint in rain and snow, fading as he leaves the ground. One instanced draw.
 - 3. 3.40: the ball's shadow, straight under it in flight or loose (smaller and fainter the higher it is), so a punt or kick shows where it will come down.
+- 4. 3.41: turf thrown up where a man hits the ground (grass and dirt; mud and water in the rain; powder in the snow), flying out the way he fell and gone soon after it lands.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
