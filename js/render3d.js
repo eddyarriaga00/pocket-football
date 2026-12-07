@@ -976,10 +976,11 @@
     numCache.set(key, m);
     return m;
   }
-  function emblemCanvas(src, c) {
+  function emblemCanvas(src, c, size) {
     const cv = document.createElement('canvas');
-    cv.width = cv.height = 128;
+    cv.width = cv.height = size || 128;
     const x = cv.getContext('2d'), L = src.name.trim()[0].toUpperCase();
+    if (size) x.scale(size / 128, size / 128);  // the same drawing, larger (the mark at midfield)
     let hsh = 0;
     for (const ch of src.ab) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
     const cut = hsh % 3, fill = Math.abs(lumOf(c.stripe) - lumOf(c.helmet)) > 0.2 ? c.stripe : readOn(src.c2 || SNOW, c.helmet);
@@ -6500,12 +6501,11 @@
     c.beginPath();
     c.arc(mx, my, 6.1 * S, 0, 7);
     c.stroke();
-    c.font = `800 ${3.9 * S}px Archivo, Arial, sans-serif`;
-    c.lineWidth = 0.3 * S;
-    c.strokeStyle = 'rgba(6,10,18,0.5)';
-    c.strokeText(home.ab, mx, my + 0.15 * S);
-    c.fillStyle = '#ffffff';
-    c.fillText(home.ab, mx, my + 0.15 * S);
+    /* 3.68: the team's mark in the middle, as the pro fields carry the team's logo (it was the letters) */
+    {
+      const src = home.src || home, mk = emblemCanvas(src, { helmet: home.c1, stripe: readOn(home.c2 || SNOW, home.c1) }, 512), r = 4.6 * S;
+      c.drawImage(mk, mx - r, my - r, r * 2, r * 2);
+    }
     /* the fifty runs through the logo again, faintly, as the real paint does */
     c.fillStyle = 'rgba(255,255,255,0.22)';
     c.fillRect(mx - 6.1 * S, my - 0.1 * S, 12.2 * S, 0.2 * S);

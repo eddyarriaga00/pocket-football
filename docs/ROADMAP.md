@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `8ebcfa9`, before 3.68 (midfield mark) (2026-12-07)
   - `c97a66f`, before 3.67 (helmets on the video boards) (2026-12-07)
   - `c1f373f`, before 3.66 (locs fix) (2026-12-07)
   - `7ee7924`, before 3.65 (kicker facemask) (2026-12-07)
@@ -4409,6 +4410,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:37 3.67 (visual loop 30): helmetCanvas(src, home) keeps each drawing (helmetIcon now makes its URL from it); paintBoard draws the home-colored helmet at the left of each team block and moves the letters right. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after thirty written.
 
+- 05:39 3.68 (visual loop 31): paintField draws emblemCanvas(home, disc colors, 512) in the midfield disc instead of the letters; emblemCanvas takes a size. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5497,6 +5500,7 @@ Done (count, release, what):
 - 29. 3.66: locs are shorter and laid back over the shoulder pads (they ran down into the jersey and showed as black drips on the back).
 - 30. 3.67: the stadium's video boards show each team's helmet (in home colors, so it stands out on the team's block) beside its letters.
 - Summary after thirty (written 3.67): since twenty-five, helmets on the next-game cards, a moon on clear nights, two-bar masks for kickers and punters, locs that lie over the pads, and helmets on the video boards. The trace never moved; nothing on a real phone.
+- 31. 3.68: midfield carries the home team's mark (the same letter mark as the helmets, large) inside its rings, where it had the team's letters.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
