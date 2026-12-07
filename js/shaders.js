@@ -154,7 +154,7 @@
       side: T.DoubleSide, fog: true, extensions: { derivatives: true },
       uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
         uA1: { value: new T.Color() }, uA2: { value: new T.Color() }, uB1: { value: new T.Color() }, uB2: { value: new T.Color() },
-        uCheer: { value: 0 }, uBase: { value: 0.6 }, uTime: { value: 0 }, uStyle: { value: toonOn() ? 1 : 0 },
+        uCheer: { value: 0 }, uBase: { value: 0.6 }, uTime: { value: 0 }, uStyle: { value: toonOn() ? 1 : 0 }, uCold: { value: 0 },
       }]),
       vertexShader: /* glsl */ `
         attribute vec4 aSeat;
@@ -167,7 +167,7 @@
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uA1; uniform vec3 uA2; uniform vec3 uB1; uniform vec3 uB2; uniform float uCheer; uniform float uBase; uniform float uTime; uniform float uStyle;
+        uniform vec3 uA1; uniform vec3 uA2; uniform vec3 uB1; uniform vec3 uB2; uniform float uCheer; uniform float uBase; uniform float uTime; uniform float uStyle; uniform float uCold;
         varying vec4 vSeat;
         #include <common>
         #include <fog_pars_fragment>
@@ -215,17 +215,24 @@
           float hy = top + 0.135;
           float hd = length((q - vec2(0.5, hy)) * vec2(1.0, 0.86));
           float head = EDGE(hd, 0.118);
-          float capOn = step(0.9, r);  // a cap in team colors
+          float capOn = step(0.9 - uCold * 0.5, r);  // a cap in team colors (3.50: in the snow, a knit hat on most heads)
           float hair = head * EDGE(hy + 0.015 - capOn * 0.03, q.y) * max(step(0.45, r2), capOn);
           float arms = stood * step(0.45, r) * EDGE(abs(abs(q.x - 0.5) - 0.32), 0.06) * EDGE(top - 0.12, q.y) * EDGE(q.y, top + 0.32);
           /* seats: the home team's color, dark; the top edge of each row catches the light */
           vec3 seat = mix(vec3(0.03, 0.04, 0.07), uA1 * 0.3, 0.3);
           seat *= mix(1.0, 1.25, EDGE(0.86, f.y));
+          seat = mix(seat, vec3(0.55, 0.58, 0.64), uCold * 0.35);  // a dusting of snow on the empty seats (even: a line per row shimmered far off)
           vec3 skin = mix(mix(vec3(0.78, 0.6, 0.48), vec3(0.55, 0.38, 0.27), step(0.35, r3)), vec3(0.33, 0.22, 0.16), step(0.7, r3));
-          vec3 cloth = shirt(r, vis) * (0.55 + 0.45 * clamp(q.y / top, 0.0, 1.0));  // lit from above
+          vec3 cloth = shirt(r, vis);
+          /* 3.50: a snow game's crowd is in winter coats: the bright shirts dulled and darkened, the plain ones mostly
+             black, navy and charcoal parkas */
+          cloth = mix(cloth, mix(vec3(dot(cloth, vec3(0.3, 0.55, 0.15))), cloth, 0.85) * 0.82, uCold);
+          cloth = mix(cloth, r3 < 0.5 ? vec3(0.05, 0.06, 0.08) : vec3(0.16, 0.18, 0.24), uCold * step(0.44, r) * step(r2, 0.6));
+          cloth *= 0.55 + 0.45 * clamp(q.y / top, 0.0, 1.0);  // lit from above
           vec3 c = mix(seat, cloth, body * here);
           c = mix(c, skin * 0.82, max(head, arms) * here);
-          c = mix(c, mix(vec3(0.05, 0.04, 0.035), vis > 0.5 ? uB1 : uA1, capOn) * 0.8, hair * here);
+          vec3 hat = mix(vis > 0.5 ? uB1 : uA1, vec3(0.86, 0.87, 0.9), uCold * step(0.78, r2));  // a few knit hats white
+          c = mix(c, mix(vec3(0.05, 0.04, 0.035), hat, capOn) * 0.8, hair * here);
           /* the stairway: treads and risers, a handrail down the middle */
           vec3 conc = vec3(0.13, 0.14, 0.17) * mix(0.6, 1.0, step(0.4, f.y));
           conc = mix(conc, vec3(0.5, 0.53, 0.58), step(abs(f.x - 0.5), 0.05));

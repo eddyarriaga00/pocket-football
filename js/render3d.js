@@ -7185,6 +7185,7 @@
     fillLight.intensity = t.fill;
     bitWx = e.weather;
     cold = e.weather === 'snow' && !e.roof;
+    if (crowdMat) crowdMat.uniforms.uCold.value = cold ? 1 : 0;  // the crowd in winter coats
     {
       const px = sunLight.position.x, py = sunLight.position.y, pz = sunLight.position.z, hz = Math.hypot(px, pz) || 1;
       sunLen = dark || bad || e.roof ? 0 : Math.min(0.9, hz / py) * 0.6;  // under the lights, a roof or cloud: no one direction

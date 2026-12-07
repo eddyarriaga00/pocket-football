@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `fb6a816`, before 3.50 (winter crowd) (2026-12-07)
   - `9d47d88`, before 3.49 (flag tag contrast) (2026-12-07)
   - `0d75a94`, before 3.48 (replay stinger) (2026-12-07)
   - `94588eb`, before 3.47 (touchdown fire) (2026-12-07)
@@ -4355,6 +4356,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:45 3.49 (visual loop 12): #dn.flag background #e8553a to #c8402a (white on it 3.6 to 1, now 5.0), found by the audit on 3.48. A.play('exh') audit clean at 390x844 and 320x568.
 
+- 04:48 3.50 (visual loop 13): crowd shader uCold (1 in snow without a roof): clothes dulled and darkened, plain ones dark parkas, hats on about 95% (a fifth of them white), an even dusting on empty seats (a line per row made moiré far off, so it is even). Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5421,6 +5424,7 @@ Done (count, release, what):
 - Summary after ten (written 3.47): weather got its own look (breath and footprints in the snow, splashes and spray in the rain, light beams on bad nights), numbers are crisper, and a home touchdown fires the cannons. Each piece one draw or a few; all off where they do not apply; the trace never moved; nothing on a real phone.
 - 11. 3.48: the replay stinger: a replay's cut in, its turn to the reverse angle and its hand-back happen behind a band in the home team's colors that sweeps off the screen (a light edge stripe, the league's mark flashing in the middle). Off with Reduce Motion.
 - 12. 3.49: the Flag tag under the scoreboard is a deeper red-orange, so its white word reads (3.6 to 1, now 5).
+- 13. 3.50: a snow game's crowd is in winter coats (duller, darker, plain clothes mostly dark parkas), knit hats on most heads (team colors, a few white), and a dusting of snow on the empty seats.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
