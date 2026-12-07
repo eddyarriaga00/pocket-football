@@ -8245,6 +8245,11 @@
       applyEnv(e);
     }
     snowStep(G);
+    if (fieldMat && fieldMat.uniforms.uMud) {
+      /* 3.76: mud in the rain, from a little at the start to the most by the fourth quarter (as the snow piles up) */
+      const el = G && G.ql ? ((G.q || 1) - 1) * G.ql + (G.ql - (G.clock == null ? G.ql : G.clock)) : 0;
+      fieldMat.uniforms.uMud.value = bitWx === 'rain' && !(lastEnv && lastEnv.roof) && G && G.ql ? 0.3 + 0.7 * clamp(el / (G.ql * 3), 0, 1) : 0;
+    }
     if (key !== teamsKey) {
       teamsKey = key;
       boardKey = '';

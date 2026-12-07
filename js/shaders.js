@@ -29,7 +29,7 @@
     const m = new T.ShaderMaterial({
       fog: true,
       uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
-        map: { value: null }, uTint: { value: new T.Color(1, 1, 1) }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 1 }, uStyle: { value: toonOn() ? 1 : 0 },
+        map: { value: null }, uTint: { value: new T.Color(1, 1, 1) }, uWet: { value: 0 }, uMud: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 1 }, uStyle: { value: toonOn() ? 1 : 0 },
         uSky: { value: new T.Color(0.1, 0.13, 0.2) }, uTowers: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()] },
       }]),
       vertexShader: /* glsl */ `
@@ -44,7 +44,7 @@
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D map; uniform vec3 uTint; uniform float uWet; uniform float uSnow; uniform float uLamp; uniform vec3 uSky; uniform vec3 uTowers[4]; uniform float uStyle;
+        uniform sampler2D map; uniform vec3 uTint; uniform float uWet; uniform float uMud; uniform float uSnow; uniform float uLamp; uniform vec3 uSky; uniform vec3 uTowers[4]; uniform float uStyle;
         varying vec2 vUv; varying vec3 vWorld;
         #include <common>
         #include <fog_pars_fragment>
@@ -71,6 +71,8 @@
           float wear = inField * (1.0 - smoothstep(4.0, 15.0, abs(vWorld.x - 26.665))) * smoothstep(6.0, 18.0, y) * (1.0 - smoothstep(82.0, 94.0, y))
             * smoothstep(0.42, 0.72, fbm(p * 0.32) * 0.7 + noise(p * 1.7) * 0.3);
           c = mix(c, c * vec3(1.1, 0.98, 0.76) + vec3(0.025, 0.018, 0.0), wear * 0.55 * (1.0 - paint) * (1.0 - uSnow) * (1.0 - uStyle));
+          /* 3.76: in the rain the worn patches go to mud, more of them and darker as the game goes on (uMud) */
+          c = mix(c, vec3(0.2, 0.15, 0.09) * (0.8 + 0.4 * noise(p * 3.1)), smoothstep(0.25, 0.85, wear * (0.6 + 0.6 * uMud)) * uMud * 0.55 * (1.0 - paint * 0.85));
           /* rain: the turf picks up the sky at grazing angles and the towers leave long streaks */
           if (uWet > 0.0) {
             /* the wet surface ripples smoothly: sums of sines, not the lattice noise, whose cells showed in the
