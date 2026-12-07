@@ -781,7 +781,7 @@
     ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
     ['eyeblk', ['head'], 'eyeblk', '', 1], ['eyewide', ['head'], 'eyeblk', '', 1],
-    ['thigh', ['hipL', 'hipR'], 'pants', 'limb'], ['pantStripe', ['hipL', 'hipR'], 'stripe', 'limb'],
+    ['thigh', ['hipL', 'hipR'], 'pants', 'limb'], ['pantStripe', ['hipL', 'hipR'], 'pstripe', 'limb'],
     ['shin', ['kneeL', 'kneeR'], 'sock', 'limb'], ['tape', ['kneeL', 'kneeR'], 'tape', 'limb'], ['foot', ['ankL', 'ankR'], 'shoe', 'limb'], ['toe', ['toeL', 'toeR'], 'shoe', 'limb'],  // the shoe widens with the leg, or a thick ankle pokes through it
   ];
 
@@ -1924,6 +1924,7 @@
     let h = 0;
     for (const ch of String(src.ab || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const st = (h >>> 3) % 3;
+    c.pstripe = c.stripe;  // the pants keep their stripe whatever the helmet wears
     if (st === 2) {
       c.stripe = c.helmet;
       c.pin = c.helmet;

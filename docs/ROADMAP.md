@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `d98cae2`, before 3.72 (pants stripe) (2026-12-07)
   - `097e11d`, before 3.71 (helmet stripe styles) (2026-12-07)
   - `768a900`, before 3.70 (touchdown banner) (2026-12-07)
   - `da4c223`, before 3.69 (stale broadcast cards) (2026-12-07)
@@ -4421,6 +4422,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:49 3.71 (visual loop 34): helmetStyle(t, c) at the end of teamColors sets stripe and pin colors by the team's hash (single with white or dark pins, triple with pins in the stripe color, plain); autoColors, the bench and the studio keep the pin it gives. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:52 3.72 (visual loop 35): pantStripe colored by pstripe, which helmetStyle sets from the kit's stripe before a plain helmet hides its own. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after thirty-five written.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5513,6 +5516,8 @@ Done (count, release, what):
 - 32. 3.69 (a bug seen in the pictures): a broadcast card held back after a play (a touchdown's player card, a stat card, the booth's nickname line, two notes) no longer turns up in a new game started within a couple of seconds; later() now checks it is still the same game, and drops the fallback too.
 - 33. 3.70: a touchdown's banner carries the scoring team's helmet before the word, its band edged in the team's color.
 - 34. 3.71: each team's own helmet style: one stripe with fine lines either side, three stripes, or a plain shell (about a third each, kept per team, alternates included).
+- 35. 3.72: the pants keep their side stripe on teams with a plain helmet (3.71 had taken it away with the helmet's: they shared one color); the pants stripe has its own color now (pstripe).
+- Summary after thirty-five (written 3.72): since thirty, the team mark at midfield, no stale broadcast cards in a new game, the touchdown banner's helmet, each team's helmet stripe style, and the pants stripe kept. The trace never moved; nothing on a real phone.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
