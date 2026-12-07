@@ -73,7 +73,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .side b[data-to]{padding-block:5px}
 .side u{text-decoration:none;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto;padding:0 12px}
 .side.r u{margin-left:0;margin-right:auto}
-.side em{width:6px;height:6px;border-radius:50%;background:var(--acc);visibility:hidden}
+.side em{position:relative;width:12px;height:7px;border-radius:50%;background:#8a4a27;box-shadow:0 0 0 1px rgba(255,255,255,.55);visibility:hidden}   /* 3.74: the ball with the side that has it, as the broadcast marks it (it was a dot) */
+.side em::after{content:'';position:absolute;left:3px;right:3px;top:3px;height:1px;background:#f4f1ea}
 .side.has em{visibility:visible}
 .mid{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:60px;padding:3px 10px;background:var(--panel2);line-height:1.05}
 .mid span{font-size:10px;font-weight:700;color:var(--mute);letter-spacing:.12em;text-transform:uppercase}
