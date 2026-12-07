@@ -4014,6 +4014,16 @@
         strideLegs(tg, bgait, tg[PELY]);
         if (bx !== null && bx !== undefined) tg[HEADRY] = hy0 + hy * 0.3;  // still watching the play as he walks
       }
+    } else if (f.sit) {
+      // on the bench: thighs level on the seat, feet on the turf, leaning in with his forearms on his knees
+      tg[PELY] = 0.47;
+      tg[HL] = tg[HR] = 1.45;
+      tg[KL] = tg[KR] = -1.2;
+      tg[CHRX] = -0.28;
+      tg[SLX] = tg[SRX] = 0.85;
+      tg[SLZ] = -0.1;
+      tg[SRZ] = 0.1;
+      tg[EL] = tg[ER] = 1.25;
     } else if (f.benchY !== undefined && !f.coach && (f.seed * 3.7) % 1 >= 0.3 && (f.seed * 5.3) % 1 < (window.PG_KNEEL || 0.14)) {
       // PG_KNEEL: a test hook, to look at the pose
       /* one or two of those who do not pace take a knee to watch, as reserves do */
@@ -7429,6 +7439,13 @@
         continue;
       }
       c.pin = readOn(SNOW, c.helmet);
+      /* 3.55: some of those who neither pace nor kneel sit on the bench in front of their place, facing the field */
+      const seat = [36, 50, 64].find(b => Math.abs(y - b) < 4.1);
+      f.sit = seat !== undefined && (f.seed * 3.7) % 1 >= 0.3 && (f.seed * 7.1) % 1 < 0.75 && (f.seed * 5.3) % 1 >= (window.PG_KNEEL || 0.14);
+      if (f.sit) {
+        f.root.position.set(home ? -7.4 : FW + 7.4, 0, -y);
+        f.root.rotation.y = home ? -Math.PI / 2 : Math.PI / 2;
+      }
       colorFigure(i, c);
     }
     for (const p of parts) p.mesh.instanceColor.needsUpdate = true;
