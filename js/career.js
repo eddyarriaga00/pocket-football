@@ -1861,7 +1861,7 @@
   /* ---------- your look ----------
      What the player wears over the team's kit, and his skin tone. Each row is one piece; 'kit' leaves it as the team
      wears it. Kept in C.look, drawn by render3d.js (lookColors) on the field and on the card at the top of the hub. */
-  const SKINS = ['#f0c8a4', '#d7a078', '#b3764c', '#8a583a', '#66402e'];
+  const SKINS = ['#f1d1b5', '#e0b48f', '#c68e63', '#a26a42', '#7a4a2a', '#4f2f1c'];  // the renderer's SKIN (3.36: Pocket Basketball's six)
   const LOOKS = [
     ['glove', 'Gloves', [['kit', 'Kit'], ['white', 'White'], ['black', 'Black'], ['team', 'Team'], ['team2', 'Second'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green'], ['orange', 'Orange'], ['pink', 'Pink'], ['purple', 'Purple'], ['bare', 'None']]],
     ['shoe', 'Cleats', [['kit', 'Kit'], ['white', 'White'], ['black', 'Black'], ['team', 'Team'], ['team2', 'Second'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green'], ['orange', 'Orange'], ['pink', 'Pink'], ['purple', 'Purple']]],

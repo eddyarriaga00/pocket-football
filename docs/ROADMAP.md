@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `8dc7c22`, before 3.36 `8dc7c22`, before 3.36 the Pocket Basketball look for the players (2026-12-06) (2026-12-06)
   - `a80bf9c`, before 3.35 `a80bf9c`, before 3.35 brighter colors and the search-engine tags (2026-12-06) (2026-12-06)
   - `9a3ed1d`, before 3.34 `9a3ed1d`, before 3.34 the NFL coin toss and ends (2026-12-06) (2026-12-06)
   - `f8a6800`, before 3.33 `f8a6800`, before 3.33 381 new voice clips (2026-12-06) (2026-12-06)
@@ -4312,6 +4313,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 21:57 3.34: NFL coin toss. Visiting captain calls (you only when your side is the visitors); winner picks receive, kick, goal or defer (no defer in overtime), the other side the remaining option; second half to the side with the option (G.recv2), its opponent picks the goal; overtime toss scene with the same flow (G.otToss), third OT period to the loser of the OT toss. G.endsP holds the ends per pair of periods; windOf and render3d follow it, so the wind now changes sides each quarter. Toss questions generalized (tossAsk with n buttons, netToss with options for head to head). 96 referee clips recorded (ref.kick, ref.gn, ref.gs). Checked: fingerprint unchanged, every toss path driven in the browser (away and home, receive, defer, kick, goal, halftime, overtime), chaos and impatient runs clean, 320 wide sheet fits.
 
 - 22:03 3.35: brighter look at the owner's ask. Toon shade bands 95/175/255 to 125/195/255; TIMES hemi, sun, fill, field tint and crowd up for night, dusk and day; turf shader and the players' materials (SH.rim) saturate by 1.14 and 1.15 themselves, so the color holds when a slow phone drops the finishing pass. robots, googlebot and bingbot meta tags now noindex, nofollow, noarchive, nosnippet, noimageindex on index.html and dev.html; docs/SECURITY.md says what still points at the site from github.com. Checked: before and after pictures in four lights at 390 wide, with and without the finishing pass; no console errors; fingerprint unchanged.
+
+- 22:18 3.36: Pocket Basketball look at the owner's ask (full: big head and face). Head joint scaled 1.45 (HEADK) and raised 0.07; new face (FACE profile, faceZ) with parts eyes (whites, glints) and pupils (pupils, brows, smile), colors FACE_C; eye bar of the mask lowered to -0.052 so the eyes show; skull is the round pocket head with ears; arms, thighs and calves lose the drawn muscles (smooth lofts); cleats wider and fuller; gloves 1.16; SKIN and career SKINS are basketball's six; visor optional (gearOf, studio). Animations and joints untouched. Checked: portraits in four kits and four skin tones, face close-ups, coin toss, podium and Hall of Fame scenes, line play close up; fingerprint unchanged; chaos and impatient runs clean.
 
 ## Morning hand-off
 

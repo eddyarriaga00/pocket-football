@@ -245,7 +245,7 @@
      temple to temple and each reaching further forward than the one above; a shorter chin bar; two posts down the
      middle from the nose to the chin and one down each cheek. n: how finely each bar is drawn. */
   function faceMask(n, round) {
-    const R = 0.0125, bars = [[-0.04, 0.158, 0.158, -0.03], [-0.09, 0.156, 0.178, -0.028], [-0.134, 0.15, 0.18, -0.022], [-0.17, 0.105, 0.15, -0.04]];  // height, half width, reach, where it meets the shell
+    const R = 0.0125, bars = [[-0.052, 0.158, 0.16, -0.03], [-0.09, 0.156, 0.178, -0.028], [-0.134, 0.15, 0.18, -0.022], [-0.17, 0.105, 0.15, -0.04]];  // height, half width, reach, where it meets the shell
     const zAt = (b, x) => b[3] - b[2] * Math.sqrt(Math.max(0, 1 - (x / b[1]) ** 2)), tube = (pts, k) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q[0], q[1], q[2]))), k, R, round, false);
     const list = bars.map(b => {
       const pts = [];
@@ -286,29 +286,21 @@
   }
   const thighW = g => skinW(g, y => sstep(-L1 + HK, -L1 - HK, y), y => HIPW * sstep(-0.28, 0.05, y));  // the knee below, the pelvis above
   const THIGH = [[0.123, 0], [0.128, -0.07], [0.122, -0.17], [0.107, -0.29], [0.093, -0.4], [0.087, -0.47]];
-  const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, (v, front, back) => {
-    // A thigh board has a broad face and tapers above the knee. Its corners turn
-    // back into the cloth well before the stripe down the outside of each leg.
-    const board = sstep(-0.42, -0.29, v.y) * (1 - sstep(-0.17, -0.035, v.y));
-    v.z += -0.016 * bell((v.y + 0.17) / 0.14) * front + 0.014 * bell((v.y + 0.2) / 0.15) * back;
-    v.z -= board * sstep(0.3, 0.78, front) * (0.035 + 0.05 * (1 - front));
-  })), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0),
+  const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, () => {})), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0),
     ...(pad ? [sculpt([[0.01, -0.559], [0.052, -0.539], [0.071, -0.493], [0.065, -0.462], [0.038, -0.444], [0.01, -0.44]], seg,
       v => { v.z = v.z * 0.42 - 0.07; })] : [])]);
   const mkShin = seg => skinW(sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
-    v.z += 0.024 * bell((v.y + 0.14) / 0.09) * back - 0.004 * bell((v.y + 0.2) / 0.12) * front;  // the calf
+    v.z += 0.014 * bell((v.y + 0.15) / 0.11) * back;  // a soft calf (3.36: the pocket leg)
   }), y => sstep(-HK, HK, y));  // its top goes with the thigh
   /* 2.44: arms built like a football player's: a seventh thicker than they were (they read as thin under the pads),
      the sleeves, the elbow and the wristband with them */
   const ARMK = 1.14, armP = prof => prof.map(([r, y]) => [r === 0.01 ? r : r * ARMK, y]);
-  const mkUpperArm = seg => merge([skinW(sculpt(armP([[0.01, 0.05], [0.062, 0.036], [0.075, 0], [0.078, -0.08], [0.07, -0.18], [0.061, -0.275]]), seg, (v, front, back) => {
-    v.z += -0.016 * bell((v.y + 0.13) / 0.075) * front + 0.012 * bell((v.y + 0.14) / 0.085) * back;  // biceps in front, triceps behind
-    v.x *= 1 + 0.07 * bell((v.y + 0.05) / 0.06);  // the deltoid, out under the sleeve
-  }), y => sstep(-0.3 + HE, -0.3 - HE, y)), new T.SphereGeometry(0.066 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
-  const mkForeArm = seg => skinW(sculpt(armP([[0.01, 0.04], [0.047, 0.03], [0.06, 0], [0.062, -0.06], [0.053, -0.15], [0.043, -0.23], [0.04, -0.262], [0.01, -0.275]]), seg, (v, front, back) => {
-    v.z += 0.01 * bell((v.y + 0.07) / 0.06) * back;
-    v.x *= 1 + 0.08 * bell((v.y + 0.06) / 0.06);  // the forearm is widest just below the elbow
-  }), y => sstep(-HE, HE, y));  // its top goes with the upper arm
+  /* 3.36: the arms of the Pocket Basketball players: soft and round, no muscles drawn on, a clear round elbow and a
+     forearm that swells a little below it and narrows to the wrist */
+  const mkUpperArm = seg => merge([skinW(sculpt(armP([[0.01, 0.05], [0.06, 0.04], [0.074, 0.008], [0.075, -0.07], [0.07, -0.16], [0.063, -0.245], [0.06, -0.285]]), seg, () => {}),
+    y => sstep(-0.3 + HE, -0.3 - HE, y)), new T.SphereGeometry(0.064 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
+  const mkForeArm = seg => skinW(sculpt(armP([[0.01, 0.04], [0.048, 0.03], [0.06, 0], [0.063, -0.05], [0.06, -0.12], [0.052, -0.19], [0.044, -0.24], [0.041, -0.262], [0.01, -0.275]]), seg, () => {}),
+    y => sstep(-HE, HE, y));  // its top goes with the upper arm
 
   /* The hips, as football pants sit: a yoke wider than it is deep that wraps over the tops of both thighs, so the legs
      come out of the pants instead of hanging under a ball (it was a near-sphere, and read as one from behind a lineman).
@@ -321,6 +313,7 @@
     v.z = v.z * (lerp(0.6, 0.8, clamp(v.y / 0.1, 0, 1)) + 0.06 * back) + 0.015 * bell((v.y + 0.1) / 0.07) * back * (1 - side * 0.6);  // flat in front, the seat behind, round at the waist over the tucked jersey; narrower at the waist than at the hips
     if (v.y < -0.1) v.y += 0.055 * (1 - side) * Math.min(1, (-0.1 - v.y) / 0.08);  // cut up between the legs
   });
+  const HEADK = 1.45, HEAD_UP = 0.07;  // 3.36: how much bigger the head (and helmet) is drawn, and how much higher it sits so it clears the pads
   const NECK_Y = 0.66, mkNeck = seg => new T.CylinderGeometry(0.076, 0.092, 0.13, seg).translate(0, 0.69 - NECK_Y, 0);  // a football neck, about the joint at its base (1.43)
 
   /* Cross sections run from the toe bumper through the ball of the foot to
@@ -328,10 +321,10 @@
      along the same edge. The outsole follows the same footprint as the upper. */
   function cleat(seg, studded) {
     const sections = [ // half width, distance from ankle, height above outsole
-      [0.002, -0.222, 0.013], [0.041, -0.212, 0.028], [0.061, -0.178, 0.043],
-      [0.065, TOE_Z, 0.058], [0.058, -0.088, 0.074], [0.048, -0.046, 0.091],
-      [0.051, 0.005, 0.096], [0.048, 0.037, 0.073], [0.026, 0.052, 0.049], [0.002, 0.054, 0.03]
-    ];
+      [0.002, -0.226, 0.016], [0.05, -0.218, 0.034], [0.071, -0.184, 0.052],
+      [0.075, TOE_Z, 0.064], [0.067, -0.088, 0.08], [0.056, -0.046, 0.097],
+      [0.059, 0.005, 0.102], [0.056, 0.037, 0.079], [0.032, 0.054, 0.053], [0.002, 0.057, 0.032]
+    ].map(([w, z, h]) => [w * 1.04, z, h]);  // 3.36: wider and fuller, as the Pocket Basketball sneakers are
     const footprint = sections.map(([w, z]) => [w, z]);
     const heights = new Map(sections.map(([w, z, h]) => [Math.fround(z), [w, h]]));
     const loft = plate => sculpt(footprint, seg, v => {
@@ -339,7 +332,7 @@
       const u = clamp(v.z / width, -1, 1);
       const cross = Math.sign(u) * Math.pow(Math.abs(u), 0.65);
       v.x *= plate ? 1.035 : 1;
-      v.z = plate ? 0.499 + 0.008 * cross : 0.493 - height * (1 - cross) / 2;
+      v.z = plate ? 0.499 + 0.011 * cross : 0.491 - height * (1 - cross) / 2;
     }).rotateX(Math.PI / 2);
     const up = loft(false), sole = loft(true);
     const studs = [];
@@ -404,14 +397,51 @@
      hangs), the fingers lie in a row from front to back and the thumb sits in front, which is the same for a left
      and a right hand, so they share the shapes. WRIST_Y: the wrist, down the forearm from the elbow. */
   const WRIST_Y = -0.262, FING_Z = [-0.034, -0.0115, 0.011, 0.0325], FING_1 = [0.036, 0.036, 0.036, 0.033], FING_2 = [0.034, 0.039, 0.035, 0.026];
+  /* 3.36: the face of the owner's Pocket Basketball players, behind the facemask: a full, round face with fuller
+     cheeks, a small round nose, big simple eyes (a white, a dark pupil and a glint), brows and a small smile. The face
+     fills the opening of the helmet (the shell is tucked in behind it there), so it is a front, not a whole head;
+     faceZ says where its surface is, and everything on it sits there. */
+  const FACE = [[0.014, -0.13], [0.07, -0.121], [0.098, -0.093], [0.113, -0.058], [0.117, -0.03], [0.113, 0.003], [0.089, 0.035], [0.014, 0.055]], FACE_K = 0.74, FACE_Z = -0.106;
+  function faceZ(x, y) {
+    let i = 1;
+    while (i < FACE.length - 1 && y > FACE[i][1]) i++;
+    const [r0, y0] = FACE[i - 1], [r1, y1] = FACE[i], r = lerp(r0, r1, clamp((y - y0) / (y1 - y0), 0, 1));
+    return FACE_Z - Math.sqrt(Math.max(0, r * r - x * x)) * FACE_K;
+  }
   function playerFace(seg) {
-    const face = sculpt([[0.014, -0.128], [0.061, -0.117], [0.089, -0.089], [0.107, -0.057],
-      [0.112, -0.032], [0.108, 0.002], [0.083, 0.033], [0.014, 0.052]], seg, v => {
-      v.z = v.z * 0.69 - 0.111;
+    const face = sculpt(FACE, seg, v => {
+      v.z = v.z * FACE_K + FACE_Z;
     });
-    const nose = new T.SphereGeometry(1, 8, 6).scale(0.022, 0.032, 0.025).translate(0, -0.054, -0.178);
+    const nose = new T.SphereGeometry(1, 10, 8).scale(0.015, 0.013, 0.012).translate(0, -0.066, faceZ(0, -0.066) - 0.005);
     return merge([face, nose]);
   }
+  const EYE_X = 0.045, EYE_Y = -0.013;
+  /* the whites of the eyes and a glint in each (the 'eyes' color, a warm white) */
+  function faceWhites(seg) {
+    const list = [];
+    for (const s of [-1, 1]) {
+      const x = s * EYE_X, z = faceZ(x, EYE_Y);
+      list.push(new T.SphereGeometry(1, seg, Math.max(6, seg >> 1)).scale(0.023, 0.0235, 0.009).translate(x, EYE_Y, z + 0.003));
+      list.push(new T.SphereGeometry(0.0038, 6, 4).translate(x - s * 0.005 - 0.003, EYE_Y + 0.007, z - 0.0095));
+    }
+    return merge(list);
+  }
+  /* the dark of the face (the 'pupil' color): pupils, brows and the smile */
+  function faceDarks(seg) {
+    const list = [];
+    for (const s of [-1, 1]) {
+      const x = s * (EYE_X - 0.003), z = faceZ(x, EYE_Y);
+      list.push(new T.SphereGeometry(1, seg, Math.max(6, seg >> 1)).scale(0.0135, 0.0165, 0.006).translate(x, EYE_Y - 0.003, z - 0.004));
+      const by = EYE_Y + 0.037;
+      list.push(new T.BoxGeometry(0.036, 0.0075, 0.008).rotateZ(-s * 0.08).translate(s * EYE_X, by, faceZ(s * EYE_X, by) - 0.002));
+    }
+    const R = 0.028, my = -0.104, arc = 0.95;
+    list.push(new T.TorusGeometry(R, 0.0042, 4, Math.max(6, seg), arc).rotateZ(-Math.PI / 2 - arc / 2).translate(0, my + R, faceZ(0, my) - 0.003));
+    return merge(list);
+  }
+  /* a bare head (no helmet): the round skull, ears, and the face above */
+  const pocketSkull = seg => merge([new T.SphereGeometry(0.124, seg, Math.max(8, seg - 4)).scale(1, 1.06, 1.04).translate(0, 0.003, -0.012),
+    ...[-1, 1].map(s => new T.SphereGeometry(1, 8, 6).scale(0.012, 0.026, 0.02).translate(s * 0.122, -0.03, -0.02))]);
 
   /* the far model's: a palm, two slabs for the fingers and a peg for the thumb */
   const HAND_LO = {
@@ -442,12 +472,14 @@
     ear: earHoles(8),
     /* a bare head, for the few who are seen without a helmet (a player at the podium, the commissioner): the skull,
        hair or the crown of a cap, and a cap's brim. Hidden on everyone else (PART_DEFS marks them optional). */
-    skull: new T.SphereGeometry(0.118, 14, 10).scale(1, 1.08, 1.05).translate(0, 0.005, -0.015),
+    skull: pocketSkull(14),
     hair: new T.SphereGeometry(0.125, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.95, 1.05).translate(0, 0.015, -0.015),
     brim: new T.CylinderGeometry(0.1, 0.1, 0.012, 16).scale(1, 1, 0.8).translate(0, 0.014, -0.13),
     stripe: new T.TorusGeometry(0.177, 0.016, 4, 14, Math.PI).rotateY(Math.PI / 2).scale(2.2, 1.02, 1.12),
     logo: merge([-1, 1].map(side => new T.CylinderGeometry(0.058, 0.058, 0.012, 12).rotateZ(Math.PI / 2).translate(side * 0.168, 0.01, 0.01))),
     face: playerFace(10),
+    eyes: faceWhites(8),
+    pupils: faceDarks(8),
     visor: new T.SphereGeometry(0.128, 10, 4, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(8, 3),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
@@ -463,8 +495,8 @@
     playband: new T.CylinderGeometry(0.064, 0.062, 0.115, 10).translate(0, -0.125, 0),
     /* eye black under each eye, on the cheekbone below the visor: a thin stripe, or a bold smear (a career player's
        own choice: optional) */
-    eyeblk: merge([-1, 1].map(s => new T.BoxGeometry(0.036, 0.009, 0.006).rotateY(-s * 0.4).translate(s * 0.046, -0.055, -0.186))),
-    eyewide: merge([-1, 1].map(s => new T.BoxGeometry(0.044, 0.017, 0.008).rotateY(-s * 0.4).translate(s * 0.047, -0.058, -0.185))),
+    eyeblk: merge([-1, 1].map(s => new T.BoxGeometry(0.036, 0.009, 0.006).rotateY(-s * 0.4).translate(s * 0.05, -0.054, faceZ(s * 0.05, -0.054) - 0.002))),
+    eyewide: merge([-1, 1].map(s => new T.BoxGeometry(0.044, 0.017, 0.008).rotateY(-s * 0.4).translate(s * 0.05, -0.056, faceZ(s * 0.05, -0.056) - 0.002))),
     /* a towel tucked into the front of the belt, hanging over one thigh (a career player's own choice: optional) */
     towel: merge([new T.BoxGeometry(0.1, 0.05, 0.05).translate(0.08, -0.03, -0.2), new T.BoxGeometry(0.09, 0.22, 0.016).translate(0.08, -0.15, -0.222)]),
     /* a stripe down both sides of the thigh, following its taper */
@@ -492,6 +524,8 @@
     stripe: new T.TorusGeometry(0.177, 0.016, 6, 22, Math.PI).rotateY(Math.PI / 2).scale(2.2, 1.02, 1.12),
     logo: merge([-1, 1].map(side => new T.CylinderGeometry(0.058, 0.058, 0.012, 18).rotateZ(Math.PI / 2).translate(side * 0.168, 0.01, 0.01))),
     face: playerFace(18),
+    eyes: faceWhites(14),
+    pupils: faceDarks(14),
     visor: new T.SphereGeometry(0.128, 18, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(22, 6),
     upperArm: mkUpperArm(14),
@@ -507,7 +541,7 @@
     toe: cleatPart(12, true, true),  // the studs are only on the near model: nobody sees them from the gameplay camera
   };
 
-  for (const t of [GEO, GEO_HI]) for (const k of ['hand', 'fing', 'fing2', 'thumb']) if (t[k]) t[k].scale(1.06, 1.06, 1.06);  // the gloves keep up with the thicker forearms (2.44)
+  for (const t of [GEO, GEO_HI]) for (const k of ['hand', 'fing', 'fing2', 'thumb']) if (t[k]) t[k].scale(1.16, 1.16, 1.16);  // the gloves keep up with the thicker forearms (2.44), and are the big pocket hands (3.36)
 
   /* Painted kit details shared by the regular and close-up models. */
   const kitDetail = {
@@ -690,7 +724,7 @@
   const PART_DEFS = [
     ['torso', ['chest'], 'jersey', 'body'], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body'], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body'], ['towel', ['pelvis'], 'towel', 'body', 1],
-    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor'], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
+    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb'], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
@@ -744,7 +778,7 @@
   const REF_HIDE = new Set(['pads', 'mask', 'stripe', 'logo', 'sleeve', 'pantStripe', 'wrist', 'ear', 'chin', 'tape']);
   const BARE_HIDE = new Set([...REF_HIDE, 'helmet', 'visor']), CAP_ON = new Set(['skull', 'hair', 'brim']), HAIR_ON = new Set(['skull', 'hair']);  // no helmet: a cap, or hair
   const SUIT = { jersey: '#1d2433', pants: '#1d2433', helmet: '#2b1f17', stripe: '#1d2433', trim: '#1d2433', sock: '#14171f', number: '#1d2433', glove: '#c99a74', shoe: '#0c0c10', mask: '#1d2433', visor: '#c99a74', skin: '#c99a74' };  // a dark suit; the cap is his hair
-  const SKIN = ['#f0c8a4', '#d7a078', '#b3764c', '#8a583a', '#66402e'];
+  const SKIN = ['#f1d1b5', '#e0b48f', '#c68e63', '#a26a42', '#7a4a2a', '#4f2f1c'];  // 3.36: Pocket Basketball's six tones
 
   /* the number, front and back, wrapped over the chest */
   let numberGeometry, nameGeometry;  // identical decal shapes for every kit, created with the first figure
@@ -863,7 +897,8 @@
     f.nk.position.y = NECK_Y;
     f.chest.add(f.nk);
     f.nk.add(f.head);
-    f.head.position.y = 0.83 - NECK_Y;
+    f.head.position.y = 0.83 - NECK_Y + HEAD_UP;
+    f.head.scale.setScalar(HEADK);  // 3.36: a big head, as the Pocket Basketball players have, and the helmet with it
     for (const [sh, el, side] of [[f.shL, f.elL, -1], [f.shR, f.elR, 1]]) {
       sh.position.set(side * 0.31, 0.56, 0);
       sh.rotation.order = 'XZY';  // SLY/SRY (2.48): the upper arm turned about its own length first, so the elbow can fold the forearm across the chest
@@ -1053,8 +1088,9 @@
     }
   }
 
+  const FACE_C = { eyes: '#f4f1ea', pupil: '#17110d' };  // 3.36: the whites of the eyes, and the pupils, brows and smile
   function colorFigure(i, c) {
-    for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setColorAt(i * p.joints.length + k, col.set((c.byPart && c.byPart[p.name]) || c[p.color] || (p.color === 'arm' ? c.skin : '#f1f1f1')));  // 'arm' is bare skin unless he wears sleeves
+    for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setColorAt(i * p.joints.length + k, col.set((c.byPart && c.byPart[p.name]) || c[p.color] || FACE_C[p.color] || (p.color === 'arm' ? c.skin : '#f1f1f1')));  // 'arm' is bare skin unless he wears sleeves
   }
 
   /* Grass stains. A uniform gets dirtier through the game the way a real one does: every time a man goes to the
@@ -1089,6 +1125,7 @@
     if (p.role === 'QB') want.push('playband');
     if (l.eye === 'stripe') want.push('eyeblk');
     if (l.eye === 'wide') want.push('eyewide');
+    if (l.visor && l.visor !== 'kit') want.push('visor');  // 3.36: no dark visor unless he chose one, so his eyes show
     if (!want.length) return null;
     const key = want.join();
     if (!EXTRAS.has(key)) EXTRAS.set(key, new Set(want));
@@ -7592,7 +7629,8 @@
     st.f.root.scale.setScalar(bb[2]);  // the studio figure stands at full size, not the field's
     applyPose(st.f);  // the shoulders sit where his build puts them
     for (const name in st.meshes) for (const m of st.meshes[name]) {
-      m.material.color.set(c[m.userData.color] || (m.userData.color === 'arm' ? c.skin : '#f1f1f1'));
+      m.material.color.set(c[m.userData.color] || FACE_C[m.userData.color] || (m.userData.color === 'arm' ? c.skin : '#f1f1f1'));
+      if (name === 'visor') m.visible = !!(look && look.visor && look.visor !== 'kit');
       if (name === 'playband') m.visible = false;
       if (m.userData.fit) m.scale.copy(m.userData.fit === 'body' ? st.f.bodyS : st.f.limbS);  // his build, as on the field
       if (name === 'eyeblk' || name === 'eyewide') m.visible = !!(look && look.eye === (name === 'eyeblk' ? 'stripe' : 'wide'));
