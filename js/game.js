@@ -9777,6 +9777,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.82', 'December 2026', ['In snow games the sidelines have heaters, glowing and steaming.']],
     ['3.81', 'December 2026', ['On slower phones the stadium light beams switch off along with the glow, to keep the game smooth.']],
     ['3.80', 'December 2026', ['The standings show each team\'s helmet.']],
     ['3.79', 'December 2026', ['The blimp stays off the home screen, so the game\'s name always reads.']],

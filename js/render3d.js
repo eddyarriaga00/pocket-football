@@ -1744,10 +1744,44 @@
     prints.visible = envSnow && !!G && G.state !== 'menu';
     prints.material.opacity = 0.08 + 0.2 * snowAmt;
   }
+  /* 3.82: sideline heaters in the snow: two squat units in the gaps between each side's benches, a glowing grille facing the field and steam
+     rising off the top (the breath's own puffs) */
+  let heaters = null, heatT = 0;
+  function makeHeaters() {
+    const g = new T.Group(), body = new T.MeshLambertMaterial({ color: 0x2a2f38 }), glow = new T.MeshBasicMaterial({ color: 0xff7a2f });
+    heaters = { g, tops: [] };
+    for (const sd of [-1, 1]) for (const y of [43, 57]) {
+      const x = sd < 0 ? -8.3 : FW + 8.3, b = new T.Mesh(new T.BoxGeometry(1.1, 1.7, 1.3), body), gr = new T.Mesh(new T.PlaneGeometry(0.75, 0.5), glow);
+      b.position.set(x, 0.85, -y);
+      gr.position.set(x - sd * 0.56, 1.05, -y);
+      gr.rotation.y = sd < 0 ? Math.PI / 2 : -Math.PI / 2;  // toward the bench and the field
+      g.add(b, gr);
+      heaters.tops.push([x, 1.8, -y]);
+    }
+    g.visible = false;
+    scene.add(g);
+  }
+  function puffAt(x, y, z, vx, vy, vz) {
+    const j = pufAt;
+    pufAt = (pufAt + 1) % PUFFS;
+    pufP[j * 3] = x;
+    pufP[j * 3 + 1] = y;
+    pufP[j * 3 + 2] = z;
+    pufV[j * 3] = vx;
+    pufV[j * 3 + 1] = vy;
+    pufV[j * 3 + 2] = vz;
+    pufA[j] = 0;
+  }
   function updatePuffs(dt) {
     if (!puffs) return;
     puffs.visible = cold;
+    if (heaters) heaters.g.visible = cold;
     if (!cold) return;
+    if (heaters && (heatT -= dt) <= 0) {
+      heatT = 0.35;
+      const t = heaters.tops[Math.floor(bitRnd() * heaters.tops.length)];
+      puffAt(t[0] + (bitRnd() - 0.5) * 0.5, t[1], t[2] + (bitRnd() - 0.5) * 0.6, (bitRnd() - 0.5) * 0.3, 0.9, (bitRnd() - 0.5) * 0.3);
+    }
     puffs.material.uniforms.uScale.value = H * renderer.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
     for (let j = 0; j < PUFFS; j++) {
       if (pufA[j] < 0) continue;
@@ -7341,6 +7375,7 @@
     makeBlimp();
     makeSnowPiles();
     makePlayClocks();
+    makeHeaters();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = BARE_HIDE;  // 3.54: officials wear caps, not helmets: the referee's white, the others black

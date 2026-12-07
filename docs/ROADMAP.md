@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `df010be`, before 3.82 (sideline heaters) (2026-12-07)
   - `b09f441`, before 3.81 (beams follow the glow) (2026-12-07)
   - `8ee381b`, before 3.80 (helmets in the standings) (2026-12-07)
   - `bd9f6c9`, before 3.79 (blimp off the menus) (2026-12-07)
@@ -4451,6 +4452,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 06:18 3.81 (visual loop 44): towerBeams' visibility set each frame from beamAmt and s.fx (the glow pass flag that SET.fx and the speed watcher's LOW.fx turn off). Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 06:21 3.82 (visual loop 45): makeHeaters: four boxes with an orange grille at x -8.3 / FW+8.3 by the benches (y 43, 57), shown with the cold flag; steam from puffAt every 0.35 s at a random heater top. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after forty-five written.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5556,6 +5559,8 @@ Done (count, release, what):
 - 42. 3.79: the blimp (3.57) stays out of the home screen's sky too, so it never passes behind the game's name after a day game.
 - 43. 3.80: the standings (Season and Career) show each team's helmet before its name, and the rest of the league's division boxes have helmets where they had color dots.
 - 44. 3.81: the light beams of rain and snow nights (3.45) go with the glow pass: off when the glow setting is off or a slow phone has given it up, so the costliest new effect is the first to go.
+- 45. 3.82: in the snow, two heaters stand in the gaps between each side's benches, a glowing orange grille toward the field and steam rising off the top.
+- Summary after forty-five (written 3.82): since forty, helmets on the home badges and in the standings, the moon and blimp kept off the home screen (the audit caught the moon behind the title), the beams dropped with the glow on slow phones, and sideline heaters in the snow. The trace never moved; nothing on a real phone.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
