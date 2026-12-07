@@ -536,7 +536,7 @@
     if (SH.toonOn && SH.toonOn()) {
       // the stylized look: three flat bands of light (see SH.rim for the rim light and the painted highlight)
       if (!toonRamp) {
-        toonRamp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat);
+        toonRamp = new T.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, T.RedFormat);  // 3.35: the shaded band lifted (95, 175), brighter players
         toonRamp.minFilter = toonRamp.magFilter = T.NearestFilter;
         toonRamp.needsUpdate = true;
       }
@@ -556,7 +556,7 @@
     if (SH.toonOn && SH.toonOn()) {
       // the stylized look: three flat bands of light (see SH.rim for the rim light and the painted highlight)
       if (!toonRamp) {
-        toonRamp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat);
+        toonRamp = new T.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, T.RedFormat);  // 3.35: the shaded band lifted (95, 175), brighter players
         toonRamp.minFilter = toonRamp.magFilter = T.NearestFilter;
         toonRamp.needsUpdate = true;
       }
@@ -6435,15 +6435,16 @@
   }
 
   /* ---------- time of day and weather ---------- */
+  /* 3.35: brighter all round at the owner's ask: more light on the players and the field, livelier stands */
   const TIMES = {
-    night: { sky: ['#04070e', '#0b1324', '#17223d'], fog: '#0a1020', hemi: ['#dfe8ff', '#24402c', 2.4], sun: ['#ffffff', 2.2, [-30, 80, 40]], fill: 0.9,
-      field: [1, 1, 1], crowd: 1, glow: 1, ground: '#0c1220', wall: '#0e1628',
+    night: { sky: ['#04070e', '#0b1324', '#17223d'], fog: '#0a1020', hemi: ['#dfe8ff', '#24402c', 2.7], sun: ['#ffffff', 2.4, [-30, 80, 40]], fill: 1.0,
+      field: [1.06, 1.1, 1.04], crowd: 1.12, glow: 1, ground: '#0c1220', wall: '#0e1628',
       stars: 1, cloud: 0.32, cloudCol: '#1b2438', rim: ['#93a8cc', 0.5] },
-    dusk: { sky: ['#232a5c', '#8a4f72', '#f39a5e'], fog: '#5b4257', hemi: ['#ffd9c2', '#2c3a2e', 2.1], sun: ['#ffb27a', 2.8, [-95, 36, -20]], fill: 0.7,
-      field: [1.02, 0.94, 0.86], crowd: 1.3, glow: 0.7, ground: '#1c1b2b', wall: '#1a1c30',
+    dusk: { sky: ['#232a5c', '#8a4f72', '#f39a5e'], fog: '#5b4257', hemi: ['#ffd9c2', '#2c3a2e', 2.4], sun: ['#ffb27a', 2.9, [-95, 36, -20]], fill: 0.8,
+      field: [1.08, 1.02, 0.92], crowd: 1.4, glow: 0.7, ground: '#1c1b2b', wall: '#1a1c30',
       stars: 0.3, cloud: 0.5, cloudCol: '#d18c8a', rim: ['#ff9a5c', 0.5] },
-    day: { sky: ['#2c6fd8', '#73abef', '#d3e6fb'], fog: '#bcd5f1', hemi: ['#ffffff', '#3f6a45', 2.8], sun: ['#fff3dc', 3.0, [-45, 90, 55]], fill: 0.55,
-      field: [1.13, 1.13, 1.1], crowd: 1.8, glow: 0, ground: '#5a6676', wall: '#3a4662',
+    day: { sky: ['#2c6fd8', '#73abef', '#d3e6fb'], fog: '#bcd5f1', hemi: ['#ffffff', '#3f6a45', 3.0], sun: ['#fff3dc', 3.1, [-45, 90, 55]], fill: 0.6,
+      field: [1.16, 1.2, 1.12], crowd: 1.9, glow: 0, ground: '#5a6676', wall: '#3a4662',
       stars: 0, cloud: 0.45, cloudCol: '#ffffff', rim: ['#d4e3ff', 0.3] },
   };
 

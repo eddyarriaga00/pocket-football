@@ -84,7 +84,8 @@
             for (int i = 0; i < 4; i++) spec += pow(max(dot(R, normalize(uTowers[i] - vWorld)), 0.0), 110.0);
             c += vec3(0.85, 0.92, 1.0) * spec * 0.42 * uWet * uLamp;
           }
-          gl_FragColor = vec4(min(c * uTint, vec3(0.86)), 1.0);     // stays under the glow threshold: lamps bloom, yard lines do not
+          c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.14);  // 3.35: a greener green, with or without the finishing pass
+          gl_FragColor = vec4(min(max(c, 0.0) * uTint, vec3(0.86)), 1.0);     // stays under the glow threshold: lamps bloom, yard lines do not
           #include <colorspace_fragment>
           #include <fog_fragment>
         }`,
@@ -296,6 +297,7 @@
         .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
         .replace('#include <opaque_fragment>', `
           float rimAmount = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          outgoingLight = max(mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))), outgoingLight, 1.15), 0.0);  // 3.35: richer team colors, even when a slow phone drops the finishing pass
           outgoingLight += uRim * rimAmount;
           ${kind === 'gloss' && toon ? `
           {

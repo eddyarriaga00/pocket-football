@@ -34,6 +34,16 @@ service account or a client secret in this repository.
    state matches, it is under fifteen minutes old, and the token itself was made by Google, for this game's client
    id, with this phone's nonce, and has not expired (`mine()`). Firebase then checks its signature.
 
+## Search engines
+
+The game is not meant to be found by search. Both pages (index.html, dev.html) carry robots, googlebot and bingbot
+meta tags: noindex, nofollow, noarchive, nosnippet, noimageindex. A robots.txt would not help: crawlers only read
+one at the root of the domain (eddyarriaga00.github.io/robots.txt), not inside the project's folder, and a page
+they are told not to fetch can still be listed bare from a link elsewhere, while a page they fetch and find noindex
+on is dropped. What still points at the site from outside the code: the public repository's homepage field,
+description, topics and the link in README.md, all on github.com, which search engines do list. Anything already
+in Google's index is removed fastest through Search Console's removal tool (the owner's account).
+
 ## Rules to keep
 
 - No `<script>` with code in `index.html`, no `onclick="..."` in markup, no `eval` or `new Function` in the game:
