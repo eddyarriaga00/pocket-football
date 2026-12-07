@@ -1618,6 +1618,15 @@
     shadows.setColorAt(i, col.setRGB(k, k, k));
   }
 
+  /* 3.51: soaked through. In the rain a uniform darkens as it takes on water, a little at the start and more as the
+     game goes on (white goes grey, colors deepen); set with the rest of his colors at each new play. */
+  const WET_PART = ['jersey', 'pants', 'sock', 'arm', 'towel', 'glove'];
+  function soaked(c, G) {
+    const el = G && G.ql ? ((G.q || 1) - 1) * G.ql + (G.ql - (G.clock == null ? G.ql : G.clock)) : 0;
+    const k = 0.16 + 0.18 * clamp(el / (G && G.ql ? G.ql * 3 : 1), 0, 1);  // of the light (linear): about 8% darker to the eye at first, 16% late
+    for (const n of WET_PART) if (c[n] && c[n] !== c.skin) c[n] = '#' + dcA.set(c[n]).multiplyScalar(1 - k).getHexString();
+  }
+
   const FACE_C = { eyes: '#f4f1ea', pupil: '#17110d', hairc: '#17110d', pin: '#f1f1f1' };  // 3.36: the whites of the eyes, and the pupils, brows and smile
   function colorFigure(i, c) {
     for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setColorAt(i * p.joints.length + k, col.set((c.byPart && c.byPart[p.name]) || c[p.color] || FACE_C[p.color] || (p.color === 'arm' ? c.skin : '#f1f1f1')));  // 'arm' is bare skin unless he wears sleeves
@@ -7515,6 +7524,7 @@
         const home = p.team === 0, kit = p.team === (G.home || 0), c = p.hoodie ? HOOD(p.team === 1 ? t1 : t0) : p.suit ? SUIT : p.ref ? { ...REF_COLORS, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] } : lookColors(teamColors(home ? t0 : t1, kit, SKIN[(p.num * 7 + i) % SKIN.length]), p.look, home ? t0 : t1);  // kit: home colors for the home side, white for the visitors
         if (!p.ref && !p.suit && !p.hoodie) autoColors(c, p);  // 3.37: his own hair, sleeves, gloves and visor
         if (envSnow && !p.ref && !p.suit && !p.hoodie && !p.look && (p.num * 13 + i) % 5 < 3) c.arm = p.num % 2 ? '#f1f1f1' : '#17191e';  // in the snow most of them wear long sleeves under the jersey, white or black
+        if (bitWx === 'rain' && !(lastEnv && lastEnv.roof) && !p.ref && !p.suit && !p.hoodie) soaked(c, G);
         if (dirtGame !== G) {
           dirtGame = G;
           DIRT.clear();
