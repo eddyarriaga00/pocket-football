@@ -32,7 +32,7 @@
      the sun goes to the other side. The rest of the bowl is the same from either end. ends is which way round it
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
-  const towerGlow = [], towerPanels = [], towerPoles = [], refs = [];
+  const towerGlow = [], towerPanels = [], towerPoles = [], towerBeams = [], refs = [];
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
   const FLASHES = 48, flashLife = new Float32Array(FLASHES);
@@ -6691,6 +6691,42 @@
       towerPanels.push(panel);
       towerGlow.push(sp);
     }
+    /* 3.45: the beams. On a night of rain or snow the light from each tower shows in the air as a broad soft cone down
+       onto its quarter of the field, brightest at the lamps (a little at dusk). Hidden on clear nights, by day and under a roof. */
+    const beamMat = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      side: T.DoubleSide,
+      uniforms: { uAmt: { value: 0 } },
+      vertexShader: `
+        varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          vY = uv.y;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uAmt; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() {
+          float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.0);  // soft at the edges, as light in the air is
+          float a = uAmt * e * mix(0.25, 1.0, vY * vY) * smoothstep(0.0, 0.3, vY);
+          gl_FragColor = vec4(vec3(0.78, 0.85, 1.0) * a, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    for (const [x, y] of TOWERS) {
+      const top = new T.Vector3(x, 78, -y), aim = new T.Vector3(lerp(x, FW / 2, 0.62), 0, lerp(-y, -50, 0.62)), d = top.clone().sub(aim), len = d.length();
+      const beam = new T.Mesh(new T.CylinderGeometry(5, 26, len, 20, 1, true), beamMat);
+      beam.position.copy(aim).addScaledVector(d, 0.5);
+      beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+      beam.renderOrder = 2;
+      beam.visible = false;
+      scene.add(beam);
+      towerBeams.push(beam);
+    }
     buildRoof(glowTex, lampTex);
     /* camera flashes in the lower bowl: a few all night, a burst when the crowd erupts */
     const fg = new T.BufferGeometry();
@@ -7127,6 +7163,11 @@
       sp.material.opacity = lamps;
     }
     for (const pn of towerPanels) pn.material.color.set(lamps > 0 ? '#f2f6ff' : '#5d6675');
+    {
+      const amt = e.roof || !bad ? 0 : dark ? 0.16 : t === TIMES.dusk ? 0.08 : 0;  // the beams show only in rain and snow (they cost a phone four big see-through cones)
+      for (const b of towerBeams) b.visible = amt > 0;
+      if (towerBeams.length) towerBeams[0].material.uniforms.uAmt.value = amt;
+    }
     /* under a roof: no sky, no stars, no light towers in the corners (the ring of lights under the roof instead) */
     const covered = !!e.roof;
     if (roof) roof.visible = covered;
