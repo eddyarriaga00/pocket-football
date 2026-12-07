@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2a44221`, before 3.52 (board replay line) (2026-12-07)
   - `8948d92`, before 3.51 (soaked uniforms) (2026-12-07)
   - `fb6a816`, before 3.50 (winter crowd) (2026-12-07)
   - `9d47d88`, before 3.49 (flag tag contrast) (2026-12-07)
@@ -4361,6 +4362,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:50 3.51 (visual loop 14): soaked() in framePosePlayers when the play is set, in rain without a roof: WET_PART colors times 1 minus 0.16 to 0.34 (linear) with the game clock. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 04:51 3.52 (visual loop 15): the board's bottom line reads Instant replay while G.state is replay (the board key already carries msg). Trace unchanged, X.exh and IM.exh('mash') clean. Summary after fifteen written.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5429,6 +5432,8 @@ Done (count, release, what):
 - 12. 3.49: the Flag tag under the scoreboard is a deeper red-orange, so its white word reads (3.6 to 1, now 5).
 - 13. 3.50: a snow game's crowd is in winter coats (duller, darker, plain clothes mostly dark parkas), knit hats on most heads (team colors, a few white), and a dusting of snow on the empty seats.
 - 14. 3.51: soaked uniforms in the rain: jersey, pants, socks, sleeves, towel and gloves darken as they take on water, about 8% at the start and 16% late in the game.
+- 15. 3.52: the stadium's video boards say INSTANT REPLAY while a replay runs.
+- Summary after fifteen (written 3.52): since ten, the replay stinger, a readable Flag tag, the crowd in winter coats, soaked uniforms in the rain and the boards' INSTANT REPLAY. Audits clean at 390x844 and 320x568; the trace never moved; nothing on a real phone.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

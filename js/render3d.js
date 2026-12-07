@@ -8011,7 +8011,7 @@
     celebT = cel && G.state === 'dead' ? celebT + dt : 0;
     updateFire(G, s);
     celebBall = 0;
-    const msg = G.ros && G.state === 'dead' && !G.celeb && BOARD_SAYS.test(G.last || '') ? G.last : '';  // the board has a word for the big ones
+    const msg = G.ros && G.state === 'replay' ? 'Instant replay' : G.ros && G.state === 'dead' && !G.celeb && BOARD_SAYS.test(G.last || '') ? G.last : '';  // the board has a word for the big ones, and shows the replay as the stadium sees it (3.52)
     const bk = G.ros ? [G.score, G.q, Math.ceil(G.clock || 0), s.down, !!G.celeb, msg].join('|') : 'menu';
     if (bk !== boardKey) {
       boardKey = bk;
