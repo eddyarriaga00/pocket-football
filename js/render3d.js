@@ -33,7 +33,7 @@
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
   const towerGlow = [], towerPanels = [], towerPoles = [], towerBeams = [], refs = [];
-  let moon = null;
+  let moon = null, moonOn = false;
   const MOON_DIR = new T.Vector3(0.13, 0.3, -1).normalize().multiplyScalar(700);  // low over the south end, a little to the side
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
@@ -7491,7 +7491,7 @@
       sp.material.opacity = lamps;
     }
     for (const pn of towerPanels) pn.material.color.set(lamps > 0 ? '#f2f6ff' : '#5d6675');
-    if (moon) moon.visible = dark && !bad && !e.roof;
+    moonOn = dark && !bad && !e.roof;
     {
       const amt = e.roof || !bad ? 0 : dark ? 0.16 : t === TIMES.dusk ? 0.08 : 0;  // the beams show only in rain and snow (they cost a phone four big see-through cones)
       for (const b of towerBeams) b.visible = amt > 0;
@@ -8482,7 +8482,10 @@
     const near = s.detail !== false && camDist < (nearModel ? 24 : 20);
     nearModel = near;  // the players' close-up meshes are switched in where the counts are set, next frame
     skyDome.position.copy(camera.position);
-    if (moon && moon.visible) moon.position.copy(camera.position).add(MOON_DIR);
+    if (moon) {
+      moon.visible = moonOn && G.state !== 'menu';  // not behind the title on the home screen
+      if (moon.visible) moon.position.copy(camera.position).add(MOON_DIR);
+    }
     /* Goal posts: never the one the camera sits beside, and during play not the near one when the camera is behind it
        (backed up on your own goal line, its uprights stood between you and your quarterback). */
     const camY = -camera.position.z;

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `6dfd39f`, before 3.78 (home badges, moon off the title) (2026-12-07)
   - `2622884`, before 3.77 (end zone play clocks) (2026-12-07)
   - `d40b388`, before 3.76 (mud in the rain) (2026-12-07)
   - `dc66d07`, before 3.75 (snow banks) (2026-12-07)
@@ -4439,6 +4440,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 06:07 3.77 (visual loop 40): makePlayClocks / updatePlayClocks: four small boards on poles at the end zone corners sharing one canvas, redrawn only when the second changes; shown in call and pre when the scoreboard's would be (not kickoffs, tries or drills). Trace unchanged, X.exh and IM.exh('mash') clean. Summary after forty written.
 
+- 06:10 3.78 (visual loop 41): menuBadge draws the helmet (mi hm) with the letters as its label; the moon is hidden while G.state is menu (moonOn kept from applyEnv). Home audit clean at 390x844. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5540,6 +5543,7 @@ Done (count, release, what):
 - 39. 3.76: in the rain the worn patches between the hashes turn to mud, a little at first and more by the fourth quarter.
 - 40. 3.77: play clocks behind both end zones, one each side of the goal posts, counting down in red before every snap as the scoreboard's does, dark between plays and on kickoffs.
 - Summary after forty (written 3.77): since thirty-five, the broadcast cards' helmets, the possession football, snow banks, mud in the rain and the end zone play clocks; one idea tried and dropped (crowd towels, too small to see). A rendered game in snow, rain and dusk ran clean. The trace never moved; nothing on a real phone.
+- 41. 3.78: the home screen's Season and Career badges show the team's helmet; and the moon (3.64) is kept off the home screen, where at night it sat behind the game's name (the audit read the title at 1.6 to 1).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

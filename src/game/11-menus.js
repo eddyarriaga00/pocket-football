@@ -551,7 +551,8 @@
   };
   const menuBadge = (i, kind) => {
     const t = i != null && TEAMS[i];
-    return t ? `<u class="mi tb" style="--c:${t.c1};color:${inkOn(t.c1)}">${esc(t.ab)}</u>` : `<u class="mi">${MENU_ICON[kind]}</u>`;
+    const hu = t && window.PG.r3d && window.PG.r3d.helmetIcon ? window.PG.r3d.helmetIcon(t) : '';  // 3.78: the team's helmet, as in the pickers
+    return hu ? `<u class="mi hm" aria-label="${esc(t.ab)}"><img src="${hu}" alt=""></u>` : t ? `<u class="mi tb" style="--c:${t.c1};color:${inkOn(t.c1)}">${esc(t.ab)}</u>` : `<u class="mi">${MENU_ICON[kind]}</u>`;
   };
 
   /* A big picture of a player for the open part of a short screen on a tall phone: he stands in a pool of light in
