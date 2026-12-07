@@ -1175,17 +1175,18 @@
   const SMALL_PX = 1.5, NAME_H = 0.045, TV_H = 0.052, NUM_H = 0.148;  // under a pixel and a half tall it is left out; how tall a name's letters, a shoulder number's digits and a chest number's digits are on the model
 
   function writeFigure(f, i) {
-    let name = true, tv = true, num = true;
+    let name = true, tv = true, num = true, mark = true;
     if (lod) {
       const rp = f.root.position, ce = camera.matrixWorld.elements, d = Math.hypot(ce[12] - rp.x, ce[13] - rp.y - 1.5, ce[14] - rp.z);
       const ppu = H * 0.5 * camera.projectionMatrix.elements[5] / Math.max(d, 0.5) * f.root.scale.y;  // screen pixels per unit of his own size
       name = ppu * NAME_H > SMALL_PX;
       tv = ppu * TV_H > SMALL_PX;
       num = ppu * NUM_H > SMALL_PX;
+      mark = ppu * 0.13 * HEADK > 7;  // a helmet's mark only once it is big enough to make out (each is a draw of its own)
     }
     f.nameplate.visible = name;
     if (f.patch) f.patch.visible = tv;  // about the size of a shoulder number: gone when that is
-    if (f.emb) f.emb.visible = tv && f.emb.material !== NO_NAME && !(f.hide && f.hide.has('helmet'));
+    if (f.emb) f.emb.visible = mark && f.emb.material !== NO_NAME && !(f.hide && f.hide.has('helmet'));
     if (f.num.material.isNum) f.num.visible = num;
     if (f.tv) {
       const nm = f.num.material, on = tv && !!nm.isNum && f.num.visible !== false && !(f.hide && f.hide.has('pads'));
