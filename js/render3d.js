@@ -313,7 +313,7 @@
     v.z = v.z * (lerp(0.6, 0.8, clamp(v.y / 0.1, 0, 1)) + 0.06 * back) + 0.015 * bell((v.y + 0.1) / 0.07) * back * (1 - side * 0.6);  // flat in front, the seat behind, round at the waist over the tucked jersey; narrower at the waist than at the hips
     if (v.y < -0.1) v.y += 0.055 * (1 - side) * Math.min(1, (-0.1 - v.y) / 0.08);  // cut up between the legs
   });
-  const HEADK = 1.45, HEAD_UP = 0.07;  // 3.36: how much bigger the head (and helmet) is drawn, and how much higher it sits so it clears the pads
+  const HEADK = 1.28, HEAD_UP = 0.045;  // 3.37: 1.45 read as too big a helmet  // 3.36: how much bigger the head (and helmet) is drawn, and how much higher it sits so it clears the pads
   const NECK_Y = 0.66, mkNeck = seg => new T.CylinderGeometry(0.076, 0.092, 0.13, seg).translate(0, 0.69 - NECK_Y, 0);  // a football neck, about the joint at its base (1.43)
 
   /* Cross sections run from the toe bumper through the ball of the foot to
@@ -439,6 +439,30 @@
     list.push(new T.TorusGeometry(R, 0.0042, 4, Math.max(6, seg), arc).rotateZ(-Math.PI / 2 - arc / 2).translate(0, my + R, faceZ(0, my) - 0.003));
     return merge(list);
   }
+  /* 3.37: what makes one player look like himself, as the Pocket Basketball players have: a full beard along the jaw,
+     a goatee with a mustache, locs hanging from under the back of the helmet (all in his hair color), a lineman's cage
+     with a post up the middle and an extra bar, and pinstripes either side of the helmet stripe */
+  function beardFull(seg) {
+    const prof = FACE.filter(([, y]) => y < -0.05).map(([r, y]) => [r * 1.05, y - 0.004]);
+    prof.push([0.115, -0.05], [0.1, -0.04]);
+    const jaw = sculpt(prof, seg, v => {
+      v.z = v.z * FACE_K * 1.05 + FACE_Z;
+    });
+    return merge([jaw, ...stache(seg)]);
+  }
+  const stache = seg => [new T.CapsuleGeometry(0.0075, 0.05, 2, Math.max(5, seg >> 1)).rotateZ(Math.PI / 2).translate(0, -0.085, faceZ(0, -0.085) - 0.004)];
+  const goatee = seg => merge([new T.SphereGeometry(1, seg, Math.max(6, seg >> 1)).scale(0.034, 0.028, 0.02).translate(0, -0.124, faceZ(0, -0.124) + 0.006), ...stache(seg)]);
+  const locs = seg => merge([-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x, i) => new T.CapsuleGeometry(0.017, 0.15 + (i % 2) * 0.03, 2, Math.max(5, seg >> 1)).rotateX(-0.25).translate(x * 1.08, -0.2 - (i % 2) * 0.015, 0.165)));
+  function liner(seg) {
+    const R = 0.0125, k = Math.max(3, seg >> 2), tube = pts => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q[0], q[1], q[2]))), k, R, Math.max(3, seg >> 1), false);
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI * i / 8;
+      pts.push([0.152 * Math.cos(a), -0.112, -0.024 - 0.18 * Math.sin(a)]);
+    }
+    return merge([tube([[0, -0.052, -0.19], [0, -0.02, -0.178], [0, 0.012, -0.165]]), new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), seg, R, Math.max(3, seg >> 1), false)]);
+  }
+  const pinstripes = seg => merge([-1, 1].map(s => new T.TorusGeometry(0.1745, 0.0042, 3, seg, Math.PI).rotateY(Math.PI / 2).scale(1, 1.02, 1.12).translate(s * 0.046, 0, 0)));
   /* a bare head (no helmet): the round skull, ears, and the face above */
   const pocketSkull = seg => merge([new T.SphereGeometry(0.124, seg, Math.max(8, seg - 4)).scale(1, 1.06, 1.04).translate(0, 0.003, -0.012),
     ...[-1, 1].map(s => new T.SphereGeometry(1, 8, 6).scale(0.012, 0.026, 0.02).translate(s * 0.122, -0.03, -0.02))]);
@@ -480,6 +504,11 @@
     face: playerFace(10),
     eyes: faceWhites(8),
     pupils: faceDarks(8),
+    beard: beardFull(10),
+    goatee: goatee(8),
+    locs: locs(8),
+    cage: liner(8),
+    pin: pinstripes(12),
     visor: new T.SphereGeometry(0.128, 10, 4, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(8, 3),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
@@ -526,6 +555,11 @@
     face: playerFace(18),
     eyes: faceWhites(14),
     pupils: faceDarks(14),
+    beard: beardFull(18),
+    goatee: goatee(14),
+    locs: locs(12),
+    cage: liner(16),
+    pin: pinstripes(22),
     visor: new T.SphereGeometry(0.128, 18, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(22, 6),
     upperArm: mkUpperArm(14),
@@ -724,7 +758,7 @@
   const PART_DEFS = [
     ['torso', ['chest'], 'jersey', 'body'], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body'], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body'], ['towel', ['pelvis'], 'towel', 'body', 1],
-    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
+    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['beard', ['head'], 'hairc', '', 1], ['goatee', ['head'], 'hairc', '', 1], ['locs', ['head'], 'hairc', '', 1], ['cage', ['head'], 'mask', '', 1], ['pin', ['head'], 'pin', '', 1], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe'], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb'], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
@@ -1088,7 +1122,7 @@
     }
   }
 
-  const FACE_C = { eyes: '#f4f1ea', pupil: '#17110d' };  // 3.36: the whites of the eyes, and the pupils, brows and smile
+  const FACE_C = { eyes: '#f4f1ea', pupil: '#17110d', hairc: '#17110d', pin: '#f1f1f1' };  // 3.36: the whites of the eyes, and the pupils, brows and smile
   function colorFigure(i, c) {
     for (const p of parts) for (let k = 0; k < p.joints.length; k++) p.mesh.setColorAt(i * p.joints.length + k, col.set((c.byPart && c.byPart[p.name]) || c[p.color] || FACE_C[p.color] || (p.color === 'arm' ? c.skin : '#f1f1f1')));  // 'arm' is bare skin unless he wears sleeves
   }
@@ -1119,8 +1153,40 @@
 
   /* the optional gear a player wears: a towel and eye black if he chose them, and every quarterback has a play-call
      wristband */
+  const HAIRC = ['#17110d', '#17110d', '#2b1d12', '#17110d', '#4a3020', '#6b4a2b', '#17110d', '#2b1d12'];
+  const idHash = p => {
+    const id = (p.name || '') + '|' + p.num + '|' + (p.role || '') + '|' + (p.team || 0);
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  };
+  /* 3.37: a player with no look of his own (everyone but a career player) still has one: a beard or not, locs, eye
+     black, a visor, a towel, sleeves, his gloves' color and his hair's, picked from who he is so it never changes */
+  function autoGear(p, want) {
+    if (p.look) return;
+    const h = idHash(p), r = k => ((h >>> k) & 15) / 16;
+    if (r(0) < 0.22) want.push('beard');
+    else if (r(0) < 0.4) want.push('goatee');
+    if (r(4) < 0.12) want.push('locs');
+    if (r(8) < 0.28) want.push('eyeblk');
+    if (r(12) < 0.1) want.push('visor');
+    if (r(16) < 0.12 && p.role !== 'QB') want.push('towel');
+    if (/^(LT|LG|C|RG|RT)$/.test(p.role || '') || /^(DT|DE|NT)/.test(p.role || '')) want.push('cage');  // the big men's cage
+  }
+  function autoColors(c, p) {
+    c.pin = readOn(SNOW, c.helmet);  // thin lines either side of the helmet stripe: white, or dark on a light helmet
+    if (p.look) return c;
+    const h = idHash(p), r = k => ((h >>> k) & 15) / 16;
+    c.hairc = HAIRC[(h >>> 20) & 7];
+    if (r(24) < 0.18) c.arm = r(28) < 0.5 ? '#17191e' : '#f1f1f1';  // long sleeves under the jersey
+    if (r(2) < 0.35) c.glove = r(6) < 0.5 ? c.jersey : '#17191e';  // gloves in the team's color or black
+    if (r(12) < 0.1) c.visor = r(10) < 0.5 ? '#14161c' : '#3a4a5c';
+    return c;
+  }
   function gearOf(p) {
     const l = p.look || {}, want = [];
+    autoGear(p, want);
+    want.push('pin');
     if (l.towel && l.towel !== 'kit') want.push('towel');
     if (p.role === 'QB') want.push('playband');
     if (l.eye === 'stripe') want.push('eyeblk');
@@ -6892,6 +6958,7 @@
         setBuild(f, p.ref || p.suit ? BUILD.ref : p.hoodie ? BUILD.qb : bodyOf(buildOf(p.role), p.look));
         f.thS = (p.look && p.look.thr) || '';  // his throwing motion
         const home = p.team === 0, kit = p.team === (G.home || 0), c = p.hoodie ? HOOD(p.team === 1 ? t1 : t0) : p.suit ? SUIT : p.ref ? { ...REF_COLORS, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] } : lookColors(teamColors(home ? t0 : t1, kit, SKIN[(p.num * 7 + i) % SKIN.length]), p.look, home ? t0 : t1);  // kit: home colors for the home side, white for the visitors
+        if (!p.ref && !p.suit && !p.hoodie) autoColors(c, p);  // 3.37: his own hair, sleeves, gloves and visor
         if (envSnow && !p.ref && !p.suit && !p.hoodie && !p.look && (p.num * 13 + i) % 5 < 3) c.arm = p.num % 2 ? '#f1f1f1' : '#17191e';  // in the snow most of them wear long sleeves under the jersey, white or black
         if (dirtGame !== G) {
           dirtGame = G;
@@ -7631,6 +7698,10 @@
     for (const name in st.meshes) for (const m of st.meshes[name]) {
       m.material.color.set(c[m.userData.color] || FACE_C[m.userData.color] || (m.userData.color === 'arm' ? c.skin : '#f1f1f1'));
       if (name === 'visor') m.visible = !!(look && look.visor && look.visor !== 'kit');
+      if (name === 'pin') {
+        m.visible = true;
+        m.material.color.set(readOn(SNOW, c.helmet));
+      }
       if (name === 'playband') m.visible = false;
       if (m.userData.fit) m.scale.copy(m.userData.fit === 'body' ? st.f.bodyS : st.f.limbS);  // his build, as on the field
       if (name === 'eyeblk' || name === 'eyewide') m.visible = !!(look && look.eye === (name === 'eyeblk' ? 'stripe' : 'wide'));
