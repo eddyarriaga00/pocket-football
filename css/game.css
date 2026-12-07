@@ -964,6 +964,9 @@ tr.me td{color:var(--acc);font-weight:700}
 /* halftime and final: scoreboard header with the points by quarter */
 .ftp .mu .mt i{width:42px;height:42px}
 .ftp .mu .mt b{font-size:30px}
+.mu .mt i.hm{width:54px;height:45px;background:none;outline:none;border-radius:0}   /* 3.61: the team's helmet (render3d helmetIcon) */
+.mu .mt i.hm img{display:block;width:54px;height:45px}
+.mu .mt .hab{font:800 11px var(--display);font-style:normal;letter-spacing:.08em;color:var(--mute);margin-top:-2px}
 .lsc{width:100%;border-collapse:collapse;font:700 11.5px var(--display);font-variant-numeric:tabular-nums;text-align:center}
 .lsc th{font-size:10px;letter-spacing:.1em;color:var(--mute);font-weight:700;padding:2px 0}
 .lsc td{padding:4px 0;border-top:1px solid var(--line);color:var(--mute)}

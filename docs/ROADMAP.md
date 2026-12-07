@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `b3f813e`, before 3.61 (helmets on the result sheets) (2026-12-07)
   - `cf32588`, before 3.60 (helmets on the scoreboard) (2026-12-07)
   - `837870a`, before 3.59 (helmets in the team pickers) (2026-12-07)
   - `52dee36`, before 3.58 (cleat colors) (2026-12-07)
@@ -4388,6 +4389,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:18 3.60 (visual loop 23): #lg0 / #lg1 in the bug's sides, set by bugLogos(o) when a game starts (and in a friend's game) from PG.r3d.helmetIcon; hidden under 360 wide. HUD audit clean at 390x844, 360x740 and 667x375. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:21 3.61 (visual loop 24): finTop's sides use PG.r3d.helmetIcon (i.hm and an .hab label) with the disc kept as the fallback; letters now through esc. Audit of the final sheet clean at 390x844 and 320x568. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5467,6 +5470,7 @@ Done (count, release, what):
 - 21. 3.58: each player's own cleats: black for about half, white for most of the rest, a few in the team's color (a chosen look keeps its own).
 - 22. 3.59: the team pickers show each team's helmet from the side (its color, stripe, facemask and mark) where a thin color bar was; a little smaller up to 384 wide so the longest names stay whole. Team names in those buttons now go through PG.esc.
 - 23. 3.60: the scoreboard shows each team's helmet beside its letters, as a broadcast shows the logos (360 wide and up; the narrowest phones keep the plain bug).
+- 24. 3.61: the halftime and final sheets show each team's helmet with its letters under it, over the score (they were letter discs).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
