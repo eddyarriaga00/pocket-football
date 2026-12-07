@@ -830,8 +830,8 @@
     x.textBaseline = 'middle';
     x.font = '800 88px Archivo, Arial, sans-serif';
     x.lineJoin = 'round';
-    x.lineWidth = 7;
-    x.strokeStyle = 'rgba(8,12,20,0.5)';  // the stitched edge of a sewn-on number
+    x.lineWidth = 6;
+    x.strokeStyle = '#' + col2.set(color).multiplyScalar(0.18).getHexString();  // 3.46: the sewn edge, a deep shade of the number's own color (it was a grey halo that blurred it)
     x.strokeText(String(num), 64, 70);
     x.fillStyle = color;
     x.fillText(String(num), 64, 70);

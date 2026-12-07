@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.46', 'December 2026', ['Jersey numbers are sharper, with a sewn edge in a deep shade of their own color.']],
     ['3.45', 'December 2026', ['On rainy and snowy nights you can see the beams of the stadium lights in the air.']],
     ['3.44', 'December 2026', ['Rain lands on the field: small splashes open on the turf, and the players\' feet kick up water.']],
     ['3.43', 'December 2026', ['In the snow the players leave footprints, and the middle of the field gets trampled as the game goes on.']],

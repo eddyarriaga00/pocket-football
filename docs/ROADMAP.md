@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `66fae9c`, before 3.46 (number edges) (2026-12-07)
   - `6745b7d`, before 3.45 (light beams) (2026-12-07)
   - `e8984de`, before 3.44 (rain splashes) (2026-12-07)
   - `9e0f0f7`, before 3.43 (snow footprints) (2026-12-07)
@@ -4343,6 +4344,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:29 3.45 (visual loop 8): tower beams: four open cones (towerBeams) with a soft-edged additive shader, uAmt 0.16 at night and 0.08 at dusk in rain or snow, else hidden. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 04:31 3.46 (visual loop 9): numberMaterial strokes the digits in the number color times 0.18 (linear) instead of a half-clear grey. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5404,6 +5407,7 @@ Done (count, release, what):
 - 6. 3.43: footprints in the snow: every footfall on a snowy field leaves a soft print (the newest 1,200 kept), darker as the cover deepens, so the middle of the field is trampled by the fourth quarter.
 - 7. 3.44: rain on the field: drops land as small rings opening on the turf near the camera, and feet kick up a little water.
 - 8. 3.45: on a night of rain or snow the light towers' beams show in the air, soft cones down onto the field (a little at dusk); off on clear nights, by day and under a roof, to spare phones the cost.
+- 9. 3.46: jersey numbers have a crisp sewn edge in a deep shade of their own color (it was a grey halo that blurred them).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
