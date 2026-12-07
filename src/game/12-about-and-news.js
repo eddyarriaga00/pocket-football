@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.59', 'December 2026', ['The team pickers show each team\'s helmet with its mark.']],
     ['3.58', 'December 2026', ['Players wear their own cleats: black, white or in the team\'s color.']],
     ['3.57', 'December 2026', ['A blimp circles over the stadium on clear afternoons and evenings.']],
     ['3.56', 'December 2026', ['Helmet marks are drawn only where they are big enough to see, which keeps the game quicker on phones.']],

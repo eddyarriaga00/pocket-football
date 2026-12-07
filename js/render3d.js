@@ -949,6 +949,16 @@
     const src = t.src || t, key = 'e|' + src.ab + '|' + c.helmet + '|' + c.stripe;
     let m = numCache.get(key);
     if (m) return m;
+    const tex = new T.CanvasTexture(emblemCanvas(src, c));
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    m = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide });
+    m.forceSinglePass = true;
+    m.isNum = true;
+    numCache.set(key, m);
+    return m;
+  }
+  function emblemCanvas(src, c) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 128;
     const x = cv.getContext('2d'), L = src.name.trim()[0].toUpperCase();
@@ -993,14 +1003,73 @@
     }, 6);
     x.font = `900 ${cut === 1 ? 70 : 96}px Archivo, Arial, sans-serif`;
     ink(op => x[op + 'Text'](L, 64, 70), cut === 1 ? 8 : 10);
-    const tex = new T.CanvasTexture(cv);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    m = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide });
-    m.forceSinglePass = true;
-    m.isNum = true;
-    numCache.set(key, m);
-    return m;
+    return cv;
+  }
+
+  /* 3.59: a team's helmet seen from the side, for the team pickers: its color, the stripe over the top, the facemask
+     and the mark, drawn flat once per team and kept as an image */
+  const icons = new Map();
+  function helmetIcon(t) {
+    if (!t || !t.c1) return '';
+    const src = t.src || t, key = src.ab + src.c1 + src.c2 + src.name;
+    if (icons.has(key)) return icons.get(key);
+    const c = teamColors(src, false, SKIN[2]), cv = document.createElement('canvas');
+    cv.width = 72;
+    cv.height = 60;
+    const x = cv.getContext('2d');
+    x.lineJoin = x.lineCap = 'round';
+    const shell = () => {
+      x.beginPath();
+      x.moveTo(52, 38);
+      x.bezierCurveTo(56, 15, 42, 4, 28, 4);
+      x.bezierCurveTo(13, 4, 4, 16, 5, 31);
+      x.bezierCurveTo(5, 43, 11, 52, 22, 54);
+      x.lineTo(36, 54);
+      x.lineTo(39, 42);
+      x.lineTo(52, 41);
+      x.closePath();
+    };
+    shell();
+    x.fillStyle = c.helmet;
+    x.fill();
+    x.save();
+    shell();
+    x.clip();
+    x.fillStyle = 'rgba(255,255,255,0.22)';  // the shine on the dome
+    x.beginPath();
+    x.ellipse(24, 15, 15, 7, -0.25, 0, 7);
+    x.fill();
+    x.fillStyle = 'rgba(0,0,0,0.16)';  // and the shade low at the back
+    x.beginPath();
+    x.ellipse(14, 48, 18, 10, 0.3, 0, 7);
+    x.fill();
+    x.restore();
+    x.strokeStyle = c.stripe;  // the stripe over the crown
+    x.lineWidth = 4.5;
+    x.beginPath();
+    x.moveTo(8, 42);
+    x.bezierCurveTo(5, 20, 16, 8, 29, 8);
+    x.bezierCurveTo(41, 8, 50, 17, 51, 30);
+    x.stroke();
+    shell();
+    x.strokeStyle = 'rgba(8,12,20,0.85)';
+    x.lineWidth = 2.2;
+    x.stroke();
+    x.drawImage(emblemCanvas(src, c), 13, 18, 26, 26);
+    x.strokeStyle = c.mask;  // the facemask: two bars across and one down the front
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(48, 33);
+    x.lineTo(66, 33);
+    x.moveTo(44, 44);
+    x.lineTo(64, 44);
+    x.moveTo(65, 29);
+    x.quadraticCurveTo(69, 40, 62, 52);
+    x.lineTo(46, 52);
+    x.stroke();
+    const url = cv.toDataURL('image/png');
+    icons.set(key, url);
+    return url;
   }
 
   /* ---------- figures ---------- */
@@ -8550,6 +8619,7 @@
     get scene() {
       return scene;
     },  // test hook
+    helmetIcon,  // a team's helmet from the side, as an image (the team pickers)
     /* test hook: { pos: [x, height, -y], look: [x, height, -y] } pins the camera for close-ups; null releases it */
     set debugCam(v) {
       debugCam = v;

@@ -9073,7 +9073,12 @@
   const teamGrid = (sel, conf) => PG.data.CONF.map((c, ci) => conf != null && ci !== conf ? '' : (conf != null ? '' : `<h3 class="tgh">${c} Conference</h3>`) + PG.data.DIV.map((d, di) => `<small class="tgd">${c} ${d}</small>`
     + TEAMS.map((t, i) => [t, i]).filter(([t]) => t.conf === ci && t.div === di).map(([t, i]) => tmBtn(t, i, i === sel)).join('')).join('')).join('');
 
-  const tmBtn = (t, i, on) => `<button class="tm ${on?'on':''}" data-i="${i}" style="--c:${t.c1}"><i></i><b>${t.city}</b><span>${t.name}</span><u>${t.ovr}</u></button>`;
+  /* 3.59: the team's helmet beside its name (a color bar where the 3D view is not loaded) */
+  const tmIcon = t => {
+    const u = window.PG.r3d && window.PG.r3d.helmetIcon ? window.PG.r3d.helmetIcon(t) : '';
+    return u ? `<i class="hi"><img src="${u}" alt=""></i>` : '<i></i>';
+  };
+  const tmBtn = (t, i, on) => `<button class="tm ${on?'on':''}" data-i="${i}" style="--c:${t.c1}">${tmIcon(t)}<b>${esc(t.city)}</b><span>${esc(t.name)}</span><u>${t.ovr}</u></button>`;
 
   /* small pictures for the menu: a mode's own picture, or the badge of the team a saved career or season is with */
   const MENU_ICON = {
@@ -9751,6 +9756,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.59', 'December 2026', ['The team pickers show each team\'s helmet with its mark.']],
     ['3.58', 'December 2026', ['Players wear their own cleats: black, white or in the team\'s color.']],
     ['3.57', 'December 2026', ['A blimp circles over the stadium on clear afternoons and evenings.']],
     ['3.56', 'December 2026', ['Helmet marks are drawn only where they are big enough to see, which keeps the game quicker on phones.']],

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `837870a`, before 3.59 (helmets in the team pickers) (2026-12-07)
   - `52dee36`, before 3.58 (cleat colors) (2026-12-07)
   - `4e7637a`, before 3.57 (blimp) (2026-12-07)
   - `e068df0`, before 3.56 (helmet mark detail level) (2026-12-07)
@@ -4382,6 +4383,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:06 3.58 (visual loop 21): autoColors picks the shoe from the player's hash (45% kit black, 40% white, 15% trim or pants color); a career look is left alone. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:15 3.59 (visual loop 22): PG.r3d.helmetIcon(t) draws a side-view helmet (away colors, stripe, facemask, emblemCanvas mark) once per team as a PNG data URL; tmBtn shows it (i.hi) with the color bar kept as the fallback; CSS narrows it at 384 px and under. Audits: exhibition grid clean at 320, 375 and 390; A.menus clean at 390, at 320 only the known five- and six-tab rows. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5459,6 +5462,7 @@ Done (count, release, what):
 - 20. 3.57: a blimp circles high over the stadium on fair afternoons and evenings outdoors (not at night, in rain or snow, or under a roof), the game's name on its side, once round in about six minutes.
 - Summary after twenty (written 3.57): since fifteen, head coaches on the sidelines, officials in caps, reserves sitting on the benches, helmet marks drawn only where they show, and the blimp. The trace never moved; nothing on a real phone.
 - 21. 3.58: each player's own cleats: black for about half, white for most of the rest, a few in the team's color (a chosen look keeps its own).
+- 22. 3.59: the team pickers show each team's helmet from the side (its color, stripe, facemask and mark) where a thin color bar was; a little smaller up to 384 wide so the longest names stay whole. Team names in those buttons now go through PG.esc.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
