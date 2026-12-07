@@ -1026,12 +1026,19 @@
 
   /* 3.59: a team's helmet seen from the side, for the team pickers: its color, the stripe over the top, the facemask
      and the mark, drawn flat once per team and kept as an image */
-  const icons = new Map();
+  const icons = new Map(), iconCv = new Map();
   function helmetIcon(t) {
     if (!t || !t.c1) return '';
     const src = t.src || t, key = src.ab + src.c1 + src.c2 + src.name;
-    if (icons.has(key)) return icons.get(key);
-    const c = teamColors(src, false, SKIN[2]), cv = document.createElement('canvas');
+    if (!icons.has(key)) icons.set(key, helmetCanvas(src, false).toDataURL('image/png'));
+    return icons.get(key);
+  }
+  /* the drawing itself, kept: away colors (the team color) for the dark menus, home colors for the video board,
+     where it stands on a block of the team color */
+  function helmetCanvas(src, home) {
+    const key = src.ab + src.c1 + src.c2 + src.name + (home ? 'h' : 'a');
+    if (iconCv.has(key)) return iconCv.get(key);
+    const c = teamColors(src, home, SKIN[2]), cv = document.createElement('canvas');
     cv.width = 72;
     cv.height = 60;
     const x = cv.getContext('2d');
@@ -1085,9 +1092,8 @@
     x.quadraticCurveTo(69, 40, 62, 52);
     x.lineTo(46, 52);
     x.stroke();
-    const url = cv.toDataURL('image/png');
-    icons.set(key, url);
-    return url;
+    iconCv.set(key, cv);
+    return cv;
   }
 
   /* ---------- figures ---------- */
@@ -6618,8 +6624,12 @@
       c.fillRect(w - 150, 0, 150, 104);
       c.fillStyle = '#ffffff';
       c.font = '800 30px Archivo, Arial, sans-serif';
-      c.fillText(t0.ab, 75, 28);
-      c.fillText(t1.ab, w - 75, 28);
+      /* 3.67: each team's helmet beside its letters, in home colors so it stands out on the block */
+      [t0, t1].forEach((t, k) => {
+        const x0 = k ? w - 150 : 0, hc = t && t.c1 ? helmetCanvas(t.src || t, true) : null;
+        if (hc) c.drawImage(hc, x0 + 10, 8, 46, 38);
+        c.fillText(t.ab, x0 + (hc ? 98 : 75), 28, hc ? 84 : 140);
+      });
       c.font = '800 56px Archivo, Arial, sans-serif';
       c.fillText(G.score[0], 75, 72);
       c.fillText(G.score[1], w - 75, 72);

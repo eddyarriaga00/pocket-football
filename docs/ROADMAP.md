@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c97a66f`, before 3.67 (helmets on the video boards) (2026-12-07)
   - `c1f373f`, before 3.66 (locs fix) (2026-12-07)
   - `7ee7924`, before 3.65 (kicker facemask) (2026-12-07)
   - `a449d99`, before 3.64 (the moon) (2026-12-07)
@@ -4406,6 +4407,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:35 3.66 (visual loop 29): locs capsules 0.085 to 0.105 long (were 0.15 to 0.18), tilted back 0.55 and set 0.025 further back, so they lie over the pads. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:37 3.67 (visual loop 30): helmetCanvas(src, home) keeps each drawing (helmetIcon now makes its URL from it); paintBoard draws the home-colored helmet at the left of each team block and moves the letters right. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after thirty written.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5492,6 +5495,8 @@ Done (count, release, what):
 - 27. 3.64: a moon on clear nights outdoors, low over the south end above the stands (seen when the camera looks that way), with its seas and a faint halo.
 - 28. 3.65: kickers and punters wear a two-bar facemask on their kicks (the nose and mouth bars only), as they do in the NFL.
 - 29. 3.66: locs are shorter and laid back over the shoulder pads (they ran down into the jersey and showed as black drips on the back).
+- 30. 3.67: the stadium's video boards show each team's helmet (in home colors, so it stands out on the team's block) beside its letters.
+- Summary after thirty (written 3.67): since twenty-five, helmets on the next-game cards, a moon on clear nights, two-bar masks for kickers and punters, locs that lie over the pads, and helmets on the video boards. The trace never moved; nothing on a real phone.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
