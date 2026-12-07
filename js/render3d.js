@@ -468,7 +468,7 @@
   }
   const stache = seg => [new T.CapsuleGeometry(0.0075, 0.05, 2, Math.max(5, seg >> 1)).rotateZ(Math.PI / 2).translate(0, -0.085, faceZ(0, -0.085) - 0.004)];
   const goatee = seg => merge([new T.SphereGeometry(1, seg, Math.max(6, seg >> 1)).scale(0.034, 0.028, 0.02).translate(0, -0.124, faceZ(0, -0.124) + 0.006), ...stache(seg)]);
-  const locs = seg => merge([-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x, i) => new T.CapsuleGeometry(0.017, 0.15 + (i % 2) * 0.03, 2, Math.max(5, seg >> 1)).rotateX(-0.25).translate(x * 1.08, -0.2 - (i % 2) * 0.015, 0.165)));
+  const locs = seg => merge([-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x, i) => new T.CapsuleGeometry(0.018, 0.085 + (i % 2) * 0.02, 2, Math.max(5, seg >> 1)).rotateX(-0.55).translate(x * 1.08, -0.175 - (i % 2) * 0.01, 0.19)));  // 3.66: shorter and laid back over the pads (they ran down into the jersey and showed as drips)
   function liner(seg) {
     const R = 0.0125, k = Math.max(3, seg >> 2), tube = pts => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q[0], q[1], q[2]))), k, R, Math.max(3, seg >> 1), false);
     const pts = [];
