@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `7ee7924`, before 3.65 (kicker facemask) (2026-12-07)
   - `a449d99`, before 3.64 (the moon) (2026-12-07)
   - `eb5c154`, before 3.63 (helmets on the next-game cards) (2026-12-07)
   - `2f24dfd`, before 3.62 (helmets on the pause sheet) (2026-12-07)
@@ -4400,6 +4401,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:30 3.64 (visual loop 27): a moon sprite kept at MOON_DIR (about 16 degrees up, a little to the side, toward -z) from the camera, shown at night in clear weather without a roof. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:33 3.65 (visual loop 28): faceMask(n, round, kick) builds the two-bar kmask (optional part); a man with bk K or P hides mask (KICK_HIDE, KLOOK_HIDE) and gets kmask from gearOf. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5484,6 +5487,7 @@ Done (count, release, what):
 - Summary after twenty-five (written 3.62): since twenty, each player's own cleats, and the team helmet drawn as a picture (helmetIcon) wherever a team is picked or scored: the team pickers, the scoreboard, the halftime and final sheets and the pause sheet. Audits clean at 320, 360, 375, 390 and sideways; the trace never moved; nothing on a real phone.
 - 26. 3.63: the next-game cards of Season and Career show the two helmets, letters under them, with record and rating.
 - 27. 3.64: a moon on clear nights outdoors, low over the south end above the stands (seen when the camera looks that way), with its seas and a faint halo.
+- 28. 3.65: kickers and punters wear a two-bar facemask on their kicks (the nose and mouth bars only), as they do in the NFL.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

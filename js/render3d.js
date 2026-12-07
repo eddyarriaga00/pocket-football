@@ -246,9 +246,23 @@
      front of the face, as one does: a bar at the eyes, one at the nose and one at the mouth, each a half hoop from
      temple to temple and each reaching further forward than the one above; a shorter chin bar; two posts down the
      middle from the nose to the chin and one down each cheek. n: how finely each bar is drawn. */
-  function faceMask(n, round) {
+  function faceMask(n, round, kick) {
     const R = 0.0125, bars = [[-0.052, 0.158, 0.16, -0.03], [-0.09, 0.156, 0.178, -0.028], [-0.134, 0.15, 0.18, -0.022], [-0.17, 0.105, 0.15, -0.04]];  // height, half width, reach, where it meets the shell
     const zAt = (b, x) => b[3] - b[2] * Math.sqrt(Math.max(0, 1 - (x / b[1]) ** 2)), tube = (pts, k) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q[0], q[1], q[2]))), k, R, round, false);
+    if (kick) {
+      /* 3.65: a kicker's or punter's mask: just the two bars at the nose and the mouth, joined at the cheeks, so
+         nothing is in his eyes as he looks down at the ball */
+      const two = [bars[1], bars[2]].map(b => {
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const a = Math.PI * i / 8;
+          pts.push([b[1] * Math.cos(a), b[0], b[3] - b[2] * Math.sin(a)]);
+        }
+        return tube(pts, n);
+      });
+      for (const x of [-0.098, 0.098]) two.push(tube([1, 2].map(i => [x, bars[i][0], zAt(bars[i], x)]), Math.max(2, n >> 3)));
+      return merge(two);
+    }
     const list = bars.map(b => {
       const pts = [];
       for (let i = 0; i <= 8; i++) {
@@ -513,6 +527,7 @@
     pin: pinstripes(12),
     visor: new T.SphereGeometry(0.128, 10, 4, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(8, 3),
+    kmask: faceMask(8, 3, true),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
     upperArm: mkUpperArm(10),
     sleeveCap: lathe(armP([[0.01, 0.052], [0.072, 0.04], [0.09, 0.01], [0.088, -0.13], [0.076, -0.136]]), 10),
@@ -564,6 +579,7 @@
     pin: pinstripes(22),
     visor: new T.SphereGeometry(0.128, 18, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.2).scale(1, 0.6, 0.6).translate(0, -0.035, -0.125),
     mask: faceMask(22, 6),
+    kmask: faceMask(22, 6, true),
     upperArm: mkUpperArm(14),
     sleeveCap: lathe(armP([[0.01, 0.062], [0.072, 0.046], [0.092, 0.012], [0.091, -0.1], [0.087, -0.138], [0.079, -0.141]]), 16),
     sleeve: new T.TorusGeometry(0.086 * ARMK, 0.012, 6, 18).rotateX(Math.PI / 2).translate(0, -0.136, 0),
@@ -760,7 +776,7 @@
   const PART_DEFS = [
     ['torso', ['chest'], 'jersey', 'body'], ['belly', ['waist'], 'jersey', 'body'], ['pads', ['chest'], 'jersey', 'body'], ['neck', ['nk'], 'skin'],
     ['collar', ['chest'], 'trim', 'body'], ['hips', ['pelvis'], 'pants', 'body'], ['towel', ['pelvis'], 'towel', 'body', 1],
-    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['beard', ['head'], 'hairc', '', 1], ['goatee', ['head'], 'hairc', '', 1], ['locs', ['head'], 'hairc', '', 1], ['cage', ['head'], 'mask', '', 1], ['pin', ['head'], 'pin', '', 1], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe', '', 1], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['chin', ['head'], 'strap'],
+    ['helmet', ['head'], 'helmet', ''], ['ear', ['head'], 'visor'], ['face', ['head'], 'skin'], ['eyes', ['head'], 'eyes'], ['pupils', ['head'], 'pupil'], ['beard', ['head'], 'hairc', '', 1], ['goatee', ['head'], 'hairc', '', 1], ['locs', ['head'], 'hairc', '', 1], ['cage', ['head'], 'mask', '', 1], ['pin', ['head'], 'pin', '', 1], ['skull', ['head'], 'skin', '', 1], ['hair', ['head'], 'helmet', '', 1], ['brim', ['head'], 'helmet', '', 1], ['stripe', ['head'], 'stripe'], ['logo', ['head'], 'stripe', '', 1], ['visor', ['head'], 'visor', '', 1], ['mask', ['head'], 'mask'], ['kmask', ['head'], 'mask', '', 1], ['chin', ['head'], 'strap'],
     ['upperArm', ['shL', 'shR'], 'arm', 'limb'], ['sleeveCap', ['shL', 'shR'], 'jersey', 'limb'], ['sleeve', ['shL', 'shR'], 'trim', 'limb'],
     ['foreArm', ['faL', 'faR'], 'arm', 'limb'], ['wrist', ['faL', 'faR'], 'trim', 'limb'], ['hand', ['wrL', 'wrR'], 'glove'], ['fing', ['knL', 'knR'], 'glove'], ['fing2', ['kn2L', 'kn2R'], 'glove'], ['thumb', ['thL', 'thR'], 'glove'],
     ['playband', ['faL'], 'band', 'limb', 1],  // a quarterback's play-call wristband, on his left forearm
@@ -1779,6 +1795,7 @@
      'team2' are the team's two colors. Bands 'none' takes the sleeve and wrist bands off. No yellow in the list. */
   const LOOK_HEX = { white: '#f1f1f1', black: '#17191e', grey: '#aeb6c2', silver: '#d3dae4', clear: '#9db3c7', dark: '#14161c', red: '#c2362f', blue: '#2d6cdf', green: '#1f9d6b', orange: '#e8742a', pink: '#e0569a', purple: '#7c3aed' };
   const LOOK_HIDE = new Set(['sleeve', 'wrist']), EXTRAS = new Map();
+  const KICK_HIDE = new Set(['mask']), KLOOK_HIDE = new Set([...LOOK_HIDE, 'mask']);  // 3.65: a kicker or punter wears the two-bar mask (kmask) instead
 
   /* the optional gear a player wears: a towel and eye black if he chose them, and every quarterback has a play-call
      wristband */
@@ -1818,6 +1835,7 @@
     const l = p.look || {}, want = [];
     autoGear(p, want);
     want.push('pin');
+    if (p.bk === 'K' || p.bk === 'P') want.push('kmask');
     if (l.towel && l.towel !== 'kit') want.push('towel');
     if (p.role === 'QB') want.push('playband');
     if (l.eye === 'stripe') want.push('eyeblk');
@@ -7709,7 +7727,8 @@
         continue;
       }
       if (fresh) {
-        f.hide = p.suit || p.hoodie || p.ref ? BARE_HIDE : p.look && p.look.trim === 'none' ? LOOK_HIDE : null;
+        const kick = p.bk === 'K' || p.bk === 'P';
+        f.hide = p.suit || p.hoodie || p.ref ? BARE_HIDE : p.look && p.look.trim === 'none' ? (kick ? KLOOK_HIDE : LOOK_HIDE) : kick ? KICK_HIDE : null;
         f.extra = p.hoodie || p.ref ? CAP_ON : p.suit ? HAIR_ON : gearOf(p);  // a cutscene's referee is dressed like the officials (in his white cap), the commissioner in a suit
         setBuild(f, p.ref || p.suit ? BUILD.ref : p.hoodie ? BUILD.qb : bodyOf(buildOf(p.role), p.look));
         f.thS = (p.look && p.look.thr) || '';  // his throwing motion
