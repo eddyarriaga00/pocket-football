@@ -1827,7 +1827,7 @@
     if (/^(LT|LG|C|RG|RT)$/.test(p.role || '') || /^(DT|DE|NT)/.test(p.role || '')) want.push('cage');  // the big men's cage
   }
   function autoColors(c, p) {
-    c.pin = readOn(SNOW, c.helmet);  // thin lines either side of the helmet stripe: white, or dark on a light helmet
+    c.pin = c.pin || readOn(SNOW, c.helmet);  // thin lines either side of the helmet stripe (the team's style: helmetStyle)
     if (p.look) return c;
     const h = idHash(p), r = k => ((h >>> k) & 15) / 16;
     c.hairc = HAIRC[(h >>> 20) & 7];
@@ -1914,7 +1914,21 @@
     const c = home
       ? { jersey: t.c1, pants: t.c2, helmet: t.c2, stripe: t.c1, trim: t.c2, sock: sockFor(t.c2, t), number: t.c2, skin, glove: '#f1f1f1', shoe: '#1b1b1f', mask: '#aeb6c2', visor: '#14161c' }
       : { jersey: '#f1f1f1', pants: t.c1, helmet: t.c1, stripe: '#f1f1f1', trim: t.c1, sock: sockFor(t.c1, t), number: t.c1, skin, glove: '#f1f1f1', shoe: '#1b1b1f', mask: '#aeb6c2', visor: '#14161c' };
-    return t.alt && ALT[t.alt] ? ALT[t.alt](t, c) : c;
+    return helmetStyle(t, t.alt && ALT[t.alt] ? ALT[t.alt](t, c) : c);
+  }
+
+  /* 3.71: each team's own helmet stripes, as the pro teams differ: one stripe with fine lines either side (white, or
+     dark on a light shell), three stripes (the fine lines in the stripe's color), or a plain shell */
+  function helmetStyle(t, c) {
+    const src = t.src || t;
+    let h = 0;
+    for (const ch of String(src.ab || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const st = (h >>> 3) % 3;
+    if (st === 2) {
+      c.stripe = c.helmet;
+      c.pin = c.helmet;
+    } else c.pin = st === 1 ? c.stripe : readOn(SNOW, c.helmet);
+    return c;
   }
 
   /* The height a pass is drawn at. The engine throws from 1.8 yards up to 1.2; the figures are drawn 1.6 times life
@@ -7621,7 +7635,7 @@
         colorFigure(i, HOOD(t));
         continue;
       }
-      c.pin = readOn(SNOW, c.helmet);
+      c.pin = c.pin || readOn(SNOW, c.helmet);
       /* 3.55: some of those who neither pace nor kneel sit on the bench in front of their place, facing the field */
       const seat = [36, 50, 64].find(b => Math.abs(y - b) < 4.1);
       f.sit = seat !== undefined && (f.seed * 3.7) % 1 >= 0.3 && (f.seed * 7.1) % 1 < 0.75 && (f.seed * 5.3) % 1 >= (window.PG_KNEEL || 0.14);
@@ -8497,7 +8511,7 @@
       if (name === 'visor') m.visible = !!(look && look.visor && look.visor !== 'kit');
       if (name === 'pin') {
         m.visible = true;
-        m.material.color.set(readOn(SNOW, c.helmet));
+        m.material.color.set(c.pin || readOn(SNOW, c.helmet));
       }
       if (name === 'playband') m.visible = false;
       if (m.userData.fit) m.scale.copy(m.userData.fit === 'body' ? st.f.bodyS : st.f.limbS);  // his build, as on the field

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `097e11d`, before 3.71 (helmet stripe styles) (2026-12-07)
   - `768a900`, before 3.70 (touchdown banner) (2026-12-07)
   - `da4c223`, before 3.69 (stale broadcast cards) (2026-12-07)
   - `8ebcfa9`, before 3.68 (midfield mark) (2026-12-07)
@@ -4418,6 +4419,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:47 3.70 (visual loop 33): banner() adds helmetIcon of G.celeb's team to a touchdown's word and the td class (team-color hairlines, --tc). Audit clean over the banner at 390x844. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 05:49 3.71 (visual loop 34): helmetStyle(t, c) at the end of teamColors sets stripe and pin colors by the team's hash (single with white or dark pins, triple with pins in the stripe color, plain); autoColors, the bench and the studio keep the pin it gives. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5509,6 +5512,7 @@ Done (count, release, what):
 - 31. 3.68: midfield carries the home team's mark (the same letter mark as the helmets, large) inside its rings, where it had the team's letters.
 - 32. 3.69 (a bug seen in the pictures): a broadcast card held back after a play (a touchdown's player card, a stat card, the booth's nickname line, two notes) no longer turns up in a new game started within a couple of seconds; later() now checks it is still the same game, and drops the fallback too.
 - 33. 3.70: a touchdown's banner carries the scoring team's helmet before the word, its band edged in the team's color.
+- 34. 3.71: each team's own helmet style: one stripe with fine lines either side, three stripes, or a plain shell (about a third each, kept per team, alternates included).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
