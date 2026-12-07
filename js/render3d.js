@@ -1645,6 +1645,47 @@
     snowPiles.visible = false;
     scene.add(snowPiles);
   }
+  /* 3.77: the play clocks: a small black board each side of the goal posts behind both end zones, counting down in red
+     before every snap as the one on the scoreboard does, dark between plays. One texture for all four. */
+  let pclock = null;
+  function makePlayClocks() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    const face = new T.MeshBasicMaterial({ map: tex }), body = new T.MeshLambertMaterial({ color: 0x1a1f2b });
+    const g = new T.Group();
+    for (const y of [-13.5, 113.5]) for (const dx of [-19, 19]) {
+      const b = new T.Mesh(new T.BoxGeometry(3.4, 1.9, 0.5), body), f = new T.Mesh(new T.PlaneGeometry(3.1, 1.6), face), pole = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 4.2, 6), body);
+      const s2 = y < 50 ? 1 : -1;  // facing the field
+      b.position.set(FW / 2 + dx, 5, -y);
+      f.position.set(FW / 2 + dx, 5, -y - s2 * 0.26);
+      f.rotation.y = s2 > 0 ? Math.PI : 0;
+      pole.position.set(FW / 2 + dx, 2.1, -y);
+      g.add(b, f, pole);
+    }
+    scene.add(g);
+    pclock = { c, tex, v: null, g };
+  }
+  function updatePlayClocks(G) {
+    if (!pclock) return;
+    const ps = RX.ps, on = !!G && !!G.ros && (G.state === 'call' || G.state === 'pre') && G.pc !== undefined && G.pendKO == null && G.pat == null && !G.drill && !(ps && ps.mode === 'ko');
+    const v = on ? Math.max(0, Math.ceil(G.pc)) : -1;
+    if (v === pclock.v) return;
+    pclock.v = v;
+    const x = pclock.c.getContext('2d');
+    x.fillStyle = '#07090d';
+    x.fillRect(0, 0, 128, 64);
+    if (v >= 0) {
+      x.fillStyle = v <= 5 ? '#ff5a3c' : '#ff3b30';
+      x.font = '800 50px Archivo, Arial, sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText(String(v).padStart(2, '0'), 64, 35);
+    }
+    pclock.tex.needsUpdate = true;
+  }
   function makeBlimp() {
     const g = new T.Group(), skin = new T.MeshLambertMaterial({ color: 0xe6e9ef }), dark = new T.MeshLambertMaterial({ color: 0x27303f });
     g.add(new T.Mesh(new T.SphereGeometry(1, 24, 12).scale(3.1, 3.1, 11), skin));
@@ -7299,6 +7340,7 @@
     makeFire();
     makeBlimp();
     makeSnowPiles();
+    makePlayClocks();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = BARE_HIDE;  // 3.54: officials wear caps, not helmets: the referee's white, the others black
@@ -8362,6 +8404,7 @@
     updatePrints(G);
     updateSplash(lastDt);
     updateBlimp(lastDt);
+    updatePlayClocks(G);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);
