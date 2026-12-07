@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `9e0f0f7`, before 3.43 (snow footprints) (2026-12-07)
   - `9c2189a`, before 3.42 (breath in the cold) (2026-12-07)
   - `98974c8`, before 3.41 (turf spray) (2026-12-07)
   - `a319640`, before 3.40 (ball shadow) (2026-12-07)
@@ -4334,6 +4335,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:18 3.42 (visual loop 5): breath (makePuffs, breathe from writeShadow, updatePuffs): 220 soft points with their own age, size and fade in a small shader, on only in snow without a roof. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after five written in the loop's section.
 
+- 04:23 3.43 (visual loop 6): footprints (makePrints, stepPrints from writeShadow for the 22 on the field when a heel comes down, updatePrints clears them for a new game): 1,200 instanced prints, opacity with snowAmt. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5392,6 +5395,7 @@ Done (count, release, what):
 - 4. 3.41: turf thrown up where a man hits the ground (grass and dirt; mud and water in the rain; powder in the snow), flying out the way he fell and gone soon after it lands.
 - 5. 3.42: breath in the cold: in a snow game (not under a roof) a puff out of every facemask every second or two, quicker after a man has been down, drifting up and thinning.
 - Summary after five (written 3.42): helmets carry team marks; players and the ball cast shadows (sun-directed by day, round at night); turf, mud or powder flies where men hit the ground; breath shows in the snow. All drawn in one extra draw each; the trace never moved; nothing tried on a real phone.
+- 6. 3.43: footprints in the snow: every footfall on a snowy field leaves a soft print (the newest 1,200 kept), darker as the cover deepens, so the middle of the field is trampled by the fourth quarter.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

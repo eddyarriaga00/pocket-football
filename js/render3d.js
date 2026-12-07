@@ -1351,6 +1351,58 @@
     pufV[j * 3 + 2] = fz / fl * 0.7;
     pufA[j] = 0;
   }
+  /* 3.43: footprints in the snow. Each time a man's foot comes down on a snowy field it leaves a print where the
+     cover was pressed down to the grass, so the field between the hashes is trampled as the game goes on. The newest
+     1,200 are kept (the oldest give way), darker the deeper the snow. One draw. */
+  const NPRINT = 1200;
+  let prints = null, printAt = 0, printsFor = null;
+  function makePrints() {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(16, 22, 2, 16, 30, 26);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.filter = 'blur(2px)';
+    x.beginPath();
+    x.ellipse(16, 24, 11, 21, 0, 0, 7);  // the sole, wider at the ball of the foot
+    x.ellipse(16, 50, 8, 11, 0, 0, 7);  // and the heel
+    x.fill();
+    const m = new T.MeshBasicMaterial({ color: 0x7d978a, alphaMap: new T.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.4 });
+    prints = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, NPRINT);
+    for (let i = 0; i < NPRINT; i++) prints.setMatrixAt(i, ZERO4);
+    prints.frustumCulled = false;
+    prints.renderOrder = -2;  // under the shadows
+    prints.visible = false;
+    scene.add(prints);
+  }
+  function stepPrints(f) {
+    for (let k = 0; k < 2; k++) {
+      const e = (k ? f.ankR : f.ankL).matrixWorld.elements, sc = Math.hypot(e[4], e[5], e[6]) || 1, heel = (e[13] - SOLE * e[5]) / sc;
+      const was = f.onS ? f.onS[k] : true, on = heel < 0.035;
+      (f.onS ||= [true, true])[k] = on;
+      if (!on || was) continue;
+      const fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1;
+      shP.set(e[12] + fx / fl * 0.06 * sc, 0.012, e[14] + fz / fl * 0.06 * sc);
+      shQ.setFromAxisAngle(shUp, Math.atan2(-fx, -fz));
+      shS.set(0.13 * sc, 1, 0.3 * sc);
+      prints.setMatrixAt(printAt, shM.compose(shP, shQ, shS));
+      printAt = (printAt + 1) % NPRINT;
+      prints.instanceMatrix.needsUpdate = true;
+    }
+  }
+  function updatePrints(G) {
+    if (!prints) return;
+    if (printsFor !== G) {  // a new game: a fresh field
+      printsFor = G;
+      for (let i = 0; i < NPRINT; i++) prints.setMatrixAt(i, ZERO4);
+      prints.instanceMatrix.needsUpdate = true;
+    }
+    prints.visible = envSnow && !!G && G.state !== 'menu';
+    prints.material.opacity = 0.08 + 0.2 * snowAmt;
+  }
   function updatePuffs(dt) {
     if (!puffs) return;
     puffs.visible = cold;
@@ -1415,6 +1467,7 @@
     f.pf = f.fall;
     if (pf < 0.55 && f.fall >= 0.55 && f.root.visible) turfHit(f);
     breathe(f);
+    if (prints && envSnow && i >= SIDELINE && i < SIDELINE + MAXP) stepPrints(f);
     shA.setFromMatrixPosition(f.ankL.matrixWorld);
     shB.setFromMatrixPosition(f.ankR.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
@@ -6832,6 +6885,7 @@
     makeShadows();
     makeBits();
     makePuffs();
+    makePrints();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -7854,6 +7908,7 @@
     frameBallAndMarkers(s, dt);
     placeBallShadow();
     updateBits(dt);
+    updatePrints(G);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);
