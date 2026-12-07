@@ -810,6 +810,7 @@
     skin: '#d7a078', glove: '#d7a078', shoe: '#0c0c10', mask: '#15171c', visor: '#d7a078' };
   const HOOD = t => ({ jersey: t.c1, pants: '#20242c', helmet: t.c1, stripe: t.c1, trim: t.c2, sock: '#20242c', number: t.c1, glove: SKIN[2], shoe: '#0c0c10', mask: t.c1, visor: SKIN[2], skin: SKIN[2] });  // after the game: a team hoodie and cap
   const REF_HIDE = new Set(['pads', 'mask', 'stripe', 'logo', 'sleeve', 'pantStripe', 'wrist', 'ear', 'chin', 'tape']);
+  const BENCH_GEAR = new Set(['pin']);
   const BARE_HIDE = new Set([...REF_HIDE, 'helmet', 'visor']), CAP_ON = new Set(['skull', 'hair', 'brim']), HAIR_ON = new Set(['skull', 'hair']);  // no helmet: a cap, or hair
   const SUIT = { jersey: '#1d2433', pants: '#1d2433', helmet: '#2b1f17', stripe: '#1d2433', trim: '#1d2433', sock: '#14171f', number: '#1d2433', glove: '#c99a74', shoe: '#0c0c10', mask: '#1d2433', visor: '#c99a74', skin: '#c99a74' };  // a dark suit; the cap is his hair
   const SKIN = ['#f1d1b5', '#e0b48f', '#c68e63', '#a26a42', '#7a4a2a', '#4f2f1c'];  // 3.36: Pocket Basketball's six tones
@@ -3956,8 +3957,12 @@
     /* About three in ten pace the sideline: a slow walk a yard or two from their place and back, a stop of five to
        thirteen seconds, then off again. The rest stand. Everyone stops to celebrate a score. */
     let walk = 0, bgait = null, hy0 = 0;
-    if (f.benchY !== undefined && (f.seed * 3.7) % 1 < 0.3) {
+    if (f.benchY !== undefined && (f.coach || (f.seed * 3.7) % 1 < 0.3)) {
       if (!f.bw) f.bw = { to: f.benchY, wait: 1 + f.seed * 1.5 };
+      if (f.coach && by !== null && by !== undefined && bx !== null && bx !== undefined && !up) {
+        f.bw.to = clamp(by, 30, 70);  // the coach keeps level with the ball, inside his team's area
+        f.bw.wait = 0;
+      }
       const at = -f.root.position.z, d = f.bw.to - at;
       if (up || Math.abs(d) < 0.04) {
         f.bw.wait -= dt;
@@ -4009,13 +4014,13 @@
         strideLegs(tg, bgait, tg[PELY]);
         if (bx !== null && bx !== undefined) tg[HEADRY] = hy0 + hy * 0.3;  // still watching the play as he walks
       }
-    } else if (f.benchY !== undefined && (f.seed * 3.7) % 1 >= 0.3 && (f.seed * 5.3) % 1 < (window.PG_KNEEL || 0.14)) {
+    } else if (f.benchY !== undefined && !f.coach && (f.seed * 3.7) % 1 >= 0.3 && (f.seed * 5.3) % 1 < (window.PG_KNEEL || 0.14)) {
       // PG_KNEEL: a test hook, to look at the pose
       /* one or two of those who do not pace take a knee to watch, as reserves do */
       const hy = tg[HEADRY];
       for (let i = 0; i < NPOSE; i++) tg[i] = KNEEL[i];
       tg[HEADRY] = hy;
-    } else if (f.seed > 4.2) {
+    } else if (f.coach || f.seed > 4.2) {
       tg[SLZ] = -0.45;
       tg[SRZ] = 0.45;
       tg[EL] = 1.6;
@@ -7409,6 +7414,20 @@
       f.num.material = numberMaterial(man ? man.num : Math.floor(Math.random() * 98) + 1, c.number);
       f.nameplate.material = nameMaterial(man ? man.name : PG.NAMES[Math.floor(Math.random() * PG.NAMES.length)], c.number);
       f.emb.material = emblemMaterial(t, c);
+      f.coach = n === 0;
+      f.hide = f.coach ? BARE_HIDE : null;
+      f.extra = f.coach ? CAP_ON : BENCH_GEAR;  // the reserves' helmets carry the pinstripes too
+      if (f.coach) {
+        /* 3.53: the head coach, the first man on each sideline: a team hoodie and cap, out at the front of the team
+           area, and he walks with the ball up and down the field (see poseBench) */
+        setBuild(f, BUILD.qb);
+        f.root.position.set(home ? -2.3 : FW + 2.3, 0, -50);
+        f.benchY = 50;
+        f.num.material = f.nameplate.material = f.emb.material = NO_NAME;
+        colorFigure(i, HOOD(t));
+        continue;
+      }
+      c.pin = readOn(SNOW, c.helmet);
       colorFigure(i, c);
     }
     for (const p of parts) p.mesh.instanceColor.needsUpdate = true;
