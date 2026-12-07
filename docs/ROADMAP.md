@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `cfe1fe5`, before 3.86 (open-end stadiums) (2026-12-07)
   - `0a9f894`, before 3.85 (suites and canopies) (2026-12-07)
   - `d96c8b0`, before 3.84 (helmets in Around the league) (2026-12-07)
   - `caf75c3`, before 3.83 (wind ribbons) (2026-12-07)
@@ -4463,6 +4464,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 17:08 3.85 (stadiums): suites (ring4 of a canvas of framed, lit rooms at x 55.7, 28.6 to 31.6, a ledge in front; upper deck moved to 31.6, rim to 55.4, dome roof to 58.6); buildCanopy (underside, lamp fascia and one Points of glows) shown by stadiumStyle for the home team's hash, two in five open-air; stadiumLights decides towers, canopy and beams on team or weather change. Trace unchanged, X.exh and IM.exh('mash') clean; home audit clean.
 
+- 17:12 3.86 (stadiums): ring4 and crowdRing return their meshes; openEnds (upper deck, suites, ledge and rim ends) hidden and buildSkyline's two far planes shown by openStadium for the five open home teams, never under a roof. Home audit clean with one behind it. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5601,4 +5604,5 @@ The owner, 17:10: "improve stadiums". Done (release, what):
   for about two in five open-air stadiums (Green Bay, Tennessee, Seattle, Miami, New York, Buffalo, Cincinnati,
   Pittsburgh, Denver): a roof reaching in over the upper deck with the floodlights along its edge, in place of the
   corner towers (and their rain beams).
-
+- 3.86: open ends for five stadiums (New Jersey, New England, Kansas City, Tampa Bay, San Francisco): no upper deck,
+  suites or rim behind the end zones, and a city skyline beyond each end, lit windows at night, pale in the day's haze.

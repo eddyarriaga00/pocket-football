@@ -6932,10 +6932,10 @@
     const ring4 = (x0, x1, ya, yb, h0, grow, rise, mat, ru, rv) => {
       // inner rectangle, how far it steps out, how high it climbs
       const X0 = x0 - grow, X1 = x1 + grow, YA = ya - grow, YB = yb + grow, h1 = h0 + rise, side = ru || 9, end = ru ? ru * 0.55 : 5, v = rv || 2;
-      quadMesh([x0, h0, -ya], [x0, h0, -yb], [X0, h1, -YB], [X0, h1, -YA], mat, side, v);  // left
-      quadMesh([x1, h0, -yb], [x1, h0, -ya], [X1, h1, -YA], [X1, h1, -YB], mat, side, v);  // right
-      quadMesh([x0, h0, -yb], [x1, h0, -yb], [X1, h1, -YB], [X0, h1, -YB], mat, end, v);  // far end
-      quadMesh([x1, h0, -ya], [x0, h0, -ya], [X0, h1, -YA], [X1, h1, -YA], mat, end, v);  // near end
+      return [quadMesh([x0, h0, -ya], [x0, h0, -yb], [X0, h1, -YB], [X0, h1, -YA], mat, side, v),  // left
+        quadMesh([x1, h0, -yb], [x1, h0, -ya], [X1, h1, -YA], [X1, h1, -YB], mat, side, v),  // right
+        quadMesh([x0, h0, -yb], [x1, h0, -yb], [X1, h1, -YB], [X0, h1, -YB], mat, end, v),  // far end
+        quadMesh([x1, h0, -ya], [x0, h0, -ya], [X0, h1, -YA], [X1, h1, -YA], mat, end, v)];  // near end
     };
     /* a deck of seats: the same four trapezoids, each carrying its seat grid in world measure (aSeat, see the crowd
        shader): seat along the row (0.55 yards wide), row up the slope (about a yard deep), which stand, how high */
@@ -6947,12 +6947,14 @@
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(pos.flat(), 3));
         g.setAttribute('aSeat', new T.Float32BufferAttribute(seat, 4));
-        scene.add(new T.Mesh(g, crowdMat));
+        const m = new T.Mesh(g, crowdMat);
+        scene.add(m);
+        return m;
       };
-      quad([[x0, h0, -ya], [x0, h0, -yb], [X0, h1, -YB], [X0, h1, -YA]], p => -p[2], 0);  // left
-      quad([[x1, h0, -yb], [x1, h0, -ya], [X1, h1, -YA], [X1, h1, -YB]], p => p[2] + 500, 1);  // right
-      quad([[x0, h0, -yb], [x1, h0, -yb], [X1, h1, -YB], [X0, h1, -YB]], p => p[0], 2);  // far end
-      quad([[x1, h0, -ya], [x0, h0, -ya], [X0, h1, -YA], [X1, h1, -YA]], p => -p[0] + 300, 3);  // near end
+      return [quad([[x0, h0, -ya], [x0, h0, -yb], [X0, h1, -YB], [X0, h1, -YA]], p => -p[2], 0),  // left
+        quad([[x1, h0, -yb], [x1, h0, -ya], [X1, h1, -YA], [X1, h1, -YB]], p => p[2] + 500, 1),  // right
+        quad([[x0, h0, -yb], [x1, h0, -yb], [X1, h1, -YB], [X0, h1, -YB]], p => p[0], 2),  // far end
+        quad([[x1, h0, -ya], [x0, h0, -ya], [X0, h1, -YA], [X1, h1, -YA]], p => -p[0] + 300, 3)];  // near end
     };
     wallMat = new T.MeshBasicMaterial({ color: 0x0e1628, side: T.DoubleSide });
     crowdRing(-14, FW + 14, -24, 124, 1.6, 40, 22, 0);
@@ -6994,10 +6996,12 @@
       tex.wrapS = T.RepeatWrapping;
       tex.anisotropy = 4;
       suiteMat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
-      ring4(-55.7, FW + 55.7, -65.7, 165.7, 28.6, 0.01, 3, suiteMat, 7, 1);
-      ring4(-54, FW + 54, -64, 164, 28.6, 1.7, 0.001, wallMat);  // the ledge in front of the glass
+      const su = ring4(-55.7, FW + 55.7, -65.7, 165.7, 28.6, 0.01, 3, suiteMat, 7, 1);
+      const le = ring4(-54, FW + 54, -64, 164, 28.6, 1.7, 0.001, wallMat);  // the ledge in front of the glass
+      openEnds.push(su[2], su[3], le[2], le[3]);
     }
-    crowdRing(-55, FW + 55, -65, 165, 31.6, 34, 24, 1);
+    const up = crowdRing(-55, FW + 55, -65, 165, 31.6, 34, 24, 1);
+    openEnds.push(up[2], up[3]);
     /* the rim of the bowl: a fascia over the top row with a strip of lights along it (the stands stopped in a bare edge
        against the sky) */
     const rimC = document.createElement('canvas');
@@ -7016,7 +7020,11 @@
     rimTex.colorSpace = T.SRGBColorSpace;
     rimTex.wrapS = T.RepeatWrapping;
     rimMat = new T.MeshBasicMaterial({ map: rimTex, side: T.DoubleSide });
-    ring4(-89, FW + 89, -99, 199, 55.4, 0.01, 3.4, rimMat, 14, 1);
+    {
+      const rim = ring4(-89, FW + 89, -99, 199, 55.4, 0.01, 3.4, rimMat, 14, 1);
+      openEnds.push(rim[2], rim[3]);
+    }
+    buildSkyline();
     ring4(-14, FW + 14, -24, 124, 0, 0.01, 1.6, wallMat);  // the wall at field level
     /* and its padding: panels in the home team's colors with a few boards between them, a hand's breadth inside the wall */
     padsCanvas = document.createElement('canvas');
@@ -7455,6 +7463,55 @@
   /* A roof for the eleven stadiums with one (data.js CLIM 'dome'; the game's env.roof): a shallow vault of steel
      panels from the rim of the bowl up to a crown over midfield, its underside ruled into panels by the trusses, and
      a ring of lights hung under it round the field. Built once, hidden outdoors. */
+  /* 3.86: open ends. Some stadiums have no upper deck behind the end zones (a horseshoe at each end), and over the
+     lower bowl there you see the city: a skyline far off each end, its windows lit at night, softened by the haze.
+     openEnds holds the end pieces of the upper deck, the suites, the ledge and the rim, hidden when the home team's
+     stadium is open. */
+  const openEnds = [];
+  let skyline = null, skyMatL = null, openHome = false;
+  function buildSkyline() {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const x = c.getContext('2d');
+    let k = 23;
+    const rnd = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646;
+    for (let pass = 0; pass < 2; pass++) {  // a far row, paler, then a near one
+      let px = -10;
+      while (px < 1024) {
+        const w = 18 + rnd() * 46, h = (pass ? 40 : 70) + rnd() * (pass ? 120 : 150), top = 256 - h;
+        x.fillStyle = pass ? '#1d2636' : '#2b3547';
+        x.fillRect(px, top, w, h);
+        if (rnd() < 0.25) x.fillRect(px + w / 2 - 1, top - 14 - rnd() * 18, 2, 30);  // an antenna
+        for (let wy = top + 5; wy < 250; wy += 7) for (let wx = px + 3; wx < px + w - 4; wx += 6) if (rnd() < (pass ? 0.4 : 0.28)) {
+          x.fillStyle = rnd() < 0.85 ? '#dfe6f2' : '#9fc1e8';
+          x.fillRect(wx, wy, 3, 3);
+        }
+        px += w + rnd() * 6;
+      }
+    }
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    skyMatL = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.02 });
+    skyline = new T.Group();
+    for (const [y, ry] of [[330, 0], [-230, Math.PI]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(520, 150), skyMatL);
+      m.position.set(FW / 2, 70, -y);  // the bottom is hidden by the stands, so it stands high enough to show over them
+      m.rotation.y = ry;
+      m.renderOrder = -8;  // over the sky, under everything else
+      skyline.add(m);
+    }
+    skyline.visible = false;
+    scene.add(skyline);
+  }
+  function openStadium() {
+    const on = openHome && !(lastEnv && lastEnv.roof);
+    for (const m of openEnds) m.visible = !on;
+    if (skyline) skyline.visible = on;
+    if (skyMatL && lastEnv) skyMatL.color.setScalar(lastEnv.time === 'night' ? 1 : lastEnv.time === 'dusk' ? 0.9 : 1.45);  // by day the towers stand pale in the haze
+  }
+
   /* 3.86: a canopy. Some open-air stadiums have a roof that reaches in over the upper deck all the way round, with
      the floodlights along its front edge instead of towers in the corners: steel trusses underneath, a fascia of
      lamps facing the field, each lamp's glow one point of a single draw. Which stadiums have one goes with the home
@@ -7542,12 +7599,14 @@
     for (const m of [...towerPoles, ...towerPanels]) m.visible = !covered && !cano;
     for (const sp of towerGlow) sp.visible = !covered && !cano && lampAmt > 0;
     beamAmt = cano ? 0 : beamBase;  // the beams come from the towers
+    openStadium();
   }
   function stadiumStyle(home) {
     const src = home && (home.src || home);
     let h = 0;
     for (const ch of String((src && src.ab) || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     canopyHome = !!src && src.clim !== 'dome' && (h >>> 5) % 5 < 2;
+    openHome = !!src && src.clim !== 'dome' && !canopyHome && (h >>> 15) % 3 === 0;  // New Jersey, New England, Kansas City, Tampa Bay, San Francisco
     stadiumLights();
   }
 
