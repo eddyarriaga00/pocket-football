@@ -1724,10 +1724,10 @@
     scene.add(g);
     blimp = g;
   }
-  function updateBlimp(dt) {
+  function updateBlimp(dt, G) {
     if (!blimp) return;
     const e = lastEnv;
-    blimp.visible = !!e && !e.roof && e.time !== 'night' && e.weather !== 'rain' && e.weather !== 'snow';
+    blimp.visible = !!e && !e.roof && e.time !== 'night' && e.weather !== 'rain' && e.weather !== 'snow' && !!G && G.state !== 'menu';  // not behind the title on the home screen
     if (!blimp.visible) return;
     blimpA += dt * 0.018;  // once round in about six minutes
     const R = 150, cx = FW / 2, cz = -50;
@@ -8403,7 +8403,7 @@
     updateBits(dt);
     updatePrints(G);
     updateSplash(lastDt);
-    updateBlimp(lastDt);
+    updateBlimp(lastDt, G);
     updatePlayClocks(G);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {

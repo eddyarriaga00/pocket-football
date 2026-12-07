@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `bd9f6c9`, before 3.79 (blimp off the menus) (2026-12-07)
   - `6dfd39f`, before 3.78 (home badges, moon off the title) (2026-12-07)
   - `2622884`, before 3.77 (end zone play clocks) (2026-12-07)
   - `d40b388`, before 3.76 (mud in the rain) (2026-12-07)
@@ -4442,6 +4443,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 06:10 3.78 (visual loop 41): menuBadge draws the helmet (mi hm) with the letters as its label; the moon is hidden while G.state is menu (moonOn kept from applyEnv). Home audit clean at 390x844. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 06:12 3.79 (visual loop 42): updateBlimp takes G and hides the blimp in the menu state, as 3.78 did for the moon. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5544,6 +5547,7 @@ Done (count, release, what):
 - 40. 3.77: play clocks behind both end zones, one each side of the goal posts, counting down in red before every snap as the scoreboard's does, dark between plays and on kickoffs.
 - Summary after forty (written 3.77): since thirty-five, the broadcast cards' helmets, the possession football, snow banks, mud in the rain and the end zone play clocks; one idea tried and dropped (crowd towels, too small to see). A rendered game in snow, rain and dusk ran clean. The trace never moved; nothing on a real phone.
 - 41. 3.78: the home screen's Season and Career badges show the team's helmet; and the moon (3.64) is kept off the home screen, where at night it sat behind the game's name (the audit read the title at 1.6 to 1).
+- 42. 3.79: the blimp (3.57) stays out of the home screen's sky too, so it never passes behind the game's name after a day game.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
