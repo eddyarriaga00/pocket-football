@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `eb5c154`, before 3.63 (helmets on the next-game cards) (2026-12-07)
   - `2f24dfd`, before 3.62 (helmets on the pause sheet) (2026-12-07)
   - `b3f813e`, before 3.61 (helmets on the result sheets) (2026-12-07)
   - `cf32588`, before 3.60 (helmets on the scoreboard) (2026-12-07)
@@ -4394,6 +4395,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:24 3.62 (visual loop 25): pauseTop's sides use helmetIcon like finTop. Audit of the pause sheet clean at 320x568. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after twenty-five written.
 
+- 05:27 3.63 (visual loop 26): season.js mark(t) and career.js's matchup side use helmetIcon with the letter disc as the fallback. A.menus at 320x568: only the known five- and six-tab rows. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5476,6 +5479,7 @@ Done (count, release, what):
 - 24. 3.61: the halftime and final sheets show each team's helmet with its letters under it, over the score (they were letter discs).
 - 25. 3.62: the pause sheet's scoreboard shows the two helmets too.
 - Summary after twenty-five (written 3.62): since twenty, each player's own cleats, and the team helmet drawn as a picture (helmetIcon) wherever a team is picked or scored: the team pickers, the scoreboard, the halftime and final sheets and the pause sheet. Audits clean at 320, 360, 375, 390 and sideways; the trace never moved; nothing on a real phone.
+- 26. 3.63: the next-game cards of Season and Career show the two helmets, letters under them, with record and rating.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

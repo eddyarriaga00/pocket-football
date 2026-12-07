@@ -3,6 +3,11 @@
    (schedule, standings, simulated scores, playoffs) is in league.js; this file is the save and the screens. */
 (() => {
   'use strict';
+  /* 3.63: a team on the next-game card: its helmet with its letters under it (render3d helmetIcon), or the old letter disc */
+  const mark = t => {
+    const u = PG.r3d && PG.r3d.helmetIcon ? PG.r3d.helmetIcon(t) : '', e = PG.esc;
+    return u ? `<i class="hm"><img src="${u}" alt=""></i><em class="hab">${e(t.ab)}</em>` : `<i style="--c:${t.c1};color:${PG.inkOn(t.c1)}">${e(t.ab)}</i>`;
+  };
   const { TEAMS, load, save, scr, $ } = PG, LG = PG.league, KEY = 'pg.season.v1';
   const ZERO = () => ({ g: 0, pf: 0, pa: 0, pass: 0, rush: 0, to: 0, take: 0 });
   const full = i => `${TEAMS[i].city} ${TEAMS[i].name}`;
@@ -165,7 +170,7 @@
         <button class="go sm" id="nxs">Start season ${S.year + 1}</button></div>`;
     }
     /* the matchup at a glance, as on the career hub: the two badges with record and rating, the home side on the right */
-    const o = LG.nextOpp(S), home = LG.home(S), side = i => `<div class="mt${i === S.team ? ' me' : ''}"><i style="--c:${TEAMS[i].c1};color:${PG.inkOn(TEAMS[i].c1)}">${TEAMS[i].ab}</i><b>${LG.recTxt(S, i)}</b><small>${S.ovrs[i]} OVR</small></div>`;
+    const o = LG.nextOpp(S), home = LG.home(S), side = i => `<div class="mt${i === S.team ? ' me' : ''}">${mark(TEAMS[i])}<b>${LG.recTxt(S, i)}</b><small>${S.ovrs[i]} OVR</small></div>`;
     return `<div class="nx${LG.prime(S) ? ' prime' : ''}"><small>${LG.label(S)}${LG.prime(S) ? ' · Primetime' : ''}</small>
       <div class="mu">${side(home ? o : S.team)}<div class="mv">at</div>${side(home ? S.team : o)}</div><h4>${home ? 'vs' : 'at'} ${full(o)}</h4>
       <div class="seg" id="srol" style="margin-top:8px">${[[0, 'Play'], [1, 'Coach']].map(([v, l]) => `<button data-v="${v}" class="${+!!S.coach === v ? 'on' : ''}">${l}</button>`).join('')}</div>

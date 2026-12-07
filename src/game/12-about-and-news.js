@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.63', 'December 2026', ['The next-game card in Season and Career shows both teams\' helmets.']],
     ['3.62', 'December 2026', ['The pause screen\'s scoreboard shows the team helmets too.']],
     ['3.61', 'December 2026', ['The halftime and final scores show each team\'s helmet.']],
     ['3.60', 'December 2026', ['The scoreboard shows each team\'s helmet next to its name, like a TV score bug.']],

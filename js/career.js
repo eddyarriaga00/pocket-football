@@ -1700,7 +1700,8 @@
   function matchupHtml(o) {
     const home = LG.home(C), side = i => {
       const tm = team(i);
-      return `<div class="mt${i === C.team ? ' me' : ''}"><i style="--c:${tm.c1};color:${PG.inkOn(tm.c1)}">${tm.ab}</i><b>${recTxt(i)}</b><small>${C.ovrs[i]} OVR</small></div>`;
+      const hu = PG.r3d && PG.r3d.helmetIcon ? PG.r3d.helmetIcon(tm) : '';  // 3.63: the helmet, its letters under it
+      return `<div class="mt${i === C.team ? ' me' : ''}">${hu ? `<i class="hm"><img src="${hu}" alt=""></i><em class="hab">${esc(tm.ab)}</em>` : `<i style="--c:${tm.c1};color:${PG.inkOn(tm.c1)}">${esc(tm.ab)}</i>`}<b>${recTxt(i)}</b><small>${C.ovrs[i]} OVR</small></div>`;
     };
     return `<div class="mu">${side(home ? o : C.team)}<div class="mv">at</div>${side(home ? C.team : o)}</div>`;
   }
