@@ -1296,7 +1296,87 @@
     }
     bits.geometry.attributes.color.needsUpdate = true;
   }
+  /* 3.42: breath in the cold. In a snow game every man's breath shows: a puff out of his facemask every second or
+     two (quicker after he has been running), drifting up and away and thinning out. One draw of soft points. */
+  const PUFFS = 220, pufP = new Float32Array(PUFFS * 3), pufV = new Float32Array(PUFFS * 3), pufA = new Float32Array(PUFFS).fill(-1);
+  let puffs = null, pufAt = 0, cold = false, lastDt = 1 / 60;
+  function makePuffs() {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pufP, 3));
+    g.setAttribute('aAge', new T.BufferAttribute(pufA, 1));
+    puffs = new T.Points(g, new T.ShaderMaterial({
+      fog: true,
+      transparent: true,
+      depthWrite: false,
+      uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { map: { value: null }, uScale: { value: 400 } }]),
+      vertexShader: `
+        attribute float aAge; varying float vA; uniform float uScale;
+        #include <fog_pars_vertex>
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          float a = clamp(aAge, 0.0, 1.0);
+          vA = aAge < 0.0 ? 0.0 : pow(1.0 - a, 0.8) * smoothstep(0.0, 0.1, a);
+          gl_PointSize = aAge < 0.0 ? 0.0 : uScale * mix(0.3, 1.25, sqrt(a)) / -mvPosition.z;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `
+        uniform sampler2D map; varying float vA;
+        #include <fog_pars_fragment>
+        void main() {
+          float t = texture2D(map, gl_PointCoord).a;
+          gl_FragColor = vec4(0.95, 0.97, 1.0, t * vA * 0.9);
+          #include <fog_fragment>
+        }`,
+    }));
+    puffs.material.uniforms.map.value = softTex([[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,0.5)'], [1, 'rgba(255,255,255,0)']]);
+    puffs.frustumCulled = false;
+    puffs.visible = false;
+    scene.add(puffs);
+  }
+  function breathe(f) {
+    if (!cold || !puffs || !f.root.visible) return;
+    f.brT = (f.brT === undefined ? bitRnd() * 2 : f.brT) - lastDt;
+    if (f.brT > 0) return;
+    f.brT = (f.fall > 0.5 ? 0.9 : 1.1) + bitRnd() * 1.1;
+    const e = f.head.matrixWorld.elements, s = f.root.scale.y, j = pufAt;
+    pufAt = (pufAt + 1) % PUFFS;
+    shH.setFromMatrixPosition(f.head.matrixWorld);
+    const fx = -e[8], fy = -e[9], fz = -e[10], fl = Math.hypot(fx, fy, fz) || 1;  // the way his face points
+    pufP[j * 3] = shH.x + fx / fl * 0.38 * s;
+    pufP[j * 3 + 1] = shH.y + fy / fl * 0.38 * s - 0.08 * s;
+    pufP[j * 3 + 2] = shH.z + fz / fl * 0.38 * s;
+    pufV[j * 3] = fx / fl * 0.7;
+    pufV[j * 3 + 1] = fy / fl * 0.7 + 0.25;
+    pufV[j * 3 + 2] = fz / fl * 0.7;
+    pufA[j] = 0;
+  }
+  function updatePuffs(dt) {
+    if (!puffs) return;
+    puffs.visible = cold;
+    if (!cold) return;
+    puffs.material.uniforms.uScale.value = H * renderer.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
+    for (let j = 0; j < PUFFS; j++) {
+      if (pufA[j] < 0) continue;
+      pufA[j] += dt / 1.1;
+      if (pufA[j] >= 1) {
+        pufA[j] = -1;
+        continue;
+      }
+      const o = j * 3, k = Math.exp(-dt * 1.6);
+      pufV[o] *= k;
+      pufV[o + 1] = pufV[o + 1] * k + 0.3 * dt;
+      pufV[o + 2] *= k;
+      pufP[o] += pufV[o] * dt;
+      pufP[o + 1] += pufV[o + 1] * dt;
+      pufP[o + 2] += pufV[o + 2] * dt;
+    }
+    puffs.geometry.attributes.position.needsUpdate = true;
+    puffs.geometry.attributes.aAge.needsUpdate = true;
+  }
   function updateBits(dt) {
+    lastDt = Math.min(dt, 0.1);
+    updatePuffs(lastDt);
     if (!bits) return;
     let live = false;
     for (let j = 0; j < BITS; j++) {
@@ -1334,6 +1414,7 @@
     const pf = f.pf === undefined ? f.fall : f.pf;
     f.pf = f.fall;
     if (pf < 0.55 && f.fall >= 0.55 && f.root.visible) turfHit(f);
+    breathe(f);
     shA.setFromMatrixPosition(f.ankL.matrixWorld);
     shB.setFromMatrixPosition(f.ankR.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
@@ -6750,6 +6831,7 @@
     }
     makeShadows();
     makeBits();
+    makePuffs();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -6879,6 +6961,7 @@
     sunLight.position.set(sx * t.sun[2][0], t.sun[2][1], sx * t.sun[2][2]);
     fillLight.intensity = t.fill;
     bitWx = e.weather;
+    cold = e.weather === 'snow' && !e.roof;
     {
       const px = sunLight.position.x, py = sunLight.position.y, pz = sunLight.position.z, hz = Math.hypot(px, pz) || 1;
       sunLen = dark || bad || e.roof ? 0 : Math.min(0.9, hz / py) * 0.6;  // under the lights, a roof or cloud: no one direction
