@@ -7071,10 +7071,11 @@
     makeFire();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
-      f.hide = REF_HIDE;
+      f.hide = BARE_HIDE;  // 3.54: officials wear caps, not helmets: the referee's white, the others black
+      f.extra = CAP_ON;
       setBuild(f, BUILD.ref);
       f.num.material = stripeMaterial();
-      colorFigure(SIDELINE + MAXP + i, { ...REF_COLORS, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] });
+      colorFigure(SIDELINE + MAXP + i, { ...REF_COLORS, helmet: i === 0 ? '#f4f4f4' : REF_COLORS.helmet, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] });
       refs.push({ x: FW / 2, y: 50, vx: 0, vy: 0, anim: 0, fdDir: 1, placed: false });
     }
     for (let i = 0; i < CREW; i++) {
@@ -7536,11 +7537,11 @@
         continue;
       }
       if (fresh) {
-        f.hide = p.suit || p.hoodie ? BARE_HIDE : p.ref ? REF_HIDE : p.look && p.look.trim === 'none' ? LOOK_HIDE : null;
-        f.extra = p.hoodie ? CAP_ON : p.suit ? HAIR_ON : gearOf(p);  // a cutscene's referee is dressed like the officials, the commissioner in a suit
+        f.hide = p.suit || p.hoodie || p.ref ? BARE_HIDE : p.look && p.look.trim === 'none' ? LOOK_HIDE : null;
+        f.extra = p.hoodie || p.ref ? CAP_ON : p.suit ? HAIR_ON : gearOf(p);  // a cutscene's referee is dressed like the officials (in his white cap), the commissioner in a suit
         setBuild(f, p.ref || p.suit ? BUILD.ref : p.hoodie ? BUILD.qb : bodyOf(buildOf(p.role), p.look));
         f.thS = (p.look && p.look.thr) || '';  // his throwing motion
-        const home = p.team === 0, kit = p.team === (G.home || 0), c = p.hoodie ? HOOD(p.team === 1 ? t1 : t0) : p.suit ? SUIT : p.ref ? { ...REF_COLORS, skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] } : lookColors(teamColors(home ? t0 : t1, kit, SKIN[(p.num * 7 + i) % SKIN.length]), p.look, home ? t0 : t1);  // kit: home colors for the home side, white for the visitors
+        const home = p.team === 0, kit = p.team === (G.home || 0), c = p.hoodie ? HOOD(p.team === 1 ? t1 : t0) : p.suit ? SUIT : p.ref ? { ...REF_COLORS, helmet: '#f4f4f4', skin: SKIN[(i * 2 + 1) % SKIN.length], glove: SKIN[(i * 2 + 1) % SKIN.length], visor: SKIN[(i * 2 + 1) % SKIN.length] } : lookColors(teamColors(home ? t0 : t1, kit, SKIN[(p.num * 7 + i) % SKIN.length]), p.look, home ? t0 : t1);  // kit: home colors for the home side, white for the visitors
         if (!p.ref && !p.suit && !p.hoodie) autoColors(c, p);  // 3.37: his own hair, sleeves, gloves and visor
         if (envSnow && !p.ref && !p.suit && !p.hoodie && !p.look && (p.num * 13 + i) % 5 < 3) c.arm = p.num % 2 ? '#f1f1f1' : '#17191e';  // in the snow most of them wear long sleeves under the jersey, white or black
         if (bitWx === 'rain' && !(lastEnv && lastEnv.roof) && !p.ref && !p.suit && !p.hoodie) soaked(c, G);

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `0307eba`, before 3.54 (officials' caps) (2026-12-07)
   - `a720914`, before 3.53 (sideline coaches) (2026-12-07)
   - `2a44221`, before 3.52 (board replay line) (2026-12-07)
   - `8948d92`, before 3.51 (soaked uniforms) (2026-12-07)
@@ -4367,6 +4368,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 04:54 3.53 (visual loop 16): bench figure 0 of each side is the head coach (f.coach: HOOD colors, BARE_HIDE with CAP_ON, BUILD.qb, at x -2.3 / FW+2.3); poseBench walks him to the ball's y clamped to 30..70, arms folded, never kneeling. Reserves get BENCH_GEAR (pinstripes) and their pin color. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 04:56 3.54 (visual loop 17): officials dressed BARE_HIDE with CAP_ON (skull, hair, brim) instead of REF_HIDE's helmet; the referee (slot 0) and a cutscene's referee in a white cap. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5438,6 +5441,7 @@ Done (count, release, what):
 - 15. 3.52: the stadium's video boards say INSTANT REPLAY while a replay runs.
 - Summary after fifteen (written 3.52): since ten, the replay stinger, a readable Flag tag, the crowd in winter coats, soaked uniforms in the rain and the boards' INSTANT REPLAY. Audits clean at 390x844 and 320x568; the trace never moved; nothing on a real phone.
 - 16. 3.53: a head coach on each sideline, the first man of each bench: team hoodie and cap, arms folded, out at the front of the team area, walking with the ball between the 30s. The reserves' helmets carry their pinstripes now too.
+- 17. 3.54: the officials wear caps instead of helmets, as in the NFL: the referee's white, the other officials' black (the coin toss's referee too).
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

@@ -9751,6 +9751,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.54', 'December 2026', ['The officials wear caps like the real ones: white for the referee, black for the rest.']],
     ['3.53', 'December 2026', ['Each sideline has its head coach, in a team hoodie and cap, walking with the play.']],
     ['3.52', 'December 2026', ['The stadium\'s video boards show INSTANT REPLAY during a replay.']],
     ['3.51', 'December 2026', ['In the rain the uniforms get soaked and darker as the game goes on.']],
