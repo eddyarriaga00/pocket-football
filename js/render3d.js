@@ -33,6 +33,8 @@
      stands now; endsT times the crane shot that covers the change. */
   let ends = 0, endsWant = 0, endsT = 9, lastEnv = null, lastTeams = null;
   const towerGlow = [], towerPanels = [], towerPoles = [], towerBeams = [], refs = [];
+  let moon = null;
+  const MOON_DIR = new T.Vector3(0.13, 0.3, -1).normalize().multiplyScalar(700);  // low over the south end, a little to the side
   let roof = null;  // the roof over a domed stadium (buildRoof), shown only when the game's env says roof
   let teamsKey = '', lastPs = null, time = 0, cheer = 0, debugCam = null, zoom = 1, flashes = null, menuShot = -1, nearModel = false, camDist = 0;
   const FLASHES = 48, flashLife = new Float32Array(FLASHES);
@@ -6698,6 +6700,34 @@
     skyDome.renderOrder = -10;
     skyDome.frustumCulled = false;
     scene.add(skyDome);
+    /* 3.64: the moon on a clear night outdoors, low over one end of the stadium: a pale disc with its darker seas and
+       a faint halo, kept at the same place in the sky wherever the camera goes */
+    {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d'), halo = x.createRadialGradient(64, 64, 18, 64, 64, 64);
+      halo.addColorStop(0, 'rgba(220,230,255,0.35)');
+      halo.addColorStop(1, 'rgba(220,230,255,0)');
+      x.fillStyle = halo;
+      x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#eef1f6';
+      x.beginPath();
+      x.arc(64, 64, 22, 0, 7);
+      x.fill();
+      x.fillStyle = 'rgba(150,160,180,0.45)';
+      for (const [mx, my, r] of [[56, 56, 7], [70, 60, 5], [62, 73, 6], [74, 72, 3.5], [52, 68, 3]]) {
+        x.beginPath();
+        x.arc(mx, my, r, 0, 7);
+        x.fill();
+      }
+      const tex = new T.CanvasTexture(c);
+      tex.colorSpace = T.SRGBColorSpace;
+      moon = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+      moon.scale.setScalar(90);
+      moon.renderOrder = -9;
+      moon.visible = false;
+      scene.add(moon);
+    }
     hemiLight = new T.HemisphereLight(0xdfe8ff, 0x24402c, 2.4);
     scene.add(hemiLight);
     sunLight = new T.DirectionalLight(0xffffff, 2.2);
@@ -7353,6 +7383,7 @@
       sp.material.opacity = lamps;
     }
     for (const pn of towerPanels) pn.material.color.set(lamps > 0 ? '#f2f6ff' : '#5d6675');
+    if (moon) moon.visible = dark && !bad && !e.roof;
     {
       const amt = e.roof || !bad ? 0 : dark ? 0.16 : t === TIMES.dusk ? 0.08 : 0;  // the beams show only in rain and snow (they cost a phone four big see-through cones)
       for (const b of towerBeams) b.visible = amt > 0;
@@ -8335,6 +8366,7 @@
     const near = s.detail !== false && camDist < (nearModel ? 24 : 20);
     nearModel = near;  // the players' close-up meshes are switched in where the counts are set, next frame
     skyDome.position.copy(camera.position);
+    if (moon && moon.visible) moon.position.copy(camera.position).add(MOON_DIR);
     /* Goal posts: never the one the camera sits beside, and during play not the near one when the camera is behind it
        (backed up on your own goal line, its uprights stood between you and your quarterback). */
     const camY = -camera.position.z;
