@@ -1526,6 +1526,57 @@
       });
     }
   }
+  /* 3.57: the blimp. On a fair afternoon or evening outdoors an airship circles high over the stadium, slowly, the
+     game's name along its side. A hull, four fins, a gondola and the two name boards; lit like everything else. */
+  let blimp = null, blimpA = 0;
+  function makeBlimp() {
+    const g = new T.Group(), skin = new T.MeshLambertMaterial({ color: 0xe6e9ef }), dark = new T.MeshLambertMaterial({ color: 0x27303f });
+    g.add(new T.Mesh(new T.SphereGeometry(1, 24, 12).scale(3.1, 3.1, 11), skin));
+    const band = new T.Mesh(new T.CylinderGeometry(3.12, 3.12, 1.1, 24, 1, true).rotateX(Math.PI / 2).scale(1, 1, 1), dark);
+    band.position.z = -2;
+    g.add(band);
+    for (let k = 0; k < 4; k++) {
+      const fin = new T.Mesh(new T.BoxGeometry(0.25, 3.2, 2.6), dark);
+      fin.position.set(0, 0, 9.2);
+      fin.rotation.z = k * Math.PI / 2;
+      fin.translateY(2.3);
+      g.add(fin);
+    }
+    const gon = new T.Mesh(new T.BoxGeometry(1.3, 0.9, 3.2), dark);
+    gon.position.set(0, -3.3, -1.5);
+    g.add(gon);
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 96;
+    const x = c.getContext('2d');
+    x.fillStyle = '#1d4ed8';
+    x.font = '900 64px Archivo, Arial, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('POCKETFOOTBALL', 256, 52, 490);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    const nm = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    for (const sd of [-1, 1]) {
+      const p = new T.Mesh(new T.PlaneGeometry(13, 2.4), nm);
+      p.position.set(sd * 3.16, 0.5, 1.5);
+      p.rotation.y = sd * Math.PI / 2;  // facing out, and reading toward the nose on both sides
+      g.add(p);
+    }
+    g.visible = false;
+    scene.add(g);
+    blimp = g;
+  }
+  function updateBlimp(dt) {
+    if (!blimp) return;
+    const e = lastEnv;
+    blimp.visible = !!e && !e.roof && e.time !== 'night' && e.weather !== 'rain' && e.weather !== 'snow';
+    if (!blimp.visible) return;
+    blimpA += dt * 0.018;  // once round in about six minutes
+    const R = 150, cx = FW / 2, cz = -50;
+    blimp.position.set(cx + Math.cos(blimpA) * R, 74 + Math.sin(blimpA * 2.3) * 1.5, cz + Math.sin(blimpA) * R);
+    blimp.rotation.set(0, Math.PI - blimpA, 0);  // nose (-z) along its path
+  }
   function updatePrints(G) {
     if (!prints) return;
     if (printsFor !== G) {  // a new game: a fresh field
@@ -7080,6 +7131,7 @@
     makePrints();
     makeSplash();
     makeFire();
+    makeBlimp();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = BARE_HIDE;  // 3.54: officials wear caps, not helmets: the referee's white, the others black
@@ -8134,6 +8186,7 @@
     updateBits(dt);
     updatePrints(G);
     updateSplash(lastDt);
+    updateBlimp(lastDt);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);
