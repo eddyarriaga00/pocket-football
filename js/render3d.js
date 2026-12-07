@@ -1248,6 +1248,24 @@
     shadows.frustumCulled = false;
     shadows.renderOrder = -1;  // on the grass, under everything else that is see-through
     scene.add(shadows);
+    /* the ball's own, straight under it whatever the light (it shows where a pass or a kick will come down); smaller
+       and fainter the higher it flies. Not while a man carries it: his covers it. */
+    ballShadow = new T.Mesh(shadows.geometry, new T.MeshBasicMaterial({ color: 0x000000, alphaMap: m.alphaMap, transparent: true, depthWrite: false, opacity: 0.5 }));
+    ballShadow.renderOrder = -1;
+    ballShadow.visible = false;
+    scene.add(ballShadow);
+  }
+  let ballShadow = null;
+  function placeBallShadow() {
+    const ps = RX.ps, on = !!ballShadow && ball.visible && !!ps && (!!ps.air || !!ps.loose || !ps.carrier);
+    ballShadow.visible = on;
+    if (!on) return;
+    const z = Math.max(0, ball.position.y), k = clamp(1 - z / 30, 0.3, 1);
+    ballShadow.position.set(ball.position.x, 0.02, ball.position.z);
+    v3.set(0, 0, 1).applyQuaternion(ball.quaternion);
+    ballShadow.rotation.y = Math.atan2(v3.x, v3.z);  // along the ball's long axis
+    ballShadow.scale.set(0.42 * (1.4 - 0.4 * k), 1, 0.66 * (1.4 - 0.4 * k));
+    ballShadow.material.opacity = 0.55 * k;
   }
   function writeShadow(f, i) {
     if (!shadows) return;
@@ -7684,6 +7702,7 @@
     RX.bz = 0;
     ball.visible = !!ps && G.state !== 'scene';  // a cutscene brings its own props
     frameBallAndMarkers(s, dt);
+    placeBallShadow();
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);

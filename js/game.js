@@ -9733,6 +9733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.40', 'December 2026', ['The ball casts a shadow straight under it in the air or on the loose, so you can see where a punt or kick will come down.']],
     ['3.39', 'December 2026', ['Every player now casts a soft shadow on the grass: long at dusk, round under the night lights, faint in rain and snow, and it fades when he jumps.']],
     ['3.38', 'December 2026', ['Every helmet carries its team\'s mark on both sides: the nickname\'s letter, alone, in a ring or over a bar, the same for a team in every game.']],
     ['3.37', 'December 2026', ['Smaller helmets: still the big Pocket look, but not as big as in 3.36', 'Every player looks like himself: some have a full beard or a goatee and mustache, locs hanging under the helmet, eye black, a visor, a towel, long sleeves, or gloves in the team color or black, and his own hair color. The same player looks the same every game', 'Linemen wear a bigger facemask cage, with a post up the middle and an extra bar', 'Thin pinstripes either side of the helmet stripe']],
