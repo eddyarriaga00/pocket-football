@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.75', 'December 2026', ['In snow games, cleared snow is piled along the walls around the field.']],
     ['3.74', 'December 2026', ['The scoreboard shows a little football next to the team with the ball.']],
     ['3.73', 'December 2026', ['The broadcast\'s player cards show the team\'s helmet.']],
     ['3.72', 'December 2026', ['Fixed: teams with plain helmets keep the stripe down their pants.']],

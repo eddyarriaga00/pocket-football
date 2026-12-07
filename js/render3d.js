@@ -1623,6 +1623,28 @@
   /* 3.57: the blimp. On a fair afternoon or evening outdoors an airship circles high over the stadium, slowly, the
      game's name along its side. A hull, four fins, a gondola and the two name boards; lit like everything else. */
   let blimp = null, blimpA = 0;
+  /* 3.75: in the snow, what the crews have cleared lies in long low banks along the walls: behind both benches and
+     behind the end zones. One mesh, shown only in a snow game. */
+  let snowPiles = null;
+  function makeSnowPiles() {
+    const list = [];
+    let k = 7;
+    const rnd = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646;
+    const bank = (x, y, len, wide) => {
+      const g = new T.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      g.scale(wide, 0.55 + rnd() * 0.5, len).translate(x, 0, -y);
+      list.push(g);
+    };
+    for (const sd of [-1, 1]) for (let y = -6; y <= 106; y += 9 + rnd() * 4) bank(sd < 0 ? -12.6 - rnd() * 0.5 : FW + 12.6 + rnd() * 0.5, y, 2.6 + rnd() * 2.2, 0.9 + rnd() * 0.5);
+    for (const y of [-21.5, 121.5]) for (let x = -6; x <= FW + 6; x += 8 + rnd() * 3) {
+      const g = new T.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      g.scale(2.4 + rnd() * 1.6, 0.5 + rnd() * 0.5, 0.9 + rnd() * 0.4).translate(x, 0, -y);
+      list.push(g);
+    }
+    snowPiles = new T.Mesh(merge(list), new T.MeshLambertMaterial({ color: 0xe8eef6 }));
+    snowPiles.visible = false;
+    scene.add(snowPiles);
+  }
   function makeBlimp() {
     const g = new T.Group(), skin = new T.MeshLambertMaterial({ color: 0xe6e9ef }), dark = new T.MeshLambertMaterial({ color: 0x27303f });
     g.add(new T.Mesh(new T.SphereGeometry(1, 24, 12).scale(3.1, 3.1, 11), skin));
@@ -7276,6 +7298,7 @@
     makeSplash();
     makeFire();
     makeBlimp();
+    makeSnowPiles();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = BARE_HIDE;  // 3.54: officials wear caps, not helmets: the referee's white, the others black
@@ -7455,6 +7478,7 @@
     glowAmount = dark ? 0.75 : t === TIMES.dusk ? 0.6 : 0.3;
     rainPts.visible = wet;
     snowPts.visible = snow;
+    if (snowPiles) snowPiles.visible = snow && !e.roof;
     if (snow !== envSnow) {
       envSnow = snow;
       teamsKey = '';

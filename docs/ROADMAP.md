@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `dc66d07`, before 3.75 (snow banks) (2026-12-07)
   - `874291a`, before 3.74 (possession football) (2026-12-07)
   - `a12d3ec`, before 3.73 (helmet on the broadcast cards) (2026-12-07)
   - `d98cae2`, before 3.72 (pants stripe) (2026-12-07)
@@ -4430,6 +4431,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 05:58 3.74 (visual loop 37): .side em drawn as a brown football with a white lace (12 by 7) instead of the accent dot. HUD audit clean at 390x844 and 320x568. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 06:00 3.75 (visual loop 38): makeSnowPiles: half-spheres merged into one mesh along the side walls and behind the end zones, shown in snow without a roof. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5527,6 +5530,7 @@ Done (count, release, what):
 - (Tried and dropped, 05:55: towels waved in the cheering crowd. Too small to make out from any camera the game uses.)
 - 36. 3.73: the broadcast's player, stat and third-down cards carry the team's helmet at the head of their team line.
 - 37. 3.74: the scoreboard marks the side with the ball with a small football (it was a dot).
+- 38. 3.75: in a snow game, cleared snow lies in long low banks against the walls behind both benches and both end zones.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
