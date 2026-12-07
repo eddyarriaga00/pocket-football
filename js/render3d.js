@@ -8527,9 +8527,13 @@
     const inPlay = G.state !== 'menu' && G.state !== 'intro' && G.state !== 'over';
     for (const g of posts) g.visible = Math.abs(camY - g.userData.y) > 14 && !(inPlay && g.userData.y < 0 && camY < g.userData.y);
     const fgTry = !!ps && ps.mode === 'kick' && !!G.op && G.op.n === 'Field Goal' && G.state !== 'scene' && G.state !== 'menu';
+    /* 3.83: the ribbons stream the way the game's wind blows (the wind the kicks feel, in field terms: it stays with the
+       stadium, so it turns with the ends), straighter and quicker the harder it blows, hanging limp in a calm or under
+       a roof (they fluttered at random before) */
+    const wd = G.wind && !(lastEnv && lastEnv.roof) ? G.wind : null, wk = wd ? clamp(wd.mph / 15, 0, 1) : 0, wa = wd ? wd.a + (ends ? Math.PI : 0) : 0;
     for (const g of posts) for (const [k, fl] of g.userData.flags.entries()) {
-      fl.rotation.y = 0.35 * Math.sin(time * 2.3 + k * 1.7) + 0.15 * Math.sin(time * 5.1 + k);  // the wind ribbons stream and flutter
-      fl.rotation.x = 0.12 * Math.sin(time * 3.7 + k * 2.1);
+      const fr = time * (2.3 + wk * 5) + k * 1.7;
+      fl.rotation.set(0.12 * Math.sin(time * 3.7 + k * 2.1) * (1 - wk * 0.5), (wd ? Math.PI / 2 - wa : 0) + (0.35 * Math.sin(fr) + 0.15 * Math.sin(fr * 2.2 + k)) * (1 - wk * 0.6), -(1 - wk) * 1.15);
     }
     for (const g of posts) g.userData.net.visible = fgTry && (ps.offTeam === 0) === (g.userData.y > 50);
     tee.visible = !!ps && ps.mode === 'ko' && G.state !== 'scene' && G.state !== 'menu' && G.state !== 'over';

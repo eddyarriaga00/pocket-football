@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `caf75c3`, before 3.83 (wind ribbons) (2026-12-07)
   - `df010be`, before 3.82 (sideline heaters) (2026-12-07)
   - `b09f441`, before 3.81 (beams follow the glow) (2026-12-07)
   - `8ee381b`, before 3.80 (helmets in the standings) (2026-12-07)
@@ -4454,6 +4455,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 06:21 3.82 (visual loop 45): makeHeaters: four boxes with an orange grille at x -8.3 / FW+8.3 by the benches (y 43, 57), shown with the cold flag; steam from puffAt every 0.35 s at a random heater top. Trace unchanged, X.exh and IM.exh('mash') clean. Summary after forty-five written.
 
+- 16:53 3.83 (visual loop 46): goal post ribbons turned to pi/2 minus the wind's angle (G.wind.a, plus pi when the ends have turned, as windOf has it), drooping by 1 minus mph/15 and fluttering faster in a stronger wind. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5561,6 +5564,7 @@ Done (count, release, what):
 - 44. 3.81: the light beams of rain and snow nights (3.45) go with the glow pass: off when the glow setting is off or a slow phone has given it up, so the costliest new effect is the first to go.
 - 45. 3.82: in the snow, two heaters stand in the gaps between each side's benches, a glowing orange grille toward the field and steam rising off the top.
 - Summary after forty-five (written 3.82): since forty, helmets on the home badges and in the standings, the moon and blimp kept off the home screen (the audit caught the moon behind the title), the beams dropped with the glow on slow phones, and sideline heaters in the snow. The trace never moved; nothing on a real phone.
+- 46. 3.83: the goal posts' ribbons stream the way the game's wind blows (the wind the kicks feel, turning with the ends), straighter the harder it blows, hanging limp in a calm or under a roof; they fluttered at random before.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
