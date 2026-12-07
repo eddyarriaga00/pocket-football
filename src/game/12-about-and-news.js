@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.44', 'December 2026', ['Rain lands on the field: small splashes open on the turf, and the players\' feet kick up water.']],
     ['3.43', 'December 2026', ['In the snow the players leave footprints, and the middle of the field gets trampled as the game goes on.']],
     ['3.42', 'December 2026', ['In a snow game you can see the players\' breath, a puff out of every facemask.']],
     ['3.41', 'December 2026', ['Turf flies up where a player hits the ground: grass and dirt, mud in the rain, powder in the snow.']],

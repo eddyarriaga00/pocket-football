@@ -1385,6 +1385,10 @@
       (f.onS ||= [true, true])[k] = on;
       if (!on || was) continue;
       const fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1;
+      if (!envSnow) {
+        spray(e[12], e[14], fx / fl, fz / fl);  // in the rain: water off the turf instead of a print
+        continue;
+      }
       shP.set(e[12] + fx / fl * 0.06 * sc, 0.012, e[14] + fz / fl * 0.06 * sc);
       shQ.setFromAxisAngle(shUp, Math.atan2(-fx, -fz));
       shS.set(0.13 * sc, 1, 0.3 * sc);
@@ -1392,6 +1396,94 @@
       printAt = (printAt + 1) % NPRINT;
       prints.instanceMatrix.needsUpdate = true;
     }
+  }
+  /* 3.44: rain on the field. A foot coming down throws up a little water (turfHit's points, in two or three drops),
+     and drops land all over the turf near the camera: each a ring that opens and fades in a fifth of a second. */
+  function spray(x, z, fx, fz) {
+    if (!bits || bitRnd() < 0.35) return;
+    for (let k = 0; k < 2; k++) {
+      const j = bitAt, a = bitRnd() * 6.283;
+      bitAt = (bitAt + 1) % BITS;
+      bitP[j * 3] = x;
+      bitP[j * 3 + 1] = 0.06;
+      bitP[j * 3 + 2] = z;
+      bitV[j * 3] = Math.cos(a) * 0.7 - fx * 0.8;
+      bitV[j * 3 + 1] = 1.4 + bitRnd() * 1.4;
+      bitV[j * 3 + 2] = Math.sin(a) * 0.7 - fz * 0.8;
+      bitL[j] = 0.32;
+      col.set(k ? '#8fa4b4' : '#7d93a3');
+      bitC[j * 3] = col.r;
+      bitC[j * 3 + 1] = col.g;
+      bitC[j * 3 + 2] = col.b;
+    }
+    bits.geometry.attributes.color.needsUpdate = true;
+  }
+  const NSPL = 260, splP = new Float32Array(NSPL * 3), splA = new Float32Array(NSPL).fill(-1);
+  let splash = null;
+  function makeSplash() {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(splP, 3));
+    g.setAttribute('aAge', new T.BufferAttribute(splA, 1));
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    x.strokeStyle = '#ffffff';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.ellipse(16, 16, 12, 12, 0, 0, 7);
+    x.stroke();
+    splash = new T.Points(g, new T.ShaderMaterial({
+      fog: true,
+      transparent: true,
+      depthWrite: false,
+      uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { map: { value: null }, uScale: { value: 400 } }]),
+      vertexShader: `
+        attribute float aAge; varying float vA; uniform float uScale;
+        #include <fog_pars_vertex>
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          float a = clamp(aAge, 0.0, 1.0);
+          vA = aAge < 0.0 ? 0.0 : 1.0 - a;
+          gl_PointSize = aAge < 0.0 ? 0.0 : uScale * mix(0.12, 0.75, a) / -mvPosition.z;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `
+        uniform sampler2D map; varying float vA;
+        #include <fog_pars_fragment>
+        void main() {
+          vec2 q = gl_PointCoord - 0.5;
+          float t = texture2D(map, vec2(gl_PointCoord.x, 0.5 + q.y * 2.4)).a;  // squashed flat: a ring lying on the turf
+          gl_FragColor = vec4(0.88, 0.94, 1.0, t * vA * 0.8);
+          #include <fog_fragment>
+        }`,
+    }));
+    splash.material.uniforms.map.value = new T.CanvasTexture(c);
+    splash.frustumCulled = false;
+    splash.visible = false;
+    scene.add(splash);
+  }
+  function updateSplash(dt) {
+    if (!splash) return;
+    splash.visible = bitWx === 'rain' && !(lastEnv && lastEnv.roof);
+    if (!splash.visible) return;
+    splash.material.uniforms.uScale.value = H * renderer.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
+    const fx = camLook.x - camPos.x, fz = camLook.z - camPos.z, fl = Math.hypot(fx, fz) || 1;  // the camera's way along the ground
+    for (let j = 0; j < NSPL; j++) {
+      if (splA[j] >= 0) {
+        splA[j] += dt / 0.22;
+        if (splA[j] < 1) continue;
+      }
+      if (bitRnd() < 0.5) {  // a new drop lands somewhere in view
+        splA[j] = bitRnd() * 0.2;
+        const r = 6 + Math.pow(bitRnd(), 1.6) * 70, w = (bitRnd() - 0.5) * (8 + r * 1.1);  // more of them near the camera, where they show
+        splP[j * 3] = camPos.x + (fx * r - fz * w) / fl;
+        splP[j * 3 + 1] = 0.03;
+        splP[j * 3 + 2] = camPos.z + (fz * r + fx * w) / fl;
+      } else splA[j] = -1;
+    }
+    splash.geometry.attributes.position.needsUpdate = true;
+    splash.geometry.attributes.aAge.needsUpdate = true;
   }
   function updatePrints(G) {
     if (!prints) return;
@@ -1467,7 +1559,7 @@
     f.pf = f.fall;
     if (pf < 0.55 && f.fall >= 0.55 && f.root.visible) turfHit(f);
     breathe(f);
-    if (prints && envSnow && i >= SIDELINE && i < SIDELINE + MAXP) stepPrints(f);
+    if (prints && (envSnow || bitWx === 'rain') && i >= SIDELINE && i < SIDELINE + MAXP) stepPrints(f);
     shA.setFromMatrixPosition(f.ankL.matrixWorld);
     shB.setFromMatrixPosition(f.ankR.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
@@ -6886,6 +6978,7 @@
     makeBits();
     makePuffs();
     makePrints();
+    makeSplash();
     for (let i = 0; i < REFS; i++) {
       const f = figs[SIDELINE + MAXP + i];
       f.hide = REF_HIDE;
@@ -7909,6 +8002,7 @@
     placeBallShadow();
     updateBits(dt);
     updatePrints(G);
+    updateSplash(lastDt);
     ring.visible = !!RX.ctl;
     if (RX.ctl) {
       ring.position.set(RX.ctl.x, 0.05, -RX.ctl.y);
