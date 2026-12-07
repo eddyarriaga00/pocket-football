@@ -1220,6 +1220,7 @@
     cam.snap = true;
     G.state = 'replay';
     rpBegin(Math.max(0, REC.length - 270), 'Play of the game');
+    stinger();
     G.celeb = null;
     $('#rp').hidden = false;
     $('#banner').classList.remove('on');
@@ -1296,7 +1297,22 @@
     $('#rp').lastChild.textContent = label + ' · tap to skip';
   }
 
+  /* 3.48: the broadcast's stinger. A replay cuts in, turns to the reverse angle and hands back to the game behind a
+     band in the home team's colors with the league's mark, which sweeps off the screen and shows the new picture:
+     the cut happens under it instead of in plain sight. Only the picture is touched (a class on #wipe). */
+  function stinger() {
+    if (AUTO || QUIET || window.PG_TEST) return;
+    const w = $('#wipe'), t = TEAMS[G.tm[G.home || 0]] || TEAMS[0];
+    if (!w || !t) return;
+    w.style.setProperty('--w1', t.c1);
+    w.style.setProperty('--w2', t.c2 || '#f1f1f1');
+    w.classList.remove('sweep');
+    void w.offsetWidth;  // restart the sweep
+    w.classList.add('sweep');
+  }
+
   function startReplay() {
+    stinger();
     cam.snap = true;
     G.state = 'replay';
     rpBegin(Math.max(0, REC.length - 200), 'Replay');
@@ -1307,6 +1323,7 @@
   }
 
   function endReplay() {
+    stinger();
     $('#rp').hidden = true;
     G.rpAngle = 0;
     REC.length = 0;
@@ -1328,6 +1345,7 @@
         G.rpAngle = 1;
         G.rpI = Math.max(G.rpFrom, REC.length - 150);
         cam.snap = true;
+        stinger();
         $('#rp').lastChild.textContent = G.rpLabel + ' · reverse angle';
         return;
       }

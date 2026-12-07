@@ -6,7 +6,7 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const app = document.getElementById('app');
-  app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
+  app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="wipe" aria-hidden="true"><i></i><b>PF</b></div><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
 <div id="hud" hidden>
   <div class="bug">
     <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>

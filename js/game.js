@@ -7,7 +7,7 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const app = document.getElementById('app');
-  app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
+  app.innerHTML = `<canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="The field"></canvas><div id="wipe" aria-hidden="true"><i></i><b>PF</b></div><div id="bcast" aria-live="polite"></div><div id="cap" aria-live="polite"></div>
 <div id="hud" hidden>
   <div class="bug">
     <div class="side" id="sd0"><i></i><b id="a0"></b><em></em><u id="s0">0</u></div>
@@ -5112,6 +5112,7 @@
     cam.snap = true;
     G.state = 'replay';
     rpBegin(Math.max(0, REC.length - 270), 'Play of the game');
+    stinger();
     G.celeb = null;
     $('#rp').hidden = false;
     $('#banner').classList.remove('on');
@@ -5188,7 +5189,22 @@
     $('#rp').lastChild.textContent = label + ' · tap to skip';
   }
 
+  /* 3.48: the broadcast's stinger. A replay cuts in, turns to the reverse angle and hands back to the game behind a
+     band in the home team's colors with the league's mark, which sweeps off the screen and shows the new picture:
+     the cut happens under it instead of in plain sight. Only the picture is touched (a class on #wipe). */
+  function stinger() {
+    if (AUTO || QUIET || window.PG_TEST) return;
+    const w = $('#wipe'), t = TEAMS[G.tm[G.home || 0]] || TEAMS[0];
+    if (!w || !t) return;
+    w.style.setProperty('--w1', t.c1);
+    w.style.setProperty('--w2', t.c2 || '#f1f1f1');
+    w.classList.remove('sweep');
+    void w.offsetWidth;  // restart the sweep
+    w.classList.add('sweep');
+  }
+
   function startReplay() {
+    stinger();
     cam.snap = true;
     G.state = 'replay';
     rpBegin(Math.max(0, REC.length - 200), 'Replay');
@@ -5199,6 +5215,7 @@
   }
 
   function endReplay() {
+    stinger();
     $('#rp').hidden = true;
     G.rpAngle = 0;
     REC.length = 0;
@@ -5220,6 +5237,7 @@
         G.rpAngle = 1;
         G.rpI = Math.max(G.rpFrom, REC.length - 150);
         cam.snap = true;
+        stinger();
         $('#rp').lastChild.textContent = G.rpLabel + ' · reverse angle';
         return;
       }
@@ -9733,6 +9751,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.48', 'December 2026', ['Replays come in and go out behind a sweep in the home team\'s colors, the way a broadcast cuts to them.']],
     ['3.47', 'December 2026', ['When the home team scores a touchdown, flame cannons behind the end zone fire two bursts.']],
     ['3.46', 'December 2026', ['Jersey numbers are sharper, with a sewn edge in a deep shade of their own color.']],
     ['3.45', 'December 2026', ['On rainy and snowy nights you can see the beams of the stadium lights in the air.']],
