@@ -457,7 +457,7 @@
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;
-      G.toss = { mine: !G.lock || G.share >= 0.99, coin: Math.random() < 0.5 ? 'heads' : 'tails', call: null, win: null, choice: null };  // you call it as a captain
+      G.toss = newToss(false);  // the visiting captain calls it: you, when you are the visitors' captain
       const toss0 = () => playScene('toss', {}, () => tossDone(intro));  // every game: the captains and the coin at midfield
       /* the anthem first, for the big ones (a playoff, primetime, a rival) and about one other game in three */
       const big = !!(o.mustWin || o.title || G.prime || G.rivalry), toss = () => (big || Math.random() < 0.34 ? playScene('anthem', {}, toss0) : toss0());

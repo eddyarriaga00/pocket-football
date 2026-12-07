@@ -7320,10 +7320,12 @@
       setTeams(t0, t1, G.home || 0, lg);
     }
     updateProps(s.scene || null, t0, P);
-    /* the second and fourth quarters are played the other way round (see ends) */
-    endsWant = G.state !== 'menu' && !G.drill && G.q % 2 === 0 ? 1 : 0;
+    /* the teams change ends every quarter (see ends); the coin toss and the halftime choice (3.34: G.endsP) say which
+       way round each half and each pair of overtime periods starts */
+    const eb = G.q % 2 ? G.q : G.q - 1;
+    endsWant = G.state !== 'menu' && !G.drill ? ((G.endsP && G.endsP[eb]) | 0) ^ (G.q % 2 === 0 ? 1 : 0) : 0;
     if (endsWant !== ends) {
-      if (G.state === 'menu' || G.state === 'intro' || G.state === 'over') {
+      if (G.state === 'menu' || G.state === 'intro' || G.state === 'over' || G.state === 'toss') {
         turnEnds(endsWant);
         endsT = 9;
       } else if (endsT >= 2.6) {

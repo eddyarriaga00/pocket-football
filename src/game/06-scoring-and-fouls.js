@@ -1124,9 +1124,10 @@
         G.q = 3;
         G.clock = G.ql;
         G.to = [3, 3];
-        kickoff(1 - G.first);
+        const r2 = G.recv2 != null ? G.recv2 : 1 - G.first;  // the side with the second-half option takes the ball (3.34)
+        halfTurn(r2, 3);
         if (!QUIET && !AUTO) G.half = true;
-        else banner('Halftime', tname(1 - G.first) + ' ball', 1600);
+        else banner('Halftime', tname(r2) + ' ball', 1600);
       } else if (G.q >= 4) {
         /* a playoff game goes on while it is level, and while the side that kicked off in overtime still has its
            possession to come or under way: the clock running out does not take it away */
@@ -1148,8 +1149,21 @@
           if (G.otS) {
             /* the third period starts as a second half does: the side that lost the first toss has the choice, and
                takes the ball */
-            kickoff(1 - G.otS.first);
-            banner('Third overtime period', `${tname(1 - G.otS.first)} ball`, 1600);
+            const r = G.otS.lost != null ? G.otS.lost : 1 - G.otS.first;
+            halfTurn(r, 7);
+            banner('Third overtime period', `${tname(r)} ball`, 1600);
+            return false;
+          }
+          if (!AUTO && !QUIET && G.toss) {
+            /* NFL overtime (3.34): a toss of its own at midfield, the visiting captain calling it, no deferring. The
+               stadium stays as it stood for the fourth quarter until a goal is chosen. */
+            (G.endsP || (G.endsP = {}))[5] = ((G.endsP[3] | 0) ^ 1);
+            G.toss = newToss(true);
+            G.tossSaid = false;
+            G.otToss = true;
+            banner('Overtime', 'The captains meet at midfield', 1600);
+            vo('ot', { pri: 2 });
+            PG.audio && PG.audio.pa('Ladies and gentlemen, we are going to overtime!', { announcer: true, wait: 2, clips: ['pa.ot'] });
             return false;
           }
           kickoff(otr);
@@ -1231,6 +1245,10 @@
       if (G.clock <= 0 && fckNow()) return showFck();  // your fair catch as the half ran out: kick for three, or let it end
     }
     if (advance()) return endGame();
+    if (G.otToss) {
+      G.otToss = false;
+      return playScene('toss', {}, () => tossDone(startCall));  // overtime's coin toss, then its kickoff
+    }
     if (G.half) {
       G.half = false;
       return playScene('half', {}, showHalf);  // the teams jog off first

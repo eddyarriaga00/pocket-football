@@ -669,7 +669,19 @@
     const u = Math.random(), mph = Math.round(Math.pow(u, 1.7) * 20 + (env.weather === 'clear' ? 0 : 4));
     return { mph, a: Math.random() * Math.PI * 2 };
   }
-  const windOf = () => G.wind || { mph: 0, a: 0 };
+  /* The teams change ends every quarter (render3d.js turns the stadium round), and the wind stays with the stadium,
+     so in field terms it turns round with them (3.34: it used to blow the same way for team 0 all game). G.wind.a is
+     as the stadium stood for the opening kickoff before the toss; G.endsP holds the ends the coin toss and the
+     halftime choice gave each pair of periods. */
+  const endsOf = q => {
+    const b = q % 2 ? q : q - 1;
+    return ((G.endsP && G.endsP[b]) | 0) ^ (q % 2 ? 0 : 1);
+  };
+  const windOf = () => {
+    const w = G.wind;
+    if (!w) return { mph: 0, a: 0 };
+    return endsOf(G.q) ? { mph: w.mph, a: w.a + Math.PI } : w;
+  };
   /* Weather that turns during a game (2.6): at a quarter break, now and then, rain comes in, gets going as snow where
      it is cold enough, or blows over, and the wind picks up with it. About one outdoor game in four sees a change. The
      same rules as the wind: its own dice, never under a roof, in sims or in tests (PG.dbg.wxOn turns it on). */

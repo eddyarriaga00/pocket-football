@@ -116,19 +116,17 @@
 
   /* ---------- the coin toss and halftime on the friend's phone (2.51) ---------- */
   /* host: ask the friend to call the toss, or to choose; done() carries on once the answer is in */
-  function netToss(ask, done) {
-    const T = G.toss;
-    NET.toss = { ask, done };
-    NET.send({ t: 'toss', ask, coin: T.coin });
-    toast(ask === 'call' ? `${NET.name} calls it` : `${NET.name} chooses`);
+  /* a toss question for your friend (3.34: any of the toss's questions): q is { title, sub, opts }, done(index) */
+  function netToss(q, done) {
+    NET.toss = { n: q.opts.length, done };
+    NET.send({ t: 'toss', q });
+    toast(q.opts[0] === 'Heads' ? `${NET.name} calls it` : `${NET.name} chooses`);
   }
   function netTossAns(v) {
-    const k = NET.toss, T = G.toss;
-    if (!k || !T) return;
+    const k = NET.toss;
+    if (!k || !G.toss) return;
     NET.toss = null;
-    if (k.ask === 'call') T.call = v ? 'tails' : 'heads';
-    else T.choice = v ? 'defer' : 'receive';
-    k.done();
+    k.done(clamp(v | 0, 0, k.n - 1));
   }
   const netNote = s => NET.role === 'host' && NET.send && NET.send({ t: 'note', s });
   function netHalf(fh) {
@@ -382,7 +380,7 @@
         return;
       }
       if (m.t === 'act') return NETOK.has(m.k) || m.k === 'throw' ? actG(m.k, +m.n || 0, m.hold) : undefined;
-      if (m.t === 'tossAns') return netTossAns(+m.v ? 1 : 0);
+      if (m.t === 'tossAns') return netTossAns(+m.v || 0);
       if (m.t === 'pick' && NET.pick && !NET.pick.guest) {
         const want = G.poss === 0 ? 'def' : 'off', list = want === 'off' ? OFF : DEF, play = list.find(p => p.n === m.n && !p.mine);
         if (!play || m.side !== want) return;
@@ -396,9 +394,8 @@
     else if (m.t === 'note' && typeof m.s === 'string') toast(m.s.slice(0, 80));  // textContent: no markup
     else if (m.t === 'half') netHalfShow(m);
     else if (m.t === 'toss') {
-      const c = COIN(m.coin === 'tails' ? 'tails' : 'heads');
-      if (m.ask === 'call') tossAsk('Coin toss', 'You are the visiting captain · call it', ['tsH', 'Heads'], ['tsT', 'Tails'], v => NET.send({ t: 'tossAns', v }));
-      else tossAsk(`${c} · you won the toss`, 'Your choice', ['tsR', 'Receive'], ['tsD', 'Defer'], v => NET.send({ t: 'tossAns', v }));
+      const q = m.q || {}, s = v => String(v || '').slice(0, 60), opts = Array.isArray(q.opts) ? q.opts.slice(0, 4).map(s) : [];
+      if (opts.length >= 2) tossAsk(s(q.title), s(q.sub), opts, v => NET.send({ t: 'tossAns', v }));  // tossAsk escapes it
     }
     else if (m.t === 'call') netSheet(m);
     else if (m.t === 'go') {
@@ -508,7 +505,7 @@
         if (NET.role === 'host') {
           const k = NET.pick;
           NET.send = () => {};
-          if (NET.toss) netTossAns(Math.random() < 0.5 ? 1 : 0);  // a toss question they never answered
+          if (NET.toss) netTossAns(Math.floor(Math.random() * NET.toss.n));  // a toss question they never answered
           if (k) {
             k.guest = G.poss === 0 ? cpuDef() : cpuOff(1);
             if (k.host) netGo();

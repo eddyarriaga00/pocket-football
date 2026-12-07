@@ -87,7 +87,7 @@
   }
 
   /* what the test player wants pressed on a screen: the same choices the ordinary test player makes */
-  const target = G => q('#tsH') || q('#tsR') || q('#fpA') || q('#g4K') || (G.state === 'call' ? q('.card.sug') || q('.card') || q('#h2') || q('#p1') || q('#k1') : null);
+  const target = G => q('#tsH') || q('#tsR') || q('.tsheet button') || q('#fpA') || q('#g4K') || (G.state === 'call' ? q('.card.sug') || q('.card') || q('#h2') || q('#p1') || q('#k1') : null);
 
   /* walk the ring to an element with direction presses, then press it */
   function walkTo(el, dev) {

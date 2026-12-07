@@ -458,7 +458,7 @@
     } else if (!AUTO) {
       const intro = () => startIntro(o, G.first);
       G.rivalry = o.rivalry || null;
-      G.toss = { mine: !G.lock || G.share >= 0.99, coin: Math.random() < 0.5 ? 'heads' : 'tails', call: null, win: null, choice: null };  // you call it as a captain
+      G.toss = newToss(false);  // the visiting captain calls it: you, when you are the visitors' captain
       const toss0 = () => playScene('toss', {}, () => tossDone(intro));  // every game: the captains and the coin at midfield
       /* the anthem first, for the big ones (a playoff, primetime, a rival) and about one other game in three */
       const big = !!(o.mustWin || o.title || G.prime || G.rivalry), toss = () => (big || Math.random() < 0.34 ? playScene('anthem', {}, toss0) : toss0());
@@ -1040,9 +1040,10 @@
     ],
   };
 
-  /* The coin toss: three captains a side face each other across the referee at midfield. He shows the coin, flips it
-     (render3d.js flies it up and down), it lands, he points to the side that won (they receive: G.first), the
-     announcer says so and the winners celebrate. In a career you are a captain once you are the starter. */
+  /* The coin toss: three captains a side face each other across the referee at midfield. The visiting captain calls
+     it, he flips it (render3d.js flies it up and down), it lands, he points to the side that won, the choices are
+     made, the referee says what the winner chose and the winners celebrate. In a career you are a captain once you
+     are the starter. Overtime (3.34) has a toss of its own, the same way. */
   SCENES.toss = {
     dur: 5.8,
     setup(sc) {
@@ -1068,128 +1069,197 @@
       const ref = { x: FW / 2, y: 50.6, vx: 0, vy: 0, team: 0, role: 'REF', num: 12 + Math.floor(Math.random() * 60), name: 'Referee', ref: true, face: Math.PI, act: 'coin' };
       A.push(ref);
       sc.ref = ref;
-      if (G.toss && !G.toss.mine) tossResolve();  // somebody else calls it
-      sc.cap = `<small>Coin toss · midfield</small><b>${esc(t0.name)} vs ${esc(t1.name)}</b><span>${mine ? `#${A[0].num} ${esc(A[0].name)} is a captain` : 'The captains meet the referee'}</span>`;
+      const where = G.toss && G.toss.ot ? 'Overtime coin toss' : 'Coin toss · midfield';
+      sc.cap = `<small>${where}</small><b>${esc(t0.name)} vs ${esc(t1.name)}</b><span>${mine ? `#${A[0].num} ${esc(A[0].name)} is a captain` : 'The captains meet the referee'}</span>`;
       return A;
     },
     cues: [
       [0.6, sc => {
-        // your call, before he flips it: the scene waits at midfield
-        if (G.toss && G.toss.net && !G.toss.call) {
-          // head to head (2.51): the friend's side is the visitors, and the visiting captain calls it, as in the NFL
-          sc.hold = true;
-          netToss('call', () => {
-            tossResolve();
-            sc.hold = false;
-          });
-          return;
-        }
-        if (!G.toss || !G.toss.mine || G.toss.call) return;
+        // the visiting captain calls it before he flips it: the scene waits at midfield for you or your friend
+        if (!G.toss || G.toss.call) return;
         sc.hold = true;
-        askCall(() => {
-          tossResolve();
-          sc.hold = false;
-        });
+        tossCall(() => (sc.hold = false));
       }],
       [1.35, sc => (sc.ref.act = 'flip')],
       [3.0, () => snd('mic')],
       [3.15, sc => {
-        if (G.toss) tossResolve();
-        const T = G.toss, win = T ? T.win : G.first;
+        const T = G.toss;
+        if (!T) return;
+        tossWin();
+        const win = T.win;
         sc.ref.act = win === 0 ? 'signalL' : 'signalR';
-        const w = TEAMS[G.tm[win]], c = $('#scn .cap'), coin = T ? COIN(T.coin) + ' · ' : '';
-        const said = () => {
-          G.tossSaid = !!(T ? tossSay(0.1) : PG.audio && PG.audio.pa && PG.audio.pa(`The ${w.name} have won the toss, and will receive.`, { wait: 0.1, clips: ['ref.toss.' + vk(G.tm[win])] }));
-          if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>${T && T.choice === 'defer' ? 'They defer to the second half' : 'They will receive'}</span>`;
-        };
+        const w = TEAMS[G.tm[win]], c = $('#scn .cap'), head = `<small>${T.ot ? 'Overtime coin toss' : 'Coin toss · midfield'}</small><b>${COIN(T.coin)} · ${esc(w.name)} win the toss</b>`;
         for (const p of P) if (!p.ref && p.team === win) p.act = 'cheer';
         if (PG.audio) PG.audio.crowd.cheer(win === (G.home || 0) ? 0.8 : 0.4, 2);  // louder when the home side wins it
-        if (T && T.choice == null && T.net && T.win === 1) {
-          // your friend won it: their choice
-          if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Their choice</span>`;
-          sc.hold = true;
-          netToss('choice', () => {
-            said();
-            sc.hold = false;
-          });
-        } else if (T && T.choice == null) {
-          // you won it: your choice, while your captains celebrate
-          if (c) c.innerHTML = `<small>Coin toss · midfield</small><b>${coin}${esc(w.name)} win the toss</b><span>Your choice</span>`;
-          sc.hold = true;
-          askChoice(() => {
-            said();
-            sc.hold = false;
-          });
-        } else said();
+        if (c) c.innerHTML = head + `<span>${tossWho(T.def ? 1 - win : win) === 'cpu' ? 'Their choice' : 'Your choice'}</span>`;
+        sc.hold = true;
+        tossChoose(() => {
+          G.tossSaid = !!tossSay(0.1);
+          if (c) c.innerHTML = head + `<span>They ${tossWhat()}</span>`;
+          sc.hold = false;
+        });
       }],
     ],
   };
 
-  /* The coin toss call: a captain calls heads or tails with the coin in the air, and the winner chooses to receive or
-     to defer (and get the ball to start the second half). You make both calls in an exhibition or a season, and in a
-     career once you are the starter (a captain); otherwise your captain does. The computer defers seven times in ten,
-     as most teams do now. The toss scene waits at midfield while you choose; with cutscenes off the same two questions
-     come up over the empty stadium. Simulations keep the old coin. */
+  /* The coin toss, as the NFL has it (3.34). The visiting captain calls it in the air. The winner takes one of: to
+     receive, to kick off, the goal to defend, or (before the game, not in overtime) to defer, which hands the first
+     choice to the other side and keeps the second half's for himself. The side that did not choose first takes what
+     is left: the goal when the ball was chosen, the ball (receive or kick) when the goal was. At halftime the side
+     with the second-half option takes the ball and the other picks its goal (halfTurn); overtime's third period
+     starts the same way, with the loser of the overtime toss taking the ball. The ends matter for the wind, which
+     changes sides with the teams every quarter. You call and choose for your side when you are its captain (always in
+     an exhibition or a season), your friend for theirs in head to head; otherwise the captains do, the way most
+     teams do: defer, then take the ball, and the wind when it is strong. Simulations keep the old coin. */
   const COIN = c => (c === 'heads' ? 'Heads' : 'Tails');
-  const cpuChoice = () => (Math.random() < 0.7 ? 'defer' : 'receive');
-
-  function tossResolve() {
-    const T = G.toss;
-    if (T.win == null) T.win = T.net ? (T.call === T.coin ? 1 : 0) : T.mine ? (T.call === T.coin ? 0 : 1) : Math.random() < 0.5 ? 0 : 1;  // T.net: your friend called it
-    if (T.choice == null && !(T.win === 0 && T.mine) && !T.net) T.choice = cpuChoice();  // the other side, or your captain
+  const newToss = ot => ({ ot: !!ot, mine: !G.lock || G.share >= 0.99, net: !!G.net, coin: Math.random() < 0.5 ? 'heads' : 'tails', caller: 1 - (G.home || 0), call: null, win: null, def: false, a: null, pick: null, e: null, ball: null });
+  const windy = () => !!G.wind && G.wind.mph >= 5 && !(G.env && G.env.roof);
+  /* the ends for a pair of periods (G.endsP[1], [3], [5], [7]: 0 as the stadium stands at kickoff, 1 turned round),
+     so that team t has the wind at its back in the first of the two (back) or in its face */
+  const endWith = (t, back) => {
+    const w = Math.cos((G.wind || { a: 0 }).a) * (t === 0 ? 1 : -1) > 0 ? 0 : 1;
+    return back ? w : 1 - w;
+  };
+  const endNorth = (t, north) => (north === (t === 0) ? 1 : 0);  // the far end of the stadium as it stands at kickoff is north
+  const northOf = (t, e) => e === (t === 0 ? 1 : 0);
+  const tossWho = t => (t === 0 && G.toss.mine ? 'me' : t === 1 && G.toss.net ? 'net' : 'cpu');
+  /* the computer's captains: defer seven times in ten, as most teams do now, otherwise take the ball; with a strong
+     wind now and then the goal instead. Picking a goal, the wind at their back in the period that counts most: the
+     first of a game or of overtime, or the fourth quarter when the choice is made at halftime. */
+  function cpuFirst() {
+    const T = G.toss, w = windy() ? G.wind.mph : 0;
+    if (w >= 12 && Math.random() < (T.ot ? 0.1 : 0.2)) return 'goal';
+    return !T.ot && !T.def && Math.random() < 0.7 ? 'defer' : 'receive';
   }
+  const cpuGoal = (t, late) => (windy() ? endWith(t, !late) : 0);
+
+  /* a question for side t: opts are [value, label]; the computer's captain answers with cpu() */
+  function tossQ(t, title, sub, opts, cpu, done) {
+    const w = tossWho(t);
+    if (w === 'cpu') return done(cpu());
+    if (w === 'net') return netToss({ title, sub, opts: opts.map(o => o[1]) }, i => done((opts[i] || opts[0])[0]));
+    tossAsk(title, sub, opts.map(o => o[1]), i => done(opts[i][0]));
+  }
+  function tossCall(done) {
+    const T = G.toss;
+    if (T.call) return done();
+    tossQ(T.caller, T.ot ? 'Overtime coin toss' : 'Coin toss', 'You are the visiting captain · call it', [['heads', 'Heads'], ['tails', 'Tails']], () => (Math.random() < 0.5 ? 'heads' : 'tails'), v => {
+      T.call = v;
+      done();
+    });
+  }
+  function tossWin() {
+    const T = G.toss;
+    if (T.win == null) T.win = T.call === T.coin ? T.caller : 1 - T.caller;
+  }
+  function goalOpts(t) {
+    return windy() ? [[endWith(t, true), 'With the wind'], [endWith(t, false), 'Into the wind']] : [[endNorth(t, true), 'North goal'], [endNorth(t, false), 'South goal']];
+  }
+  const DID = { receive: 'will receive', kick: 'will kick off' };
+  function tossChoose(done) {
+    const T = G.toss;
+    tossWin();
+    if (T.pick == null) {
+      // the first choice: the winner's, or after he deferred the other side's
+      const a = T.def ? 1 - T.win : T.win, opts = [['receive', 'Receive'], ['kick', 'Kick off'], ['goal', 'Pick a goal']];
+      if (!T.ot && !T.def) opts.splice(1, 0, ['defer', 'Defer']);
+      const title = T.def ? `${TEAMS[G.tm[T.win]].name} defer` : `${COIN(T.coin)} · you won the toss`;
+      return tossQ(a, title, T.def ? 'First-half choice is yours' : 'Your choice', opts, cpuFirst, v => {
+        if (v === 'defer') T.def = true;
+        else {
+          T.a = a;
+          T.pick = v;
+        }
+        tossChoose(done);
+      });
+    }
+    if (T.e == null) {
+      // the goal: the first chooser's if he took it, otherwise the other side's
+      const g = T.pick === 'goal' ? T.a : 1 - T.a;
+      return tossQ(g, g === T.a ? 'Pick a goal' : `${TEAMS[G.tm[T.a]].name} ${DID[T.pick]}`, 'Which goal do you defend?', goalOpts(g), () => cpuGoal(g, false), v => {
+        T.e = v;
+        tossChoose(done);
+      });
+    }
+    if (T.pick === 'goal' && T.ball == null) {
+      const b = 1 - T.a;
+      return tossQ(b, `${TEAMS[G.tm[T.a]].name} pick a goal`, 'Receive or kick off?', [['receive', 'Receive'], ['kick', 'Kick off']], () => 'receive', v => {
+        T.ball = v;
+        tossChoose(done);
+      });
+    }
+    done();
+  }
+  /* who receives the opening kickoff of the game (or of overtime) */
+  const tossFirst = T => (T.pick === 'receive' ? T.a : T.pick === 'kick' ? 1 - T.a : T.ball === 'receive' ? 1 - T.a : T.a);
 
   function tossApply() {
-    const T = G.toss;
-    G.first = T.choice === 'receive' ? T.win : 1 - T.win;  // the team that receives now; the other one gets the second half
-    if (T.net) netNote(`${COIN(T.coin)} · ${TEAMS[G.tm[T.win]].name} win the toss and ${T.choice === 'defer' ? 'defer' : 'receive'}`);
-    kickoff(G.first);
+    const T = G.toss, first = tossFirst(T);
+    (G.endsP || (G.endsP = {}))[T.ot ? G.q : 1] = T.e;
+    if (T.net) netNote(`${COIN(T.coin)} · ${TEAMS[G.tm[T.win]].name} ${tossWhat()}`);
+    kickoff(first);
+    if (T.ot) {
+      G.otS = { first, lost: 1 - T.win, a: false, b: false };  // after the kickoff, so that is not counted as a change of possession
+      banner('Overtime', `Both sides get the ball · ${tname(first)} receive`, 1600);
+    } else {
+      G.first = first;
+      G.recv2 = T.def ? T.win : 1 - T.win;  // the second-half option: it takes the ball
+    }
   }
 
-  const tossLine = () => `The ${TEAMS[G.tm[G.toss.win]].name} have won the toss, and ${G.toss.choice === 'defer' ? 'have deferred to the second half' : 'will receive'}.`;
+  /* the second half, or overtime's third period: the side with the option takes the ball, the other its goal */
+  function halfTurn(r, q) {
+    if (G.toss) (G.endsP || (G.endsP = {}))[q] = cpuGoal(1 - r, true);
+    kickoff(r);
+  }
+
+  /* what the winner chose, for the caption and the referee */
+  function tossWhat() {
+    const T = G.toss, w = T.win;
+    if (T.def) return 'defer to the second half';
+    if (T.pick === 'goal') return `defend the ${northOf(w, T.e) ? 'north' : 'south'} goal`;
+    return T.pick === 'kick' ? 'kick off' : 'receive';
+  }
+  const tossLine = () => {
+    const T = G.toss, n = TEAMS[G.tm[T.win]].name;
+    return T.def ? `The ${n} have won the toss, and have deferred to the second half.` : `The ${n} have won the toss, and will ${tossWhat()}.`;
+  };
   function tossSay(wait) {
-    const T = G.toss;
-    return PG.audio && PG.audio.pa ? PG.audio.pa(tossLine(), { wait, clips: [(T.choice === 'defer' ? 'ref.defer.' : 'ref.toss.') + vk(G.tm[T.win])] }) : 0;
+    const T = G.toss, k = T.def ? 'ref.defer.' : T.pick === 'kick' ? 'ref.kick.' : T.pick === 'goal' ? (northOf(T.win, T.e) ? 'ref.gn.' : 'ref.gs.') : 'ref.toss.';
+    return PG.audio && PG.audio.pa ? PG.audio.pa(tossLine(), { wait, clips: [k + vk(G.tm[T.win])] }) : 0;
   }
 
-  /* a two-button question at the foot of the screen, over a cutscene if one is playing */
-  function tossAsk(title, sub, a, b, done) {
+  /* a question at the foot of the screen, over a cutscene if one is playing: done(the index of the button). The
+     buttons keep their old ids, which the test players look for. */
+  const TSID = { Heads: 'tsH', Tails: 'tsT', Receive: 'tsR', Defer: 'tsD', 'Kick off': 'tsK', 'Pick a goal': 'tsG' };
+  function tossAsk(title, sub, labels, done) {
     const el = document.createElement('div');
     el.className = 'sheet tsheet';
-    el.innerHTML = `<div class="shd"><b>${title}</b><span>${sub}</span></div><div class="cols"><button class="go sm" id="${a[0]}">${a[1]}</button><button class="go sm" id="${b[0]}">${b[1]}</button></div>`;
+    el.innerHTML = `<div class="shd"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="cols">${labels.map((l, i) => `<button class="go sm" id="${TSID[l] || 'ts' + i}" data-i="${i}">${esc(l)}</button>`).join('')}</div>`;
     scr.appendChild(el);
     const scn = $('#scn');
     if (scn) scn.style.display = 'none';  // over a cutscene: no tap-to-skip under the buttons while the question is up
-    const pick = (e, v) => {
+    for (const b of el.querySelectorAll('button')) b.onclick = e => {
       e.stopPropagation();
       el.remove();
       if (scn) scn.style.display = '';
-      done(v);
+      done(+b.dataset.i);
     };
-    el.querySelector('#' + a[0]).onclick = e => pick(e, 0);
-    el.querySelector('#' + b[0]).onclick = e => pick(e, 1);
   }
-  const askCall = done => tossAsk('Coin toss', 'You are the captain · call it', ['tsH', 'Heads'], ['tsT', 'Tails'], v => {
-    G.toss.call = v ? 'tails' : 'heads';
-    done();
-  });
-  const askChoice = done => tossAsk(`${COIN(G.toss.coin)} · you won the toss`, 'Your choice', ['tsR', 'Receive'], ['tsD', 'Defer'], v => {
-    G.toss.choice = v ? 'defer' : 'receive';
-    done();
-  });
 
   /* after the scene (or with none): whatever was not asked yet is asked now, then the kickoff is spotted */
   function tossDone(next) {
     const T = G.toss;
     if (!T) return next();
     G.state = 'toss';
-    if (T.net && !T.call) return netToss('call', () => tossDone(next));
-    if (T.mine && !T.call && !T.net) return askCall(() => tossDone(next));
-    tossResolve();
-    if (T.choice == null && T.net && T.win === 1) return netToss('choice', () => tossDone(next));
-    if (T.choice == null) {
-      toast(`${COIN(T.coin)} · you won the toss`);
-      return askChoice(() => tossDone(next));
+    if (!T.call) return tossCall(() => tossDone(next));
+    if (T.e == null || T.pick == null || (T.pick === 'goal' && T.ball == null)) {
+      tossWin();
+      if (tossWho(T.win) === 'me' && !T.def && T.pick == null) toast(`${COIN(T.coin)} · you won the toss`);
+      return tossChoose(() => {
+        if (T.ot && !G.tossSaid) G.tossSaid = !!tossSay(0.1);  // before a game the intro says it
+        tossDone(next);
+      });
     }
     tossApply();
     G.state = 'dead';
@@ -4946,9 +5016,10 @@
         G.q = 3;
         G.clock = G.ql;
         G.to = [3, 3];
-        kickoff(1 - G.first);
+        const r2 = G.recv2 != null ? G.recv2 : 1 - G.first;  // the side with the second-half option takes the ball (3.34)
+        halfTurn(r2, 3);
         if (!QUIET && !AUTO) G.half = true;
-        else banner('Halftime', tname(1 - G.first) + ' ball', 1600);
+        else banner('Halftime', tname(r2) + ' ball', 1600);
       } else if (G.q >= 4) {
         /* a playoff game goes on while it is level, and while the side that kicked off in overtime still has its
            possession to come or under way: the clock running out does not take it away */
@@ -4970,8 +5041,21 @@
           if (G.otS) {
             /* the third period starts as a second half does: the side that lost the first toss has the choice, and
                takes the ball */
-            kickoff(1 - G.otS.first);
-            banner('Third overtime period', `${tname(1 - G.otS.first)} ball`, 1600);
+            const r = G.otS.lost != null ? G.otS.lost : 1 - G.otS.first;
+            halfTurn(r, 7);
+            banner('Third overtime period', `${tname(r)} ball`, 1600);
+            return false;
+          }
+          if (!AUTO && !QUIET && G.toss) {
+            /* NFL overtime (3.34): a toss of its own at midfield, the visiting captain calling it, no deferring. The
+               stadium stays as it stood for the fourth quarter until a goal is chosen. */
+            (G.endsP || (G.endsP = {}))[5] = ((G.endsP[3] | 0) ^ 1);
+            G.toss = newToss(true);
+            G.tossSaid = false;
+            G.otToss = true;
+            banner('Overtime', 'The captains meet at midfield', 1600);
+            vo('ot', { pri: 2 });
+            PG.audio && PG.audio.pa('Ladies and gentlemen, we are going to overtime!', { announcer: true, wait: 2, clips: ['pa.ot'] });
             return false;
           }
           kickoff(otr);
@@ -5053,6 +5137,10 @@
       if (G.clock <= 0 && fckNow()) return showFck();  // your fair catch as the half ran out: kick for three, or let it end
     }
     if (advance()) return endGame();
+    if (G.otToss) {
+      G.otToss = false;
+      return playScene('toss', {}, () => tossDone(startCall));  // overtime's coin toss, then its kickoff
+    }
     if (G.half) {
       G.half = false;
       return playScene('half', {}, showHalf);  // the teams jog off first
@@ -5881,7 +5969,19 @@
     const u = Math.random(), mph = Math.round(Math.pow(u, 1.7) * 20 + (env.weather === 'clear' ? 0 : 4));
     return { mph, a: Math.random() * Math.PI * 2 };
   }
-  const windOf = () => G.wind || { mph: 0, a: 0 };
+  /* The teams change ends every quarter (render3d.js turns the stadium round), and the wind stays with the stadium,
+     so in field terms it turns round with them (3.34: it used to blow the same way for team 0 all game). G.wind.a is
+     as the stadium stood for the opening kickoff before the toss; G.endsP holds the ends the coin toss and the
+     halftime choice gave each pair of periods. */
+  const endsOf = q => {
+    const b = q % 2 ? q : q - 1;
+    return ((G.endsP && G.endsP[b]) | 0) ^ (q % 2 ? 0 : 1);
+  };
+  const windOf = () => {
+    const w = G.wind;
+    if (!w) return { mph: 0, a: 0 };
+    return endsOf(G.q) ? { mph: w.mph, a: w.a + Math.PI } : w;
+  };
   /* Weather that turns during a game (2.6): at a quarter break, now and then, rain comes in, gets going as snow where
      it is cold enough, or blows over, and the wind picks up with it. About one outdoor game in four sees a change. The
      same rules as the wind: its own dice, never under a roof, in sims or in tests (PG.dbg.wxOn turns it on). */
@@ -9574,7 +9674,8 @@
   const RULES = [
     ['The game', 'clock', [
       ['clock', 'Four quarters', 'Four quarters with a halftime after the second. The teams change ends after the first and third. You set the quarter’s length in Settings (the pro game plays 15 minutes).'],
-      ['two', 'Coin toss', 'A captain calls heads or tails. The winner takes the ball or defers to the second half.'],
+      ['two', 'Coin toss', 'The visiting captain calls heads or tails. The winner chooses to receive, to kick off, which goal to defend, or to defer, which gives the other side the first choice now and keeps the second-half choice. The other side takes what is left: the goal if the ball was chosen, receive or kick if the goal was. In the second half the side with the choice takes the ball and the other picks its goal.'],
+      ['two', 'Ends and the wind', 'The teams change ends after every quarter, and the wind stays with the stadium, so it helps one side in one quarter and the other in the next.'],
       ['run', 'Downs', 'Four downs to gain ten yards. Make it and the count starts again; fail on fourth down and the other side takes over at that spot.'],
       ['tag', 'The spot', 'The ball is placed at the runner’s forward progress: where he went down, after any fall forward through the tackle. Never wider than the hash marks. A close spot can be given wrong: see Replay.'],
       ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
@@ -9603,6 +9704,7 @@
       ['shield', 'Momentum', 'A defender who intercepts or recovers, or a returner who fields a kick or punt, in the field and is downed in his own end zone: the ball goes back to where he got it if that was inside his 5, and it is a safety if he got it farther out.']]],
     ['Overtime', 'clock', [
       ['clock', 'Regular season', 'One period, two thirds of a quarter long (ten minutes in the pro game). Both sides get the ball. If the second side ends its turn ahead, or the first is ahead after both, the game is over; level after both, the next score wins. Still level at the end: a tie.'],
+      ['two', 'Overtime coin toss', 'A new toss, called by the visiting captain. The winner chooses to receive, to kick off or a goal (no deferring); the other side takes what is left. A third period starts like a second half: the loser of the overtime toss takes the ball.'],
       ['star', 'Playoffs', 'The same, but there are no ties: periods are played until somebody wins.']]],
     ['Flags', 'flag', [
       ['flag', 'Before the snap · 5 yards', 'False start, encroachment, neutral zone infraction, illegal formation, too many men on the field and delay of game. The down is played again. A running clock keeps running after the offense’s foul.'],
@@ -9631,6 +9733,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.34', 'December 2026', ['The coin toss works as in the NFL: the visiting captain calls it, and the winner chooses to receive, kick off, pick a goal or defer; the other side takes what is left', 'The second half goes to the side with the second-half choice, so a winner who kicks off can see the other side get the ball in both halves', 'Overtime has its own coin toss at midfield, called by the visiting captain, with no deferring', 'The teams change ends every quarter and the wind now changes sides with them, so it helps each team in turn', 'New referee calls for kicking off and for picking the north or south goal']],
     ['3.33', 'December 2026', ['381 new booth lines, so the calls you hear most repeat far less: downs and distance, runs, passes, first downs, sacks, turnovers, scores, kicks, the clock and the final whistle', 'The analyst has new remarks for every situation he covers, including each of the newer fouls', 'The stadium announcer has more third-down calls, and the players on the field have new snap counts, audibles and defensive calls']],
     ['3.32', 'December 2026', ['The referee now calls every flag by name, including the newer ones: horse-collar, hip-drop, illegal contact, offensive pass interference, too many men, running into the kicker, illegal block in the back and offside on a kickoff', 'New referee calls for offsetting fouls, half the distance, rekicks, ten-second runoffs, untimed downs, replay reviews and fair catch kicks', 'Defensive fouls before the snap are now called encroachment or neutral zone infraction, as in the NFL', 'The stadium announcer calls home touchdowns and field goals, welcomes the home team back for the second half, warns of the last minute of each half, gets the crowd loud on the visitors\' third downs, and announces overtime', 'The booth has new lines for fair catch kicks, fumbles brought back to the spot, untimed downs and games that end without a try', 'Penalties of 11 to 14 yards were announced in silence; they are spoken now']],
     ['3.31', 'December 2026', ['The NFL\'s fair catch kick: after a fair catch, your next snap may be a free kick for three from the spot of the catch, with nobody rushing. The Field Goal card shows it. If the catch is made as time runs out in a half, you get one untimed down to try it.', 'Punts and field goals now take time off the clock, as in the NFL: a punt with a second left ends the half, and a field goal takes about three seconds.', 'The Field Goal card always shows the right distance, also on the first snap after the ball changes hands.']],
@@ -10654,7 +10757,7 @@
   /* the wind by the scoreboard: an arrow the way it blows as the camera sees the field, and its speed */
   let windK = '';
   function windTag() {
-    const el = $('#wind'), w = G.wind, on = !!w && w.mph >= 5 && !!ps && G.state !== 'menu';
+    const el = $('#wind'), w = windOf(), on = !!G.wind && w.mph >= 5 && !!ps && G.state !== 'menu';
     let k = '';
     if (on) {
       const a = pj(ps.bx, ps.los), b = pj(ps.bx + Math.sin(w.a) * 6, ps.los + Math.cos(w.a) * 6);
@@ -11337,19 +11440,17 @@
 
   /* ---------- the coin toss and halftime on the friend's phone (2.51) ---------- */
   /* host: ask the friend to call the toss, or to choose; done() carries on once the answer is in */
-  function netToss(ask, done) {
-    const T = G.toss;
-    NET.toss = { ask, done };
-    NET.send({ t: 'toss', ask, coin: T.coin });
-    toast(ask === 'call' ? `${NET.name} calls it` : `${NET.name} chooses`);
+  /* a toss question for your friend (3.34: any of the toss's questions): q is { title, sub, opts }, done(index) */
+  function netToss(q, done) {
+    NET.toss = { n: q.opts.length, done };
+    NET.send({ t: 'toss', q });
+    toast(q.opts[0] === 'Heads' ? `${NET.name} calls it` : `${NET.name} chooses`);
   }
   function netTossAns(v) {
-    const k = NET.toss, T = G.toss;
-    if (!k || !T) return;
+    const k = NET.toss;
+    if (!k || !G.toss) return;
     NET.toss = null;
-    if (k.ask === 'call') T.call = v ? 'tails' : 'heads';
-    else T.choice = v ? 'defer' : 'receive';
-    k.done();
+    k.done(clamp(v | 0, 0, k.n - 1));
   }
   const netNote = s => NET.role === 'host' && NET.send && NET.send({ t: 'note', s });
   function netHalf(fh) {
@@ -11603,7 +11704,7 @@
         return;
       }
       if (m.t === 'act') return NETOK.has(m.k) || m.k === 'throw' ? actG(m.k, +m.n || 0, m.hold) : undefined;
-      if (m.t === 'tossAns') return netTossAns(+m.v ? 1 : 0);
+      if (m.t === 'tossAns') return netTossAns(+m.v || 0);
       if (m.t === 'pick' && NET.pick && !NET.pick.guest) {
         const want = G.poss === 0 ? 'def' : 'off', list = want === 'off' ? OFF : DEF, play = list.find(p => p.n === m.n && !p.mine);
         if (!play || m.side !== want) return;
@@ -11617,9 +11718,8 @@
     else if (m.t === 'note' && typeof m.s === 'string') toast(m.s.slice(0, 80));  // textContent: no markup
     else if (m.t === 'half') netHalfShow(m);
     else if (m.t === 'toss') {
-      const c = COIN(m.coin === 'tails' ? 'tails' : 'heads');
-      if (m.ask === 'call') tossAsk('Coin toss', 'You are the visiting captain · call it', ['tsH', 'Heads'], ['tsT', 'Tails'], v => NET.send({ t: 'tossAns', v }));
-      else tossAsk(`${c} · you won the toss`, 'Your choice', ['tsR', 'Receive'], ['tsD', 'Defer'], v => NET.send({ t: 'tossAns', v }));
+      const q = m.q || {}, s = v => String(v || '').slice(0, 60), opts = Array.isArray(q.opts) ? q.opts.slice(0, 4).map(s) : [];
+      if (opts.length >= 2) tossAsk(s(q.title), s(q.sub), opts, v => NET.send({ t: 'tossAns', v }));  // tossAsk escapes it
     }
     else if (m.t === 'call') netSheet(m);
     else if (m.t === 'go') {
@@ -11729,7 +11829,7 @@
         if (NET.role === 'host') {
           const k = NET.pick;
           NET.send = () => {};
-          if (NET.toss) netTossAns(Math.random() < 0.5 ? 1 : 0);  // a toss question they never answered
+          if (NET.toss) netTossAns(Math.floor(Math.random() * NET.toss.n));  // a toss question they never answered
           if (k) {
             k.guest = G.poss === 0 ? cpuDef() : cpuOff(1);
             if (k.host) netGo();

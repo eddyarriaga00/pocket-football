@@ -36,7 +36,7 @@ window.H = (() => {
     }  // the game pauses itself when the page is hidden, which the test pane often is
     {
       if (!window.H_WATCH && d().watching()) d().skipDrive();  // a drive being watched: skipped, unless the test wants every play shown (H_WATCH)
-      const t = q('#tsH') || q('#tsR') || q('#fpA') || q('#g4K');  // the coin toss call, then the choice: heads, and receive; a free play's flag: accept
+      const t = q('#tsH') || q('#tsR') || q('.tsheet button') || q('#fpA') || q('#g4K');  // the coin toss call, then the choice: heads, and receive (or the first answer to the toss's other questions); a free play's flag: accept
       if (t) return t.click();
     }
     if (G.state === 'call') {

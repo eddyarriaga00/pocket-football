@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `9a3ed1d`, before 3.34 `9a3ed1d`, before 3.34 the NFL coin toss and ends (2026-12-06) (2026-12-06)
   - `f8a6800`, before 3.33 `f8a6800`, before 3.33 381 new voice clips (2026-12-06) (2026-12-06)
   - `00fbab6`, before 3.32 190 new voice clips (2026-12-06)
   - `f8a06d8`, before 3.31 (fair catch kick, kick clock) (2026-12-06)
@@ -4306,6 +4307,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 17:49 3.32: recorded about 190 new clips with the local open speech model (tools/voice.py): 20 referee calls, yards 11 to 15, stadium announcer lines for every team, booth and analyst lines for the 3.26 to 3.31 rules. Pre-snap defensive fouls renamed encroachment and neutral zone infraction. Checked: every clip key in the source exists in js/vo.js, all 191 new clips decode at the right length, fingerprint unchanged, chaos and impatient runs clean.
 
 - 19:45 3.33: recorded 381 more takes with the local open speech model (tools/voice.py), added to 147 existing calls so frequent calls repeat less: play-by-play, analyst, stadium announcer third downs, players on the field. No code change. Checked: every call's take count matches js/vo.js, all 381 new clips decode at their listed length (723 s), fingerprint unchanged.
+
+- 21:57 3.34: NFL coin toss. Visiting captain calls (you only when your side is the visitors); winner picks receive, kick, goal or defer (no defer in overtime), the other side the remaining option; second half to the side with the option (G.recv2), its opponent picks the goal; overtime toss scene with the same flow (G.otToss), third OT period to the loser of the OT toss. G.endsP holds the ends per pair of periods; windOf and render3d follow it, so the wind now changes sides each quarter. Toss questions generalized (tossAsk with n buttons, netToss with options for head to head). 96 referee clips recorded (ref.kick, ref.gn, ref.gs). Checked: fingerprint unchanged, every toss path driven in the browser (away and home, receive, defer, kick, goal, halftime, overtime), chaos and impatient runs clean, 320 wide sheet fits.
 
 ## Morning hand-off
 

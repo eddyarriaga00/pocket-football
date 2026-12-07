@@ -357,7 +357,7 @@
   /* the wind by the scoreboard: an arrow the way it blows as the camera sees the field, and its speed */
   let windK = '';
   function windTag() {
-    const el = $('#wind'), w = G.wind, on = !!w && w.mph >= 5 && !!ps && G.state !== 'menu';
+    const el = $('#wind'), w = windOf(), on = !!G.wind && w.mph >= 5 && !!ps && G.state !== 'menu';
     let k = '';
     if (on) {
       const a = pj(ps.bx, ps.los), b = pj(ps.bx + Math.sin(w.a) * 6, ps.los + Math.cos(w.a) * 6);
