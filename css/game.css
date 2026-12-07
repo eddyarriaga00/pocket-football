@@ -568,7 +568,7 @@ tr.me td{color:var(--acc);font-weight:700}
 #pcl{font:800 10.5px var(--display);font-style:normal;font-variant-numeric:tabular-nums;color:#c9d3e6;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.1)}   /* the play clock (2.13) */
 #pcl.lo{background:#c8303f;color:#fff}
 #pcl[hidden]{display:none}
-#dn.flag{justify-self:center;padding:2px 12px;border-radius:5px;background:#e8553a;color:#fff;letter-spacing:.16em;animation:dnflag .25s ease-out}   /* a flag on the field (game.js updHud) */
+#dn.flag{justify-self:center;padding:2px 12px;border-radius:5px;background:#c8402a;color:#fff;letter-spacing:.16em;animation:dnflag .25s ease-out}   /* a flag on the field (game.js updHud) */
 @keyframes dnflag{from{transform:scale(1.25);opacity:0}}
 .rm #dn.flag{animation:none}
 

@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.49', 'December 2026', ['The Flag tag under the scoreboard is easier to read.']],
     ['3.48', 'December 2026', ['Replays come in and go out behind a sweep in the home team\'s colors, the way a broadcast cuts to them.']],
     ['3.47', 'December 2026', ['When the home team scores a touchdown, flame cannons behind the end zone fire two bursts.']],
     ['3.46', 'December 2026', ['Jersey numbers are sharper, with a sewn edge in a deep shade of their own color.']],
