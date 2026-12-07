@@ -850,6 +850,7 @@ tr.me td{color:var(--acc);font-weight:700}
 .bcard.num>b{min-width:60px;padding:0 7px;font-size:19px;font-variant-numeric:tabular-nums}
 .bcard strong{display:block;font-family:var(--display);font-weight:800;font-size:15px;line-height:1.15;letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}
 .bcard span{display:block;font-size:11px;color:var(--mute)}
+.bcard span .bch{height:15px;width:auto;vertical-align:-4px;margin-right:5px}   /* 3.73: the team's helmet */
 .bcard em{display:block;margin-top:3px;font-style:normal;font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--ink)}
 .bstats{max-width:300px;margin:0 auto;border-radius:10px;overflow:hidden;background:rgba(9,14,26,.93);border:1px solid rgba(255,255,255,.12)}
 .bstats .bh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}

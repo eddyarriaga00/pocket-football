@@ -229,12 +229,18 @@
     later(() => capSay(l[Math.floor(Math.random() * l.length)], 2.8), 4200);
   }
 
+  /* 3.73: the team's helmet at the head of a card's team line, as a broadcast's lower third carries the logo */
+  const bcHelm = t => {
+    const u = window.PG.r3d && window.PG.r3d.helmetIcon ? window.PG.r3d.helmetIcon(t) : '';
+    return u ? `<img class="bch" src="${u}" alt="">` : '';
+  };
+
   function playerCard(p, tag) {
     if (!bcLive()) return;
     const b = p && G.box && G.box[p.team + p.role], line = b && boxLine(b);
     if (!line) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcEsc(t.name)} · ${bcEsc(p.sty || ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
+    bcShow(`<div class="bcard" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${p.num}</b><div><strong>${bcEsc(shownName(p))}</strong><span>${bcHelm(t)}${bcEsc(t.name)} · ${bcEsc(p.sty || ROLE_NAME[p.role] || String(p.role).replace(/\d+$/, ''))}${tag ? ' · ' + tag : ''}</span><em>${line}</em></div></div>`, 4200);
   }
 
   /* one tracking number for a player: big on the left in his team's color, what it is, and the play it came from */
@@ -304,7 +310,7 @@
   function statCard(p, big, what, play) {
     if (!bcLive() || !p) return;
     const t = TEAMS[G.tm[p.team]];
-    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(shownName(p))} #${p.num}</strong><span>${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
+    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>${big}</b><div><strong>${bcEsc(shownName(p))} #${p.num}</strong><span>${bcHelm(t)}${what}</span><em>${bcEsc(play)}</em></div></div>`, 4600);
   }
 
   /* Around the league at a quarter break: the other games this week, as far as they have got. Their finals were played
@@ -351,7 +357,7 @@
     const t3 = G.third && G.third[G.poss];
     if (!bcLive() || !t3 || !t3[0] || performance.now() - bcAt < 7000) return;
     const t = TEAMS[G.tm[G.poss]];
-    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>3rd</b><div><strong>Third down · ${t.ab}</strong><span>${t3[1]} of ${t3[0]} today</span><em>${downTxt()}</em></div></div>`, 3600);
+    bcShow(`<div class="bcard num" style="--c:${t.c1};--k:${inkOn(t.c1)}"><b>3rd</b><div><strong>Third down · ${t.ab}</strong><span>${bcHelm(t)}${t3[1]} of ${t3[0]} today</span><em>${downTxt()}</em></div></div>`, 3600);
   }
 
   function teamStatsCard(title) {
