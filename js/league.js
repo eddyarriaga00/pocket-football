@@ -474,9 +474,14 @@
 
   /* standings and last week's scores, shared by both hubs. In the full league: the eight divisions, yours first, then
      the rest of your conference, then the other one; a division's leader is marked. */
+  /* 3.80: a team's helmet before its name in the standings (render3d helmetIcon), or nothing */
+  const helm = i => {
+    const u = PG.r3d && PG.r3d.helmetIcon ? PG.r3d.helmetIcon(TEAMS[i]) : '';
+    return u ? `<img class="sth" src="${u}" alt="">` : '';
+  };
   function standingsHtml(L) {
     const wide = full2(L), strk = k => !k ? '-' : (k > 0 ? 'W' : 'L') + Math.abs(k);
-    const full = i => wide ? TEAMS[i].name : `${TEAMS[i].city} ${TEAMS[i].name}`, row = (i, n, lead) => `<tr class="${i === L.team ? 'me' : ''}"><td>${n}. ${full(i)}${lead ? ' <span class="lead">leads</span>' : ''}</td><td>${recTxt(L, i)}</td>${wide ? `<td>${L.tab[i].dw || 0}-${L.tab[i].dl || 0}</td><td>${L.tab[i].cw || 0}-${L.tab[i].cl || 0}</td>` : ''}<td>${L.tab[i].pf}</td><td>${L.tab[i].pa}</td>${wide ? `<td>${strk(L.tab[i].sk)}</td>` : ''}</tr>`;
+    const full = i => wide ? TEAMS[i].name : `${TEAMS[i].city} ${TEAMS[i].name}`, row = (i, n, lead) => `<tr class="${i === L.team ? 'me' : ''}"><td>${n}. ${helm(i)}${full(i)}${lead ? ' <span class="lead">leads</span>' : ''}</td><td>${recTxt(L, i)}</td>${wide ? `<td>${L.tab[i].dw || 0}-${L.tab[i].dl || 0}</td><td>${L.tab[i].cw || 0}-${L.tab[i].cl || 0}</td>` : ''}<td>${L.tab[i].pf}</td><td>${L.tab[i].pa}</td>${wide ? `<td>${strk(L.tab[i].sk)}</td>` : ''}</tr>`;
     /* last week's other scores, folded: a chip a game, the winner's side marked */
     const sc = (t, s, w) => `<span class="${w ? 'w' : ''}"><i style="--c:${TEAMS[t].c1}"></i>${TEAMS[t].ab}<b>${s}</b></span>`;
     const around = L.around.length ? `<h2>Around the league</h2><div class="arl">${L.around.map(([a, sa, b, sb]) =>
@@ -493,7 +498,7 @@
        record and points for and against are on the page, in a fraction of the room eight full tables took */
     const mc = TEAMS[L.team].conf, card = d => {
       const ts = divTeams(d >> 2, d & 3).sort(better(L));
-      return `<div class="dvc"><small>${DIV[d & 3]}<em>W-L · PF-PA</em></small>${ts.map((i, n) => `<p class="${played && n === 0 ? 'ld' : ''}"><i style="--c:${TEAMS[i].c1}"></i><b>${TEAMS[i].ab}</b><span>${recTxt(L, i)}</span><u>${L.tab[i].pf}\u2013${L.tab[i].pa}</u></p>`).join('')}</div>`;
+      return `<div class="dvc"><small>${DIV[d & 3]}<em>W-L · PF-PA</em></small>${ts.map((i, n) => `<p class="${played && n === 0 ? 'ld' : ''}">${helm(i) || `<i style="--c:${TEAMS[i].c1}"></i>`}<b>${TEAMS[i].ab}</b><span>${recTxt(L, i)}</span><u>${L.tab[i].pf}\u2013${L.tab[i].pa}</u></p>`).join('')}</div>`;
     }, conf = (label, ds) => `<h3 class="dvh">${label}</h3><div class="dvg">${ds.map(card).join('')}</div>`;
     return `${bracketHtml(L)}<h2>${L.po && L.po.games ? 'Final standings' : 'Standings'}</h2>${table(mine)}
       ${conf(`Rest of the ${CONF[mc]}`, order.filter(d => d !== mine && d >> 2 === mc))}${conf(`${CONF[1 - mc]} Conference`, order.filter(d => d >> 2 !== mc))}

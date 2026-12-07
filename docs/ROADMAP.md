@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `8ee381b`, before 3.80 (helmets in the standings) (2026-12-07)
   - `bd9f6c9`, before 3.79 (blimp off the menus) (2026-12-07)
   - `6dfd39f`, before 3.78 (home badges, moon off the title) (2026-12-07)
   - `2622884`, before 3.77 (end zone play clocks) (2026-12-07)
@@ -4445,6 +4446,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 06:12 3.79 (visual loop 42): updateBlimp takes G and hides the blimp in the menu state, as 3.78 did for the moon. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 06:16 3.80 (visual loop 43): league.js helm(i) in standingsHtml's rows and the division boxes (dot kept as the fallback). Audit of the season hub clean at 390x844; at 320x568 only the known five-tab row. Trace unchanged, X.exh and IM.exh('mash') clean.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5548,6 +5551,7 @@ Done (count, release, what):
 - Summary after forty (written 3.77): since thirty-five, the broadcast cards' helmets, the possession football, snow banks, mud in the rain and the end zone play clocks; one idea tried and dropped (crowd towels, too small to see). A rendered game in snow, rain and dusk ran clean. The trace never moved; nothing on a real phone.
 - 41. 3.78: the home screen's Season and Career badges show the team's helmet; and the moon (3.64) is kept off the home screen, where at night it sat behind the game's name (the audit read the title at 1.6 to 1).
 - 42. 3.79: the blimp (3.57) stays out of the home screen's sky too, so it never passes behind the game's name after a day game.
+- 43. 3.80: the standings (Season and Career) show each team's helmet before its name, and the rest of the league's division boxes have helmets where they had color dots.
 
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.

@@ -426,6 +426,7 @@ td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
 th{color:var(--mute);font-family:var(--display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
 table.st td:nth-child(2){color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
 table.lg td:first-child,table.lg th:first-child{text-align:left}
+table.lg .sth{height:14px;width:auto;vertical-align:-3px;margin-right:5px}   /* 3.80: the team's helmet in the standings */
 table.lg.race tr.out td{color:var(--mute)}   /* the halftime report: the first two out of the playoff picture (2.10) */
 table.lg.race tr.out:first-of-type td,table.lg.race tr:not(.out)+tr.out td{border-top:1px dashed var(--line)}
 table.lg small{display:block;color:var(--mute);font-size:11.5px}
@@ -677,6 +678,7 @@ tr.me td{color:var(--acc);font-weight:700}
 .dvc small{display:flex;justify-content:space-between;margin-bottom:3px;font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .dvc p{display:flex;align-items:center;gap:6px;margin:0;padding:2px 0;font-size:12px;font-variant-numeric:tabular-nums}
 .dvc p i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.dvc p .sth{flex:none;height:13px;width:auto}   /* 3.80: the helmet in place of the color dot */
 .dvc p b{min-width:30px;font-family:var(--display);font-size:11.5px}
 .dvc p u{margin-left:auto;text-decoration:none;color:var(--mute);font-size:11px}
 .dvc p.ld b{color:var(--acc)}
