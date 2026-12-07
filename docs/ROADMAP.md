@@ -5570,6 +5570,19 @@ Done (count, release, what):
 - 46. 3.83: the goal posts' ribbons stream the way the game's wind blows (the wind the kicks feel, turning with the ends), straighter the harder it blows, hanging limp in a calm or under a roof; they fluttered at random before.
 - 47. 3.84: the Around the league scores show the two teams' helmets where they had color dots.
 
+Final summary (17:05; the session was paused from about 06:25 to 16:50, so the loop missed its 10:00 end and the job
+was deleted when it came back): 47 changes, 3.38 to 3.84, all live. Players: team marks on the helmets, each team's
+stripe style, shadows for players and ball, each player's cleats, two-bar masks for kickers, locs that lie right,
+crisper numbers. Weather: breath, footprints, snow banks, heaters and a winter crowd in the snow; splashes, spray,
+soaked uniforms and mud in the rain; light beams on bad nights (dropped with the glow on slow phones). Stadium: the
+team mark at midfield, helmets on the video boards, play clocks, the blimp and the moon (both kept off the home
+screen), head coaches, officials in caps, reserves on the benches, wind ribbons that show the real wind, fire on a
+home touchdown. Broadcast and menus: the replay sweep, INSTANT REPLAY on the boards, helmet pictures in the team
+pickers, scoreboard, pause and result sheets, next-game cards, home badges, standings and league scores, the
+touchdown banner and the player cards, a football for possession, a readable Flag tag. Fixed on the way: a stale
+broadcast card in a new game, pants stripes lost with plain helmets. Tried and dropped: crowd towels. The trace stayed
+-1112154124 throughout; audits clean but for the known narrow tab rows at 320 wide; nothing tried on a real phone.
+
 Queue (look first, then do what shows):
 - Close cameras and replays: what reads at game distance (helmet marks, numbers) and what does not.
 - The field: end zones, paint wear, the mown pattern, the sideline area.
