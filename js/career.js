@@ -2203,7 +2203,7 @@
   }
 
   function tabSocial() {
-    const so = social(), t = TEAMS[C.team], L = PG.media.lastOf(C.name), deals = so.deals || [], ver = so.fol >= 10000;
+    const so = social(), t = TEAMS[C.team], L = PG.media.lastOf(C.name), deals = so.deals || [], ver = so.fol >= 10000, nts = notes();
     const weeks = [];
     for (const p of so.feed) {
       if (p.kind === 'wk') weeks.push({ head: p.text, posts: [] });
@@ -2232,7 +2232,8 @@
     else body = (deals.length ? deals.map(x => `<div class="xp deal"><span><i class="dot" style="--c:${x.col}"></i>${esc(x.name)} · ${esc(x.kind)}</span><b>+${fmt(x.pay)} XP a game</b></div>`).join('') : '<p class="note">No partners yet.</p>')
       + '<p class="note">Two games in a row with hype at 55 or more bring an offer. A deal pays every game until your hype falls under 25. Two at most.</p>';
     const face = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(t, true, C.num, C.look || null) : null;
-    return `<div class="sprof" style="--c:${t.c1}">${face ? `<span class="av pic" style="--c:${t.c1}"><img src="${face}" alt=""></span>` : `<span class="av" style="--c:${t.c1};color:${PG.inkOn(t.c1)}">${esc(L.slice(0, 2).toUpperCase())}</span>`}<div><b>${esc(C.name)}${ver ? '<i class="ver" aria-label="verified"></i>' : ''}</b><span>@${esc(L.toLowerCase())}${C.num} · ${esc(t.name)} ${C.pos} #${C.num}</span></div></div>
+    return `<div class="sprof" style="--c:${t.c1}">${face ? `<span class="av pic" style="--c:${t.c1}"><img src="${face}" alt=""></span>` : `<span class="av" style="--c:${t.c1};color:${PG.inkOn(t.c1)}">${esc(L.slice(0, 2).toUpperCase())}</span>`}<div><b>${esc(C.name)}${ver ? '<i class="ver" aria-label="verified"></i>' : ''}</b><span>@${esc(L.toLowerCase())}${C.num} · ${esc(t.name)} ${C.pos} #${C.num}</span></div><button class="bell${ntOpen ? ' on' : ''}" id="ntb" aria-expanded="${ntOpen}" aria-label="Notifications, ${nts.length}"><svg viewBox="0 0 24 24" aria-hidden="true">${NT_ICON.bell}</svg>${nts.length ? `<i>${nts.length}</i>` : ''}</button></div>
+  ${ntOpen ? `<div class="ntl">${nts.length ? nts.map((n, i) => ntRow(n, i, 'button')).join('') : '<p class="note">Nothing new this week.</p>'}</div>` : ''}
   <div class="sstats"><div><b data-cu="fol" data-v="${Math.round(so.fol)}" data-fmt="short">${short(so.fol)}</b><span>Followers</span></div><div><b data-cu="hype" data-v="${so.hype}">${so.hype}</b><span>Hype</span></div><div><b>${so.backed}–${so.ate}</b><span>Callouts</span></div><div><b>${deals.length}</b><span>Partners</span></div></div>
   <div class="hypebar"><i style="width:${so.hype}%"></i></div>
   <div class="hypek"><span style="left:25%" aria-label="At 25 hype partners stay">25 · partners</span><span style="left:55%" aria-label="At 55 hype offers come">55 · offers</span></div>
@@ -2243,6 +2244,80 @@
   ${C.log.length ? engHtml() : ''}
   ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="pst5"><button data-sp="fans" aria-label="Thank the fans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.400C19 15.600 12 20 12 20z"/></svg><span>Thank fans</span></button><button data-sp="hype" aria-label="${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/></svg><span>${C.phase === 'done' ? 'Hungry' : 'Hype'}</span></button><button data-sp="mate" aria-label="Shout out a teammate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.500" cy="8.500" r="3"/><circle cx="16.500" cy="10" r="2.400"/><path d="M3 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M15 14.600c3 0 5.500 1.600 5.500 4.400"/></svg><span>Shout out</span></button><button data-sp="pic" aria-label="Post a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 6h6l1.500 2H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg><span>Photo</span></button><button data-sp="poll" aria-label="Run a poll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Poll</span></button></div></div>` : ''}
   <div class="seg stab">${st('feed', 'Mentions')}${st('dm', `Messages${unread ? ' \u00b7 ' + unread : ''}`)}${st('rec', 'On the record')}${st('deals', 'Partners')}</div>${body}`;
+  }
+
+
+  /* ---------- notifications (3.88) ----------
+     What is waiting for you this week, as a phone would say it: every message not yet answered (family, friends,
+     your agent, fans), and the special things: a contract on the table, an endorsement offer, the week's event, the
+     league's own post about you (a record, Player of the Week), a trend with your name in it, a follower milestone,
+     your rival posting. Each is said once, as a banner that drops in at the top of the hub and leaves by itself; a
+     tap goes to it. The Social tab carries the count, and its bell lists the week's notifications. Nothing here
+     changes a number: it only points at what is already there. */
+  const NT_ICON = { ext: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v5h5"/>', of: '<path d="M4 9l8-5 8 5v10H4zM9 19v-6h6v6"/>', ev: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    star: '<path d="M12 3l2.700 5.700 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.800z"/>', trend: '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/>' };
+  function notes() {
+    if (!C || C.pre) return [];
+    const so = social(), t = TEAMS[C.team], wk = LG.short(C), out = [], cut = (x, n) => (x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x);
+    const add = (id, who, text, go, o) => out.push(Object.assign({ id: pracKey() + '|' + id, who, text: cut(String(text), 90), go }, o));
+    if (C.ext) add('ext', 'Front office', `Contract extension: ${C.ext.years} more season${C.ext.years > 1 ? 's' : ''}`, 'home', { ic: 'ext', sp: 1 });
+    if (so.offer) add('of', so.offer.name, 'Endorsement offer waiting for your answer', 'home', { ic: 'of', sp: 1, col: so.offer.col });
+    const ev = weekEvent();
+    if (ev) add('ev:' + (ev.id || ev.who), ev.who, ev.text, 'home', { ic: 'ev' });
+    dms().forEach(m => {
+      if (m.ans != null || m.wk !== wk || !dmChoices(m).length) return;
+      const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : m.k ? '#3f6f8f' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
+      add('dm:' + m.from, m.from, m.text, 'dm', { col, ini: m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
+    });
+    let seenWk = false;
+    for (const p of so.feed) {
+      if (p.kind === 'wk') {
+        if (seenWk) break;  // this week's posts only
+        seenWk = true;
+      } else if (p.at === 'theleague') add('lg:' + p.text.slice(0, 24), 'The League', p.text, 'feed', { ic: 'star', sp: 1 });
+      else if (p.kind === 'trend') add('tr', 'Trending', p.text, 'feed', { ic: 'trend', sp: 1 });
+      else if (p.kind === 'me' && p.card && p.card.t === 'mile') add('mile:' + p.card.v, 'Milestone', `${p.card.v} followers`, 'feed', { ic: 'star', sp: 1 });
+      else if (p.kind === 'rival') add('rv', p.who, p.text, 'feed', { col: p.col, ini: p.who.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
+    }
+    return out;
+  }
+  const ntSeen = () => {
+    const so = social();
+    if (!so.nt || so.nt.k !== pracKey()) so.nt = { k: pracKey(), ids: [] };
+    return so.nt.ids;
+  };
+  const ntAv = n => n.ic ? `<span class="av nic${n.sp ? ' sp' : ''}"${n.col ? ` style="--c:${esc(n.col)}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NT_ICON[n.ic]}</svg></span>` : `<span class="av" style="--c:${esc(n.col)};color:${PG.inkOn(n.col)}">${esc(n.ini)}</span>`;
+  const ntRow = (n, i, tag) => `<${tag} class="ntf${n.sp ? ' sp' : ''}" data-nt="${i}">${ntAv(n)}<span><b>${esc(n.who)}</b><small>${esc(n.text)}</small></span></${tag}>`;
+  let ntOpen = false, ntTimer = null;
+  /* the banners: at most three at a time, one after another, each gone after a few seconds. go(n) opens what it is about */
+  function ntShow(go) {
+    const host = $('#app');
+    let box = $('#ntfs');
+    clearTimeout(ntTimer);
+    if (box) box.remove();
+    if (!host || window.PG_TEST || PG.AUTO || PG.QUIET) return;
+    const seen = ntSeen(), list = notes(), fresh = list.filter(n => !seen.includes(n.id));
+    if (!fresh.length) return;
+    fresh.forEach(n => seen.push(n.id));
+    persist();
+    const show = fresh.slice(0, 3), more = fresh.length - show.length;
+    box = document.createElement('div');
+    box.id = 'ntfs';
+    box.setAttribute('role', 'status');
+    box.innerHTML = show.map((n, i) => ntRow(n, list.indexOf(n), 'button').replace('class="ntf', `style="--d:${i * 0.45}s" class="ntf`)).join('') + (more > 0 ? `<small class="ntm" style="--d:${show.length * 0.45}s">+${more} more</small>` : '');
+    host.appendChild(box);
+    PG.snd('chime');
+    const close = () => {
+      clearTimeout(ntTimer);
+      box.classList.add('out');
+      setTimeout(() => box.remove(), 260);
+    };
+    box.onclick = e => {
+      const b = e.target.closest('[data-nt]');
+      close();
+      if (b && scr.querySelector('.itabs')) go(list[+b.dataset.nt]);
+    };
+    ntTimer = setTimeout(close, 4200 + show.length * 700);
   }
 
   /* ---------- endorsements ----------
@@ -3131,10 +3206,18 @@
     let sure = false;  // the trade button has been tapped once
     let setOpen = false;  // the game settings are folded away until asked for
     let lookOpen = false;  // and so is the player's look
+    const ntGo = n => {
+      if (!n) return;
+      ntOpen = false;
+      tab = n.go === 'home' ? 'home' : 'social';
+      if (n.go !== 'home') socTab = n.go;
+      draw();
+    };
     const draw = () => {
+      const ntN = C.pre ? 0 : notes().filter(n => n.go === 'dm' || n.go === 'feed').length;  // what waits on the Social tab
       scr.innerHTML = `<div class="menu solid"><button class="back" id="bk">‹ Menu</button>
   <div class="pc${kit()?' k':''}" style="--c:${t.c1}">${kit()}<div><h3 style="--n:${longWord(C.name)}">${esc(C.name)}</h3><p>#${C.num} · ${C.pos} · ${htWt()} · age&nbsp;${age()}<br>${full(C.team)} · Season&nbsp;${C.season}</p><div class="pcc"><span>${esc(C.arch)}</span><span>${rank()}</span>${C.rings?`<span>${C.rings} title${C.rings>1?'s':''}</span>`:''}${C.awards&&C.awards.length?`<span>${C.awards.length} honor${C.awards.length>1?'s':''}</span>`:''}</div></div><div class="ovr"><span data-cu="ovr" data-v="${ovr()}">${ovr()}</span><small>OVR</small></div></div>
-  <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}</button>`).join('')}</div>
+  <div class="tabs itabs six stick">${[['home','Home'],['up','Upgrade'],['season','Season'],['news','News'],['social','Social'],['stats','Stats']].map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_ICON[k]}<span>${l}</span>${k==='home'&&tab!=='home'&&(C.ext||weekEvent()||(C.social&&C.social.offer))?'<i class="dotn"></i>':''}${k==='social'&&tab!=='social'&&ntN?`<i class="dotn num">${ntN}</i>`:''}</button>`).join('')}</div>
   ${note ? `<p class="note hi">${esc(note)}</p>` : ''}
   ${tab==='home'?`${nextCard()}
   ${inboxHtml()}
@@ -3266,6 +3349,12 @@
         keepScroll(draw);
       });
       if (PG.honors) PG.honors.bind(scr, honSt, () => keepScroll(draw));
+      if ($('#ntb')) $('#ntb').onclick = () => {
+        ntOpen = !ntOpen;
+        PG.snd('tick');
+        keepScroll(draw);
+      };
+      scr.querySelectorAll('.ntl [data-nt]').forEach(b => b.onclick = () => ntGo(notes()[+b.dataset.nt]));
       scr.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
         socialPost(b.dataset.sp);
         keepScroll(draw);
@@ -3357,6 +3446,7 @@
       if ($('#edt')) $('#edt').onclick = () => PG.showTeams(C.team, () => showHub(tab));
     };
     draw();
+    ntShow(ntGo);
   }
 
   const keepScroll = draw => PG.keepScroll(draw);  // redraw without losing the place on the page

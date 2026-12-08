@@ -1990,4 +1990,31 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
 .engr b{flex:none;font:700 10px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .engr.done svg,.engr.done b{color:#ff5a8a}
 @media (prefers-reduced-motion:reduce){.cm,.cm .cl.on svg,.post .pmeta .rtb.on svg{animation:none}}
-@media (max-width:359px){.qcb{gap:2px}}
+@media (max-width:359px){.qcb{gap:2px}.qcb button::after{inset:-2px -1px}}
+/* 3.88: notifications: banners over the hub, the count on the Social tab, the bell and its list */
+#ntfs{position:absolute;z-index:60;top:8px;left:8px;right:8px;display:grid;gap:6px;pointer-events:none}
+#ntfs.out{opacity:0;transform:translateY(-10px);transition:opacity .24s,transform .24s}
+.ntf{display:flex;align-items:center;gap:10px;min-width:0;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;text-align:left;color:var(--ink);background:var(--panel2);border:1px solid var(--line)}
+#ntfs .ntf{pointer-events:auto;background:color-mix(in srgb,var(--panel3) 92%,transparent);border-color:rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:ntin .34s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:var(--d,0s)}
+.ntf .av{width:32px;height:32px;font-size:11px}
+.ntf .av.nic{background:var(--c,var(--panel3));color:var(--ink)}
+.ntf .av.nic.sp{background:var(--acc);color:#06101f}
+.ntf .av svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ntf>span:last-child{display:grid;min-width:0;flex:1;gap:1px}
+.ntf b{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.ntf small{font-size:12px;line-height:1.3;color:var(--mute);overflow-wrap:anywhere}
+.ntf.sp{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.ntm{justify-self:center;padding:3px 10px;border-radius:10px;background:var(--panel3);font-size:11px;color:var(--mute);animation:ntin .3s ease-out both;animation-delay:var(--d,0s)}
+@keyframes ntin{from{opacity:0;transform:translateY(-22px) scale(.97)}to{opacity:1;transform:none}}
+.tabs .dotn.num{top:3px;right:calc(50% - 22px);width:auto;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#c8402a;color:#fff;font:800 10px/15px var(--display);font-style:normal;text-align:center}
+.sprof>div{min-width:0;flex:1}
+.bell{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.bell::after{content:"";position:absolute;inset:-3px}
+.bell svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bell.on{border-color:var(--acc);color:var(--acc)}
+.bell i{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#c8402a;color:#fff;font:800 10px/16px var(--display);font-style:normal;text-align:center}
+.ntl{display:grid;gap:6px;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){#ntfs .ntf,.ntm{animation:none}#ntfs.out{transition:none}}
+#ntfs .ntf{min-height:46px;padding:6px 12px}
+#ntfs .ntf small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntf>span:last-child>*{min-width:0}

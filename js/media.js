@@ -1160,7 +1160,7 @@
     }
     if (!t) return { who: `${first} ${pick(PG.NAMES)[0]}.`, at: `${first.toLowerCase()}${nn}`, col: '#4d5d7a' };
     const v = Math.floor(r() * 6), f = first.toLowerCase(), ab = t.ab.toLowerCase(), nm = t.name.toLowerCase().replace(/[^a-z]/g, ''), last = pick(PG.NAMES);
-    const [who, at] = [[`${first} ${last[0]}.`, `${f}_${ab}${nn}`], [`${first} | ${t.name}`, `${nm}fan${nn}`], [`${t.ab} ${first}`, `${f}${ab}`], [`${first} ${last}`, `${f}${last.toLowerCase()}${nn}`], [`${t.city} ${first}`, `${f}_in_${t.city.toLowerCase().replace(/[^a-z]/g, '')}`], [`${first}`, `${f}.${nm}`]][v];
+    const [who, at] = [[`${first} ${last[0]}.`, `${f}_${ab}${nn}`], [`${first} | ${t.name}`, `${nm}fan${nn}`], [`${t.ab} ${first}`, `${f}${ab}`], [`${first} ${last}`, `${f}${last.toLowerCase()}${nn}`], [`${t.city} ${first}`, `${f}_${ab}fan`], [`${first}`, `${f}.${nm}`]][v];
     return { who, at, col: t.c1 };
   }
   function thread(p) {

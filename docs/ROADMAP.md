@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a1f0e79`, before 3.88 (career notifications: banners over the hub, the count on the Social tab, the bell and its list) (2026-12-07)
   - `c8dd342`, before 3.87 (comment threads, reposts, quick comments, activity row, more messages in the Career Social tab) (2026-12-07)
   - `cfe1fe5`, before 3.86 (open-end stadiums) (2026-12-07)
   - `0a9f894`, before 3.85 (suites and canopies) (2026-12-07)
@@ -4469,6 +4470,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 19:47 3.87 (career social): js/media.js thread/threadHtml/cmHtml/seenBy/quickPair/touched, postHtml counts are buttons (data-cm, data-rtp, data-cl, data-qc), OPEN set for open threads; reaction() tags posts with md; career.js eng/engHtml/PG.media.onTouch, MAIL and two extra messages a week (dms keeps 14). Trace unchanged, X.exh and IM.exh('mash') clean; Social tab audit clean at 390, the known six-tab row at 320.
 
+- 19:56 3.88 (career notifications): career.js notes/ntSeen/ntRow/ntShow, ntGo and the count in showHub's draw, the bell (#ntb) and list (.ntl) in tabSocial; css #ntfs, .ntf, .bell, .dotn.num. Also: quick-comment buttons a little wider to touch at 320, one long fan handle shortened. Trace unchanged, X.exh and IM.exh('mash') clean; audit clean but the known six-tab row and the quick-comment buttons (41.6 wide to touch) at 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5619,4 +5622,9 @@ lot more comments and interaction". Done (release, what):
   post, a fan answers it), reposts, the author noticing a like, repost or comment (seenBy), a row of eight dots for
   the week's activity (career.js eng: eight posts touched gives +2 hype and 1% followers, once a week), and two more
   messages a week from a pool of ten senders (MAIL).
-
+- 3.88 (the owner, 20:10: "make it so u get notifications from ur family and friends messages and special things"):
+  notifications in Career. js/career.js notes() lists what waits this week (unanswered messages, a contract, an
+  endorsement offer, the week's event, the league's post about you, a trend, a follower milestone, the rival's post);
+  ntShow drops the new ones in as banners over the hub (three at most, each said once: C.social.nt), off under
+  PG_TEST, AUTO and QUIET; the Social tab button carries the count and the bell on the Social tab lists them.
+  Taken as in-game notifications, not the phone's own push notifications (those would need a server).
