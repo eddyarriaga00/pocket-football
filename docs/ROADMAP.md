@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `c8dd342`, before 3.87 (comment threads, reposts, quick comments, activity row, more messages in the Career Social tab) (2026-12-07)
   - `cfe1fe5`, before 3.86 (open-end stadiums) (2026-12-07)
   - `0a9f894`, before 3.85 (suites and canopies) (2026-12-07)
   - `d96c8b0`, before 3.84 (helmets in Around the league) (2026-12-07)
@@ -4466,6 +4467,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 17:12 3.86 (stadiums): ring4 and crowdRing return their meshes; openEnds (upper deck, suites, ledge and rim ends) hidden and buildSkyline's two far planes shown by openStadium for the five open home teams, never under a roof. Home audit clean with one behind it. Trace unchanged, X.exh and IM.exh('mash') clean.
 
+- 19:47 3.87 (career social): js/media.js thread/threadHtml/cmHtml/seenBy/quickPair/touched, postHtml counts are buttons (data-cm, data-rtp, data-cl, data-qc), OPEN set for open threads; reaction() tags posts with md; career.js eng/engHtml/PG.media.onTouch, MAIL and two extra messages a week (dms keeps 14). Trace unchanged, X.exh and IM.exh('mash') clean; Social tab audit clean at 390, the known six-tab row at 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5606,3 +5609,14 @@ The owner, 17:10: "improve stadiums". Done (release, what):
   corner towers (and their rain beams).
 - 3.86: open ends for five stadiums (New Jersey, New England, Kansas City, Tampa Bay, San Francisco): no upper deck,
   suites or rim behind the end zones, and a city skyline beyond each end, lit windows at night, pale in the day's haze.
+
+## Career social 2026-12-07
+
+The owner, 19:20: "add more interaction social media wise"; asked which kind, he chose the Career Social tab: "add a
+lot more comments and interaction". Done (release, what):
+- 3.87: a comment thread under every post (js/media.js thread: made from the post's id when first opened, never
+  saved; leaning with the week's mood `md` and who posted), comments can be liked, a quick comment (five emoji, once a
+  post, a fan answers it), reposts, the author noticing a like, repost or comment (seenBy), a row of eight dots for
+  the week's activity (career.js eng: eight posts touched gives +2 hype and 1% followers, once a week), and two more
+  messages a week from a pool of ten senders (MAIL).
+

@@ -2028,6 +2028,45 @@
   };
   let redrawSoc = null;  // the hub's redraw while it is open (the reply counters at the top change)
 
+  /* being active (3.87): the first like, repost or comment on a post counts once; eight posts in a week and the fans
+     notice (a little hype, a few followers, once a week). The row of dots on the Social tab fills as you go. */
+  const ENG_MAX = 8, ENG_FX = { hype: 2, fol: 0.01 };
+  const eng = () => {
+    const so = social();
+    if (!so.eng || so.eng.k !== pracKey()) so.eng = { k: pracKey(), n: 0 };
+    return so.eng;
+  };
+  const engHtml = () => {
+    const n = eng().n;
+    return `<div class="engr${n >= ENG_MAX ? ' done' : ''}" id="engr" role="img" aria-label="Active this week: ${n} of ${ENG_MAX} posts"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.800 0 018 4.900a2.800 2.800 0 015.500 1.400c0 3.900-5.500 7.200-5.500 7.200z"/></svg>${Array.from({ length: ENG_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>+${ENG_FX.hype} hype</b></div>`;
+  };
+  PG.media.onTouch = () => {
+    if (!C) return;
+    const e = eng();
+    if (e.n >= ENG_MAX) return;
+    e.n++;
+    if (e.n === ENG_MAX) {
+      applyEff(ENG_FX);
+      PG.toast('Fans love an active account \u00b7 ' + effSay(ENG_FX));
+    }
+    const el = $('#engr');
+    if (el) el.outerHTML = engHtml();
+  };
+
+  /* more mail (3.87): two of these a week besides the three regulars. key: [from, text, choices] */
+  const MAIL = {
+    cousin: ['Little cousin', 'Everybody at school says you are not really my cousin. Can you send a video?', [['Send the video', { fol: 0.004 }, 'Tell them I said hi. Video coming.'], ['After practice', {}, 'After practice, promise.']]],
+    hs: ['Your old coach', 'Saw the game. You still do that thing I told you to fix. Proud of you anyway.', [['Thank him', { xp: 40 }, 'You taught me all of it, Coach.'], ['Ask what to fix', { xp: 60, hype: -1 }, 'Tell me what you saw. I will work on it.']]],
+    feature: ['Team reporter', 'Got five minutes for a feature this week?', [['Do the feature', { hype: 3, fol: 0.006 }, 'Five minutes. After practice.'], ['Game prep first', { trust: 1 }, 'Not this week. Game prep.']]],
+    youth: ['Youth league', 'Would you record a hello for our kids before Saturday’s games?', [['Record it', { fol: 0.008, hype: 1 }, 'Recording it tonight. Tell them to have fun.'], ['Send signed gear', { fol: 0.004 }, 'Sending a box of signed gear.']]],
+    roomie: ['College roommate', 'I have you in fantasy this week. No pressure. (Pressure.)', [['Start me', { hype: 2 }, 'Start me. Trust me.'], ['Bench me', {}, 'Bench me. I dare you.']]],
+    equip: ['Equipment manager', 'New cleats came in. Want to break them in at walkthrough?', [['Break them in', { xp: 30 }, 'Leave them at my locker.'], ['Keep the old pair', {}, 'I am keeping the old pair. Superstition.']]],
+    dad: ['Dad', 'Your mother made me learn how to text. Good game.', [['Call him', { xp: 40 }, 'Calling you now.'], ['Thumbs up', {}, '👍']]],
+    dog: ['A fan', 'Named my dog after you. He does not listen either.', [['Ask for a picture', { fol: 0.004 }, 'I need to see this dog.'], ['Laugh', {}, '😂']]],
+    kid: ['A young fan', 'I wear your number in my league. Any advice for my first game?', [['Write back', { fol: 0.006, hype: 1 }, 'Have fun and play fast. Tell me how it goes.'], ['Send a heart', {}, '❤️']]],
+    charity: ['Food bank', 'We are packing boxes on your day off. Could you stop by?', [['Stop by', { fol: 0.008, trust: 1 }, 'I will be there. Save me an apron.'], ['Send a donation', { fol: 0.003 }, 'Cannot make it. Sending a donation.']]],
+  };
+
   /* a message answered: [label, effect, what you write back] for each sender */
   function dmChoices(m) {
     const so = social(), mate = so.mates.find(x => `${x.first} ${x.last}` === m.from), p = partner(), last = C.log[C.log.length - 1];
@@ -2035,6 +2074,7 @@
     if (m.from === 'Mom') return [['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.'], ['Send a heart', {}, '\u2764\ufe0f']];
     if (m.from === 'Your agent') return good ? [['Find me a deal', { hype: 3 }, 'Let\u2019s get a brand on board. I am ready.'], ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.']]
       : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.'], ['Not now', {}, 'Not now.']];
+    if (m.k && MAIL[m.k]) return MAIL[m.k][2];
     if (C.rival && m.from === C.rival.name) return [['See you there', { hype: 3 }, 'See you there.'], ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)'], ['Leave on read', {}, '']];
     if (mate) return [[won ? 'I will be there' : 'I\u2019m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn\u2019t miss it.' : 'I\u2019m in. Let\u2019s fix it.'], ['Need a day', {}, 'Need a day off. Next time.']];
     return [];
@@ -2152,7 +2192,11 @@
       out.push({ from: `${mate.first} ${mate.last}`, text: 'Rookie. Playbook. Tonight. See you at the facility.', wk });
     }
     if (next && C.rival && C.rival.team === nextOpp()) out.unshift({ from: C.rival.name, text: anyOf(['See you Sunday. Bring your best, you will need it.', 'Hope you are ready. I am.']), wk });
-    so.dms = out.concat(so.dms || []).slice(0, 10);
+    if (last) {
+      const had = new Set((so.dms || []).map(m => m.k)), keys = Object.keys(MAIL).filter(k => !had.has(k)).sort(() => Math.random() - 0.5).slice(0, 2);
+      keys.forEach(k => out.push({ from: MAIL[k][0], text: MAIL[k][1], wk, k }));
+    }
+    so.dms = out.concat(so.dms || []).slice(0, 14);
     so.dmKey = pracKey();
     persist();
     return so.dms;
@@ -2180,7 +2224,7 @@
     else if (socTab === 'rec') body = so.quotes.length ? `<ul class="quotes">${so.quotes.map(q => `<li><span class="tone t-${q.tone}">${PG.media.TONE[q.tone] || q.tone}</span>“${esc(q.q)}”<small>${esc(q.wk)}</small></li>`).join('')}</ul>`
       : '<p class="note">Your answers at the podium and at media day are kept here.</p>';
     else if (socTab === 'dm') body = `<div class="chat">${dms().map((m, i) => {
-      const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
+      const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : m.k ? '#3f6f8f' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
       const ch = m.ans == null && m.wk === LG.short(C) ? dmChoices(m) : [];
       return `<div class="msg"><span class="av" style="--c:${col};color:${PG.inkOn(col)}">${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p>${ch.length ? `<div class="dmr">${ch.map(([l], k) => `<button data-dm="${i}:${k}">${esc(l)}</button>`).join('')}</div>` : ''}</div></div>`
         + (m.re ? `<div class="msg me"><div><p>${esc(m.re)}</p></div></div>` : m.ans != null ? '<div class="msg me"><div><p class="seen">Read</p></div></div>' : '');
@@ -2196,6 +2240,7 @@
   ${calloutHtml()}${offerHtml()}
   <div class="sact"><button class="sa${liveOk ? '' : ' off'}" id="golive"${liveOk ? '' : ' disabled'}><b><i class="lvdot"></i>Go live</b><small>${liveOk ? 'Fan Q&A' : so.live === pracKey() ? 'Done this week' : 'After your first game'}</small></button>
   <button class="sa" data-st="feed"><b>${left}</b><small>Replies left</small></button><button class="sa" data-st="dm"><b>${unread}</b><small>To answer</small></button></div>
+  ${C.log.length ? engHtml() : ''}
   ${so.posted !== pracKey() ? `<div class="spost"><small>Post something \u00b7 once a week</small><div class="pst5"><button data-sp="fans" aria-label="Thank the fans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.400C19 15.600 12 20 12 20z"/></svg><span>Thank fans</span></button><button data-sp="hype" aria-label="${C.phase === 'done' ? 'Stay hungry' : 'Hype the next game'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/></svg><span>${C.phase === 'done' ? 'Hungry' : 'Hype'}</span></button><button data-sp="mate" aria-label="Shout out a teammate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.500" cy="8.500" r="3"/><circle cx="16.500" cy="10" r="2.400"/><path d="M3 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M15 14.600c3 0 5.500 1.600 5.500 4.400"/></svg><span>Shout out</span></button><button data-sp="pic" aria-label="Post a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 6h6l1.500 2H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg><span>Photo</span></button><button data-sp="poll" aria-label="Run a poll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Poll</span></button></div></div>` : ''}
   <div class="seg stab">${st('feed', 'Mentions')}${st('dm', `Messages${unread ? ' \u00b7 ' + unread : ''}`)}${st('rec', 'On the record')}${st('deals', 'Partners')}</div>${body}`;
   }

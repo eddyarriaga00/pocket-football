@@ -555,7 +555,8 @@
         top.hot = true;
       }
     }
-    return out.concat(pool);
+    const md = t === 'great' || t === 'good' ? 'g' : t === 'bad' ? 'b' : 'm';  // how the comments under each post lean (thread)
+    return out.concat(pool).map(p => (p.kind === 'trend' ? p : Object.assign(p, { md })));
   }
 
   /* ---------- the press conference ----------
@@ -1101,6 +1102,151 @@
     return '';
   }
 
+
+  /* ---------- the comments under a post ----------
+     Every post has a thread: the replies saved with it, then comments written here when the thread is first opened.
+     They are made from the post's id, so a post shows the same comments every time and none of them is saved; what
+     is saved on the post is small: your quick comment (mc), the comments you liked (cl), a repost (rtd), and whether
+     its author noticed you (nt). How the comments lean follows the week (md, set in reaction) and who posted. */
+  const CM = {
+    pos: ['{L} is different.', 'Been saying this since camp.', 'Say it louder for the people in the back.', 'This aged well already.', 'Protect {L} at all costs.', 'Best in the league at what he does. Argue with a wall.', 'I was at the game. Louder in person.', 'My group chat has not stopped.', 'Frame this post.', '{C} stand up.', 'Jersey ordered. No regrets.', 'He does this every week and people still act surprised.', 'Facts only.', 'Screenshotting for later.', 'Put him on the cover.', 'The {T} got a good one.', 'Watching {L} is worth the ticket alone.', 'W post.', 'No notes.', 'My kid wants to be {L} for Halloween.', 'Tell the league.', 'Could not have said it better.', 'Give him his flowers now.', 'Real ones knew.', 'Him.', 'Appointment viewing every week.', 'Whole city is up right now.', 'I rewound it four times.', '💯💯', '🔥🔥🔥', '🐐'],
+    neg: ['Overrated. There, I said it.', 'One game. Relax.', 'Let me see it against a real defense.', 'Y’all crown people fast.', 'A box score never blocked anybody.', 'Call me when he does it in January.', 'Mid.', 'Hype train is loud this week.', 'Wake me up when it matters.', 'Not sold. Sorry.', 'He had help. A lot of help.', 'Cool. Do it again.', 'I have seen better on a Tuesday.', 'This is going to age badly.', 'Saving this post for later.', 'Ratio incoming.', 'Schedule has been soft.', 'The {T} always look good until they do not.', 'Slow down, everybody.', '🥱', '🧢'],
+    def: ['One bad day. Breathe.', 'He will be fine. Bookmark it.', 'Fair weather fans in here.', 'Still my guy.', 'Everybody has one of these.', 'Loud today. Quiet next week.', 'Still believe.', 'Next week is the one.', 'He is close. You can see it.', 'Solid. Build on it.', 'Not worried even a little.', 'Y’all were cheering last week.', 'Riding with {L} either way.', 'Long season. Relax.', 'I trust the work.'],
+    pile: ['The bench is right there.', 'That was rough.', 'Not the guy. Never was.', 'Somebody had to say it.', 'Back to the film room.', 'Hard to defend that one.', 'I want my Sunday back.', 'We deserve better than that.', 'The {T} cannot win like this.', 'Yikes.', 'Tough watch.', '📉', '😬'],
+    any: ['Is it Sunday yet?', 'Who else is refreshing this all night?', 'The comments are better than the game.', 'I just came for the replies. 🍿', 'Somebody tag the coach.', 'Bold post.', 'The refs had a day too, nobody talking about it.', 'Fantasy managers punching the air right now.', 'Need the full game film.', 'Following for updates.', 'Football is back and I am unwell.', '👀', '😂😂'],
+    press: ['Good reporting.', 'Thanks for the update.', 'Need the full quotes.', 'Any injury news?', 'First with it, as usual.'],
+    analyst: ['Great breakdown.', 'The tape does not lie.', 'Do a full film thread on this.', 'Disagree, but I respect the tape.', 'This is why I follow you.'],
+    mate: ['The locker room is tight. Love it.', 'Teammates like this win games.', 'Captain stuff.', 'That is a real team right there.'],
+    rival: ['🍿', 'The rematch cannot come soon enough.', 'Living in his head rent free.', 'Talk is cheap.', 'Best rivalry in the league.', 'Scoreboard.', 'Somebody is nervous.', 'Save it for Sunday.'],
+    brand: ['Take my money.', 'Need this in my size.', 'Ad of the year.', 'More of this, please.'],
+    stat: ['Numbers do not lie.', 'On pace for what, exactly? Somebody do the math.', 'Bookmark.', 'That is a silly number.'],
+    best: ['Numbers do not lie.', 'Bookmark.', 'Put it in the record book.'],
+    team: ['Admin is cooking.', 'Post the highlights already.', 'Best account in the league.', 'Wallpaper when?'],
+    legend: ['When HE says it, listen.', 'Game recognizes game.', 'Legend.', 'That is high praise.'],
+    me: ['HE POSTED.', 'Notifications on for this.', 'Captain.', 'Never delete this.', 'Reply to me {L} 🙏', 'We ride with you.', 'Lock in.', 'Post more.', 'First.', 'Not first. Still here.', 'Love from {C}.', 'Saw this before my alarm went off.', 'Liked before I read it.', 'The {T} social team could never.'],
+    /* an argument: the second line answers the first. [how the first leans, first, answer] */
+    pairs: [['n', 'Overrated.', 'Watch a full game before you type.'], ['n', 'He had help.', 'So does everybody. That is the sport.'], ['n', 'Mid.', 'Your team would trade half its roster for him.'], ['p', 'Best in the league.', 'Top five. Let us not get silly.'], ['n', 'Not sold.', 'Nobody asked you to buy.'], ['p', 'Jersey ordered.', 'Same. Sold out in my size already.'], ['n', 'Call me in January.', 'Leave your number, then.'], ['n', 'The hype train is loud.', 'Then get off at the next stop.'], ['p', 'Was at the game.', 'Jealous. How loud was it?'], ['p', 'He is HIM.', 'And it is not up for debate.'],
+      ['b', 'Bench him.', 'After one game? Be serious.'], ['b', 'Told you all.', 'You say that every week until you are wrong.'], ['b', 'Not the guy.', 'Check back in a month.'], ['b', 'That was hard to watch.', 'Then look away. He will be back.'], ['b', 'Trade him.', 'For who? Be specific.'], ['b', 'Fraud watch.', 'Loudest people after one bad week.'], ['b', 'I am done with this team.', 'See you next Sunday, same seat.']],
+    /* the author sees that you liked, reposted or commented */
+    seen: { mine: ['{L} SAW THIS. I can retire.', 'Not {L} in my notifications 😭', 'Screenshot. Framed. Hung up.', 'Day made. Go {T}.', 'HE SAW IT. Tell my family.'], other: ['Why is {L} in my mentions 😳', 'He saw it. I stand by it.', 'OK, respect for showing up.', 'Did not expect {L} to read this.'], mate: ['My guy.', '💪', 'Always.'], analyst: ['Appreciate it, {L}.', 'Keep giving me tape like that.'], press: ['Thanks for reading, {L}.'], rival: ['Stay out of my notifications.', 'Noted.'], any: ['Appreciate you, {L}.'] },
+    /* a fan under your own quick comment */
+    quick: ['{L} is in the comments!!', 'He really said that 😂', 'A player in the replies. Love it here.', 'Screenshot before he deletes it.', 'The man himself.'],
+  };
+  const QUICK = ['🔥', '💯', '😂', '👀', '🙏'];
+  const strHash = str => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return h >>> 0;
+  };
+  const seeded = a => () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const THREADS = new Map(), OPEN = new Set();
+  const me = () => (PG.career && PG.career.data) || null;
+  const namesOf = (C, r) => {
+    const T = C && TEAMS[C.team];
+    return { L: C ? (NICK && r() < 0.3 ? NICK : lastOf(C.name)) : 'him', T: T ? T.name : 'team', C: T ? T.city : 'town' };
+  };
+  /* someone in the comments: a fan of your team, or of another one (or of nobody) */
+  function commenter(r, mine, C) {
+    const pick = a => a[Math.floor(r() * a.length)], first = pick(FIRST), nn = 10 + Math.floor(r() * 89), own = C && TEAMS[C.team];
+    let t = mine ? own : null;
+    if (!mine && r() < 0.6) {
+      const ks = Object.keys(TEAMS).filter(k => TEAMS[k] !== own);
+      t = TEAMS[pick(ks)];
+    }
+    if (!t) return { who: `${first} ${pick(PG.NAMES)[0]}.`, at: `${first.toLowerCase()}${nn}`, col: '#4d5d7a' };
+    const v = Math.floor(r() * 6), f = first.toLowerCase(), ab = t.ab.toLowerCase(), nm = t.name.toLowerCase().replace(/[^a-z]/g, ''), last = pick(PG.NAMES);
+    const [who, at] = [[`${first} ${last[0]}.`, `${f}_${ab}${nn}`], [`${first} | ${t.name}`, `${nm}fan${nn}`], [`${t.ab} ${first}`, `${f}${ab}`], [`${first} ${last}`, `${f}${last.toLowerCase()}${nn}`], [`${t.city} ${first}`, `${f}_in_${t.city.toLowerCase().replace(/[^a-z]/g, '')}`], [`${first}`, `${f}.${nm}`]][v];
+    return { who, at, col: t.c1 };
+  }
+  function thread(p) {
+    let th = THREADS.get(p.id);
+    if (th) return th;
+    if (THREADS.size > 300) THREADS.clear();
+    const C = me(), r = seeded(strHash('th' + p.id)), x = namesOf(C, r), used = new Set(), own = C && TEAMS[C.team];
+    const md = p.md || 'm', mineP = p.kind === 'me', foe = p.kind === 'rival' || (p.kind === 'fan' && own && p.col !== own.c1 && p.col !== '#4d5d7a');
+    const pPos = mineP ? 0.86 : foe ? 0.45 : md === 'g' ? 0.74 : md === 'b' ? 0.36 : 0.55;
+    const base = Math.max(1, p.likes || 1), n = Math.max(3, Math.min(10, Math.round(3 + Math.log10(1 + (p.rep || 0)) * 2.2 + r() * 2)) - Math.min(3, (p.replies || []).length));
+    let m = 2 + r() * 6;
+    th = [];
+    const add = (text, pos, to) => {
+      if (!text || used.has(text)) return null;
+      used.add(text);
+      const c = Object.assign(commenter(r, pos, C), { text: fill(text, x), likes: Math.round(base * (0.002 + r() * r() * 0.05)) + Math.floor(r() * 5), ago: ago(m) });
+      if (to) c.to = to.at;
+      m += 1 + r() * 7;
+      th.push(c);
+      return c;
+    };
+    const from = a => a[Math.floor(r() * a.length)];
+    const own1 = CM[p.kind];
+    if (own1 && r() < 0.7) add(from(own1), true);
+    const pairs = CM.pairs.filter(q => (md === 'b' && !mineP ? q[0] === 'b' : q[0] !== 'b'));
+    const pairAt = r() < 0.5 ? 1 + Math.floor(r() * 2) : -1;
+    let guard = 0;
+    while (th.length < n && guard++ < 60) {
+      if (th.length === pairAt) {
+        const q = from(pairs), a = add(q[1], q[0] === 'p');
+        if (a) add(q[2], q[0] !== 'p', a);
+        continue;
+      }
+      const pos = r() < pPos, k = r();
+      if (k < 0.14) add(from(CM.any), pos);
+      else if (own1 && k < 0.3) add(from(own1), true);
+      else if (mineP && pos) add(from(k < 0.65 ? CM.me : CM.pos), true);
+      else if (md === 'b' && !mineP) add(from(pos ? CM.def : CM.pile), pos);
+      else if (md === 'm' && pos && k < 0.6) add(from(CM.def), true);
+      else add(from(pos ? CM.pos : CM.neg), pos);
+    }
+    THREADS.set(p.id, th);
+    return th;
+  }
+  /* the author's own line once he has noticed you, and the fan under your quick comment */
+  function seenBy(p) {
+    const C = me(), r = seeded(strHash('nt' + p.id)), own = C && TEAMS[C.team];
+    const k = p.kind === 'fan' ? (own && p.col === own.c1 ? 'mine' : 'other') : CM.seen[p.kind] ? p.kind : 'any', a = CM.seen[k];
+    return { who: p.who, at: p.at, col: p.col, pic: p.pic, ver: p.ver, text: fill(a[Math.floor(r() * a.length)], namesOf(C, r)), ago: 'now', by: 1 };
+  }
+  function quickPair(p) {
+    const C = me(), r = seeded(strHash('qc' + p.id)), T = C && TEAMS[C.team];
+    const mine = { who: C ? C.name : 'You', at: C ? lastOf(C.name).toLowerCase() + C.num : 'you', col: T ? T.c1 : '#334155', pic: C ? [C.team, C.num, 1, 'me'] : null, ver: true, text: QUICK[p.mc] || QUICK[0], ago: 'now', me: 1 };
+    const fanC = Object.assign(commenter(r, true, C), { text: fill(CM.quick[Math.floor(r() * CM.quick.length)], namesOf(C, r)), ago: 'now', to: mine.at });
+    return [mine, fanC];
+  }
+  const willNotice = p => p.kind !== 'me' && seeded(strHash('wn' + p.id))() < (p.kind === 'fan' || p.kind === 'mate' ? 0.6 : p.kind === 'rival' ? 0.5 : 0.3);
+  function cmHtml(p, c, i) {
+    const on = i != null && (p.cl || []).includes(i), likes = (c.likes || 0) + (on ? 1 : 0);
+    return `<div class="cm${c.me ? ' me' : ''}${c.by ? ' by' : ''}">${avHtml(c)}<div><div class="ch"><b>${esc(c.who)}</b>${c.ver ? '<i class="ver" aria-label="verified"></i>' : ''}<span>@${esc(c.at)} · ${esc(c.ago || 'now')}</span></div><p>${c.to ? `<i class="to">@${esc(c.to)}</i> ` : ''}${esc(c.text)}</p></div>`
+      + (i != null ? `<button class="cl${on ? ' on' : ''}" data-cl="${p.id}:${i}" aria-label="${on ? 'Liked' : 'Like'} this comment, ${likes} likes" aria-pressed="${on}">${ICON.like}${short(likes)}</button>` : '') + '</div>';
+  }
+  /* the open thread: saved replies, your quick comment, the author if he noticed, the comments, the quick-comment row */
+  function threadHtml(p) {
+    const th = thread(p), saved = (p.replies || []).map(r => postHtml(r, true)).join('');
+    const shown = (p.replies || []).length + th.length + (p.mc != null ? 2 : 0) + (p.nt ? 1 : 0), more = Math.max(0, (p.rep || 0) - shown);
+    return `<div class="reps open">${saved}${p.mc != null ? quickPair(p).map(c => cmHtml(p, c)).join('') : ''}${p.nt ? cmHtml(p, seenBy(p)) : ''}${th.map((c, i) => cmHtml(p, c, i)).join('')}`
+      + (more ? `<small class="cmore">+${short(more)} more</small>` : '')
+      + (p.mc == null && me() ? `<div class="qcb" role="group" aria-label="Comment">${QUICK.map((q, k) => `<button data-qc="${p.id}:${k}" aria-label="Comment ${q}">${q}</button>`).join('')}</div>` : '') + '</div>';
+  }
+  /* liked, reposted or commented on for the first time: counts once toward the week (career.js), and the author may notice */
+  function touched(p) {
+    let saw = false;
+    if (!p.nt && willNotice(p)) {
+      p.nt = 1;
+      p.rep = (p.rep || 0) + 1;
+      OPEN.add(p.id);
+      saw = true;
+    }
+    if (!p.eg) {
+      p.eg = 1;
+      if (media.onTouch) media.onTouch(p);
+    }
+    return saw;
+  }
+
   /* posts on the page by id, so a tap on a heart or a poll finds the post it belongs to (career.js saves them) */
   const LIVE = new Map();
   let uid = 0;
@@ -1109,13 +1255,14 @@
     if (!p.id) p.id = Date.now().toString(36) + (uid++).toString(36);
     if (LIVE.size > 600) LIVE.clear();
     LIVE.set(p.id, p);
-    const likes = p.likes + (p.liked ? 1 : 0);
+    const likes = p.likes + (p.liked ? 1 : 0), open = !reply && OPEN.has(p.id);
     return `<div class="post${reply ? ' re' : ''}${p.hot ? ' hot' : ''}${p.card ? ' hasc' : ''} k-${p.kind}" data-pid="${p.id}">${avHtml(p)}<div class="pbody">`
       + `<div class="phd"><b>${esc(p.who)}</b>${p.ver ? '<i class="ver" aria-label="verified"></i>' : ''}<span>@${esc(p.at)} · ${esc(p.ago || 'now')}</span></div>${p.bio ? `<div class="bio">${esc(p.bio)}</div>` : ''}`
-      + `<p>${esc(p.text)}</p>${cardHtml(p)}<div class="pmeta"><span aria-label="${p.rep} replies">${ICON.rep}${short(p.rep)}</span><span aria-label="${p.rt} reposts">${ICON.rt}${short(p.rt)}</span>`
+      + `<p>${esc(p.text)}</p>${cardHtml(p)}<div class="pmeta">${reply ? `<span aria-label="${p.rep} replies">${ICON.rep}${short(p.rep)}</span><span aria-label="${p.rt} reposts">${ICON.rt}${short(p.rt)}</span>`
+        : `<button class="lk cmb${open ? ' on' : ''}" data-cm="${p.id}" aria-expanded="${open}" aria-label="${p.rep} comments">${ICON.rep}${short(p.rep)}</button>` + (p.kind === 'me' ? `<span aria-label="${p.rt} reposts">${ICON.rt}${short(p.rt)}</span>` : `<button class="lk rtb${p.rtd ? ' on' : ''}" data-rtp="${p.id}" aria-pressed="${!!p.rtd}" aria-label="${p.rtd ? 'Reposted' : 'Repost'}, ${p.rt + (p.rtd ? 1 : 0)} reposts">${ICON.rt}${short(p.rt + (p.rtd ? 1 : 0))}</button>`)}`
       + `<button class="lk${p.liked ? ' on' : ''}" data-like="${p.id}" aria-label="${p.liked ? 'Liked' : 'Like'}, ${likes} likes" aria-pressed="${!!p.liked}">${ICON.like}${short(likes)}</button>${!reply && media.canReply && media.canReply(p) ? `<button class="lk rpb${p.reOpen ? ' on' : ''}" data-rp="${p.id}" aria-expanded="${!!p.reOpen}">${ICON.rep}Reply</button>` : ''}${p.hot ? '<em>viral</em>' : ''}</div>`
       + (!reply && p.reOpen && media.canReply && media.canReply(p) ? `<div class="rch">${media.replyTones(p).map(([k, l]) => `<button data-rt="${p.id}" data-k="${k}">${esc(l)}</button>`).join('')}</div>` : '')
-      + (p.replies && p.replies.length && !reply ? `<div class="reps">${postHtml(p.replies[0], true)}${p.replies.length > 1 ? `<details class="morer"><summary>${p.replies.length - 1} more repl${p.replies.length > 2 ? 'ies' : 'y'}</summary>${p.replies.slice(1).map(r => postHtml(r, true)).join('')}</details>` : ''}</div>` : '') + '</div></div>';  // one reply shown, the rest folded
+      + (reply ? '' : open ? threadHtml(p) : p.replies && p.replies.length ? `<div class="reps">${postHtml(p.replies[0], true)}<button class="morec" data-cm="${p.id}">More comments</button></div>` : '') + '</div></div>';  // closed: one reply shown; open: the whole thread
   }
 
   /* one listener for every feed on every screen: like (or unlike) a post, vote in a poll */
@@ -1136,13 +1283,41 @@
       }
       return;
     }
+    const th = e.target.closest && e.target.closest('[data-cm],[data-rtp],[data-cl],[data-qc]');
+    if (th) {
+      const d = th.dataset, key = d.cm || d.rtp || d.cl || d.qc, q = LIVE.get(key.split(':')[0]), n = +key.split(':')[1];
+      if (!q) return;
+      let snd = 'tick';
+      if (d.cm) OPEN[OPEN.has(q.id) ? 'delete' : 'add'](q.id);
+      else if (d.rtp) {
+        q.rtd = !q.rtd;
+        if (q.rtd && touched(q)) snd = 'chime';
+      } else if (d.cl) {
+        const cl = q.cl || [];
+        q.cl = cl.includes(n) ? cl.filter(v => v !== n) : cl.concat(n);
+        if (q.cl.length) touched(q);
+        else delete q.cl;
+        if (cl.length < (q.cl || []).length) snd = 'chime';
+      } else if (q.mc == null) {
+        q.mc = n;
+        q.rep = (q.rep || 0) + 2;
+        touched(q);
+        snd = 'chime';
+      }
+      const el = th.closest('.post:not(.re)');
+      if (el) el.outerHTML = postHtml(q, false);
+      if (PG.snd) PG.snd(snd);
+      if (!d.cm && media.onChange) media.onChange();
+      return;
+    }
     const lk = e.target.closest && e.target.closest('[data-like]'), vt = e.target.closest && e.target.closest('[data-vote]');
     const p = LIVE.get((lk || vt || {}).dataset ? (lk || vt).dataset.like || (lk || vt).dataset.vote : '');
     if (!p) return;
     if (lk) {
       p.liked = !p.liked;
-      const el = lk.closest('.post');
-      el.outerHTML = postHtml(p, el.classList.contains('re'));
+      const el = lk.closest('.post'), sub = el.classList.contains('re');
+      if (p.liked && !sub) touched(p);
+      el.outerHTML = postHtml(p, sub);
       if (PG.snd) PG.snd(p.liked ? 'chime' : 'tick');
     } else if (p.card && p.card.v == null) {
       p.card.v = +vt.dataset.o;
@@ -1169,5 +1344,5 @@
     return stamp(out);
   }
 
-  const media = PG.media = { nick: n => (NICK = String(n || "").trim()), tagMem, dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST };
+  const media = PG.media = { nick: n => (NICK = String(n || "").trim()), tagMem, dealPosts, reaction, press, mediaDay, quoteReaction, coachOnPress, buzzOf, postHtml, short, stamp, TONE, lastOf, FIRST, thread };
 })();

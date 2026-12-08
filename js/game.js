@@ -9777,6 +9777,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.87', 'December 2026', ['Career, Social tab: every post now has comments. Tap the comment count to open them, like a comment, or drop a quick comment of your own and a fan answers.', 'Repost a post with the repost button. Like, repost or comment and the person who posted may notice and write back.', 'Stay active: interact with eight posts in a week and your hype and followers go up a little. A row of dots on the Social tab fills as you go.', 'Two more messages arrive each week, from family, fans, an old coach and others, each with a choice to make.']],
     ['3.86', 'December 2026', ['Some stadiums are open at the ends, with a view of the city skyline beyond the end zones.']],
     ['3.85', 'December 2026', ['Stadiums have a row of glass suites between the decks, lit up at night.', 'Some stadiums now have a roof canopy over the upper deck with a ring of floodlights instead of light towers.']],
     ['3.84', 'December 2026', ['The league\'s other scores show the teams\' helmets.']],
