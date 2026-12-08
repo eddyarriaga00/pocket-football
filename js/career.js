@@ -2055,28 +2055,28 @@
 
   /* more mail (3.87): two of these a week besides the three regulars. key: [from, text, choices] */
   const MAIL = {
-    cousin: ['Little cousin', 'Everybody at school says you are not really my cousin. Can you send a video?', [['Send the video', { fol: 0.004 }, 'Tell them I said hi. Video coming.'], ['After practice', {}, 'After practice, promise.']]],
-    hs: ['Your old coach', 'Saw the game. You still do that thing I told you to fix. Proud of you anyway.', [['Thank him', { xp: 40 }, 'You taught me all of it, Coach.'], ['Ask what to fix', { xp: 60, hype: -1 }, 'Tell me what you saw. I will work on it.']]],
-    feature: ['Team reporter', 'Got five minutes for a feature this week?', [['Do the feature', { hype: 3, fol: 0.006 }, 'Five minutes. After practice.'], ['Game prep first', { trust: 1 }, 'Not this week. Game prep.']]],
-    youth: ['Youth league', 'Would you record a hello for our kids before Saturday’s games?', [['Record it', { fol: 0.008, hype: 1 }, 'Recording it tonight. Tell them to have fun.'], ['Send signed gear', { fol: 0.004 }, 'Sending a box of signed gear.']]],
-    roomie: ['College roommate', 'I have you in fantasy this week. No pressure. (Pressure.)', [['Start me', { hype: 2 }, 'Start me. Trust me.'], ['Bench me', {}, 'Bench me. I dare you.']]],
-    equip: ['Equipment manager', 'New cleats came in. Want to break them in at walkthrough?', [['Break them in', { xp: 30 }, 'Leave them at my locker.'], ['Keep the old pair', {}, 'I am keeping the old pair. Superstition.']]],
-    dad: ['Dad', 'Your mother made me learn how to text. Good game.', [['Call him', { xp: 40 }, 'Calling you now.'], ['Thumbs up', {}, '👍']]],
-    dog: ['A fan', 'Named my dog after you. He does not listen either.', [['Ask for a picture', { fol: 0.004 }, 'I need to see this dog.'], ['Laugh', {}, '😂']]],
-    kid: ['A young fan', 'I wear your number in my league. Any advice for my first game?', [['Write back', { fol: 0.006, hype: 1 }, 'Have fun and play fast. Tell me how it goes.'], ['Send a heart', {}, '❤️']]],
-    charity: ['Food bank', 'We are packing boxes on your day off. Could you stop by?', [['Stop by', { fol: 0.008, trust: 1 }, 'I will be there. Save me an apron.'], ['Send a donation', { fol: 0.003 }, 'Cannot make it. Sending a donation.']]],
+    cousin: ['Little cousin', 'Everybody at school says you are not really my cousin. Can you send a video?', [['Send the video', { fol: 0.004 }, 'Tell them I said hi. Video coming.', 'THEY BELIEVE ME NOW'], ['After practice', {}, 'After practice, promise.', 'ok but do not forget!!']]],
+    hs: ['Your old coach', 'Saw the game. You still do that thing I told you to fix. Proud of you anyway.', [['Thank him', { xp: 40 }, 'You taught me all of it, Coach.', 'Go get the next one, kid.'], ['Ask what to fix', { xp: 60, hype: -1 }, 'Tell me what you saw. I will work on it.', 'Calling you tonight. Bring a notebook.']]],
+    feature: ['Team reporter', 'Got five minutes for a feature this week?', [['Do the feature', { hype: 3, fol: 0.006 }, 'Five minutes. After practice.', 'Perfect. I will bring the mic.'], ['Game prep first', { trust: 1 }, 'Not this week. Game prep.', 'Fair enough. Next week?']]],
+    youth: ['Youth league', 'Would you record a hello for our kids before Saturday’s games?', [['Record it', { fol: 0.008, hype: 1 }, 'Recording it tonight. Tell them to have fun.', 'The kids are going to lose it. Thank you!'], ['Send signed gear', { fol: 0.004 }, 'Sending a box of signed gear.', 'That means the world. Thank you!']]],
+    roomie: ['College roommate', 'I have you in fantasy this week. No pressure. (Pressure.)', [['Start me', { hype: 2 }, 'Start me. Trust me.', 'Starting you. Do not embarrass me.'], ['Bench me', {}, 'Bench me. I dare you.', 'Now I HAVE to start you.']]],
+    equip: ['Equipment manager', 'New cleats came in. Want to break them in at walkthrough?', [['Break them in', { xp: 30 }, 'Leave them at my locker.', 'They will be waiting.'], ['Keep the old pair', {}, 'I am keeping the old pair. Superstition.', 'Superstition respected.']]],
+    dad: ['Dad', 'Your mother made me learn how to text. Good game.', [['Call him', { xp: 40 }, 'Calling you now.', 'Phone is ringing. Is that you?'], ['Thumbs up', {}, '👍']]],
+    dog: ['A fan', 'Named my dog after you. He does not listen either.', [['Ask for a picture', { fol: 0.004 }, 'I need to see this dog.', 'Sending it now. He is asleep on your jersey.'], ['Laugh', {}, '😂', 'He says woof.']]],
+    kid: ['A young fan', 'I wear your number in my league. Any advice for my first game?', [['Write back', { fol: 0.006, hype: 1 }, 'Have fun and play fast. Tell me how it goes.', 'THANK YOU!! I will!!'], ['Send a heart', {}, '❤️']]],
+    charity: ['Food bank', 'We are packing boxes on your day off. Could you stop by?', [['Stop by', { fol: 0.008, trust: 1 }, 'I will be there. Save me an apron.', 'The apron has your number on it.'], ['Send a donation', { fol: 0.003 }, 'Cannot make it. Sending a donation.', 'Thank you. It feeds a lot of families.']]],
   };
 
-  /* a message answered: [label, effect, what you write back] for each sender */
+  /* a message answered: [label, effect, what you write back, what they write back] for each sender */
   function dmChoices(m) {
     const so = social(), mate = so.mates.find(x => `${x.first} ${x.last}` === m.from), p = partner(), last = C.log[C.log.length - 1];
     const won = last && last.us > last.them, good = last && 'AB'.includes(String(last.grade)[0]);
-    if (m.from === 'Mom') return [['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.'], ['Send a heart', {}, '\u2764\ufe0f']];
-    if (m.from === 'Your agent') return good ? [['Find me a deal', { hype: 3 }, 'Let\u2019s get a brand on board. I am ready.'], ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.']]
-      : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.'], ['Not now', {}, 'Not now.']];
+    if (m.from === 'Mom') return [['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.', 'Good. I am making your favorite on Sunday.'], ['Send a heart', {}, '\u2764\ufe0f', '\u2764\ufe0f\u2764\ufe0f\u2764\ufe0f']];
+    if (m.from === 'Your agent') return good ? [['Find me a deal', { hype: 3 }, 'Let\u2019s get a brand on board. I am ready.', 'On it. Keep playing like that.'], ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.', 'That is why teams like you.']]
+      : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.', 'I know you will.'], ['Not now', {}, 'Not now.', 'Understood. I am here.']];
     if (m.k && MAIL[m.k]) return MAIL[m.k][2];
-    if (C.rival && m.from === C.rival.name) return [['See you there', { hype: 3 }, 'See you there.'], ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)'], ['Leave on read', {}, '']];
-    if (mate) return [[won ? 'I will be there' : 'I\u2019m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn\u2019t miss it.' : 'I\u2019m in. Let\u2019s fix it.'], ['Need a day', {}, 'Need a day off. Next time.']];
+    if (C.rival && m.from === C.rival.name) return [['See you there', { hype: 3 }, 'See you there.', '\ud83d\udc40'], ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)', 'Really? OK. Sunday.'], ['Leave on read', {}, '']];
+    if (mate) return [[won ? 'I will be there' : 'I\u2019m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn\u2019t miss it.' : 'I\u2019m in. Let\u2019s fix it.', 'My guy. \ud83d\udcaa'], ['Need a day', {}, 'Need a day off. Next time.', 'All good. Rest up.']];
     return [];
   }
   function answerDm(i, k) {
@@ -2087,10 +2087,26 @@
     applyEff(ch[1]);
     m.ans = k;
     m.re = ch[2];
+    if (ch[3] && !noLive()) {
+      /* they write back in real time: typing for a moment, then the line (3.89) */
+      m.fb = ch[3];
+      dmTyping = m;
+      clearTimeout(dmTimer);
+      dmTimer = setTimeout(() => {
+        dmTyping = null;
+        if (redrawSoc && scr.querySelector('.chat')) {
+          redrawSoc();
+          PG.snd('tick');
+        }
+      }, 1500 + ch[3].length * 28);
+    } else if (ch[3]) m.fb = ch[3];
     persist();
     PG.snd('tick');
     PG.toast(effSay(ch[1]));
   }
+  let dmTyping = null, dmTimer = null;  // the message whose sender is typing an answer right now
+  const noLive = () => !!(window.PG_TEST || PG.AUTO || PG.QUIET);
+  const TYPING = '<i class="typ" role="img" aria-label="typing"><i></i><i></i><i></i></i>';
 
   /* ---------- going live ----------
      Three fan questions, three ways to answer each. The stream grows when an answer lands and thins out when it does
@@ -2196,6 +2212,10 @@
       const had = new Set((so.dms || []).map(m => m.k)), keys = Object.keys(MAIL).filter(k => !had.has(k)).sort(() => Math.random() - 0.5).slice(0, 2);
       keys.forEach(k => out.push({ from: MAIL[k][0], text: MAIL[k][1], wk, k }));
     }
+    /* they do not all land at once (3.89): the first is there, the rest arrive one by one while the hub is open
+       (drip). d: 0 marks one still on its way; last week's stragglers are simply delivered. */
+    (so.dms || []).forEach(m => delete m.d);
+    if (!noLive()) out.forEach((m, n) => n && (m.d = 0));
     so.dms = out.concat(so.dms || []).slice(0, 14);
     so.dmKey = pracKey();
     persist();
@@ -2213,7 +2233,7 @@
       if (n === 0 && p.kind !== 'me' && p.kind !== 'trend') p.canRe = true;
       else delete p.canRe;
     }));
-    const left = reLeft(), unread = (so.dms || []).filter(m => m.ans == null && m.wk === LG.short(C) && dmChoices(m).length).length, liveOk = so.live !== pracKey() && C.log.length > 0;
+    const left = reLeft(), unread = (so.dms || []).filter(m => m.d !== 0 && m.ans == null && m.wk === LG.short(C) && dmChoices(m).length).length, liveOk = so.live !== pracKey() && C.log.length > 0;
     const st = (k, l) => `<button data-st="${k}" class="${socTab === k ? 'on' : ''}">${l}</button>`;
     let body = '';
     /* this week: the six posts that drew the most, then the rest behind one button; earlier weeks folded */
@@ -2223,11 +2243,13 @@
       : `<p class="note">${C.log.length ? 'Your mentions start with your next game.' : 'Play a game and the internet will have something to say.'}</p>`;
     else if (socTab === 'rec') body = so.quotes.length ? `<ul class="quotes">${so.quotes.map(q => `<li><span class="tone t-${q.tone}">${PG.media.TONE[q.tone] || q.tone}</span>“${esc(q.q)}”<small>${esc(q.wk)}</small></li>`).join('')}</ul>`
       : '<p class="note">Your answers at the podium and at media day are kept here.</p>';
-    else if (socTab === 'dm') body = `<div class="chat">${dms().map((m, i) => {
+    else if (socTab === 'dm') body = `<div class="chat">${dripFrom ? `<div class="msg ty"><span class="av" style="--c:#4d5d7a;color:#fff">${esc(dripFrom === 'Your agent' ? 'AG' : dripFrom.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(dripFrom)}</b><p>${TYPING}</p></div></div>` : ''}${dms().map((m, i) => {
+      if (m.d === 0) return '';
       const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : m.k ? '#3f6f8f' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
       const ch = m.ans == null && m.wk === LG.short(C) ? dmChoices(m) : [];
       return `<div class="msg"><span class="av" style="--c:${col};color:${PG.inkOn(col)}">${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p>${ch.length ? `<div class="dmr">${ch.map(([l], k) => `<button data-dm="${i}:${k}">${esc(l)}</button>`).join('')}</div>` : ''}</div></div>`
-        + (m.re ? `<div class="msg me"><div><p>${esc(m.re)}</p></div></div>` : m.ans != null ? '<div class="msg me"><div><p class="seen">Read</p></div></div>' : '');
+        + (m.re ? `<div class="msg me"><div><p>${esc(m.re)}</p></div></div>` : m.ans != null ? '<div class="msg me"><div><p class="seen">Read</p></div></div>' : '')
+        + (m.fb ? `<div class="msg fb"><span class="av" style="--c:${col};color:${PG.inkOn(col)}"></span><div><p>${m === dmTyping ? TYPING : esc(m.fb)}</p></div></div>` : '');
     }).join('')}</div>`;
     else body = (deals.length ? deals.map(x => `<div class="xp deal"><span><i class="dot" style="--c:${x.col}"></i>${esc(x.name)} · ${esc(x.kind)}</span><b>+${fmt(x.pay)} XP a game</b></div>`).join('') : '<p class="note">No partners yet.</p>')
       + '<p class="note">Two games in a row with hype at 55 or more bring an offer. A deal pays every game until your hype falls under 25. Two at most.</p>';
@@ -2265,7 +2287,7 @@
     const ev = weekEvent();
     if (ev) add('ev:' + (ev.id || ev.who), ev.who, ev.text, 'home', { ic: 'ev' });
     dms().forEach(m => {
-      if (m.ans != null || m.wk !== wk || !dmChoices(m).length) return;
+      if (m.d === 0 || m.ans != null || m.wk !== wk || !dmChoices(m).length) return;
       const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : m.k ? '#3f6f8f' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
       add('dm:' + m.from, m.from, m.text, 'dm', { col, ini: m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() });
     });
@@ -2290,21 +2312,17 @@
   const ntRow = (n, i, tag) => `<${tag} class="ntf${n.sp ? ' sp' : ''}" data-nt="${i}">${ntAv(n)}<span><b>${esc(n.who)}</b><small>${esc(n.text)}</small></span></${tag}>`;
   let ntOpen = false, ntTimer = null;
   /* the banners: at most three at a time, one after another, each gone after a few seconds. go(n) opens what it is about */
-  function ntShow(go) {
+  /* One banner at a time (3.89). ntBanner(html, onTap) shows it and takes it away; a new one replaces the old. */
+  function ntBanner(html, onTap, ms) {
     const host = $('#app');
     let box = $('#ntfs');
     clearTimeout(ntTimer);
     if (box) box.remove();
-    if (!host || window.PG_TEST || PG.AUTO || PG.QUIET) return;
-    const seen = ntSeen(), list = notes(), fresh = list.filter(n => !seen.includes(n.id));
-    if (!fresh.length) return;
-    fresh.forEach(n => seen.push(n.id));
-    persist();
-    const show = fresh.slice(0, 3), more = fresh.length - show.length;
+    if (!host) return;
     box = document.createElement('div');
     box.id = 'ntfs';
     box.setAttribute('role', 'status');
-    box.innerHTML = show.map((n, i) => ntRow(n, list.indexOf(n), 'button').replace('class="ntf', `style="--d:${i * 0.45}s" class="ntf`)).join('') + (more > 0 ? `<small class="ntm" style="--d:${show.length * 0.45}s">+${more} more</small>` : '');
+    box.innerHTML = html;
     host.appendChild(box);
     PG.snd('chime');
     const close = () => {
@@ -2315,9 +2333,76 @@
     box.onclick = e => {
       const b = e.target.closest('[data-nt]');
       close();
-      if (b && scr.querySelector('.itabs')) go(list[+b.dataset.nt]);
+      if (b && scr.querySelector('.itabs')) onTap(b.dataset.nt);
     };
-    ntTimer = setTimeout(close, 4200 + show.length * 700);
+    ntTimer = setTimeout(close, ms || 4200);
+  }
+  /* opening the hub: one or two new things are said as they are; more than that become a single banner with the
+     faces and a count, and a tap opens the bell's list. Nothing piles up. */
+  function ntShow(go) {
+    const old = $('#ntfs');
+    if (old) old.remove();
+    if (noLive()) return;
+    const seen = ntSeen(), list = notes(), fresh = list.filter(n => !seen.includes(n.id));
+    if (fresh.length) {
+      fresh.forEach(n => seen.push(n.id));
+      persist();
+      if (fresh.length <= 2) ntBanner(fresh.map((n, i) => ntRow(n, list.indexOf(n), 'button').replace('class="ntf', `style="--d:${i * 0.45}s" class="ntf`)).join(''), i => go(list[+i]), 4200 + fresh.length * 600);
+      else {
+        const sp = fresh.filter(n => n.sp).length, who = [...new Set(fresh.map(n => n.who))];
+        ntBanner(`<button class="ntf sum${sp ? ' sp' : ''}" data-nt="all"><span class="avs">${fresh.slice(0, 4).map(ntAv).join('')}</span><span><b>${fresh.length} new</b><small>${esc(who.slice(0, 2).join(', '))}${who.length > 2 ? ` +${who.length - 2}` : ''}</small></span></button>`, () => go({ go: 'bell' }), 5200);
+      }
+    }
+    drip(go);
+  }
+  /* the rest of the week's messages, in real time: every so often the next sender types for a moment and his
+     message arrives, with one banner (none if you are already reading your messages). Stops when the hub is left;
+     the next visit carries on. */
+  let dripTimer = null, dripFrom = null;
+  function drip(go) {
+    clearTimeout(dripTimer);
+    dripFrom = null;
+    if (noLive() || !C || C.pre) return;
+    const next = () => (social().dms || []).find(m => m.d === 0);  // in the list's order: the regulars before the extra mail
+    if (!next()) return;
+    const onHub = () => !!scr.querySelector('.itabs') && !!C, onDm = () => !!scr.querySelector('.chat');
+    dripTimer = setTimeout(() => {
+      const m = next();
+      if (!m || !onHub()) return;
+      dripFrom = m.from;
+      if (onDm() && redrawSoc) redrawSoc();
+      dripTimer = setTimeout(() => {
+        dripFrom = null;
+        if (!onHub()) return;
+        delete m.d;
+        const list = notes(), n = list.find(x => x.id.endsWith('|dm:' + m.from));
+        if (n) ntSeen().push(n.id);
+        persist();
+        if (onDm() && redrawSoc) {
+          redrawSoc();
+          PG.snd('chime');
+        } else {
+          if (redrawSoc) redrawSoc();
+          else ntBadge();
+          if (n) ntBanner(ntRow(n, list.indexOf(n), 'button'), () => go(n));
+        }
+        drip(go);
+      }, 2200);
+    }, 9000 + Math.random() * 9000);
+  }
+  /* the count on the Social tab's button, brought up to date without drawing the page again */
+  function ntBadge() {
+    const b = scr.querySelector('.itabs [data-t="social"]');
+    if (!b || b.classList.contains('on')) return;
+    const n = notes().filter(x => x.go === 'dm' || x.go === 'feed').length;
+    let i = b.querySelector('.dotn.num');
+    if (!n) return i && i.remove();
+    if (!i) {
+      i = document.createElement('i');
+      i.className = 'dotn num';
+      b.appendChild(i);
+    }
+    i.textContent = n;
   }
 
   /* ---------- endorsements ----------
@@ -3208,9 +3293,9 @@
     let lookOpen = false;  // and so is the player's look
     const ntGo = n => {
       if (!n) return;
-      ntOpen = false;
+      ntOpen = n.go === 'bell';
       tab = n.go === 'home' ? 'home' : 'social';
-      if (n.go !== 'home') socTab = n.go;
+      if (n.go === 'dm' || n.go === 'feed') socTab = n.go;
       draw();
     };
     const draw = () => {

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `2929b20`, before 3.89 (career messages arriving in real time, replies that come back, one banner at a time) (2026-12-07)
   - `a1f0e79`, before 3.88 (career notifications: banners over the hub, the count on the Social tab, the bell and its list) (2026-12-07)
   - `c8dd342`, before 3.87 (comment threads, reposts, quick comments, activity row, more messages in the Career Social tab) (2026-12-07)
   - `cfe1fe5`, before 3.86 (open-end stadiums) (2026-12-07)
@@ -4472,6 +4473,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 19:56 3.88 (career notifications): career.js notes/ntSeen/ntRow/ntShow, ntGo and the count in showHub's draw, the bell (#ntb) and list (.ntl) in tabSocial; css #ntfs, .ntf, .bell, .dotn.num. Also: quick-comment buttons a little wider to touch at 320, one long fan handle shortened. Trace unchanged, X.exh and IM.exh('mash') clean; audit clean but the known six-tab row and the quick-comment buttons (41.6 wide to touch) at 320.
 
+- 20:02 3.89 (live messages): career.js drip/ntBanner/ntBadge, ntShow groups three or more, dms() marks d: 0, answerDm keeps m.fb and dmTyping, TYPING dots; css .typ, .msg.fb, .msg.ty, .ntf.sum. Trace unchanged, X.exh and IM.exh('mash') clean; Messages audit clean but the known six-tab row at 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5628,3 +5631,10 @@ lot more comments and interaction". Done (release, what):
   ntShow drops the new ones in as banners over the hub (three at most, each said once: C.social.nt), off under
   PG_TEST, AUTO and QUIET; the Social tab button carries the count and the bell on the Social tab lists them.
   Taken as in-game notifications, not the phone's own push notifications (those would need a server).
+- 3.89 (the owner, 20:45: many messages at once should not overwhelm; "a real time type thing so u are kinda like
+  the player"): a week's messages no longer land together. The first is there; the rest carry `d: 0` and arrive one
+  at a time while the hub is open (career.js drip: 9 to 18 seconds apart, the sender typing for two seconds first),
+  each with one banner, or none while Messages is open. Opening the hub says one or two new things as they are and
+  more than that as a single banner with faces and a count (ntShow, ntBanner). An answer gets an answer: the sender
+  types, then writes back (the fourth item of a choice, kept as m.fb). All of it off under PG_TEST, AUTO and QUIET,
+  where messages are delivered at once.

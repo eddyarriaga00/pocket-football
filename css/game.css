@@ -2018,3 +2018,17 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
 #ntfs .ntf{min-height:46px;padding:6px 12px}
 #ntfs .ntf small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ntf>span:last-child>*{min-width:0}
+/* 3.89: one banner at a time, a summary when many; typing dots; the answer that comes back */
+.ntf.sum .avs{display:flex;flex:none;padding-left:8px}
+.ntf.sum .avs .av{margin-left:-8px;width:30px;height:30px;font-size:10px;box-shadow:0 0 0 2px var(--panel3)}
+.typ{display:inline-flex;align-items:center;gap:4px;height:14px}
+.typ i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:typ 1s ease-in-out infinite}
+.typ i:nth-child(2){animation-delay:.15s}.typ i:nth-child(3){animation-delay:.3s}
+@keyframes typ{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+.msg.fb{margin-top:-2px}
+.msg.fb .av{width:22px;height:22px;margin:4px 6px 0}
+.msg.fb>div{flex:0 1 auto;max-width:78%;padding:6px 11px 7px}
+.msg.fb p,.msg.ty p{margin:0}
+.msg.fb,.msg.ty{animation:cmin .22s ease-out both}
+.msg.ty>div{flex:0 1 auto}
+@media (prefers-reduced-motion:reduce){.typ i,.msg.fb,.msg.ty{animation:none}}
