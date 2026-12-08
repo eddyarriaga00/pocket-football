@@ -2032,3 +2032,8 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
 .msg.fb,.msg.ty{animation:cmin .22s ease-out both}
 .msg.ty>div{flex:0 1 auto}
 @media (prefers-reduced-motion:reduce){.typ i,.msg.fb,.msg.ty{animation:none}}
+/* 3.90: a conversation goes on: the next choices sit under the last answer */
+.msg.nx{display:block;margin:-2px 0 4px 43px}
+.msg.nx .dmr{margin-top:0}
+.msg.nx{animation:cmin .22s ease-out both}
+@media (prefers-reduced-motion:reduce){.msg.nx{animation:none}}

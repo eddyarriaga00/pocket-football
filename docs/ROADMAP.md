@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `a9cf3a9`, before 3.90 (branching conversations and next-week stories in career messages) (2026-12-07)
   - `2929b20`, before 3.89 (career messages arriving in real time, replies that come back, one banner at a time) (2026-12-07)
   - `a1f0e79`, before 3.88 (career notifications: banners over the hub, the count on the Social tab, the bell and its list) (2026-12-07)
   - `c8dd342`, before 3.87 (comment threads, reposts, quick comments, activity row, more messages in the Career Social tab) (2026-12-07)
@@ -4475,6 +4476,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 20:02 3.89 (live messages): career.js drip/ntBanner/ntBadge, ntShow groups three or more, dms() marks d: 0, answerDm keeps m.fb and dmTyping, TYPING dots; css .typ, .msg.fb, .msg.ty, .ntf.sum. Trace unchanged, X.exh and IM.exh('mash') clean; Messages audit clean but the known six-tab row at 320.
 
+- 20:10 3.90 (conversations): career.js MAIL rewritten with next and arc, ARC, arcOf, dmOpen, dmLog, answerDm walks m.path; dms() delivers due arcs first; css .msg.nx. Trace unchanged, X.exh and IM.exh('mash') clean; Messages audit clean but the known six-tab row at 320.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5638,3 +5641,9 @@ lot more comments and interaction". Done (release, what):
   more than that as a single banner with faces and a count (ntShow, ntBanner). An answer gets an answer: the sender
   types, then writes back (the fourth item of a choice, kept as m.fb). All of it off under PG_TEST, AUTO and QUIET,
   where messages are delivered at once.
+- 3.90 (the owner, 21:20: "allow multiple responses and branching of stories"): conversations. A choice is now
+  [label, effect, yours, theirs, next, arc]: `next` opens more choices after they answer (two turns for every sender,
+  three in places), and `arc` starts a story that comes back the next week (career.js ARC: the cousin's career day,
+  the old coach's drill, the feature's fallout in two versions, the youth league, the fantasy bet settled by your
+  game grade, the dog, the young fan's first game, the food bank). m.log and m.path keep what was said;
+  C.social.arcs holds stories waiting for next week (two at most arrive, in place of new mail).

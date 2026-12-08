@@ -2053,45 +2053,188 @@
     if (el) el.outerHTML = engHtml();
   };
 
+  /* Conversations (3.90). A choice is [label, effect, what you write, what they write back, next, arc]:
+     `next` is the choices that open once they have answered, so a talk can go several turns and split; `arc` names a
+     story that carries on next week (ARC), so what you chose comes back to you. What was said is kept on the message
+     (m.log, m.path); effects past the first answer are small. */
   /* more mail (3.87): two of these a week besides the three regulars. key: [from, text, choices] */
   const MAIL = {
-    cousin: ['Little cousin', 'Everybody at school says you are not really my cousin. Can you send a video?', [['Send the video', { fol: 0.004 }, 'Tell them I said hi. Video coming.', 'THEY BELIEVE ME NOW'], ['After practice', {}, 'After practice, promise.', 'ok but do not forget!!']]],
-    hs: ['Your old coach', 'Saw the game. You still do that thing I told you to fix. Proud of you anyway.', [['Thank him', { xp: 40 }, 'You taught me all of it, Coach.', 'Go get the next one, kid.'], ['Ask what to fix', { xp: 60, hype: -1 }, 'Tell me what you saw. I will work on it.', 'Calling you tonight. Bring a notebook.']]],
-    feature: ['Team reporter', 'Got five minutes for a feature this week?', [['Do the feature', { hype: 3, fol: 0.006 }, 'Five minutes. After practice.', 'Perfect. I will bring the mic.'], ['Game prep first', { trust: 1 }, 'Not this week. Game prep.', 'Fair enough. Next week?']]],
-    youth: ['Youth league', 'Would you record a hello for our kids before Saturday’s games?', [['Record it', { fol: 0.008, hype: 1 }, 'Recording it tonight. Tell them to have fun.', 'The kids are going to lose it. Thank you!'], ['Send signed gear', { fol: 0.004 }, 'Sending a box of signed gear.', 'That means the world. Thank you!']]],
-    roomie: ['College roommate', 'I have you in fantasy this week. No pressure. (Pressure.)', [['Start me', { hype: 2 }, 'Start me. Trust me.', 'Starting you. Do not embarrass me.'], ['Bench me', {}, 'Bench me. I dare you.', 'Now I HAVE to start you.']]],
-    equip: ['Equipment manager', 'New cleats came in. Want to break them in at walkthrough?', [['Break them in', { xp: 30 }, 'Leave them at my locker.', 'They will be waiting.'], ['Keep the old pair', {}, 'I am keeping the old pair. Superstition.', 'Superstition respected.']]],
-    dad: ['Dad', 'Your mother made me learn how to text. Good game.', [['Call him', { xp: 40 }, 'Calling you now.', 'Phone is ringing. Is that you?'], ['Thumbs up', {}, '👍']]],
-    dog: ['A fan', 'Named my dog after you. He does not listen either.', [['Ask for a picture', { fol: 0.004 }, 'I need to see this dog.', 'Sending it now. He is asleep on your jersey.'], ['Laugh', {}, '😂', 'He says woof.']]],
-    kid: ['A young fan', 'I wear your number in my league. Any advice for my first game?', [['Write back', { fol: 0.006, hype: 1 }, 'Have fun and play fast. Tell me how it goes.', 'THANK YOU!! I will!!'], ['Send a heart', {}, '❤️']]],
-    charity: ['Food bank', 'We are packing boxes on your day off. Could you stop by?', [['Stop by', { fol: 0.008, trust: 1 }, 'I will be there. Save me an apron.', 'The apron has your number on it.'], ['Send a donation', { fol: 0.003 }, 'Cannot make it. Sending a donation.', 'Thank you. It feeds a lot of families.']]],
+    cousin: ['Little cousin', 'Everybody at school says you are not really my cousin. Can you send a video?', [
+      ['Send the video', { fol: 0.004 }, 'Tell them I said hi. Video coming.', 'THEY BELIEVE ME NOW', [
+        ['Who doubted you?', {}, 'Who was the loudest one? I will say his name next time.', 'Brandon. He is crying. Best day ever.'],
+        ['Do your homework', {}, 'Good. Now go do your homework.', 'You sound like Mom.']], 'cousin'],
+      ['After practice', {}, 'After practice, promise.', 'ok but do not forget!!', [
+        ['Send it now', { fol: 0.004 }, 'Fine. Sending it now.', 'YESSS. Showing everybody at lunch.', null, 'cousin'],
+        ['Tomorrow', {}, 'Tomorrow. For real.', 'You said that last time.']]]]],
+    hs: ['Your old coach', 'Saw the game. You still do that thing I told you to fix. Proud of you anyway.', [
+      ['Thank him', { xp: 40 }, 'You taught me all of it, Coach.', 'Go get the next one, kid.', [
+        ['Come to a game', { hype: 1 }, 'Come to a game. Tickets are on me.', 'I will wear the old whistle.'],
+        ['Say hi to the team', {}, 'Tell the team I said hi.', 'They have your picture in the weight room.']]],
+      ['Ask what to fix', { xp: 60, hype: -1 }, 'Tell me what you saw. I will work on it.', 'Calling you tonight. Bring a notebook.', [
+        ['Take notes', { xp: 30 }, 'Notebook is open.', 'Feet first. Everything starts with your feet. Ladder drill, all week.', null, 'hs'],
+        ['Later this week', {}, 'Can we do later this week?', 'Whenever you are ready. The film is not going anywhere.']]]]],
+    feature: ['Team reporter', 'Got five minutes for a feature this week?', [
+      ['Do the feature', { hype: 3, fol: 0.006 }, 'Five minutes. After practice.', 'Perfect. I will bring the mic.', [
+        ['Make it about the team', { trust: 1 }, 'Keep it about the team, not me.', 'That is the story, then. Good one.', null, 'featT'],
+        ['Tell my story', { hype: 1 }, 'Ask me anything. I will tell it straight.', 'This is going to travel.', null, 'featM']]],
+      ['Game prep first', { trust: 1 }, 'Not this week. Game prep.', 'Fair enough. Next week?', [
+        ['Next week', {}, 'Next week. Ask me again.', 'Putting it on the calendar.'],
+        ['After the season', {}, 'After the season.', 'I will hold you to that.']]]]],
+    youth: ['Youth league', 'Would you record a hello for our kids before Saturday’s games?', [
+      ['Record it', { fol: 0.008, hype: 1 }, 'Recording it tonight. Tell them to have fun.', 'The kids are going to lose it. Thank you!', [
+        ['Come by Saturday', { fol: 0.004 }, 'What time Saturday? I might stop by.', 'Nine o’clock, field two. Do not tell them. Let it be a surprise.', null, 'youth'],
+        ['Wish them luck', {}, 'Tell them good luck from me.', 'Will do!']]],
+      ['Send signed gear', { fol: 0.004 }, 'Sending a box of signed gear.', 'That means the world. Thank you!', [
+        ['Add tickets', { fol: 0.003 }, 'Putting some tickets in the box too.', 'You are going to make a lot of kids happy.'],
+        ['Happy to', {}, 'Happy to do it.', 'Go get a win this week.']]]]],
+    roomie: ['College roommate', 'I have you in fantasy this week. No pressure. (Pressure.)', [
+      ['Start me', { hype: 2 }, 'Start me. Trust me.', 'Starting you. Do not embarrass me.', [
+        ['Bet dinner on it', {}, 'Dinner says I win you the week.', 'Deal. Loser pays. I am already hungry.', null, 'roomie'],
+        ['No promises', {}, 'No promises. Football is football.', 'That is not what I wanted to hear.']]],
+      ['Bench me', {}, 'Bench me. I dare you.', 'Now I HAVE to start you.', [
+        ['Good. Watch.', { hype: 1 }, 'Good. Watch.', 'Watching.', null, 'roomie'],
+        ['Your funeral', {}, 'Your funeral.', 'Why are you like this.']]]]],
+    equip: ['Equipment manager', 'New cleats came in. Want to break them in at walkthrough?', [
+      ['Break them in', { xp: 30 }, 'Leave them at my locker.', 'They will be waiting.', [
+        ['Thank him', {}, 'Appreciate you. Nobody thanks you guys enough.', 'First thank you this month. Extra tape is on me.'],
+        ['Half size up?', {}, 'Any chance of a half size up?', 'Already ordered both. I know your feet better than you do.']]],
+      ['Keep the old pair', {}, 'I am keeping the old pair. Superstition.', 'Superstition respected.', [
+        ['Hide the new ones', {}, 'Hide the new ones so I am not tempted.', 'They are in the vault.'],
+        ['Practice only', { xp: 20 }, 'Fine. I will wear them at practice.', 'Baby steps.']]]]],
+    dad: ['Dad', 'Your mother made me learn how to text. Good game.', [
+      ['Call him', { xp: 40 }, 'Calling you now.', 'Phone is ringing. Is that you?', [
+        ['Yes, pick up', {}, 'Yes. Pick up, Dad.', 'How do I pick up.'],
+        ['Green button', {}, 'Press the green button.', 'Which green button.']]],
+      ['Thumbs up', {}, '👍', '👍', [
+        ['You found the emoji', {}, 'You found the emoji!', 'Your mother showed me. 👍👍👍'],
+        ['Proud of you', {}, 'Proud of you, old man.', 'That is my line.']]]]],
+    dog: ['A fan', 'Named my dog after you. He does not listen either.', [
+      ['Ask for a picture', { fol: 0.004 }, 'I need to see this dog.', 'Sending it now. He is asleep on your jersey.', [
+        ['Post the dog', { fol: 0.004, hype: 1 }, 'I am posting this dog.', 'He is going to be famous. He still will not sit.', null, 'dog'],
+        ['Good boy', {}, 'Tell him he is a good boy.', 'He ignored me. Like I said.']]],
+      ['Laugh', {}, '😂', 'He says woof.', [
+        ['Woof', {}, 'Woof.', 'He liked that.'],
+        ['Teach him to sit', {}, 'Teach him to sit by the playoffs.', 'No promises.']]]]],
+    kid: ['A young fan', 'I wear your number in my league. Any advice for my first game?', [
+      ['Write back', { fol: 0.006, hype: 1 }, 'Have fun and play fast. Tell me how it goes.', 'THANK YOU!! I will!!', [
+        ['What position?', {}, 'What position do you play?', 'Same as you!! Coach says I talk too much in the huddle.', null, 'kid'],
+        ['Listen to your coach', {}, 'And listen to your coach.', 'I will. Mostly.', null, 'kid']]],
+      ['Send a heart', {}, '❤️', '❤️', [
+        ['Good luck', {}, 'Good luck out there.', 'Thank you!!', null, 'kid']]]]],
+    charity: ['Food bank', 'We are packing boxes on your day off. Could you stop by?', [
+      ['Stop by', { fol: 0.008, trust: 1 }, 'I will be there. Save me an apron.', 'The apron has your number on it.', [
+        ['Bring teammates', { fol: 0.004 }, 'Can I bring a few teammates?', 'Bring the whole line. We have heavy boxes.', null, 'charity'],
+        ['Just me', {}, 'Just me this time.', 'Just you is plenty.', null, 'charity']]],
+      ['Send a donation', { fol: 0.003 }, 'Cannot make it. Sending a donation.', 'Thank you. It feeds a lot of families.', [
+        ['Next month', {}, 'Put me down for next month.', 'You are on the list.'],
+        ['Glad to help', {}, 'Glad to help.', 'Good luck Sunday.']]]]],
   };
+  /* the week after: a story you started comes back. key: [from, text, choices], or a function of how your last game went */
+  const ARC = {
+    cousin: ['Little cousin', 'The video went around the whole school. Now the principal wants you at career day.', [
+      ['I will come', { fol: 0.006, hype: 1 }, 'Tell the principal I am in.', 'I AM GOING TO BE SO POPULAR', [
+        ['Stay humble', {}, 'Stay humble, kid.', 'No.']]],
+      ['Send a signed ball', { fol: 0.003 }, 'Cannot make it. Sending a signed ball for the school.', 'That works too. I am holding it first.']]],
+    hs: ['Your old coach', 'Did you do the ladder drill, or did you tell me what I wanted to hear?', [
+      ['Every day', { xp: 80 }, 'Every day. My calves hate you.', 'Good. I saw it in your feet this week.', [
+        ['What is next?', { xp: 30 }, 'What is next?', 'Eyes. But that is a phone call.']]],
+      ['I skipped it', {}, 'I skipped it. Honest.', 'Honest is a start. Tomorrow, then.', [
+        ['Tomorrow', { xp: 30 }, 'Tomorrow. First thing.', 'I will know.']]]]],
+    featT: ['Team reporter', 'The feature ran. Your teammates are passing it around the locker room.', [
+      ['They earned it', { trust: 1 }, 'They earned every word.', 'The coach asked for a copy.'],
+      ['Send me the link', {}, 'Send me the link.', 'Sent. Read the last paragraph.']]],
+    featM: ['Team reporter', 'The feature ran, and one of your quotes is getting attention.', [
+      ['Stand by it', { hype: 3 }, 'I said it. I stand by it.', 'Then I will run the follow-up.', [
+        ['Run it', { fol: 0.004 }, 'Run it.', 'Tomorrow morning.'],
+        ['Let it rest', { trust: 1 }, 'Let it rest. Back to football.', 'Understood.']]],
+      ['Add context', { trust: 1 }, 'Can you add the full answer? The clip cut me off.', 'Fair. Updating the piece now.']]],
+    youth: ['Youth league', 'You showed up. The kids have not stopped talking. One of them asks if you ever get nervous.', [
+      ['Every game', { fol: 0.004 }, 'Every single game. That is how I know I care.', 'Reading that to the whole team.'],
+      ['Never', { hype: 1 }, 'Never. (Sometimes.)', 'They saw the parentheses.']]],
+    roomie: good => (good ? ['College roommate', 'You won me the week. Dinner is on me.', [
+      ['Steak', {}, 'Steak. The big one.', 'I regret everything.'],
+      ['Save it', {}, 'Save it for the playoffs.', 'Deal.']]]
+      : ['College roommate', 'You lost me the week. Dinner is on you.', [
+        ['I will pay', {}, 'Fair. Pick the place.', 'The expensive one.'],
+        ['Double or nothing', { hype: 1 }, 'Double or nothing next week.', 'You never learn. Deal.', null, 'roomie']]]),
+    dog: ['A fan', 'The dog has more followers than I do now. He sat once, for the camera.', [
+      ['Send him a jersey', { fol: 0.004 }, 'Sending him a jersey. Small.', 'He is going to chew it. Thank you.'],
+      ['A legend', {}, 'A legend.', 'He knows.']]],
+    kid: ['A young fan', 'I played my first game! I did what you said. We lost but I had fun.', [
+      ['Proud of you', { fol: 0.004 }, 'That is the whole point. Proud of you.', 'Coach says I am starting next week!!', [
+        ['Go get it', {}, 'Go get it.', 'I WILL']]],
+      ['What happened?', {}, 'What happened on the loss?', 'We forgot which way to run. Twice.']]],
+    charity: ['Food bank', 'The picture of you packing boxes is on our wall. Could we name the Saturday shift after you?', [
+      ['Name it for the team', { trust: 1, fol: 0.004 }, 'Name it after the whole team.', 'Even better. Done.'],
+      ['I would be honored', { hype: 2 }, 'I would be honored.', 'The sign goes up Saturday.']]],
+  };
+  const lastGood = () => {
+    const last = C.log[C.log.length - 1];
+    return !!last && 'AB'.includes(String(last.grade)[0]);
+  };
+  const arcOf = k => (typeof ARC[k] === 'function' ? ARC[k](lastGood()) : ARC[k]);
 
-  /* a message answered: [label, effect, what you write back, what they write back] for each sender */
+  /* the first choices of a message, for each sender (see Conversations above) */
   function dmChoices(m) {
     const so = social(), mate = so.mates.find(x => `${x.first} ${x.last}` === m.from), p = partner(), last = C.log[C.log.length - 1];
-    const won = last && last.us > last.them, good = last && 'AB'.includes(String(last.grade)[0]);
-    if (m.from === 'Mom') return [['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.', 'Good. I am making your favorite on Sunday.'], ['Send a heart', {}, '\u2764\ufe0f', '\u2764\ufe0f\u2764\ufe0f\u2764\ufe0f']];
-    if (m.from === 'Your agent') return good ? [['Find me a deal', { hype: 3 }, 'Let\u2019s get a brand on board. I am ready.', 'On it. Keep playing like that.'], ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.', 'That is why teams like you.']]
-      : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.', 'I know you will.'], ['Not now', {}, 'Not now.', 'Understood. I am here.']];
+    const won = last && last.us > last.them, good = lastGood();
+    if (m.from === 'Mom') return [
+      ['Call her tonight', { xp: 40 }, 'Calling you after film. Love you.', 'Good. I am making your favorite on Sunday.', [
+        ['Save me a plate', {}, 'Save me a plate.', 'Two plates. You look thin on TV.'],
+        ['Bring it to the game', {}, 'Bring it to the game!', 'They will not let me past security with a casserole. I asked.']]],
+      ['Send a heart', {}, '❤️', '❤️❤️❤️', [
+        ['How is Dad?', {}, 'How is Dad?', 'Yelling at the television. So, happy.'],
+        ['Love you', {}, 'Love you, Mom.', 'Love you more. Wear your mouthguard.']]]];
+    if (m.from === 'Your agent') return good ? [
+      ['Find me a deal', { hype: 3 }, 'Let’s get a brand on board. I am ready.', 'On it. Keep playing like that.', [
+        ['Something local', { fol: 0.003 }, 'Something local. This city has been good to me.', 'Smart. Fans remember that.'],
+        ['Go big', { hype: 1 }, 'Go big. National.', 'Then give me two more games like that one.']]],
+      ['Just football', { trust: 1 }, 'I just want to play. You handle the rest.', 'That is why teams like you.', [
+        ['Any contract talk?', {}, 'Any word on the contract?', 'Quiet for now. Quiet is fine. Play.'],
+        ['Thanks', {}, 'Thanks for handling it.', 'It is the job.']]]]
+      : [['I will bounce back', { trust: 1, xp: 30 }, 'Watch next week.', 'I know you will.', [
+        ['What are teams saying?', {}, 'What are teams saying?', 'Nothing yet. Keep it that way.'],
+        ['Back to work', { xp: 20 }, 'Back to work.', 'That is my client.']]],
+      ['Not now', {}, 'Not now.', 'Understood. I am here.']];
+    if (m.k && m.k.startsWith('arc:')) return (arcOf(m.k.slice(4)) || [0, 0, []])[2];
     if (m.k && MAIL[m.k]) return MAIL[m.k][2];
-    if (C.rival && m.from === C.rival.name) return [['See you there', { hype: 3 }, 'See you there.', '\ud83d\udc40'], ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)', 'Really? OK. Sunday.'], ['Leave on read', {}, '']];
-    if (mate) return [[won ? 'I will be there' : 'I\u2019m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn\u2019t miss it.' : 'I\u2019m in. Let\u2019s fix it.', 'My guy. \ud83d\udcaa'], ['Need a day', {}, 'Need a day off. Next time.', 'All good. Rest up.']];
+    if (C.rival && m.from === C.rival.name) return [
+      ['See you there', { hype: 3 }, 'See you there.', '👀', [
+        ['Best man wins', {}, 'May the best man win.', 'He will.'],
+        ['Bring a pen', { hype: 2, trust: -1 }, 'Bring a pen. You will want my autograph after.', 'Screenshotted.']]],
+      ['Post the screenshot', { hype: 6, fol: 0.01, trust: -1 }, '(you post it for everyone to see)', 'Really? OK. Sunday.'], ['Leave on read', {}, '']];
+    if (mate) return [
+      [won ? 'I will be there' : 'I’m in', p && p === mate ? { chem: 3 } : { trust: 1, xp: 30 }, won ? 'Wouldn’t miss it.' : 'I’m in. Let’s fix it.', 'My guy. 💪', [
+        ['Bring the playbook', { xp: 20 }, 'I will bring the playbook.', 'Bring coffee too.'],
+        ['Who else is in?', {}, 'Who else is coming?', 'Everybody. I told them you said so.']]],
+      ['Need a day', {}, 'Need a day off. Next time.', 'All good. Rest up.', [
+        ['Tomorrow, then', { xp: 20 }, 'Tomorrow. I am in.', 'Bet.'],
+        ['Thanks', {}, 'Thanks for understanding.', 'Always.']]]];
     return [];
+  }
+  /* what has been said so far, and the choices open now (none once the talk has run out, or the week has passed) */
+  const dmLog = m => m.log || (m.ans != null ? [[m.re || '', m.fb || '']] : []);
+  function dmOpen(m) {
+    if (m.wk !== LG.short(C)) return [];
+    let ch = dmChoices(m);
+    for (const k of m.path || (m.ans != null ? [m.ans] : [])) ch = (ch[k] && ch[k][4]) || [];
+    return ch;
   }
   function answerDm(i, k) {
     const so = social(), m = (so.dms || [])[i];
-    if (!m || m.ans != null) return;
-    const ch = dmChoices(m)[k];
+    if (!m) return;
+    const ch = dmOpen(m)[k];
     if (!ch) return;
     applyEff(ch[1]);
-    m.ans = k;
-    m.re = ch[2];
+    m.log = dmLog(m).concat([[ch[2] || '', ch[3] || '']]);
+    m.path = (m.path || (m.ans != null ? [m.ans] : [])).concat(k);
+    if (m.ans == null) m.ans = k;
+    if (ch[5]) (so.arcs = so.arcs || {})[ch[5]] = pracKey();  // the story goes on next week
+    clearTimeout(dmTimer);
+    dmTyping = null;
     if (ch[3] && !noLive()) {
       /* they write back in real time: typing for a moment, then the line (3.89) */
-      m.fb = ch[3];
       dmTyping = m;
-      clearTimeout(dmTimer);
       dmTimer = setTimeout(() => {
         dmTyping = null;
         if (redrawSoc && scr.querySelector('.chat')) {
@@ -2099,10 +2242,10 @@
           PG.snd('tick');
         }
       }, 1500 + ch[3].length * 28);
-    } else if (ch[3]) m.fb = ch[3];
+    }
     persist();
     PG.snd('tick');
-    PG.toast(effSay(ch[1]));
+    if (Object.keys(ch[1]).length || m.path.length === 1) PG.toast(effSay(ch[1]));
   }
   let dmTyping = null, dmTimer = null;  // the message whose sender is typing an answer right now
   const noLive = () => !!(window.PG_TEST || PG.AUTO || PG.QUIET);
@@ -2209,7 +2352,14 @@
     }
     if (next && C.rival && C.rival.team === nextOpp()) out.unshift({ from: C.rival.name, text: anyOf(['See you Sunday. Bring your best, you will need it.', 'Hope you are ready. I am.']), wk });
     if (last) {
-      const had = new Set((so.dms || []).map(m => m.k)), keys = Object.keys(MAIL).filter(k => !had.has(k)).sort(() => Math.random() - 0.5).slice(0, 2);
+      /* stories begun in an earlier week come back first (two at most), then new mail up to two in all */
+      const due = Object.keys(so.arcs || {}).filter(k => so.arcs[k] !== pracKey() && ARC[k]).slice(0, 2);
+      due.forEach(k => {
+        const a = arcOf(k);
+        delete so.arcs[k];
+        out.push({ from: a[0], text: a[1], wk, k: 'arc:' + k });
+      });
+      const had = new Set((so.dms || []).map(m => m.k)), keys = Object.keys(MAIL).filter(k => !had.has(k) && !(so.arcs || {})[k]).sort(() => Math.random() - 0.5).slice(0, 2 - due.length);
       keys.forEach(k => out.push({ from: MAIL[k][0], text: MAIL[k][1], wk, k }));
     }
     /* they do not all land at once (3.89): the first is there, the rest arrive one by one while the hub is open
@@ -2246,10 +2396,12 @@
     else if (socTab === 'dm') body = `<div class="chat">${dripFrom ? `<div class="msg ty"><span class="av" style="--c:#4d5d7a;color:#fff">${esc(dripFrom === 'Your agent' ? 'AG' : dripFrom.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(dripFrom)}</b><p>${TYPING}</p></div></div>` : ''}${dms().map((m, i) => {
       if (m.d === 0) return '';
       const col = m.from === 'Mom' ? '#e0569a' : m.from === 'Your agent' ? '#64748b' : m.k ? '#3f6f8f' : C.rival && m.from === C.rival.name ? TEAMS[C.rival.team].c1 : t.c1;
-      const ch = m.ans == null && m.wk === LG.short(C) ? dmChoices(m) : [];
-      return `<div class="msg"><span class="av" style="--c:${col};color:${PG.inkOn(col)}">${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p>${ch.length ? `<div class="dmr">${ch.map(([l], k) => `<button data-dm="${i}:${k}">${esc(l)}</button>`).join('')}</div>` : ''}</div></div>`
-        + (m.re ? `<div class="msg me"><div><p>${esc(m.re)}</p></div></div>` : m.ans != null ? '<div class="msg me"><div><p class="seen">Read</p></div></div>' : '')
-        + (m.fb ? `<div class="msg fb"><span class="av" style="--c:${col};color:${PG.inkOn(col)}"></span><div><p>${m === dmTyping ? TYPING : esc(m.fb)}</p></div></div>` : '');
+      const ch = dmOpen(m), log = dmLog(m), wait = m === dmTyping;
+      const av = `<span class="av" style="--c:${col};color:${PG.inkOn(col)}">`, btns = ch.length && !wait ? `<div class="dmr">${ch.map(([l], k) => `<button data-dm="${i}:${k}">${esc(l)}</button>`).join('')}</div>` : '';
+      return `<div class="msg"${m.k && m.k.startsWith('arc:') ? ' data-arc="1"' : ''}>${av}${esc(m.from === 'Your agent' ? 'AG' : m.from.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(m.from)}<small>${esc(m.wk)}</small></b><p>${esc(m.text)}</p>${log.length ? '' : btns}</div></div>`
+        + log.map(([mine, theirs], n) => (mine ? `<div class="msg me"><div><p>${esc(mine)}</p></div></div>` : '<div class="msg me"><div><p class="seen">Read</p></div></div>')
+          + (theirs ? `<div class="msg fb">${av}</span><div><p>${wait && n === log.length - 1 ? TYPING : esc(theirs)}</p></div></div>` : '')).join('')
+        + (log.length && btns ? `<div class="msg nx">${btns}</div>` : '');
     }).join('')}</div>`;
     else body = (deals.length ? deals.map(x => `<div class="xp deal"><span><i class="dot" style="--c:${x.col}"></i>${esc(x.name)} · ${esc(x.kind)}</span><b>+${fmt(x.pay)} XP a game</b></div>`).join('') : '<p class="note">No partners yet.</p>')
       + '<p class="note">Two games in a row with hype at 55 or more bring an offer. A deal pays every game until your hype falls under 25. Two at most.</p>';
