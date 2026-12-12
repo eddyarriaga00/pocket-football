@@ -8800,7 +8800,7 @@
     G.pad = null;
   }, 120));
 
-  function drawArt(c, pl, def) {
+  function drawArt(c, pl, def, distance) {
     const x = c.getContext('2d'), w = c.width = 280, h = c.height = 200, sc = 7, ox = w / 2, oy = def ? h - 26 : h - 62, X = d => ox + d * sc, Y = d => oy - d * sc;
     x.fillStyle = '#1f6e36';
     x.fillRect(0, 0, w, h);
@@ -8817,6 +8817,11 @@
     x.moveTo(0, oy);
     x.lineTo(w, oy);
     x.stroke();
+    // Use the same yard scale as the routes. Longer distances can fall outside the card.
+    if (pl.cat !== 'special' && distance > 0 && Y(distance) >= 2) {
+      x.fillStyle = '#ffda58';
+      x.fillRect(0, Y(distance) - 2, w, 4);
+    }
     x.lineCap = 'round';
     x.lineJoin = 'round';
     const arrow = (pts, col, lw) => {
@@ -8951,7 +8956,7 @@
         G.flipNext = last.flip;
         begin(true);
       };
-      pager($('#crow'), list, side === 'def');
+      pager($('#crow'), list, side === 'def', G.try2 != null ? Math.abs(G.los - (G.poss ? 0 : 100)) : G.togo);
       scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
         const name = list[+b.dataset.fav].n;
         if (saved.has(name)) saved.delete(name);
@@ -9016,7 +9021,7 @@
 
   /* A row of cards three at a time: swipe it, scroll it with a mouse wheel (up and down turn into across), or page it
      with the arrows under it, which also say where you are ("4–6 of 49"). */
-  function pager(row, plays, defense) {
+  function pager(row, plays, defense, distance) {
     const n = plays.length, canvases = row.querySelectorAll('.card canvas');
     const painted = new Set();
     const L = $('#pgL'), R = $('#pgR'), N = $('#pgN');
@@ -9031,7 +9036,7 @@
       // page too, so rotating a stationary phone needs no scroll to fill it.
       for (let k = Math.max(0, i - 1); k < Math.min(n, i + Math.max(5, per) + 1); k++) {
         if (painted.has(k)) continue;
-        drawArt(canvases[k], plays[k], defense);
+        drawArt(canvases[k], plays[k], defense, distance);
         painted.add(k);
       }
       N.textContent = n <= per ? `${n} play${n === 1 ? '' : 's'}` : `${a}–${b} of ${n}`;
@@ -9777,6 +9782,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.91', 'December 2026', ['A gold line on play cards shows how far you need to go.', 'Try third and four, fourth and one or third and goal in Free practice. Track conversions on offense and stops on defense.']],
     ['3.90', 'December 2026', ['Career messages are now conversations. After someone writes back you can answer again, and what you pick changes where the talk goes.', 'Stories carry over. Some choices come back the next week: promise your cousin a video and the school wants you at career day, bet your roommate dinner and your next game decides who pays.', 'Nine stories to find, each with its own branches.']],
     ['3.89', 'December 2026', ['Career messages now arrive in real time. One is waiting when you open your career; the rest come in one at a time while you are there, and you see the sender typing first.', 'Answer a message and they write back: typing dots, then their reply.', 'No more pile of notifications. One banner at a time, and when several things are new at once you get a single banner with a count. Tap it for the list.']],
     ['3.88', 'December 2026', ['Career: notifications. When you open your career, new messages from family, friends, your agent and fans drop in at the top like on a phone. Tap one to go straight to it.', 'Special things notify you too: a contract offer, an endorsement, a league record or Player of the Week, a trend with your name, a follower milestone, your rival posting about you.', 'The Social tab shows how many are waiting, and a bell on the Social tab lists them all.']],
@@ -11636,7 +11642,7 @@
     const draw = () => {
       const list = off ? OFF.filter(p => p.cat === cat && !p.mine && !(m.two && p.cat === 'special')) : DEF.filter(p => cat === 'all' || (cat === 'blitz' ? rushOf(p) >= 5 : cat === 'man' ? /^Man|man under/i.test(p.d || '') : !/^Man/.test(p.d || '') && /zone|Zone/.test(p.d || '')));
       scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${off ? 'Call your play' : 'Set the defense'}</b><span>${esc(m.dn || '')}</span>${m.to > 0 ? `<button class="btn2 sm" id="ntmo">Time out · ${m.to | 0}</button>` : ''}</div><div class="tabs">${TABS.map(([k, l]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grid row" id="crow">${list.map(p => `<button class="card"><canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.d || FNAME[p.f] || '')}</small></button>`).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
-      pager($('#crow'), list, !off);
+      pager($('#crow'), list, !off, m.two ? 2 : m.togo);
       const tb = $('#ntmo');
       if (tb) tb.onclick = () => {
         NET.send({ t: 'act', k: 'timeout' });

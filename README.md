@@ -78,7 +78,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 - **Online.** A global chat on the main menu: a name, the people online, mute and report on every line, a word
   filter and slow mode. It runs on Firebase's free plan (docs/ONLINE.md has how to moderate). Choose **Play a friend** to host or join a head-to-head game with a six-character code. Each coach calls one side of every snap.
 - **Milestones.** Achievements (a shutout, a win in the rain, a title), earned in any mode.
-- **Training camp.** Repeat your last solo game situation with the same calls, down and distance, or take five swipe field goals from 48 yards. Free practice lets you set down and distance and repeat the last rep. Three short guided drills (passing, running, tackling), five plays each. A coaching card before
+- **Training camp.** Free practice has quick setups for third and four, fourth and one, and third and goal from the five. The gold line on play cards marks the target when it fits on the diagram. Track third- and fourth-down conversions or defensive stops. Repeat your last solo game situation with the same calls, down and distance, or take five swipe field goals from 48 yards. Free practice lets you set down and distance and repeat the last rep. Three short guided drills (passing, running, tackling), five plays each. A coaching card before
   every snap says what to try, and each drill is scored with one to three stars. Camp also has free practice and a play editor for drawing your own routes. New players can start with a guided tutorial game.
 
 ## On the field

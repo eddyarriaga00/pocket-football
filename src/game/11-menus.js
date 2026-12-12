@@ -235,7 +235,7 @@
     G.pad = null;
   }, 120));
 
-  function drawArt(c, pl, def) {
+  function drawArt(c, pl, def, distance) {
     const x = c.getContext('2d'), w = c.width = 280, h = c.height = 200, sc = 7, ox = w / 2, oy = def ? h - 26 : h - 62, X = d => ox + d * sc, Y = d => oy - d * sc;
     x.fillStyle = '#1f6e36';
     x.fillRect(0, 0, w, h);
@@ -252,6 +252,11 @@
     x.moveTo(0, oy);
     x.lineTo(w, oy);
     x.stroke();
+    // Use the same yard scale as the routes. Longer distances can fall outside the card.
+    if (pl.cat !== 'special' && distance > 0 && Y(distance) >= 2) {
+      x.fillStyle = '#ffda58';
+      x.fillRect(0, Y(distance) - 2, w, 4);
+    }
     x.lineCap = 'round';
     x.lineJoin = 'round';
     const arrow = (pts, col, lw) => {
@@ -386,7 +391,7 @@
         G.flipNext = last.flip;
         begin(true);
       };
-      pager($('#crow'), list, side === 'def');
+      pager($('#crow'), list, side === 'def', G.try2 != null ? Math.abs(G.los - (G.poss ? 0 : 100)) : G.togo);
       scr.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
         const name = list[+b.dataset.fav].n;
         if (saved.has(name)) saved.delete(name);
@@ -451,7 +456,7 @@
 
   /* A row of cards three at a time: swipe it, scroll it with a mouse wheel (up and down turn into across), or page it
      with the arrows under it, which also say where you are ("4–6 of 49"). */
-  function pager(row, plays, defense) {
+  function pager(row, plays, defense, distance) {
     const n = plays.length, canvases = row.querySelectorAll('.card canvas');
     const painted = new Set();
     const L = $('#pgL'), R = $('#pgR'), N = $('#pgN');
@@ -466,7 +471,7 @@
       // page too, so rotating a stationary phone needs no scroll to fill it.
       for (let k = Math.max(0, i - 1); k < Math.min(n, i + Math.max(5, per) + 1); k++) {
         if (painted.has(k)) continue;
-        drawArt(canvases[k], plays[k], defense);
+        drawArt(canvases[k], plays[k], defense, distance);
         painted.add(k);
       }
       N.textContent = n <= per ? `${n} play${n === 1 ? '' : 's'}` : `${a}–${b} of ${n}`;
