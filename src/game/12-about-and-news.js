@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.94', 'December 2026', ['Fresh field patterns and team banners in 3D.', 'Tiered home crowds and new end zone stripes in 2D.']],
     ['3.93', 'December 2026', ['The new start menu puts game modes first.', 'Look below the menu shortcuts for release notes.']],
     ['3.92', 'December 2026', ['Clearer play diagrams keep coach picks below the routes.', 'Striped turf and yard ticks help you read spacing. The home menu has brighter icons and team artwork.']],
     ['3.91', 'December 2026', ['A gold line on play cards shows how far you need to go.', 'Try third and four, fourth and one or third and goal in Free practice. Track conversions on offense and stops on defense.']],

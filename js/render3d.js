@@ -6501,6 +6501,19 @@
       }
       c.restore();
     }
+    // Venue-specific cross-cut mowing, baked into the field texture.
+    const cut = home.ab.charCodeAt(0) % 3;
+    if (cut) {
+      c.save();
+      c.beginPath();
+      c.rect(X(0), Y(100), FW * S, 100 * S);
+      c.clip();
+      c.translate(X(FW / 2), Y(50));
+      if (cut === 2) c.rotate(Math.PI / 4);
+      c.fillStyle = 'rgba(5,42,29,.095)';
+      for (let i = -60; i < 60; i += 10) c.fillRect(i*S, -60*S, 5*S, 120*S);
+      c.restore();
+    }
     /* mower lines across each band, and the grain of the grass */
     c.fillStyle = 'rgba(0,0,0,0.035)';
     for (let x = 0; x < FW; x += 1.6) c.fillRect(X(x), Y(100), 0.1 * S, 100 * S);
@@ -6580,8 +6593,18 @@
     c.font = `800 ${5 * S}px Archivo, Arial, sans-serif`;
     c.lineJoin = 'round';
     for (const [t, y] of [[t0, -5], [t1, 105]]) {
-      const c2 = t.c2 || '#ffffff';
+      const c2 = readOn(t.c2 || SNOW, t.c1);
+      // Inward chevrons flank the wordmark inside its border.
       c.strokeStyle = c2;
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? 2 : FW - 2;
+        c.lineWidth = .45 * S;
+        c.beginPath();
+        c.moveTo(X(x), Y(y + 2.7));
+        c.lineTo(X(x - side * 1.35), Y(y));
+        c.lineTo(X(x), Y(y - 2.7));
+        c.stroke();
+      }
       c.globalAlpha = 0.8;
       c.lineWidth = 0.42 * S;
       c.strokeRect(X(1.2), Y(y + 3.8), (FW - 2.4) * S, 7.6 * S);
@@ -6682,8 +6705,24 @@
     [t0, t1].forEach((t, i) => {
       r.fillStyle = t.c1;
       r.fillRect(i * rw / 2, 0, rw / 2, rh);
-      r.fillStyle = 'rgba(255,255,255,0.92)';
-      r.fillText(t.name.toUpperCase(), i * rw / 2 + rw / 4, rh / 2 + 1);
+      const left = i * rw / 2, mid = left + rw / 4;
+      r.fillStyle = readOn(t.c2 || SNOW, t.c1);
+      r.fillRect(left, 0, rw / 2, 2);
+      r.fillRect(left, rh - 2, rw / 2, 2);
+      for (const sign of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const x = mid + sign * (102 + j * 9);
+          r.beginPath();
+          r.moveTo(x, 6);
+          r.lineTo(x - sign * 6, rh / 2);
+          r.lineTo(x, rh - 6);
+          r.strokeStyle = r.fillStyle;
+          r.lineWidth = 4;
+          r.stroke();
+        }
+      }
+      r.fillStyle = readOn(SNOW, t.c1);
+      r.fillText(t.name.toUpperCase(), mid, rh / 2 + 1, 180);
     });
     ribbonTex.needsUpdate = true;
     /* the padded wall: sixteen panels, mostly the home team's color with a seam between each, every fourth one a board */

@@ -109,17 +109,52 @@
     gline(cx + 3.1, y, cx + 3.1, y, 0.18, c, 3.3, 13);
   }
 
-  function drawField() {
-    const hz = CY - F * Math.tan(PITCH), g = ctx.createLinearGradient(0, 0, 0, hz + 4);
-    g.addColorStop(0, '#070b14');
-    g.addColorStop(1, '#1c2742');
-    ctx.fillStyle = g;
-    ctx.fillRect(-8, -8, W + 16, hz + 12);
-    const off = (cam.x - FW / 2) * 3;
-    for (const d of crowd) {
-      ctx.fillStyle = d.c;
-      ctx.fillRect(((d.x * W * 1.4 - off) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, hz - 78 + d.y * 70, 3, 3);
+  // A repeating section of the bowl. Keep the existing crowd seed and camera pan.
+  const stand = document.createElement('canvas');
+  let standKey = '';
+  function drawStand(hz, team) {
+    const key = [team.ab, team.c1, team.c2].join('|');
+    if (key !== standKey) {
+      stand.width = 360;
+      stand.height = 82;
+      const c = stand.getContext('2d');
+      c.fillStyle = '#101929';
+      c.fillRect(0, 0, 360, 82);
+      for (let row = 0; row < 14; row++) {
+        const y = row * 5 + (row >= 7 ? 8 : 0);
+        c.fillStyle = '#28354c';
+        c.fillRect(0, y, 360, 4);
+        for (let x = 0; x < 360; x += 5) {
+          const d = crowd[(row * 73 + x / 5) % crowd.length];
+          if (x % 90 < 6) continue;
+          c.fillStyle = d.x < .35 ? team.c1 : d.x < .5 ? team.c2 : d.c;
+          c.fillRect(x + d.y, y, 4, 4);
+          c.fillStyle = d.y < .5 ? '#b58a70' : '#795546';
+          c.fillRect(x + 1, y - 1, 2, 2);
+        }
+      }
+      c.fillStyle = team.c1;
+      c.fillRect(0, 35, 360, 8);
+      c.fillStyle = team.c2;
+      c.fillRect(0, 78, 360, 2);
+      c.fillStyle = 'rgba(4,10,22,.36)';
+      c.fillRect(0, 0, 360, 82);
+      c.fillStyle = '#edf6ff';
+      c.font = 'bold 7px sans-serif';
+      c.textAlign = 'center';
+      for (let x = 45; x < 360; x += 90) c.fillText(team.ab, x, 42, 55);
+      standKey = key;
     }
+    const off = Math.round((cam.x - FW / 2) * 3);
+    for (let x = -8 - ((off % 360 + 360) % 360); x < W + 8; x += 360)
+      ctx.drawImage(stand, x, Math.round(hz) - 82);
+  }
+
+  function drawField() {
+    const hz = pj(FW / 2, 116)?.y ?? H;
+    ctx.fillStyle = '#0c172b';
+    ctx.fillRect(-8, -8, W + 16, hz + 12);
+    drawStand(hz, TEAMS[G.tm[0]]);
     ctx.fillStyle = '#16482a';
     ctx.fillRect(-8, hz, W + 16, H - hz + 8);
     const yN = Math.max(-13, cam.y - 16), t0 = TEAMS[G.tm[0]], t1 = TEAMS[G.tm[1]];
@@ -127,10 +162,14 @@
     for (let y = -10; y < 110; y += 5) {
       const a = Math.max(y, yN), b = y + 5;
       if (b <= yN) continue;
-      quad(0, a, FW, b, y < 0 ? t0.c1 : y >= 100 ? t1.c1 : (Math.floor(y / 5) & 1 ? '#2f8f46' : '#2a8440'));
+      quad(0, a, FW, b, y < 0 ? t0.c1 : y >= 100 ? t1.c1 : (Math.floor(y / 5) & 1 ? '#30884d' : '#247642'));
     }
-    ctx.globalAlpha = 0.5;
-    gpoly(FW / 2, 50, 5.5, 5.5, t0.c1, '#fff', 2);
+    for (const [y, t] of [[-5, t0], [105, t1]]) {
+      if (y + 4 < yN) continue;
+      for (const edge of [y - 4, y + 4]) gline(1, edge, FW - 1, edge, .36, t.c2);
+    }
+    ctx.globalAlpha = 0.8;
+    gpoly(FW / 2, 50, 5.5, 5.5, t0.c1, t0.c2, 3);
     ctx.globalAlpha = 1;
     gtext(t0.ab, FW / 2, 50, 3.6, 'rgba(255,255,255,.9)');
     ctx.lineCap = 'butt';
