@@ -302,20 +302,28 @@
   }
   const thighW = g => skinW(g, y => sstep(-L1 + HK, -L1 - HK, y), y => HIPW * sstep(-0.28, 0.05, y));  // the knee below, the pelvis above
   const THIGH = [[0.123, 0], [0.128, -0.07], [0.122, -0.17], [0.107, -0.29], [0.093, -0.4], [0.087, -0.47]];
-  const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, () => {})), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0),
+  const mkThigh = (seg, pad) => merge([thighW(sculpt([[0.01, 0.056], [0.08, 0.04], ...THIGH], seg, (v, front, back) => {
+    // Keep the side seam on the original profile so the pants stripe stays flush.
+    v.z -= .026 * front ** 3 * bell((v.y + .21) / .16);
+    v.z += .016 * back ** 3 * bell((v.y + .15) / .14);
+  })), new T.SphereGeometry(0.0875, seg, 8).translate(0, -0.5, 0),
     ...(pad ? [sculpt([[0.01, -0.559], [0.052, -0.539], [0.071, -0.493], [0.065, -0.462], [0.038, -0.444], [0.01, -0.44]], seg,
       v => { v.z = v.z * 0.42 - 0.07; })] : [])]);
-  const mkShin = seg => skinW(sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.081, -0.06], [0.086, -0.13], [0.076, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
-    v.z += 0.014 * bell((v.y + 0.15) / 0.11) * back;  // a soft calf (3.36: the pocket leg)
+  const mkShin = seg => skinW(sculpt([[0.01, 0.046], [0.058, 0.036], [0.075, 0], [0.082, -0.06], [0.089, -0.13], [0.079, -0.22], [0.06, -0.32], [0.049, -0.42], [0.046, -0.47], [0.01, -0.49]], seg, (v, front, back) => {
+    v.z += 0.022 * bell((v.y + 0.15) / 0.11) * back;  // a soft calf (3.36: the pocket leg)
   }), y => sstep(-HK, HK, y));  // its top goes with the thigh
   /* 2.44: arms built like a football player's: a seventh thicker than they were (they read as thin under the pads),
      the sleeves, the elbow and the wristband with them */
   const ARMK = 1.14, armP = prof => prof.map(([r, y]) => [r === 0.01 ? r : r * ARMK, y]);
-  /* 3.36: the arms of the Pocket Basketball players: soft and round, no muscles drawn on, a clear round elbow and a
-     forearm that swells a little below it and narrows to the wrist */
-  const mkUpperArm = seg => merge([skinW(sculpt(armP([[0.01, 0.05], [0.06, 0.04], [0.074, 0.008], [0.075, -0.07], [0.07, -0.16], [0.063, -0.245], [0.06, -0.285]]), seg, () => {}),
+  // Shape the sleeve and cuff together at both detail levels. The trim uses
+  // the same four spans as the old round piping on the gameplay model.
+  const sleeveShell = seg => lathe(armP([[.01,.062],[.082,.046],[.101,.006],[.091,-.125],[.078,-.14]]), seg);
+  const sleeveTrim = seg => lathe(armP([[.088,-.098],[.096,-.103],[.093,-.134],[.084,-.14],[.077,-.136]]), seg);
+  const mkUpperArm = seg => merge([skinW(sculpt(armP([[0.01, 0.05], [0.06, 0.04], [0.074, 0.008], [0.075, -0.07], [0.077, -0.16], [0.068, -0.235], [0.06, -0.285]]), seg, (v, front, back) => {
+    v.z += .013 * back * bell((v.y + .16) / .08) - .011 * front * bell((v.y + .195) / .065);
+  }),
     y => sstep(-0.3 + HE, -0.3 - HE, y)), new T.SphereGeometry(0.064 * ARMK, seg, 8).translate(0, -0.3, 0)]);  // the elbow: a shade wider than the forearm that turns in it, or the two surfaces cut each other in a ragged line
-  const mkForeArm = seg => skinW(sculpt(armP([[0.01, 0.04], [0.048, 0.03], [0.06, 0], [0.063, -0.05], [0.06, -0.12], [0.052, -0.19], [0.044, -0.24], [0.041, -0.262], [0.01, -0.275]]), seg, () => {}),
+  const mkForeArm = seg => skinW(sculpt(armP([[0.01, 0.04], [0.048, 0.03], [0.06, 0], [0.068, -0.055], [0.062, -0.12], [0.052, -0.19], [0.044, -0.24], [0.041, -0.262], [0.01, -0.275]]), seg, () => {}),
     y => sstep(-HE, HE, y));  // its top goes with the upper arm
 
   /* The hips, as football pants sit: a yoke wider than it is deep that wraps over the tops of both thighs, so the legs
@@ -399,9 +407,9 @@
     return merge([g, ...[-1, 1].map(side => {
       // A domed shoulder cap sits over the sleeve, with a turned-under lip.
       const cap = sculpt([[0.018, -0.052], [0.099, -0.047], [0.113, -0.028],
-        [0.117, 0.001], [0.104, 0.034], [0.07, 0.057], [0.012, 0.065]], c, v => {
-        v.z *= 1.33;
-        v.y -= 0.029 * side * v.x / 0.117;
+        [0.129, 0.001], [0.119, 0.042], [0.085, 0.075], [0.012, 0.09]], c, v => {
+        v.z *= 1.27;
+        v.y -= 0.018 * side * v.x / 0.117;
       });
       return cap.rotateZ(-side * 0.22).translate(side * 0.297, 0.555, 0);
     })]);
@@ -530,8 +538,8 @@
     kmask: faceMask(8, 3, true),
     /* limbs end in a ball at the joint, so the next segment meets a clean round edge instead of a ragged intersection */
     upperArm: mkUpperArm(10),
-    sleeveCap: lathe(armP([[0.01, 0.052], [0.072, 0.04], [0.09, 0.01], [0.088, -0.13], [0.076, -0.136]]), 10),
-    sleeve: new T.TorusGeometry(0.086 * ARMK, 0.013, 4, 12).rotateX(Math.PI / 2).translate(0, -0.13, 0),
+    sleeveCap: sleeveShell(10),
+    sleeve: sleeveTrim(12),
     foreArm: mkForeArm(10),
     wrist: new T.CylinderGeometry(0.053 * ARMK, 0.049 * ARMK, 0.055, 10).translate(0, -0.215, 0),
     ...HAND_LO,
@@ -581,8 +589,8 @@
     mask: faceMask(22, 6),
     kmask: faceMask(22, 6, true),
     upperArm: mkUpperArm(14),
-    sleeveCap: lathe(armP([[0.01, 0.062], [0.072, 0.046], [0.092, 0.012], [0.091, -0.1], [0.087, -0.138], [0.079, -0.141]]), 16),
-    sleeve: new T.TorusGeometry(0.086 * ARMK, 0.012, 6, 18).rotateX(Math.PI / 2).translate(0, -0.136, 0),
+    sleeveCap: sleeveShell(16),
+    sleeve: sleeveTrim(18),
     foreArm: mkForeArm(14),
     wrist: new T.CylinderGeometry(0.053 * ARMK, 0.049 * ARMK, 0.055, 14).translate(0, -0.215, 0),
     ...HAND_HI,
@@ -599,7 +607,7 @@
   const kitDetail = {
     hips: y => (y > 0.098 && y < 0.134 ? 0.42 : 1) * (y > 0.14 ? 0.6 : 1),  // belt and waistband
     tape: y => (Math.abs(y + 0.37) < 0.006 || Math.abs(y + 0.41) < 0.006 ? 0.86 : 1),
-    shin: y => (Math.abs(y + 0.075) < 0.012 || Math.abs(y + 0.105) < 0.012 ? 0.5 : 1),  // sock stripes
+    shin: y => (Math.abs(y + 0.06) < 0.002 ? 0.42 : 1),  // sock stripes
     foot: y => (y < -0.0505 ? 3.2 : 1),
     toe: y => (y < -0.0505 - TOE_AT[1] ? 3.2 : 1),  // the sole plate: a pale edge round a dark shoe, the studs under it
   };
