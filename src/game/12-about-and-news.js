@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.92', 'December 2026', ['Clearer play diagrams keep coach picks below the routes.', 'Striped turf and yard ticks help you read spacing. The home menu has brighter icons and team artwork.']],
     ['3.91', 'December 2026', ['A gold line on play cards shows how far you need to go.', 'Try third and four, fourth and one or third and goal in Free practice. Track conversions on offense and stops on defense.']],
     ['3.90', 'December 2026', ['Career messages are now conversations. After someone writes back you can answer again, and what you pick changes where the talk goes.', 'Stories carry over. Some choices come back the next week: promise your cousin a video and the school wants you at career day, bet your roommate dinner and your next game decides who pays.', 'Nine stories to find, each with its own branches.']],
     ['3.89', 'December 2026', ['Career messages now arrive in real time. One is waiting when you open your career; the rest come in one at a time while you are there, and you see the sender typing first.', 'Answer a message and they write back: typing dots, then their reply.', 'No more pile of notifications. One banner at a time, and when several things are new at once you get a single banner with a count. Tap it for the list.']],

@@ -8802,11 +8802,19 @@
 
   function drawArt(c, pl, def, distance) {
     const x = c.getContext('2d'), w = c.width = 280, h = c.height = 200, sc = 7, ox = w / 2, oy = def ? h - 26 : h - 62, X = d => ox + d * sc, Y = d => oy - d * sc;
-    x.fillStyle = '#1f6e36';
+    x.fillStyle = '#104c40';
     x.fillRect(0, 0, w, h);
-    x.strokeStyle = 'rgba(255,255,255,.16)';
+    // Five-yard turf bands and one-yard ticks stay aligned with the snap.
+    x.fillStyle = '#155a49';
+    for (let y = oy - 210; y < h; y += 70) x.fillRect(0, y, w, 35);
+    x.fillStyle = 'rgba(255,255,255,.32)';
+    for (let y = oy - 175; y < h; y += sc) {
+      x.fillRect(0, y - 1, 7, 2);
+      x.fillRect(w - 7, y - 1, 7, 2);
+    }
+    x.strokeStyle = 'rgba(255,255,255,.19)';
     x.lineWidth = 2;
-    for (let y = oy - 140; y < h; y += 35) {
+    for (let y = oy - 175; y < h; y += 35) {
       x.beginPath();
       x.moveTo(0, y);
       x.lineTo(w, y);
@@ -8870,7 +8878,7 @@
     const f = FORM[pl.f];
     for (const r in f) {
       const [dx, dy] = f[r], nm = (pl.r || {})[r];
-      if (pl.run && pl.run.who === r) arrow([[X(dx), Y(dy)], ...pl.run.path.map(([a, b]) => [X(a), Y(b)])], '#ff9f43', 5);
+      if (pl.run && pl.run.who === r) arrow([[X(dx), Y(dy)], ...pl.run.path.map(([a, b]) => [X(a), Y(b)])], '#ffab54', 6);
       else if (nm && ROUTES[nm]) {
         const d = ROUTES[nm], s = d.abs ? 1 : dx < 0 ? 1 : -1;
         arrow([[X(dx), Y(dy)], ...d.p.map(([a, b]) => [X(dx + a * s), Math.max(8, Y(dy + b))])], pl.cat === 'run' ? 'rgba(255,255,255,.35)' : '#ffffff', pl.cat === 'run' ? 3 : 4);
@@ -8880,7 +8888,10 @@
     for (const r of OLR) x.fillRect(X(OLX[r]) - 5, Y(-0.6) - 5, 10, 10);
     for (const r in f) {
       x.beginPath();
-      x.arc(X(f[r][0]), Y(f[r][1]), 6, 0, 7);
+      x.arc(X(f[r][0]), Y(f[r][1]), 7, 0, 7);
+      x.strokeStyle = '#072d2c';
+      x.lineWidth = 4;
+      x.stroke();
       x.fill();
     }
   }
@@ -8943,7 +8954,7 @@
       if (off && cat === 'coach') list = list.slice(0, 12);
       if (!list.length && cat !== 'saved') list = all.slice(0, 12);  // nothing of that kind here: the best of the rest
       const card = (p, i) => {
-        const call = `<button class="card${p===top?' sug':''}">${tag(p,i)}<canvas></canvas><b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?(fckNow()?`Fair catch kick · ${Math.round((G.poss===0?100-G.los:G.los)+10)} yards · 3 points`:`${Math.round((G.poss===0?100-G.los:G.los)+17)} yards · 3 points`):p.quick==='kneel'&&(G.poss===0?G.los:100-G.los)<=1?'From your own 1: a safety':p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
+        const call = `<button class="card${p===top?' sug':''}"><canvas></canvas>${tag(p,i)}<b>${esc(p.n)}</b><small>${esc(p.n==='Field Goal'&&G.patKick==null?(fckNow()?`Fair catch kick · ${Math.round((G.poss===0?100-G.los:G.los)+10)} yards · 3 points`:`${Math.round((G.poss===0?100-G.los:G.los)+17)} yards · 3 points`):p.quick==='kneel'&&(G.poss===0?G.los:100-G.los)<=1?'From your own 1: a safety':p.d||FNAME[p.f]||'')}</small></button>`;  // a field goal says how far it is (3.05)
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
@@ -9168,11 +9179,12 @@
        for your career with your player standing in it, the other modes as tiles two across, and a bar of small
        things along the bottom. `intro` is the first showing after the title screen: everything rises in. */
     const strip = s => String(s || '').replace(/^Continue:\s*/, ''), hw = PG.locker ? PG.locker.worn(hi) : '', url = PG.r3d && PG.r3d.portrait ? PG.r3d.portrait(hw ? { ...TEAMS[hi], alt: hw } : TEAMS[hi], true, cd ? cd.num : 12, cd ? cd.look : null, 600) : null;  // in the jersey you wear for that team
+    const helmet = !url && PG.r3d?.helmetIcon?.(TEAMS[hi]);
     const tile = (id, badge, name, sub) => `<button class="mtile" id="${id}">${badge}<b>${name}</b><span>${sub}</span></button>`;
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket<wbr><em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}${SET.seen !== VERSION ? `<button class="wnp" id="mWn"><i class="ndot"></i><b>New in v${VERSION}</b><span>${esc(String(NEWS[0][2][0]).replace(/<[^>]+>/g, '').split(/[:.]/)[0])}</span><u>›</u></button>` : ''}
   ${tutNew()?'<div class="offer"><b>New here?</b><span>Your first game is the tutorial: every control, one at a time, in a real game.</span><div class="row2"><button class="go sm" id="oY">Play the tutorial</button><button class="btn2" id="oN">Skip it</button></div></div>':offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
-  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ` class="long" style="--n:${Math.max(...cd.name.split(/[\s-]/).map(w => w.length))}"` : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? nbNum(esc(strip(cs).replace(cd.name + ' · ', ''))) : 'Create a quarterback and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
+  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : helmet ? `<img class="teamHelmet" src="${helmet}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ` class="long" style="--n:${Math.max(...cd.name.split(/[\s-]/).map(w => w.length))}"` : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? nbNum(esc(strip(cs).replace(cd.name + ' · ', ''))) : 'Create a quarterback and build a legacy.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? nbNum(esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase()))) : '17 games and the playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'One game, any two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat or play a friend') : ''}${tile('mTu', menuBadge(null, 'tut'), 'Tutorial', SET.tut ? 'Play it again any time' : 'Start here · 4 minutes')}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav></div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
@@ -9782,6 +9794,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.92', 'December 2026', ['Clearer play diagrams keep coach picks below the routes.', 'Striped turf and yard ticks help you read spacing. The home menu has brighter icons and team artwork.']],
     ['3.91', 'December 2026', ['A gold line on play cards shows how far you need to go.', 'Try third and four, fourth and one or third and goal in Free practice. Track conversions on offense and stops on defense.']],
     ['3.90', 'December 2026', ['Career messages are now conversations. After someone writes back you can answer again, and what you pick changes where the talk goes.', 'Stories carry over. Some choices come back the next week: promise your cousin a video and the school wants you at career day, bet your roommate dinner and your next game decides who pays.', 'Nine stories to find, each with its own branches.']],
     ['3.89', 'December 2026', ['Career messages now arrive in real time. One is waiting when you open your career; the rest come in one at a time while you are there, and you see the sender typing first.', 'Answer a message and they write back: typing dots, then their reply.', 'No more pile of notifications. One banner at a time, and when several things are new at once you get a single banner with a count. Tap it for the list.']],

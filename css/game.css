@@ -238,7 +238,9 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);bord
 .card.gpf{border-color:var(--acc)}
 .card b{font-family:var(--display);font-size:12px;font-weight:700;padding:6px 8px 0;line-height:1.15}
 .card small{color:var(--mute);padding:2px 8px 0;font-size:10px;line-height:1.25}
-.card em{position:absolute;top:5px;left:5px;max-width:calc(100% - 10px);box-sizing:border-box;background:var(--acc);color:var(--acc-ink);font-family:var(--display);font-style:normal;font-weight:800;font-size:10px;line-height:1.2;letter-spacing:.01em;padding:2px 6px;border-radius:4px}
+.card em{width:100%;box-sizing:border-box;background:var(--panel3);color:#cfdaeb;font:800 10px/1.2 var(--display);letter-spacing:.04em;padding:4px 7px}
+.card.sug em{background:var(--acc);color:var(--acc-ink)}
+.card small,.mtile span{color:#bac9dd}
 
 /* full screens */
 /* The stadium shows through a dark scrim. It is thinnest behind the title, and that part scrolls away with the title
@@ -1433,6 +1435,8 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .hcard::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,10,19,.5),transparent 62%);pointer-events:none}
 .hcard>*{position:relative;z-index:1}
 .hcard img{position:absolute;z-index:0;right:-4%;bottom:-6%;height:124%;width:auto;max-width:62%;object-fit:contain;object-position:50% 100%;pointer-events:none}
+.hcard::before{content:'';position:absolute;inset:0 0 0 45%;background:linear-gradient(115deg,transparent 35%,#ffffff0d 35% 39%,transparent 39% 42%,#ffffff12 42% 72%,transparent 72% 76%,#ffffff0d 76% 80%,transparent 80%)}
+.hcard img.teamHelmet{width:35%;height:78%;right:4%;bottom:11%;object-position:center;transform:rotate(-9deg)}
 .hcard .hk{font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 .hcard b{max-width:64%;font-family:var(--display);font-stretch:108%;font-weight:800;font-size:clamp(20px,6.6vw,30px);line-height:1;text-transform:uppercase;color:#fff;overflow-wrap:break-word}
 .hcard b.long{font-size:clamp(15px,5vw,22px);font-size:min(clamp(15px,5vw,22px),max(12px,calc(64cqi / (var(--n,9) * .88))))}   /* a long name: smaller, so it breaks at its hyphen and not inside a word; a long single word shrinks to fit the tile (3.06; where container units are missing the first size stands) */
@@ -1443,13 +1447,13 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .mtile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;min-height:64px;box-sizing:border-box;padding:10px 12px;border-radius:12px;text-align:left;background:rgba(21,31,51,.9);border:1px solid var(--line)}
 .mtile:last-child:nth-child(odd){grid-column:1/-1}
-.mtile .mi{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--panel3);color:var(--mute);text-decoration:none}
+.mtile .mi{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#223653;color:#bddbff;text-decoration:none}
 .mtile .mi svg{width:18px;height:18px;fill:currentColor}
 .mtile .mi.tb{background:var(--c);font:800 11px var(--display);letter-spacing:.02em;outline:2px solid rgba(255,255,255,.14)}
 .mi.hm img{display:block;width:76%;height:auto}   /* 3.78: the team's helmet on its round badge */
 .mtile>*{min-width:0}
 .mtile b{align-self:end;overflow-wrap:break-word;font-family:var(--display);font-weight:800;font-size:min(13px,3.4vw);letter-spacing:.05em;text-transform:uppercase}
-.mtile span{align-self:start;font-size:min(11px,3vw);line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mtile span{align-self:start;font-size:min(11px,3vw);line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .mtile:active{transform:scale(.98)}
 .mbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:10px}
 .mbar button{display:grid;justify-items:center;align-content:start;gap:5px;min-height:48px;padding:7px 2px 4px;border-radius:10px;color:#aab6cc;font-family:var(--display);font-weight:700;font-size:10px;line-height:1.2;letter-spacing:.04em;text-transform:uppercase;text-align:center}
@@ -2037,3 +2041,9 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
 .msg.nx .dmr{margin-top:0}
 .msg.nx{animation:cmin .22s ease-out both}
 @media (prefers-reduced-motion:reduce){.msg.nx{animation:none}}
+
+/* Leave room above the play sheet for the opening practice banner. */
+@media (orientation:portrait) and (max-height:740px){
+  #app:has(.sheet.call) #banner{top:18%;padding:6px 12px;gap:3px}
+  #app:has(.sheet.call) #banner b{font-size:20px}
+}
