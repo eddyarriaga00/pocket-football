@@ -9794,6 +9794,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
     ['3.95', 'December 2026', ['3D players have fuller shoulder pads and more defined arms and legs.', 'Fitted sleeve bands and sock trim complete the uniform.']],
     ['3.94', 'December 2026', ['Fresh field patterns and team banners in 3D.', 'Tiered home crowds and new end zone stripes in 2D.']],
     ['3.93', 'December 2026', ['The new start menu puts game modes first.', 'Look below the menu shortcuts for release notes.']],

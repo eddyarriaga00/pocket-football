@@ -1409,7 +1409,7 @@ table.dft td i{display:inline-block;width:8px;height:8px;margin-right:7px;border
 
 /* ---------- the title screen and the start menu (1.27) ---------- */
 .title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;box-sizing:border-box;width:100%;padding:0 22px calc(38px + var(--sb));pointer-events:auto;text-align:left;
-  background:radial-gradient(ellipse at 50% 38%,transparent 40%,rgba(4,7,14,.42) 100%),linear-gradient(rgba(6,10,19,.06) 34%,rgba(6,10,19,.88))}
+  background:radial-gradient(ellipse at 50% 38%,transparent 40%,rgba(4,7,14,.42) 100%),linear-gradient(rgba(6,10,19,.06) 34%,rgba(6,10,19,.67) 68%,rgba(6,10,19,.92))}
 .title .tl{overflow:hidden;padding-bottom:2px}
 .title .tl span,.title .tl em{display:block;font-family:var(--display);font-stretch:112%;font-style:normal;font-weight:800;font-size:min(13.4vw,92px);line-height:.92;letter-spacing:-.015em;text-transform:uppercase;color:#fff;animation:wordIn .75s cubic-bezier(.16,.84,.24,1) both}
 .title .tl em{color:var(--acc);animation-delay:.14s}
@@ -2081,3 +2081,45 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
   .home.v2 .mbar button{grid-column:span 2}
   .home.v2 .mbar button:nth-child(n+4){grid-column:span 3}
 }
+
+/* Broadcast trim. Keep team colors behind the helmets and leave scores on navy. */
+#hud .side{--edge:108deg;gap:clamp(3px,1.25vw,8px)}
+#hud .side.r{--edge:252deg}
+#hud .side{background:linear-gradient(var(--edge),color-mix(in srgb,var(--c,#27354f) 42%,#091221),#0b1424 70%)}
+#hud .side u{letter-spacing:-.025em}
+#hud .side.has em{background:#df9256;transform:rotate(-24deg);outline:1px solid #ffdbab}
+#hud .mid{background:linear-gradient(#253958,#17243a)}
+#hud .mid span{color:#bed1eb}
+#hud .sub{background:#101c30f5}
+#hud #dn:not(.flag){color:#e0edff}
+
+/* Keep the title and section headings in the same style as the home wordmark. */
+.title .tl span,.title .tl em{font-style:italic;letter-spacing:-.035em}
+.title .tl{padding-inline:4px}
+.title .tgo{border-color:var(--acc);background:#0b1729ed}
+.menu:not(.home) h1.sm{letter-spacing:-.015em;font-style:italic}
+.menu .mode:not(:active){background-image:linear-gradient(110deg,#ffffff08,transparent 65%)}
+.menu .mode.main{background-color:#162841}
+.menu .go:not(:disabled):not(:active){background-image:linear-gradient(115deg,transparent 78%,#ffffff24 78% 81%,transparent 81% 83%,#ffffff18 83% 89%,transparent 89%)}
+.sheet{background:linear-gradient(164deg,#172740,var(--panel) 135px);border-top-color:#425875}
+.shd>b:first-child::before{content:'';display:inline-block;width:4px;height:.88em;margin:0 8px 0 2px;transform:skew(-16deg);background:var(--acc);vertical-align:-.02em}
+.shd>span{color:#bccce2}
+.sheet .tabs button.on{background:#263952;color:var(--ink)}
+.sheet.call .tabs button.on{background:var(--acc);color:var(--acc-ink)}
+.sheet.call .callwhy{color:#c1cfe2}
+.callwhy b{color:#f5f8ff}
+.call .card{background:linear-gradient(155deg,#203353,#121f34)}
+.call .card:not(.sug):not(.gpf){border-color:#354965}
+.call .card:not(.sug) em{background:#233650;color:#dfebfc}
+.call .card.sug em{background-image:linear-gradient(115deg,transparent 80%,#06101f24 80% 84%,transparent 84% 87%,#06101f24 87% 91%,transparent 91%)}
+.call .favplay[aria-pressed=false]{color:#b4c5de}
+#hud .side em{flex:none}
+#hud .side u{padding-inline:clamp(4px,1.6vw,12px)}
+@media(max-width:389px){
+  #hud .mid{padding-inline:6px}
+  #hud .side b{letter-spacing:.015em}
+}
+.tm[data-i]{background-image:linear-gradient(110deg,color-mix(in srgb,var(--c) 28%,transparent),transparent 60%)}
+.tm[data-i] b{color:#b8c7df}
+.tm[data-i] u{color:#d3e0f2}
+.tm[data-i].on u{color:var(--acc)}
