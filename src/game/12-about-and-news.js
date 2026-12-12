@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.93', 'December 2026', ['The new start menu puts game modes first.', 'Look below the menu shortcuts for release notes.']],
     ['3.92', 'December 2026', ['Clearer play diagrams keep coach picks below the routes.', 'Striped turf and yard ticks help you read spacing. The home menu has brighter icons and team artwork.']],
     ['3.91', 'December 2026', ['A gold line on play cards shows how far you need to go.', 'Try third and four, fourth and one or third and goal in Free practice. Track conversions on offense and stops on defense.']],
     ['3.90', 'December 2026', ['Career messages are now conversations. After someone writes back you can answer again, and what you pick changes where the talk goes.', 'Stories carry over. Some choices come back the next week: promise your cousin a video and the school wants you at career day, bet your roommate dinner and your next game decides who pays.', 'Nine stories to find, each with its own branches.']],
