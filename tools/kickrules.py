@@ -14,7 +14,7 @@ with sync_playwright() as pw:
  p.route('https://**/*',lambda r:r.abort())
  p.add_init_script("localStorage.setItem('pg.settings',JSON.stringify({gfx:'2d',snd:false,mus:false}))")
  # Expose only in the intercepted local test copy.
- p.route('**/js/game.js',lambda r:r.fulfill(content_type='application/javascript',body=Path('js/game.js').read_text().replace('dbg: {','dbg: { beginKickoff, kickNow, kickTick, kickoffTo, onsideOk, finishTry, finishBlockedPat, fumbleBack,',1)))
+ p.route('**/js/game.js',lambda r:r.fulfill(content_type='application/javascript',body=Path('js/game.js').read_text().replace('dbg: {','dbg: { setupPlay, finish, FIN, canChallenge, kickNow, kickTick, kickoffTo, onsideOk, finishTry, finishBlockedPat, fumbleBack,',1)))
  p.goto(f'http://localhost:{s.server_port}/dev.html?test')
  print(p.evaluate("""()=>{
  const d=PG.dbg;d.auto(true);
@@ -85,4 +85,6 @@ with sync_playwright() as pw:
  check(d.onsideOk(),'declare after safety');
  return cases+' rule checks passed';
  }"""))
+ assert not errors,errors
+ print(p.evaluate(Path('tools/spotcheck.js').read_text()))
  assert not errors,errors

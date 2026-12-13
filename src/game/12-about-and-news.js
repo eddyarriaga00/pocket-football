@@ -52,7 +52,7 @@
       ['clock', 'Untimed down', 'A half or the game cannot end on a play where the defense fouls and the flag is taken, or both sides foul: the offense gets one more play with no time on the clock.']]],
     ['Replay', 'eye', [
       ['eye', 'Challenges', 'A spot within half a yard of the line to gain can be challenged by the side it went against. Two a game; win one and you get a third. Lose one and it costs a timeout.'],
-      ['tag', 'Booth review', 'After the two-minute warning of either half and in overtime nobody may challenge: the booth looks itself and puts a wrong spot right for free.']]],
+      ['tag', 'Booth review', 'The booth checks close fourth-down stops, plays after the two-minute warning and overtime spots. No timeout or challenge is charged.']]],
     ['The season', 'book', [
       ['book', 'Schedule', '32 teams in two conferences of four divisions. 17 games in 18 weeks with one week off: every division rival twice, the rest spread across both conferences.'],
       ['star', 'Playoffs', 'Seven from each conference: the four division winners seeded 1 to 4 by record, then the three best of the rest. The top seed sits out the first round, and the better seed plays at home.'],
@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
     ['3.95', 'December 2026', ['3D players have fuller shoulder pads and more defined arms and legs.', 'Fitted sleeve bands and sock trim complete the uniform.']],

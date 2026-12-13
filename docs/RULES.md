@@ -2,6 +2,11 @@
 
 Reviewed against the [2026 NFL Rulebook](https://operations.nfl.com/the-rules/nfl-rulebook/) in v3.97. This is a chapter-level comparison. The game simulates individual rulings and does not implement the full officiating manual.
 
+## Changes in 3.98
+
+- **15-1-2** — The booth resolves close spots ruled short on fourth down before the game awards possession. It also handles close spots on plays that begin after the two-minute warning and in overtime. No timeout or challenge is charged. A fourth-down conversion outside those periods can still be challenged by the defense.
+- Spot checks now include the runner’s forward fall. A successful coach challenge updates the first-down and third-down conversion totals. Team and individual box-score yardage follow the corrected spot.
+
 ## Changes in 3.97
 
 - **6-1-3 and 6-1-6** — A safety kick starts at the kicking 20 with dynamic kickoff alignment. The same declaration control available for ordinary kickoffs now works after a safety. On a declared onside kick, nine receivers line up in the setup zone and two stay deeper.
@@ -23,4 +28,4 @@ Reviewed against the [2026 NFL Rulebook](https://operations.nfl.com/the-rules/nf
 
 ## Regression checks
 
-Run `python3 tools/build.py` then `python3 tools/kickrules.py` from the repository root with Python Playwright and Chromium installed. The browser test exposes internal functions only in its intercepted copy of the development bundle. It exercises mirrored kickoff setups, recoveries, spots, hash placement, try scoring and fumble decisions. Some scenarios inject ball positions directly to make rare rulings reproducible.
+Run `python3 tools/build.py` then `python3 tools/kickrules.py` from the repository root with Python Playwright and Chromium installed. The browser test exposes internal functions only in its intercepted copy of the development bundle. It exercises mirrored kickoff setups, recoveries, spots, hash placement, try scoring and fumble decisions. It also runs `tools/spotcheck.js` for forward progress, coach challenges, booth reviews and conversion totals. Some scenarios inject ball positions directly to make rare rulings reproducible.

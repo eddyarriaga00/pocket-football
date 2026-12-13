@@ -3711,6 +3711,16 @@
     if (fb && fb === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0) sack = true;
     /* team totals the pro way: a sack's lost yards come off net passing, not rushing (a team no longer shows
        minus rushing yards for having had its quarterback sacked) */
+    // Save only box-score keys, never player objects, until the coach decides.
+    if (G.review?.wrong) {
+      const delta = Math.round((G.review.trueY - ps.los) * G.dir) - g;
+      if (delta) {
+        const who = fb || ps.carrier;
+        const credits = ps.caught ? [[ps.passer, 'pyd'], [who, 'recyd']] : sack ? [] : [[who, 'ryd']];
+        G.review.yards = { delta, stat: ps.caught || sack ? 'pass' : 'rush',
+          players: credits.filter(([p]) => p).map(([p, stat]) => [p.team + (p.bk || p.role), stat, p === G.me]) };
+      }
+    }
     if (ps.caught || sack) G.stats[t].pass += g;
     else G.stats[t].rush += g;
     const who = fb || ps.carrier;
@@ -4434,15 +4444,23 @@
 
   /* the offense's man down or out: the spot (a close one can be got wrong), the yards, a first down or the next down */
   function finishGain(kind, c, x, y, los, dir, off, me) {
-    /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
-       other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
-       officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
+    // Use the landing spot passed by finishTackleOrOut, including forward progress.
+    // NFL 15-1-2: settle booth-only spots before changing drives, stats or OT possession.
     G.review = null;
-    const near = (c.y - ps.fd) * dir;
+    const near = (y - ps.fd) * dir;
     if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
-      const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
-      y = spot;
-      G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+      const wrong = Math.random() < 0.3, made = near >= 0;
+      const spot = wrong ? ps.fd - dir * (made ? 1 : -1) * (0.12 + Math.random() * 0.3) : y;
+      const ruledMade = (spot - ps.fd) * dir >= 0;
+      if (G.q >= 5 || G.warned?.[G.q] || (G.down === 4 && !ruledMade)) {
+        if (wrong || G.down === 4) {
+          FIN.booth = wrong ? 'Overturned' : 'Confirmed';
+          G.adm = true;
+        }
+      } else {
+        G.review = { trueY: y, x, wrong, made, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+        y = spot;
+      }
     }
     const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
     addYds(off, gi, false, sack);
@@ -4729,6 +4747,7 @@
     const me = QUIET ? null : G.me;
     lateFlags(kind, c, off);
     G.chg = null;  // a throw still being wound up dies with the play
+    FIN.booth = null;
     FIN.big = '';
     FIN.sub = '';
     FIN.stop = false;
@@ -4794,7 +4813,10 @@
     G.state = 'dead';
     manOfMoment(kind, c, off);
     G.deadT = FIN.score ? (!AUTO && !QUIET && G.celeb ? 4.9 : 2.6) : G.moment ? G.moment.at + 2.7 : !AUTO && hurry(G.poss) && G.poss === off ? 1.1 : 1.7;
-    banner(FIN.big, FIN.sub, Math.min(2400, G.deadT * 1000 - 150));
+    if (FIN.booth) {
+      G.deadT = Math.max(G.deadT, 2.2);
+      banner('Booth review · ' + FIN.booth, G.last, 2050);
+    } else banner(FIN.big, FIN.sub, Math.min(2400, G.deadT * 1000 - 150));
     updHud();
   }
 
@@ -5596,8 +5618,9 @@
   /* As in the pro game: no coach may challenge after the two-minute warning of either half or in overtime (the replay
      booth looks at those itself and puts a wrong spot right at no cost), and a coach who wins a challenge is given a
      third. */
-  const boothTime = () => G.q >= 5 || ((G.q === 2 || G.q === 4) && G.clock <= WARN && warnHere());
-  const canChallenge = t => !!G.review && G.review.hurt === t && G.to && G.to[t] > 0 && (G.chal ? G.chal[t] : 2) > 0 && !G.drill && !boothTime();
+  // Only coach-eligible plays leave a pending review. A warning during the
+  // runoff must not change who can review a play snapped before the warning.
+  const canChallenge = t => !!G.review && G.review.hurt === t && G.to && G.to[t] > 0 && (G.chal ? G.chal[t] : 2) > 0 && !G.drill;
   const youChallenge = () => canChallenge(0) && !G.lock;  // in a career the coach decides, not you
 
   function resolveChallenge(t, booth) {
@@ -5623,7 +5646,26 @@
         G.togo = (r.fd - G.los) * dir;
         if (G.down > 4) setBall(1 - r.off, G.los, G.bx);  // and that was fourth down
       }
+      // The original ruling was already included in the box score.
+      if (r.yards) {
+        const { delta, stat, players } = r.yards;
+        G.stats[r.off][stat] += delta;
+        for (const [key, field, mine] of players) {
+          if (G.box?.[key]) G.box[key][field] += delta;
+          if (mine) G.my[field] += delta;
+        }
+      }
+      const delta = r.made ? 1 : -1;
+      ts(r.off).fd = Math.max(0, ts(r.off).fd + delta);
+      if (r.down0 === 3 && G.third) {
+        const third = G.third[r.off];
+        third[1] = clamp(third[1] + delta, 0, third[0]);
+      }
+      G.last = r.made ? 'First down' : G.poss !== r.off ? 'Turnover on downs' : 'Short of the line';
+      G.sig = r.made ? 'fd' : null;
       banner('Overturned', (booth ? 'Booth review · ' : '') + (r.made ? `${tname(r.off)} first down` : G.down > 4 || G.poss !== r.off ? 'Turnover on downs' : `${ORD[G.down - 1] || ''} & ${Math.max(1, Math.round(G.togo))}`), 2000);
+    } else if (booth) {
+      banner('Ruling stands', 'Booth review', 2000);
     } else {
       G.to[t] = Math.max(0, G.to[t] - 1);
       banner('Ruling stands', `${tname(t)} lose a timeout`, 2000);
@@ -5714,8 +5756,7 @@
     }
     topTick();
     const rv = G.review;  // a coach on the computer's side (or yours, in a career) throws the flag when he can see it was wrong
-    if (rv && rv.wrong && boothTime() && !G.drill) resolveChallenge(rv.hurt, true);  // late in a half and in overtime the booth puts it right itself
-    else if (rv && rv.wrong && canChallenge(rv.hurt) && (rv.hurt === 1 || G.lock) && Math.random() < 0.75) resolveChallenge(rv.hurt);
+    if (rv && rv.wrong && canChallenge(rv.hurt) && (rv.hurt === 1 || G.lock) && Math.random() < 0.75) resolveChallenge(rv.hurt);
     if (G.review && !youChallenge()) G.review = null;
     G.pc = G.adm || G.pcN !== G.possN ? PC_ADM : PC - Math.min(15, Math.max(0, G.runoff || 0));  // the play clock starts again: 25 seconds after a stoppage or a change of possession, 40 otherwise, less the huddle when the clock ran on
     G.adm = false;
@@ -9814,7 +9855,7 @@
       ['clock', 'Untimed down', 'A half or the game cannot end on a play where the defense fouls and the flag is taken, or both sides foul: the offense gets one more play with no time on the clock.']]],
     ['Replay', 'eye', [
       ['eye', 'Challenges', 'A spot within half a yard of the line to gain can be challenged by the side it went against. Two a game; win one and you get a third. Lose one and it costs a timeout.'],
-      ['tag', 'Booth review', 'After the two-minute warning of either half and in overtime nobody may challenge: the booth looks itself and puts a wrong spot right for free.']]],
+      ['tag', 'Booth review', 'The booth checks close fourth-down stops, plays after the two-minute warning and overtime spots. No timeout or challenge is charged.']]],
     ['The season', 'book', [
       ['book', 'Schedule', '32 teams in two conferences of four divisions. 17 games in 18 weeks with one week off: every division rival twice, the rest spread across both conferences.'],
       ['star', 'Playoffs', 'Seven from each conference: the four division winners seeded 1 to 4 by record, then the three best of the rest. The top seed sits out the first round, and the better seed plays at home.'],
@@ -9826,6 +9867,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
     ['3.95', 'December 2026', ['3D players have fuller shoulder pads and more defined arms and legs.', 'Fitted sleeve bands and sock trim complete the uniform.']],

@@ -505,15 +505,23 @@
 
   /* the offense's man down or out: the spot (a close one can be got wrong), the yards, a first down or the next down */
   function finishGain(kind, c, x, y, los, dir, off, me) {
-    /* A close spot (within half a yard of the line to gain) can be got wrong: about three in ten are given the
-       other side of the line. Whoever the ruling went against may challenge it (see resolveChallenge). The
-       officials' mistakes come from Math.random, not the game's generator: seeded runs are not disturbed. */
+    // Use the landing spot passed by finishTackleOrOut, including forward progress.
+    // NFL 15-1-2: settle booth-only spots before changing drives, stats or OT possession.
     G.review = null;
-    const near = (c.y - ps.fd) * dir;
+    const near = (y - ps.fd) * dir;
     if (!AUTO && !QUIET && !G.drill && Math.abs(near) < 0.6 && ps.fd > 1 && ps.fd < 99) {
-      const wrong = Math.random() < 0.3, spot = wrong ? ps.fd - dir * (near >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.3) : c.y, ruledMade = (spot - ps.fd) * dir >= 0;
-      y = spot;
-      G.review = { trueY: c.y, x: c.x, wrong, made: near >= 0, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+      const wrong = Math.random() < 0.3, made = near >= 0;
+      const spot = wrong ? ps.fd - dir * (made ? 1 : -1) * (0.12 + Math.random() * 0.3) : y;
+      const ruledMade = (spot - ps.fd) * dir >= 0;
+      if (G.q >= 5 || G.warned?.[G.q] || (G.down === 4 && !ruledMade)) {
+        if (wrong || G.down === 4) {
+          FIN.booth = wrong ? 'Overturned' : 'Confirmed';
+          G.adm = true;
+        }
+      } else {
+        G.review = { trueY: y, x, wrong, made, off, down0: G.down, fd: ps.fd, hurt: ruledMade ? 1 - off : off };
+        y = spot;
+      }
     }
     const g = (y - los) * dir, gi = Math.round(g), sack = c === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0;
     addYds(off, gi, false, sack);
@@ -800,6 +808,7 @@
     const me = QUIET ? null : G.me;
     lateFlags(kind, c, off);
     G.chg = null;  // a throw still being wound up dies with the play
+    FIN.booth = null;
     FIN.big = '';
     FIN.sub = '';
     FIN.stop = false;
@@ -865,7 +874,10 @@
     G.state = 'dead';
     manOfMoment(kind, c, off);
     G.deadT = FIN.score ? (!AUTO && !QUIET && G.celeb ? 4.9 : 2.6) : G.moment ? G.moment.at + 2.7 : !AUTO && hurry(G.poss) && G.poss === off ? 1.1 : 1.7;
-    banner(FIN.big, FIN.sub, Math.min(2400, G.deadT * 1000 - 150));
+    if (FIN.booth) {
+      G.deadT = Math.max(G.deadT, 2.2);
+      banner('Booth review · ' + FIN.booth, G.last, 2050);
+    } else banner(FIN.big, FIN.sub, Math.min(2400, G.deadT * 1000 - 150));
     updHud();
   }
 

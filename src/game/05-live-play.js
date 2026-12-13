@@ -636,6 +636,16 @@
     if (fb && fb === ps.qb && ps.mode === 'pass' && !ps.thrown && g < 0) sack = true;
     /* team totals the pro way: a sack's lost yards come off net passing, not rushing (a team no longer shows
        minus rushing yards for having had its quarterback sacked) */
+    // Save only box-score keys, never player objects, until the coach decides.
+    if (G.review?.wrong) {
+      const delta = Math.round((G.review.trueY - ps.los) * G.dir) - g;
+      if (delta) {
+        const who = fb || ps.carrier;
+        const credits = ps.caught ? [[ps.passer, 'pyd'], [who, 'recyd']] : sack ? [] : [[who, 'ryd']];
+        G.review.yards = { delta, stat: ps.caught || sack ? 'pass' : 'rush',
+          players: credits.filter(([p]) => p).map(([p, stat]) => [p.team + (p.bk || p.role), stat, p === G.me]) };
+      }
+    }
     if (ps.caught || sack) G.stats[t].pass += g;
     else G.stats[t].rush += g;
     const who = fb || ps.carrier;

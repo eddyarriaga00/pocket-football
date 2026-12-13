@@ -238,8 +238,9 @@
   /* As in the pro game: no coach may challenge after the two-minute warning of either half or in overtime (the replay
      booth looks at those itself and puts a wrong spot right at no cost), and a coach who wins a challenge is given a
      third. */
-  const boothTime = () => G.q >= 5 || ((G.q === 2 || G.q === 4) && G.clock <= WARN && warnHere());
-  const canChallenge = t => !!G.review && G.review.hurt === t && G.to && G.to[t] > 0 && (G.chal ? G.chal[t] : 2) > 0 && !G.drill && !boothTime();
+  // Only coach-eligible plays leave a pending review. A warning during the
+  // runoff must not change who can review a play snapped before the warning.
+  const canChallenge = t => !!G.review && G.review.hurt === t && G.to && G.to[t] > 0 && (G.chal ? G.chal[t] : 2) > 0 && !G.drill;
   const youChallenge = () => canChallenge(0) && !G.lock;  // in a career the coach decides, not you
 
   function resolveChallenge(t, booth) {
@@ -265,7 +266,26 @@
         G.togo = (r.fd - G.los) * dir;
         if (G.down > 4) setBall(1 - r.off, G.los, G.bx);  // and that was fourth down
       }
+      // The original ruling was already included in the box score.
+      if (r.yards) {
+        const { delta, stat, players } = r.yards;
+        G.stats[r.off][stat] += delta;
+        for (const [key, field, mine] of players) {
+          if (G.box?.[key]) G.box[key][field] += delta;
+          if (mine) G.my[field] += delta;
+        }
+      }
+      const delta = r.made ? 1 : -1;
+      ts(r.off).fd = Math.max(0, ts(r.off).fd + delta);
+      if (r.down0 === 3 && G.third) {
+        const third = G.third[r.off];
+        third[1] = clamp(third[1] + delta, 0, third[0]);
+      }
+      G.last = r.made ? 'First down' : G.poss !== r.off ? 'Turnover on downs' : 'Short of the line';
+      G.sig = r.made ? 'fd' : null;
       banner('Overturned', (booth ? 'Booth review · ' : '') + (r.made ? `${tname(r.off)} first down` : G.down > 4 || G.poss !== r.off ? 'Turnover on downs' : `${ORD[G.down - 1] || ''} & ${Math.max(1, Math.round(G.togo))}`), 2000);
+    } else if (booth) {
+      banner('Ruling stands', 'Booth review', 2000);
     } else {
       G.to[t] = Math.max(0, G.to[t] - 1);
       banner('Ruling stands', `${tname(t)} lose a timeout`, 2000);
@@ -356,8 +376,7 @@
     }
     topTick();
     const rv = G.review;  // a coach on the computer's side (or yours, in a career) throws the flag when he can see it was wrong
-    if (rv && rv.wrong && boothTime() && !G.drill) resolveChallenge(rv.hurt, true);  // late in a half and in overtime the booth puts it right itself
-    else if (rv && rv.wrong && canChallenge(rv.hurt) && (rv.hurt === 1 || G.lock) && Math.random() < 0.75) resolveChallenge(rv.hurt);
+    if (rv && rv.wrong && canChallenge(rv.hurt) && (rv.hurt === 1 || G.lock) && Math.random() < 0.75) resolveChallenge(rv.hurt);
     if (G.review && !youChallenge()) G.review = null;
     G.pc = G.adm || G.pcN !== G.possN ? PC_ADM : PC - Math.min(15, Math.max(0, G.runoff || 0));  // the play clock starts again: 25 seconds after a stoppage or a change of possession, 40 otherwise, less the huddle when the clock ran on
     G.adm = false;
