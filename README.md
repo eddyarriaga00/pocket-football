@@ -160,6 +160,10 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   result sheet and the league's own account say so. Your season so far is drawn against each season mark.
 - The kicking game plays like the league's: punts are fair caught, downed inside the 10 or returned, punters
   pin you deep from short fields, and field goals go in at the real rates by distance.
+- **Timeouts and huddles.** In local team play, call timeout while choosing a play or before a run or pass.
+  The play sheet shows the clock you’ll get back. A timeout at the line reopens play selection with 25 seconds,
+  keeping the down and distance. If the game clock is stopped, the offense can still call timeout in the
+  final ten seconds of its play clock. Hurry-up units head toward the line instead of regrouping.
 - Overtime follows the NFL: a ten-minute period with two timeouts each in the regular season, full-length periods
   with three timeouts each in the playoffs.
 - No two players in a game share a surname (180 of them now, where there were 30).

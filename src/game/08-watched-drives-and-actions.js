@@ -504,8 +504,19 @@
     if (k === 'protect') return protect();
     if (k === 'motion') return userMotion();
     if (k === 'timeout') {
-      if ((G.state === 'dead' || G.state === 'call') && !G.lock) {
-        timeout(0);
+      if (G.state === 'pre' && regroupOK()) {
+        if (timeout(0)) {
+          // countSnap recorded the call at lineup. Replace it without charging
+          // a drive play or advancing an injured player's recovery twice.
+          G.drive.plays--;
+          G.called[G.poss].pop();
+          G.dcalled[1 - G.poss].pop();
+          G.recalling = true;
+          clearCards(true);
+          G.review = null;  // the previous play was already offered for review
+          startCall();
+        }
+      } else if ((G.state === 'dead' || G.state === 'call') && !G.lock && timeout(0)) {
         const b = $('#tmo');
         if (b) b.remove();
       }

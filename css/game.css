@@ -2123,3 +2123,15 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
 .tm[data-i] b{color:#b8c7df}
 .tm[data-i] u{color:#d3e0f2}
 .tm[data-i].on u{color:var(--acc)}
+
+/* Keep the timeout target clear of the zoom controls above it. */
+#lineTO{position:absolute;right:10px;top:calc(100% + 12px);pointer-events:auto;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #56718e;background:#101c30f5;color:var(--ink);font:800 12px var(--display)}
+#lineTO:active{background:var(--acc);color:var(--acc-ink)}
+#app:has(#lineTO:not([hidden])) #cap{left:10px;transform:none;max-width:calc(100% - 154px)}
+#app:has(#lineTO:not([hidden])) #bcast{top:140px}
+#app:has(#lineTO:not([hidden])):has(#bcast.on) #cap{top:calc(212px + env(safe-area-inset-top,0px));max-width:92%}
+@media(max-width:390px){
+  .sheet.call .shd{gap:6px}
+  .sheet.call .shd b{font-size:12px;letter-spacing:.02em}
+  .sheet.call .shd span{font-size:10px;letter-spacing:.03em}
+}

@@ -391,7 +391,7 @@
     setBrief('');
     if (PG.audio && PG.audio.half) PG.audio.halftime(false);  // the teams are back: the band leaves the field
     warnCall();
-    if (!AUTO && !QUIET && G.pendKO == null && hurry(G.poss) && G.drive && G.drive.team === G.poss && !G.drive.hurry) {
+    if (!AUTO && !QUIET && G.pendKO == null && !G.timeoutTaken && hurry(G.poss) && G.drive && G.drive.team === G.poss && !G.drive.hurry) {
       G.drive.hurry = true;  // once a drive
       toast(`${tname(G.poss)} in the hurry-up · no huddle`);
       vo('hurry', { ttl: 4 });
@@ -483,6 +483,8 @@
 
   /* kneel and spike resolve on the spot: no players, just the down and the clock */
   function quickPlay() {
+    G.recalling = false;
+    G.timeoutTaken = false;
     const off = G.poss, dir = off === 0 ? 1 : -1, kneel = G.op.quick === 'kneel';
     P = [];
     ps = null;
@@ -607,6 +609,7 @@
     else PG.camp.remember(situation);
   }
   function snap() {
+    G.timeoutTaken = false;
     rememberSituation();
     G.fck = null;  // the fair catch kick is the first snap after the catch or never (setupPlay has read it into ps.fck)
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
@@ -1204,6 +1207,7 @@
   }
 
   function kickNow() {
+    G.timeoutTaken = false;
     G.pn = (G.pn || 0) + 1;
     if (!AUTO && !QUIET) clearCards(true);
     const k = ps.ko;

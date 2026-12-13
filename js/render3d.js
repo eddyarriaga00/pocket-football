@@ -2093,9 +2093,12 @@
     if (a === 'huddle' || a === 'break') {
       // in the ring: leaning in, an arm across the man on each side, everyone bouncing on the same beat; then the
       // right hand into the middle and thrown up as they break
-      const b = Math.abs(Math.sin(time * 5.4));
+      // Keep a common cadence but stagger the players' weight shifts.
+      const beat = time * 5.4 + Math.sin(f.seed) * 0.26;
+      const b = Math.sin(beat) ** 2;
       tg[PELY] = HIP - 0.13 + b * 0.06;
-      tg[CHRX] = -0.48;
+      tg[CHRX] = -0.48 + 0.045 * b;
+      tg[CHRY] = Math.sin(beat * 0.45 + f.seed) * 0.07;
       tg[HEADRX] = 0.38;
       tg[SLX] = tg[SRX] = 1.15;
       tg[SLZ] = -1.15;
@@ -2109,9 +2112,13 @@
           f.brAt = time;
         }
         const u = (time - f.brAt) / 0.75, up = smooth(clamp((u - 0.55) / 0.3, 0, 1));
-        tg[SRX] = lerp(1.35, 2.95, up);
-        tg[SRZ] = lerp(0.1, 0.2, up);
-        tg[ER] = 0.08;
+        const reach = smooth(clamp(u / 0.32, 0, 1));
+        tg[SRX] = lerp(lerp(1.15, 1.35, reach), 2.95, up);
+        tg[SRZ] = lerp(1.15, 0.1, reach) + 0.1 * up;
+        tg[ER] = lerp(0.3, 0.08, reach);
+        tg[SLZ] = lerp(-1.15, -0.25, up);
+        tg[SLX] = lerp(1.15, 0.2, up);
+        tg[KL] = tg[KR] = lerp(-0.7 + b * 0.25, -0.12, up);
         tg[CHRX] = lerp(-0.6, 0.06, up);
         tg[HEADRX] = lerp(0.4, -0.15, up);
         tg[PELY] = HIP - 0.13 + up * 0.14;

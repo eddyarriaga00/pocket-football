@@ -900,20 +900,31 @@
     return 'ref.runoff';
   }
 
+  // A local coach can regroup before a scrimmage snap. With the game
+  // clock stopped, offer a reset only when delay of game is a risk.
+  function regroupOK() {
+    if (G.lock || G.net || G.netGuest || G.tut || G.drill || G.paused || G.timeoutTaken ||
+        !G.to?.[0] || G.try2 != null || G.patKick != null || !pcShow()) return false;
+    if (G.state === 'pre' && ps.mode === 'kick') return false;
+    return G.runoff > 0 || (pcOn() && G.pc > 0 && G.pc <= 10);
+  }
+
   function timeout(t) {
-    if (!G.to || G.to[t] <= 0 || G.runoff <= 0 || G.drill) return false;
+    if (!G.to || G.to[t] <= 0 || G.drill || (!(G.runoff > 0) && !(t === 0 && regroupOK()))) return false;
+    const saved = Math.max(0, G.runoff || 0);
+    G.timeoutTaken = true;
     G.to[t]--;
-    G.clock += G.runoff;
+    G.clock = Math.round((G.clock + saved) * 1e6) / 1e6;
     G.runoff = 0;
     G.sig = 'to';  // the officials signal it
-    G.adm = true;
+    G.adm = G.state !== 'call';
     if (G.state === 'call') G.pc = PC_ADM;  // called from the sheet: the play clock is reset to 25
     hudKey = '';
     if (!AUTO && !QUIET) {
       snd('whistle');
-      toast(`Timeout, ${tname(t)} · ${G.to[t]} left`);
+      toast(`Timeout · ${tname(t)} · ${clockTxt(Math.ceil(G.clock))} · ${G.to[t]} left`);
       vo(chance(0.7) ? 'timeout.team.' + tab(t) : 'timeout');
-      if (PG.audio) PG.audio.pa(`Timeout, ${tname(t)}.`, { wait: 1.6, clips: ['ref.to.' + tab(t), 'ref.tox' + (3 - G.to[t])] });  // after the booth: "Timeout, Outlaws. That's their second timeout
+      if (PG.audio) PG.audio.pa(`Timeout, ${tname(t)}.`, { wait: 1.6, clips: ['ref.to.' + tab(t), 'ref.tox' + ((G.ot && !G.mustWin ? 2 : 3) - G.to[t])] });  // after the booth: "Timeout, Outlaws. That's their second timeout
       updHud();
     }
     return true;

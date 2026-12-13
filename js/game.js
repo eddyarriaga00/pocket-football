@@ -15,6 +15,7 @@
     <div class="side r" id="sd1"><i></i><img class="lg" id="lg1" alt="" hidden><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
   <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><span id="wind" hidden><i></i><b></b></span><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+  <button id="lineTO" hidden></button>
   <div id="mine" hidden></div><div id="pgr" hidden></div>
   <div id="rp" hidden><i></i>Replay · tap to skip</div>
 </div>
@@ -1518,7 +1519,8 @@
   /* a new snap (not a change at the line): the coverage call, the drive, what each side has called */
   function countSnap() {
     G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
-    if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
+    if (!G.recalling && !AUTO && !QUIET && G.op.cat !== 'special') healStep();
+    G.recalling = false;
     G.cadence = false;  // the quarterback has not called it out yet
     G.dcall = false;  // nor the defense
     G.sig = null;  // what the officials signal after the play: 'td', 'fd', 'inc', 'to' (a timeout, or the two-minute warning)
@@ -1703,12 +1705,13 @@
       }
       return;
     }
-    if (stood) walkOn(stood);  // from where they stood after the last play (or from the sideline)
+    if (stood?.length) walkOn(stood);  // from where they stood after the last play (or from the sideline)
     else if (!AUTO && !QUIET && !kick) {
       // break the huddle: both sides start bunched up and jog to their spots
       let io = 0, id = 0;
       for (const p of P) {
-        const o = p.team === off, n = o ? io++ : id++, a = n / 11 * 6.283, r = o ? 1.9 : 3.2;
+        const o = p.team === off, lead = p === ps.qb, n = lead ? 0 : o ? io++ : id++;
+        const a = n / (o ? 10 : 11) * Math.PI * 2, r = lead ? 0 : o ? 2.2 : 3.2;
         p.x = clamp(bx + Math.cos(a) * r, 1, FW - 1);
         p.y = los + dir * (o ? -8.5 : 6) + Math.sin(a) * r * 0.7;
         p.jog = Math.max(3, hyp(p.sx - p.x, p.sy - p.y) / 1.1);
@@ -1962,6 +1965,7 @@
     const old = P;
     P = [];
     if (!tween() || !old.length || !G.ros) return;
+    const fast = !G.drill && !G.timeoutTaken && hurry(G.poss);
     const ko = G.pendKO, off = G.poss, dir = off === 0 ? 1 : -1, n = [0, 0];
     for (const o of old) {
       if (!G.ros[o.team] || !G.ros[o.team][o.role]) continue;
@@ -1972,6 +1976,11 @@
         const own = ko === 0 ? 0 : 100, d2 = ko === 0 ? 1 : -1;
         m.sx = FW / 2 + Math.cos(a) * 7;
         m.sy = own + d2 * (m.team === ko ? 30 : 66) + Math.sin(a) * 2.5;
+      } else if (fast) {
+        // Hurry-up: keep width and return to the correct side of the line.
+        const depth = isO ? (m.role === 'QB' ? 4 : m.role === 'RB' ? 6 : 1) : (o.asg === 'rush' ? 1.5 : 5);
+        m.sx = clamp(o.sx ?? o.x, 1, FW - 1);
+        m.sy = clamp(G.los + dir * (isO ? -depth : depth), -9, 109);
       } else {
         m.sx = clamp(G.bx + Math.cos(a) * r, 1, FW - 1);
         m.sy = G.los + dir * (isO ? -8.5 : 6) + Math.sin(a) * r * 0.7;
@@ -4839,20 +4848,31 @@
     return 'ref.runoff';
   }
 
+  // A local coach can regroup before a scrimmage snap. With the game
+  // clock stopped, offer a reset only when delay of game is a risk.
+  function regroupOK() {
+    if (G.lock || G.net || G.netGuest || G.tut || G.drill || G.paused || G.timeoutTaken ||
+        !G.to?.[0] || G.try2 != null || G.patKick != null || !pcShow()) return false;
+    if (G.state === 'pre' && ps.mode === 'kick') return false;
+    return G.runoff > 0 || (pcOn() && G.pc > 0 && G.pc <= 10);
+  }
+
   function timeout(t) {
-    if (!G.to || G.to[t] <= 0 || G.runoff <= 0 || G.drill) return false;
+    if (!G.to || G.to[t] <= 0 || G.drill || (!(G.runoff > 0) && !(t === 0 && regroupOK()))) return false;
+    const saved = Math.max(0, G.runoff || 0);
+    G.timeoutTaken = true;
     G.to[t]--;
-    G.clock += G.runoff;
+    G.clock = Math.round((G.clock + saved) * 1e6) / 1e6;
     G.runoff = 0;
     G.sig = 'to';  // the officials signal it
-    G.adm = true;
+    G.adm = G.state !== 'call';
     if (G.state === 'call') G.pc = PC_ADM;  // called from the sheet: the play clock is reset to 25
     hudKey = '';
     if (!AUTO && !QUIET) {
       snd('whistle');
-      toast(`Timeout, ${tname(t)} · ${G.to[t]} left`);
+      toast(`Timeout · ${tname(t)} · ${clockTxt(Math.ceil(G.clock))} · ${G.to[t]} left`);
       vo(chance(0.7) ? 'timeout.team.' + tab(t) : 'timeout');
-      if (PG.audio) PG.audio.pa(`Timeout, ${tname(t)}.`, { wait: 1.6, clips: ['ref.to.' + tab(t), 'ref.tox' + (3 - G.to[t])] });  // after the booth: "Timeout, Outlaws. That's their second timeout
+      if (PG.audio) PG.audio.pa(`Timeout, ${tname(t)}.`, { wait: 1.6, clips: ['ref.to.' + tab(t), 'ref.tox' + ((G.ot && !G.mustWin ? 2 : 3) - G.to[t])] });  // after the booth: "Timeout, Outlaws. That's their second timeout
       updHud();
     }
     return true;
@@ -5771,7 +5791,7 @@
     setBrief('');
     if (PG.audio && PG.audio.half) PG.audio.halftime(false);  // the teams are back: the band leaves the field
     warnCall();
-    if (!AUTO && !QUIET && G.pendKO == null && hurry(G.poss) && G.drive && G.drive.team === G.poss && !G.drive.hurry) {
+    if (!AUTO && !QUIET && G.pendKO == null && !G.timeoutTaken && hurry(G.poss) && G.drive && G.drive.team === G.poss && !G.drive.hurry) {
       G.drive.hurry = true;  // once a drive
       toast(`${tname(G.poss)} in the hurry-up · no huddle`);
       vo('hurry', { ttl: 4 });
@@ -5863,6 +5883,8 @@
 
   /* kneel and spike resolve on the spot: no players, just the down and the clock */
   function quickPlay() {
+    G.recalling = false;
+    G.timeoutTaken = false;
     const off = G.poss, dir = off === 0 ? 1 : -1, kneel = G.op.quick === 'kneel';
     P = [];
     ps = null;
@@ -5987,6 +6009,7 @@
     else PG.camp.remember(situation);
   }
   function snap() {
+    G.timeoutTaken = false;
     rememberSituation();
     G.fck = null;  // the fair catch kick is the first snap after the catch or never (setupPlay has read it into ps.fck)
     G.pn = (G.pn || 0) + 1;  // a new play: cards still waiting for the last one are dropped
@@ -6584,6 +6607,7 @@
   }
 
   function kickNow() {
+    G.timeoutTaken = false;
     G.pn = (G.pn || 0) + 1;
     if (!AUTO && !QUIET) clearCards(true);
     const k = ps.ko;
@@ -7219,8 +7243,19 @@
     if (k === 'protect') return protect();
     if (k === 'motion') return userMotion();
     if (k === 'timeout') {
-      if ((G.state === 'dead' || G.state === 'call') && !G.lock) {
-        timeout(0);
+      if (G.state === 'pre' && regroupOK()) {
+        if (timeout(0)) {
+          // countSnap recorded the call at lineup. Replace it without charging
+          // a drive play or advancing an injured player's recovery twice.
+          G.drive.plays--;
+          G.called[G.poss].pop();
+          G.dcalled[1 - G.poss].pop();
+          G.recalling = true;
+          clearCards(true);
+          G.review = null;  // the previous play was already offered for review
+          startCall();
+        }
+      } else if ((G.state === 'dead' || G.state === 'call') && !G.lock && timeout(0)) {
         const b = $('#tmo');
         if (b) b.remove();
       }
@@ -8665,6 +8700,8 @@
 
   let hudKey = '';
 
+  const timeoutLabel = () => `Timeout · restore ${clockTxt(Math.ceil(G.clock + G.runoff - 1e-7))} · ${G.to[0]} left`;
+
   function updHud() {
     if (!G.ros && !G.netGuest) return;
     const pcs = pcShow() && G.pc !== undefined ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, on the scoreboard before every snap
@@ -8672,7 +8709,7 @@
        is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has
        been announced */
     const flagUp = !!ps && ((G.state === 'live' || G.state === 'dead') && !!(ps.free || ps.dhold || ps.ground || ps.callBack)) || performance.now() < (G.flagT || 0);
-    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
+    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [G.state, G.runoff > 0, flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
     if (k === hudKey) return;
     hudKey = k;
     const mine = $('#mine');
@@ -8690,7 +8727,16 @@
     pcl.textContent = pcs >= 0 ? ':' + String(pcs).padStart(2, '0') : '';
     pcl.classList.toggle('lo', pcs >= 0 && pcs <= 5);
     $('#dn').classList.toggle('flag', flagUp);
-    for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(3 - G.to[t]);
+    const capacity = G.q >= 5 && !G.mustWin ? 2 : 3;
+    for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(Math.max(0, capacity - G.to[t]));
+    const lineTO = $('#lineTO');
+    lineTO.hidden = !regroupOK() || (G.state === 'call' && G.runoff > 0);
+    if (!lineTO.hidden) lineTO.textContent = `Timeout · ${G.to[0]} left`;
+    const tmo = $('#tmo');
+    if (tmo && !G.netGuest) {
+      tmo.hidden = !(G.runoff > 0 && G.to[0]);
+      if (!tmo.hidden) tmo.textContent = timeoutLabel();
+    }
     $('#sd0').classList.toggle('has', G.poss === 0);
     $('#sd1').classList.toggle('has', G.poss === 1);
   }
@@ -8795,6 +8841,7 @@
     if (PG.audio) PG.audio.muffle(false);
   }
 
+  $('#lineTO').onclick = () => act('timeout');
   $('#pz').onclick = openPause;
 
   /* Camera zoom. 1 is the standard view, bigger is closer. Players differ, so it goes from well back to right in: the
@@ -9031,7 +9078,7 @@
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${G.drill?.lastSituation ? '<button class="btn2" id="repeatRep">Repeat this situation</button>' : ''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${G.timeoutTaken?'Timeout · ':side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">${timeoutLabel()}</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${G.drill?.lastSituation ? '<button class="btn2" id="repeatRep">Repeat this situation</button>' : ''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       if ($('#repeatRep')) $('#repeatRep').onclick = () => {
         const last = G.drill.lastSituation, op = practicePlay(last.play);
         if (!op) return;
@@ -9091,8 +9138,9 @@
       };
       const tmo = $('#tmo');
       if (tmo) tmo.onclick = () => {
-        timeout(0);
-        draw();
+        act('timeout');
+        const label = $('.sheet.call .shd span');
+        if (label && G.timeoutTaken) label.textContent = 'Timeout · ' + downTxt();
       };
       const ch = $('#chal');
       if (ch) ch.onclick = () => {
@@ -9815,7 +9863,7 @@
       ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
       ['clock', 'When the clock stops', 'On an incomplete pass, a score, a change of possession, a timeout and a flag. A runner out of bounds stops it only until the ball is set, except in the last 2 minutes of the first half and the last 5 of the game, when it waits for the snap.'],
       ['voice', 'Two-minute warning', 'The clock stops at 2:00 of the second and fourth quarters, and of an overtime period.'],
-      ['clock', 'Timeouts', 'Three a half. One gives back the seconds that ran off after the last play.'],
+      ['clock', 'Timeouts', 'Three per half, two in regular-season overtime. Stop a running clock between plays or at the line. With 10 seconds left on your play clock, you can also reset it to 25. A pre-snap timeout lets you pick a new play.'],
       ['post', 'Kneel and spike', 'A kneel loses a yard and runs 40 seconds off. A spike stops the clock and costs the down.']]],
     ['Scoring', 'star', [
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
@@ -9867,6 +9915,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.99', 'December 2026', ['Call timeout at the line to regroup and change your play.', 'Hurry-up units head to the line. The halftime huddle has a smoother break.']],
     ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],

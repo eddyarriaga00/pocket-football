@@ -88,3 +88,5 @@ with sync_playwright() as pw:
  assert not errors,errors
  print(p.evaluate(Path('tools/spotcheck.js').read_text()))
  assert not errors,errors
+ print(p.evaluate(Path('tools/timeouts.js').read_text()))
+ assert not errors,errors

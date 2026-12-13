@@ -27,6 +27,8 @@
 
   let hudKey = '';
 
+  const timeoutLabel = () => `Timeout · restore ${clockTxt(Math.ceil(G.clock + G.runoff - 1e-7))} · ${G.to[0]} left`;
+
   function updHud() {
     if (!G.ros && !G.netGuest) return;
     const pcs = pcShow() && G.pc !== undefined ? Math.max(0, Math.ceil(G.pc)) : -1;  // the play clock, on the scoreboard before every snap
@@ -34,7 +36,7 @@
        is thrown in a live play (a free play, a hold downfield, grounding, a block in the back) until the call has
        been announced */
     const flagUp = !!ps && ((G.state === 'live' || G.state === 'dead') && !!(ps.free || ps.dhold || ps.ground || ps.callBack)) || performance.now() < (G.flagT || 0);
-    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
+    const s = Math.ceil(G.clock), ko = !!ps && ps.mode === 'ko', ln = G.lineFn ? G.lineFn(G.my, G.drill) : '', k = [G.state, G.runoff > 0, flagUp, pcs, G.pgr && G.pgr.n, G.score, G.q, s, G.poss, G.down, G.togo | 0, G.los | 0, ko, ln, G.drill && G.drill.left, G.drill && G.drill.reps.length, G.to, G.state === 'over' || G.state === 'replay'].join();
     if (k === hudKey) return;
     hudKey = k;
     const mine = $('#mine');
@@ -52,7 +54,16 @@
     pcl.textContent = pcs >= 0 ? ':' + String(pcs).padStart(2, '0') : '';
     pcl.classList.toggle('lo', pcs >= 0 && pcs <= 5);
     $('#dn').classList.toggle('flag', flagUp);
-    for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(3 - G.to[t]);
+    const capacity = G.q >= 5 && !G.mustWin ? 2 : 3;
+    for (const t of [0, 1]) $('#a' + t).dataset.to = G.drill ? '' : '●'.repeat(G.to[t]) + '○'.repeat(Math.max(0, capacity - G.to[t]));
+    const lineTO = $('#lineTO');
+    lineTO.hidden = !regroupOK() || (G.state === 'call' && G.runoff > 0);
+    if (!lineTO.hidden) lineTO.textContent = `Timeout · ${G.to[0]} left`;
+    const tmo = $('#tmo');
+    if (tmo && !G.netGuest) {
+      tmo.hidden = !(G.runoff > 0 && G.to[0]);
+      if (!tmo.hidden) tmo.textContent = timeoutLabel();
+    }
     $('#sd0').classList.toggle('has', G.poss === 0);
     $('#sd1').classList.toggle('has', G.poss === 1);
   }
@@ -157,6 +168,7 @@
     if (PG.audio) PG.audio.muffle(false);
   }
 
+  $('#lineTO').onclick = () => act('timeout');
   $('#pz').onclick = openPause;
 
   /* Camera zoom. 1 is the standard view, bigger is closer. Players differ, so it goes from well back to right in: the
@@ -393,7 +405,7 @@
         if (!off || p.mine) return call;
         return `<div class="callchoice">${call}<button class="favplay" data-fav="${i}" aria-label="Favorite ${esc(p.n)}" aria-pressed="${saved.has(p.n)}">${saved.has(p.n) ? '★ Saved' : '☆ Save'}</button></div>`;
       };
-      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">Time out · get ${Math.round(G.runoff)} seconds back · ${G.to[0]} left</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${G.drill?.lastSituation ? '<button class="btn2" id="repeatRep">Repeat this situation</button>' : ''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
+      scr.innerHTML = `<div class="sheet call"><div class="shd"><b>${side==='def'?'Set the defense':side==='qb'?'Coach sends in':'Call your play'}</b><span>${G.timeoutTaken?'Timeout · ':side!=='def'&&hurry(G.poss)?'No huddle · ':''}${downTxt()}</span></div>${G.runoff>0&&G.to[0]>0&&!G.lock&&!G.drill?`<button class="btn2" id="tmo" style="margin:0 0 8px">${timeoutLabel()}</button>`:''}${youChallenge()?`<button class="btn2" id="chal" style="margin:0 0 8px">Challenge the spot · ${G.chal?G.chal[0]:2} left</button>`:''}${G.drill?.lastSituation ? '<button class="btn2" id="repeatRep">Repeat this situation</button>' : ''}${off?`<div class="tabs">${cats.map(([k,l])=>`<button data-c="${k}" class="${k===cat?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="fms" role="group" aria-label="${off ? 'Formation' : 'Kind of call'}">${FMS.map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}" aria-pressed="${k === fm}">${l}</button>`).join('')}${side === 'def' && G.lock ? '<button id="dauto" class="dauto">Coach calls it</button>' : ''}</div>${off && cat === 'coach' && list[0] ? `<p class="note callwhy"><b>${esc(list[0].n)}</b> · ${esc(coachReason(list[0]))}</p>` : ''}${cat === 'saved' && !list.length ? '<p class="note">No favorites for this selection. Tap ☆ Save under a play to keep it here.</p>' : ''}<div class="grid row" id="crow">${list.map(card).join('')}</div><div class="pgbar"><button class="pgb" id="pgL" aria-label="Previous plays">‹</button><span id="pgN"></span><button class="pgb" id="pgR" aria-label="More plays">›</button></div></div>`;
       if ($('#repeatRep')) $('#repeatRep').onclick = () => {
         const last = G.drill.lastSituation, op = practicePlay(last.play);
         if (!op) return;
@@ -453,8 +465,9 @@
       };
       const tmo = $('#tmo');
       if (tmo) tmo.onclick = () => {
-        timeout(0);
-        draw();
+        act('timeout');
+        const label = $('.sheet.call .shd span');
+        if (label && G.timeoutTaken) label.textContent = 'Timeout · ' + downTxt();
       };
       const ch = $('#chal');
       if (ch) ch.onclick = () => {

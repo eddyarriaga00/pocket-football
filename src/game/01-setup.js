@@ -14,6 +14,7 @@
     <div class="side r" id="sd1"><i></i><img class="lg" id="lg1" alt="" hidden><b id="a1"></b><em></em><u id="s1">0</u></div>
   </div>
   <div class="sub"><button id="pz" aria-label="Pause"><span></span><span></span></button><span id="wind" hidden><i></i><b></b></span><div id="dn" aria-live="polite"></div><div id="zm"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+  <button id="lineTO" hidden></button>
   <div id="mine" hidden></div><div id="pgr" hidden></div>
   <div id="rp" hidden><i></i>Replay · tap to skip</div>
 </div>

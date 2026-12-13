@@ -144,7 +144,8 @@
   /* a new snap (not a change at the line): the coverage call, the drive, what each side has called */
   function countSnap() {
     G.cov = dbgCov ? { ...dbgCov } : null;  // press or off and a double team are called play by play (2.28: coverage calls; dbgCov only in tests)
-    if (!AUTO && !QUIET && G.op.cat !== 'special') healStep();
+    if (!G.recalling && !AUTO && !QUIET && G.op.cat !== 'special') healStep();
+    G.recalling = false;
     G.cadence = false;  // the quarterback has not called it out yet
     G.dcall = false;  // nor the defense
     G.sig = null;  // what the officials signal after the play: 'td', 'fd', 'inc', 'to' (a timeout, or the two-minute warning)
@@ -329,12 +330,13 @@
       }
       return;
     }
-    if (stood) walkOn(stood);  // from where they stood after the last play (or from the sideline)
+    if (stood?.length) walkOn(stood);  // from where they stood after the last play (or from the sideline)
     else if (!AUTO && !QUIET && !kick) {
       // break the huddle: both sides start bunched up and jog to their spots
       let io = 0, id = 0;
       for (const p of P) {
-        const o = p.team === off, n = o ? io++ : id++, a = n / 11 * 6.283, r = o ? 1.9 : 3.2;
+        const o = p.team === off, lead = p === ps.qb, n = lead ? 0 : o ? io++ : id++;
+        const a = n / (o ? 10 : 11) * Math.PI * 2, r = lead ? 0 : o ? 2.2 : 3.2;
         p.x = clamp(bx + Math.cos(a) * r, 1, FW - 1);
         p.y = los + dir * (o ? -8.5 : 6) + Math.sin(a) * r * 0.7;
         p.jog = Math.max(3, hyp(p.sx - p.x, p.sy - p.y) / 1.1);
@@ -588,6 +590,7 @@
     const old = P;
     P = [];
     if (!tween() || !old.length || !G.ros) return;
+    const fast = !G.drill && !G.timeoutTaken && hurry(G.poss);
     const ko = G.pendKO, off = G.poss, dir = off === 0 ? 1 : -1, n = [0, 0];
     for (const o of old) {
       if (!G.ros[o.team] || !G.ros[o.team][o.role]) continue;
@@ -598,6 +601,11 @@
         const own = ko === 0 ? 0 : 100, d2 = ko === 0 ? 1 : -1;
         m.sx = FW / 2 + Math.cos(a) * 7;
         m.sy = own + d2 * (m.team === ko ? 30 : 66) + Math.sin(a) * 2.5;
+      } else if (fast) {
+        // Hurry-up: keep width and return to the correct side of the line.
+        const depth = isO ? (m.role === 'QB' ? 4 : m.role === 'RB' ? 6 : 1) : (o.asg === 'rush' ? 1.5 : 5);
+        m.sx = clamp(o.sx ?? o.x, 1, FW - 1);
+        m.sy = clamp(G.los + dir * (isO ? -depth : depth), -9, 109);
       } else {
         m.sx = clamp(G.bx + Math.cos(a) * r, 1, FW - 1);
         m.sy = G.los + dir * (isO ? -8.5 : 6) + Math.sin(a) * r * 0.7;

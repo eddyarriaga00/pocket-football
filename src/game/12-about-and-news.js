@@ -12,7 +12,7 @@
       ['pause', 'Play clock', 'On the scoreboard before every snap: 40 seconds after an ordinary play, 25 after anything that stopped the game (a change of possession, a kick, a score, a flag, a timeout, the two-minute warning). After a play that ends in bounds the game clock runs with it until the snap. Let it run out: delay of game, 5 yards.'],
       ['clock', 'When the clock stops', 'On an incomplete pass, a score, a change of possession, a timeout and a flag. A runner out of bounds stops it only until the ball is set, except in the last 2 minutes of the first half and the last 5 of the game, when it waits for the snap.'],
       ['voice', 'Two-minute warning', 'The clock stops at 2:00 of the second and fourth quarters, and of an overtime period.'],
-      ['clock', 'Timeouts', 'Three a half. One gives back the seconds that ran off after the last play.'],
+      ['clock', 'Timeouts', 'Three per half, two in regular-season overtime. Stop a running clock between plays or at the line. With 10 seconds left on your play clock, you can also reset it to 25. A pre-snap timeout lets you pick a new play.'],
       ['post', 'Kneel and spike', 'A kneel loses a yard and runs 40 seconds off. A spike stops the clock and costs the down.']]],
     ['Scoring', 'star', [
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.99', 'December 2026', ['Call timeout at the line to regroup and change your play.', 'Hurry-up units head to the line. The halftime huddle has a smoother break.']],
     ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
