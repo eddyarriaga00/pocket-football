@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `7099211`, before 4.00 (the field wearing under the players, footing in rain and snow) (2026-12-12)
   - `a9cf3a9`, before 3.90 (branching conversations and next-week stories in career messages) (2026-12-07)
   - `2929b20`, before 3.89 (career messages arriving in real time, replies that come back, one banner at a time) (2026-12-07)
   - `a1f0e79`, before 3.88 (career notifications: banners over the hub, the count on the Social tab, the bell and its list) (2026-12-07)
@@ -4478,6 +4479,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 
 - 20:10 3.90 (conversations): career.js MAIL rewritten with next and arc, ARC, arcOf, dmOpen, dmLog, answerDm walks m.path; dms() delivers due arcs first; css .msg.nx. Trace unchanged, X.exh and IM.exh('mash') clean; Messages audit clean but the known six-tab row at 320.
 
+- 21:28 4.00 (field and footing): render3d.js makeWear/wearAt/updateWear, stepPrints runs in all weather and turfHit scars the turf; shaders.js uWearMap and uWearK; 05-live-play.js gripNow and the stumble, PG.dbg.gripOn. On top of 3.99 from the remote. Trace unchanged (-1112154124, 11856), X.exh and IM.exh('mash') clean; a 30-play rain run with grip on finished clean, 6 stumbles.
+
 ## Morning hand-off
 
 - Going live is settled: the owner said to always push to `main`. Done at 07:12 on 2026-11-12.
@@ -5647,3 +5650,20 @@ lot more comments and interaction". Done (release, what):
   the old coach's drill, the feature's fallout in two versions, the youth league, the fantasy bet settled by your
   game grade, the dog, the young fan's first game, the food bank). m.log and m.path keep what was said;
   C.social.arcs holds stories waiting for next week (two at most arrive, in place of new mail).
+
+## Field and footing 2026-12-12
+
+The owner: "improve the terrain being affected by the players, improve player movement and more, improve gameplay
+overall, remember the goal is madden level game play and more". Done so far (release, what):
+- 4.00 (built as 3.91 on 3.90, then moved onto 3.99, which had been pushed from elsewhere meanwhile): the field wears
+  where the game is played. render3d.js keeps a small wear map (wearAt, a 96 by 180 canvas over the field and its
+  borders) that brightens under every footfall and where a body lands; the turf shader (shaders.js uWearMap) turns
+  it into pale scuffs and bare soil on dry grass, mud in the rain, trampled slush in the snow, half as strong on
+  indoor turf. Footing (05-live-play.js gripNow): outdoors in rain acceleration is 0.86 of normal and in snow 0.78,
+  and a hard plant at speed against your own motion can cost a 0.32 s stumble (5% a cut in rain, 8% in snow, own
+  dice, live play only). Off in sims and tests unless PG.dbg.gripOn. Measured with it on: 40 snow plays gave 67
+  stumbles at the first setting (30%); at the shipped setting 30 rain plays gave 6.
+- Not done yet, and why: momentum on cuts and a burst-then-taper acceleration curve for every player in all weather.
+  Both change the timing of every route, block and pursuit angle, so they need before and after numbers (yards a
+  play, completion rate, sacks, scores over a few dozen simulated games) rather than a guess.
+

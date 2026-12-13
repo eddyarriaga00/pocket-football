@@ -1,15 +1,32 @@
 /* src/game/05-live-play.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
   /* ---------- live tick ---------- */
+  /* 3.91: footing. Outdoors in rain or snow nobody gets going or changes direction as fast (grip), and a man who
+     plants hard at speed to go back the other way can lose his feet for a moment: a short stumble, never a fall.
+     The slip has its own dice. Off in simulated games and in tests unless PG.dbg.gripOn. */
+  let dbgGrip = false;
+  const gripNow = () => (AUTO || QUIET || (window.PG_TEST && !dbgGrip) || !G.env || G.env.roof ? 1 : G.env.weather === 'rain' ? 0.86 : G.env.weather === 'snow' ? 0.78 : 1);
   function integrate(dt) {
+    const grip = gripNow();
     for (const p of P) {
       if (p.down || p.eng || p.block) continue;
+      if (p.slipCd > 0) p.slipCd -= dt;
       if (p.stun > 0) {
         p.stun -= dt;
         p.vx *= 0.8;
         p.vy *= 0.8;
       } else if (p.dive <= 0) {
         let ax = p.dvx - p.vx, ay = p.dvy - p.vy;
-        const m = hyp(ax, ay), ma = p.acc * dt;
+        const m = hyp(ax, ay), ma = p.acc * dt * grip;
+        if (grip < 1 && !(p.slipCd > 0)) {
+          const sp = hyp(p.vx, p.vy), want = hyp(p.dvx, p.dvy);
+          if (sp > p.spd * 0.72 && want > p.spd * 0.5 && p.vx * p.dvx + p.vy * p.dvy < -0.2 * sp * want) {
+            p.slipCd = 1.6;  // one roll a cut
+            if (G.state === 'live' && Math.random() < (grip < 0.8 ? 0.08 : 0.05)) {
+              p.stun = Math.max(p.stun || 0, 0.32);
+              G.slips = (G.slips || 0) + 1;
+            }
+          }
+        }
         if (m > ma) {
           ax *= ma / m;
           ay *= ma / m;

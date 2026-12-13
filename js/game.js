@@ -3084,16 +3084,33 @@
 
 /* src/game/05-live-play.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
   /* ---------- live tick ---------- */
+  /* 3.91: footing. Outdoors in rain or snow nobody gets going or changes direction as fast (grip), and a man who
+     plants hard at speed to go back the other way can lose his feet for a moment: a short stumble, never a fall.
+     The slip has its own dice. Off in simulated games and in tests unless PG.dbg.gripOn. */
+  let dbgGrip = false;
+  const gripNow = () => (AUTO || QUIET || (window.PG_TEST && !dbgGrip) || !G.env || G.env.roof ? 1 : G.env.weather === 'rain' ? 0.86 : G.env.weather === 'snow' ? 0.78 : 1);
   function integrate(dt) {
+    const grip = gripNow();
     for (const p of P) {
       if (p.down || p.eng || p.block) continue;
+      if (p.slipCd > 0) p.slipCd -= dt;
       if (p.stun > 0) {
         p.stun -= dt;
         p.vx *= 0.8;
         p.vy *= 0.8;
       } else if (p.dive <= 0) {
         let ax = p.dvx - p.vx, ay = p.dvy - p.vy;
-        const m = hyp(ax, ay), ma = p.acc * dt;
+        const m = hyp(ax, ay), ma = p.acc * dt * grip;
+        if (grip < 1 && !(p.slipCd > 0)) {
+          const sp = hyp(p.vx, p.vy), want = hyp(p.dvx, p.dvy);
+          if (sp > p.spd * 0.72 && want > p.spd * 0.5 && p.vx * p.dvx + p.vy * p.dvy < -0.2 * sp * want) {
+            p.slipCd = 1.6;  // one roll a cut
+            if (G.state === 'live' && Math.random() < (grip < 0.8 ? 0.08 : 0.05)) {
+              p.stun = Math.max(p.stun || 0, 0.32);
+              G.slips = (G.slips || 0) + 1;
+            }
+          }
+        }
         if (m > ma) {
           ax *= ma / m;
           ay *= ma / m;
@@ -9915,6 +9932,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['4.00', 'December 2026', ['The field now wears down where the game is played. Footsteps scuff the grass, and tackles leave scars. By the fourth quarter you can see where the game was fought.', 'In the rain the worn areas turn to mud. In the snow players trample paths to slush.', 'Footing matters in bad weather. Outdoors in rain and snow players get going and cut more slowly, and a hard cut at full speed can cost a short stumble.']],
     ['3.99', 'December 2026', ['Call timeout at the line to regroup and change your play.', 'Hurry-up units head to the line. The halftime huddle has a smoother break.']],
     ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
@@ -12455,7 +12473,7 @@
       set covAll(v) { dbgCov = v || null; },
       set align(v) { dbgAlign = !!v; },  // align: the 2.67 defensive lineup in tests and the play lab  // covAll: { k: 'press'|'off'|'', dbl } on every snap, to measure the coverage calls
       set sliders(v) { dbgSld = !!v; }, sld,  // sliders: the Settings sliders count in test runs too
-      get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
+      get wind() { return G.wind; }, set windOn(v) { dbgWind = !!v; }, set gripOn(v) { dbgGrip = !!v; }, set wxOn(v) { dbgWx = !!v; }, weatherTurn, rollWind, fgWind,  // wind: off in tests unless windOn
       bandOf, set band(v) { dbgBand = !!v; },  // the green's half-width for a receiver; band = true pins it as before 1.86
       idealPow,  // the right power for a throw (the perfect band); the test player can aim for it
       CHARGE, holdFor: pw => CHARGE * Math.pow(clamp(pw, 0, 1), 1 / 0.6),  // how long to hold for a power

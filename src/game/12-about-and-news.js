@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['4.00', 'December 2026', ['The field now wears down where the game is played. Footsteps scuff the grass, and tackles leave scars. By the fourth quarter you can see where the game was fought.', 'In the rain the worn areas turn to mud. In the snow players trample paths to slush.', 'Footing matters in bad weather. Outdoors in rain and snow players get going and cut more slowly, and a hard cut at full speed can cost a short stumble.']],
     ['3.99', 'December 2026', ['Call timeout at the line to regroup and change your play.', 'Hurry-up units head to the line. The halftime huddle has a smoother break.']],
     ['3.98', 'December 2026', ['Close calls now include the runner’s fall forward.', 'The booth checks close fourth-down stops for free. Overturned spots update first downs and third-down conversions.']],
     ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],

@@ -1383,6 +1383,8 @@
     shP.setFromMatrixPosition(f.pelvis.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
     const dx = shH.x - shP.x, dz = shH.z - shP.z, dl = Math.hypot(dx, dz) || 1, n = wx === 'snow' ? 12 : 10;
+    wearAt(shP.x, shP.z, 1.5, 0.26);  // where a man lands the turf takes a scar, drawn out toward his head
+    wearAt(shP.x + dx * 0.6, shP.z + dz * 0.6, 1.2, 0.18);
     for (let k = 0; k < n; k++) {
       const j = bitAt, a = bitRnd() * 6.283, sp = 1 + bitRnd() * 2.6, fw = 1.2 + bitRnd() * 2;
       bitAt = (bitAt + 1) % BITS;
@@ -1460,6 +1462,59 @@
      1,200 are kept (the oldest give way), darker the deeper the snow. One draw. */
   const NPRINT = 1200;
   let prints = null, printAt = 0, printsFor = null;
+  /* 3.91: the wear map. A small canvas over the whole field and its borders (x -6 to 59.33, y -11 to 111) that only
+     ever gets brighter: a soft dot where a foot comes down, a wide one where a body lands. The turf shader reads it
+     (shaders.js uWearMap). A new game starts on a fresh field. Drawing only: nothing in the game reads it. */
+  const WEAR_W = 96, WEAR_H = 180;
+  let wearCv = null, wearCx = null, wearTex = null, wearDot = null, wearDirty = false, wearT = 0, wearFor = null;
+  function makeWear() {
+    wearCv = document.createElement('canvas');
+    wearCv.width = WEAR_W;
+    wearCv.height = WEAR_H;
+    wearCx = wearCv.getContext('2d');
+    wearCx.fillStyle = '#000';
+    wearCx.fillRect(0, 0, WEAR_W, WEAR_H);
+    wearDot = document.createElement('canvas');
+    wearDot.width = wearDot.height = 32;
+    const x = wearDot.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
+    wearTex = new T.CanvasTexture(wearCv);
+    wearTex.flipY = false;
+    wearTex.minFilter = wearTex.magFilter = T.LinearFilter;
+    wearTex.generateMipmaps = false;
+    if (fieldMat && fieldMat.uniforms.uWearMap) fieldMat.uniforms.uWearMap.value = wearTex;
+  }
+  /* at scene (x, z): r in yards, a how hard (0 to 1) */
+  function wearAt(x, z, r, a) {
+    if (!wearCx) return;
+    const u = (x + 6) / 65.33 * WEAR_W, v = (11 - z) / 122 * WEAR_H, ru = r / 65.33 * WEAR_W * 2, rv = r / 122 * WEAR_H * 2;
+    wearCx.globalCompositeOperation = 'lighter';
+    wearCx.globalAlpha = a;
+    wearCx.drawImage(wearDot, u - ru, v - rv, ru * 2, rv * 2);
+    wearDirty = true;
+  }
+  function updateWear(G) {
+    if (!wearCx) return;
+    if (wearFor !== G) {
+      wearFor = G;
+      wearCx.globalCompositeOperation = 'source-over';
+      wearCx.globalAlpha = 1;
+      wearCx.fillRect(0, 0, WEAR_W, WEAR_H);
+      wearDirty = true;
+    }
+    if (fieldMat && fieldMat.uniforms.uWearMap && fieldMat.uniforms.uWearMap.value !== wearTex) fieldMat.uniforms.uWearMap.value = wearTex;
+    if (fieldMat && fieldMat.uniforms.uWearK) fieldMat.uniforms.uWearK.value = lastEnv && lastEnv.roof ? 0.5 : 1;  // indoor turf scuffs less
+    const now = performance.now();
+    if (wearDirty && now - wearT > 300) {
+      wearT = now;
+      wearDirty = false;
+      wearTex.needsUpdate = true;
+    }
+  }
   function makePrints() {
     const c = document.createElement('canvas');
     c.width = 32;
@@ -1488,9 +1543,10 @@
       const was = f.onS ? f.onS[k] : true, on = heel < 0.035;
       (f.onS ||= [true, true])[k] = on;
       if (!on || was) continue;
+      wearAt(e[12], e[14], 0.9, envSnow ? 0.09 : bitWx === 'rain' ? 0.05 : 0.022);  // every step wears the field a little
       const fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1;
       if (!envSnow) {
-        spray(e[12], e[14], fx / fl, fz / fl);  // in the rain: water off the turf instead of a print
+        if (bitWx === 'rain') spray(e[12], e[14], fx / fl, fz / fl);  // in the rain: water off the turf instead of a print
         continue;
       }
       shP.set(e[12] + fx / fl * 0.06 * sc, 0.012, e[14] + fz / fl * 0.06 * sc);
@@ -1850,7 +1906,7 @@
     f.pf = f.fall;
     if (pf < 0.55 && f.fall >= 0.55 && f.root.visible) turfHit(f);
     breathe(f);
-    if (prints && (envSnow || bitWx === 'rain') && i >= SIDELINE && i < SIDELINE + MAXP) stepPrints(f);
+    if (prints && i >= SIDELINE && i < SIDELINE + MAXP) stepPrints(f);
     shA.setFromMatrixPosition(f.ankL.matrixWorld);
     shB.setFromMatrixPosition(f.ankR.matrixWorld);
     shH.setFromMatrixPosition(f.head.matrixWorld);
@@ -7475,6 +7531,7 @@
     makeBits();
     makePuffs();
     makePrints();
+    makeWear();
     makeSplash();
     makeFire();
     makeBlimp();
@@ -8694,6 +8751,7 @@
     placeBallShadow();
     updateBits(dt);
     updatePrints(G);
+    updateWear(G);
     updateSplash(lastDt);
     updateBlimp(lastDt, G);
     updatePlayClocks(G);

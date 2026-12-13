@@ -29,7 +29,7 @@
     const m = new T.ShaderMaterial({
       fog: true,
       uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
-        map: { value: null }, uTint: { value: new T.Color(1, 1, 1) }, uWet: { value: 0 }, uMud: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 1 }, uStyle: { value: toonOn() ? 1 : 0 },
+        map: { value: null }, uTint: { value: new T.Color(1, 1, 1) }, uWet: { value: 0 }, uMud: { value: 0 }, uWearMap: { value: null }, uWearK: { value: 1 }, uSnow: { value: 0 }, uLamp: { value: 1 }, uStyle: { value: toonOn() ? 1 : 0 },
         uSky: { value: new T.Color(0.1, 0.13, 0.2) }, uTowers: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()] },
       }]),
       vertexShader: /* glsl */ `
@@ -44,7 +44,7 @@
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D map; uniform vec3 uTint; uniform float uWet; uniform float uMud; uniform float uSnow; uniform float uLamp; uniform vec3 uSky; uniform vec3 uTowers[4]; uniform float uStyle;
+        uniform sampler2D map; uniform sampler2D uWearMap; uniform float uWearK; uniform vec3 uTint; uniform float uWet; uniform float uMud; uniform float uSnow; uniform float uLamp; uniform vec3 uSky; uniform vec3 uTowers[4]; uniform float uStyle;
         varying vec2 vUv; varying vec3 vWorld;
         #include <common>
         #include <fog_pars_fragment>
@@ -73,6 +73,16 @@
           c = mix(c, c * vec3(1.1, 0.98, 0.76) + vec3(0.025, 0.018, 0.0), wear * 0.55 * (1.0 - paint) * (1.0 - uSnow) * (1.0 - uStyle));
           /* 3.76: in the rain the worn patches go to mud, more of them and darker as the game goes on (uMud) */
           c = mix(c, vec3(0.2, 0.15, 0.09) * (0.8 + 0.4 * noise(p * 3.1)), smoothstep(0.25, 0.85, wear * (0.6 + 0.6 * uMud)) * uMud * 0.55 * (1.0 - paint * 0.85));
+          /* 3.91: the field wears where the game is played. uWearMap is drawn by the renderer as feet come down and
+             bodies land (render3d.js wearAt): dry turf scuffs pale and then down to soil, wet turf turns to mud,
+             and snow is trampled to slush with the turf showing through. */
+          float tw = texture2D(uWearMap, vec2((vWorld.x + 6.0) / 65.33, (11.0 - vWorld.z) / 122.0)).r * uWearK;
+          tw = clamp(tw * (0.5 + 1.0 * fbm(p * 0.42)) * (1.0 + (blades - 0.5) * 0.5 * near), 0.0, 1.0);  // broken up softly; blade grain only up close
+          float wetK = min(1.0, uWet + uMud) * (1.0 - uSnow), dryK = (1.0 - uSnow) * (1.0 - wetK);
+          c = mix(c, c * vec3(1.1, 1.0, 0.78) + vec3(0.03, 0.024, 0.0), smoothstep(0.0, 0.8, tw) * 0.5 * dryK * (1.0 - paint * 0.5));
+          c = mix(c, vec3(0.27, 0.21, 0.13), smoothstep(0.7, 1.0, tw) * 0.34 * dryK * (1.0 - paint * 0.6));
+          c = mix(c, vec3(0.19, 0.14, 0.085) * (0.8 + 0.4 * noise(p * 3.1)), smoothstep(0.15, 0.8, tw) * 0.66 * wetK * (1.0 - paint * 0.5));
+          c = mix(c, vec3(0.32, 0.4, 0.32), smoothstep(0.1, 0.65, tw) * 0.72 * uSnow);
           /* rain: the turf picks up the sky at grazing angles and the towers leave long streaks */
           if (uWet > 0.0) {
             /* the wet surface ripples smoothly: sums of sines, not the lattice noise, whose cells showed in the
