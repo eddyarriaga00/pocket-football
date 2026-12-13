@@ -270,12 +270,13 @@
     buzz([30, 50, 30]);
     if (koMine()) {
       const recv = ps.offTeam, free = ps.ko.free;
+      const back = ps.ko.back || 0, yards = Math.min(5, ((free ? 20 : 35) - back) / 2);
       ts(1 - recv).pen++;
-      ts(1 - recv).peny += 5;
-      G.koBack = 5;
-      banner('Flag', `Offside, ${tname(1 - recv)} · 5 yards`, 1700);
+      ts(1 - recv).peny += yards;
+      G.koBack = back + yards;
+      banner('Flag', `Offside, ${tname(1 - recv)} · ${yards < 5 ? 'Half the distance' : '5 yards'}`, 1700);
       snd('whistle');
-      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, ['ref.offk', 'ref.yd.5', 'ref.rekick']);
+      refCall('Offside, kicking team. Rekick.', 1 - recv, 0.55, yards < 5 ? ['ref.offk', 'ref.rekick'] : ['ref.offk', 'ref.yd.5', 'ref.rekick']);
       beginKickoff(recv, free);
     } else flag('False start', ps.offTeam);
     return true;

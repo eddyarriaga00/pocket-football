@@ -17,15 +17,15 @@
     ['Scoring', 'star', [
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
       ['post', 'Extra point · 1', 'A kick snapped from the 15: a 33-yard kick.'],
-      ['two', 'Two-point try · 2', 'One play from the 2-yard line in place of the kick. No clock, no flags.'],
+      ['two', 'Two-point try · 2', 'One play from the 2 instead of a kick. Either team can score two. A safety on a try is worth one.'],
       ['flag', 'No try', 'After a touchdown that wins in overtime, or one on the last play of the game when one or two more points cannot change who wins, the try is not played.'],
       ['post', 'Field goal · 3', 'Snapped seven yards back to the holder, so the kick is 17 yards longer than the line is from the goal line. A miss gives the other side the ball where it was kicked from, or at its own 20 if that is better for it.'],
       ['shield', 'Kick formation', 'On a field goal or extra point the defense may put no more than six men on the line on either side of the snapper, and none may line up over him.'],
       ['shield', 'Safety · 2', 'The ball carrier is downed in his own end zone. His side then kicks the ball away from its own 20: a free kick.']]],
     ['Kicks', 'post', [
       ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40, five each side of the ball. The receivers put nine men between their 30 and 35, at least five on the 35, and up to two back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
-      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it, or out of bounds: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35. Down in the landing zone first and then into the end zone, or downed there: a touchback to the 20. Everyone may move once it touches the ground.'],
-      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, the receivers 10 to 15 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
+      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short or out of bounds? The usual spot is the receiving 40, or midfield after a safety. A better spot stands. Into the end zone in the air: a touchback to the 35. Down in the landing zone first and then into the end zone, or downed there: a touchback to the 20. Everyone may move once it touches the ground.'],
+      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, nine receivers 10 to 25 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['post', 'Fair catch kick', 'After a fair catch, the side that made it may use its next snap to kick for three from the spot of the catch, with nobody rushing: the Field Goal card says so. With no time left in a half it gets one untimed down for it. A miss is a touchback: the other side\u2019s ball at its 20.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
     ['3.95', 'December 2026', ['3D players have fuller shoulder pads and more defined arms and legs.', 'Fitted sleeve bands and sock trim complete the uniform.']],
     ['3.94', 'December 2026', ['Fresh field patterns and team banners in 3D.', 'Tiered home crowds and new end zone stripes in 2D.']],

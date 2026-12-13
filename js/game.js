@@ -3660,14 +3660,14 @@
   }
 
   /* NFL (3.27): an offense's fumble that goes forward and out of bounds comes back to the spot of the fumble; and on
-     fourth down, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
-     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. Not on a
-     kick or a return; the out of the end zone touchback is f.tb. Sets f.back when it applies. */
+     fourth down, on a try, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
+     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. The out of the end zone touchback is f.tb. Sets f.back when it applies. */
   function fumbleBack(f, b, p) {
-    if (f.y0 == null || f.muff || f.blk || f.tb || ps.mode === 'ko' || ps.turnover || f.by.team !== ps.offTeam) return false;
+    if (f.y0 == null || f.muff || f.blk || f.tb || p === f.by) return false;
+    const restricted = G.try2 != null || G.patKick != null || (G.warned && G.warned[G.q]);
+    if (p && !restricted && (G.down !== 4 || ps.turnover || ps.mode === 'ko' || f.by.team !== ps.offTeam)) return false;
     const ahead = (b.y - f.y0) * (f.by.team === 0 ? 1 : -1) > 0.05;
     if (!ahead) return false;
-    if (p && !(G.down === 4 || (G.warned && G.warned[G.q]))) return false;  // fallen on in the field early in a half: his team-mate keeps it where it is
     f.back = true;
     return true;
   }
@@ -3688,15 +3688,15 @@
     }
     /* the play is scored from where the ball ended up, by whoever has it */
     ps.carrier = p || Object.assign({}, f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: clamp(b.y, -9.5, 109.5) });
+    /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
+       side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
+    f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
     if (own && fumbleBack(f, b, p)) {
       ps.carrier = Object.assign({}, p || f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: f.y0 });
       ps.fall = 0;
       finish(p ? 'tackle' : 'oob');
       return true;
     }
-    /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
-       side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
-    f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
     if (p && (p.team === 0 ? b.y >= 100 : b.y <= 0)) finish('td');  // fallen on in the end zone he is attacking
     else if (own) finish(p ? 'tackle' : 'oob');
     else finish('fumble', { team: p.team });
@@ -3831,10 +3831,28 @@
     updHud();
   }
 
+  // NFL 11-3-2. As on a normal return, possession in the end zone or
+  // momentum from inside the five does not by itself concede a safety.
+  function trySafety(kind, off) {
+    const c = ps.carrier;
+    if (!c || (kind !== 'tackle' && kind !== 'oob') || (c.team === 0 ? c.y > 0 : c.y < 100)) return false;
+    if (c.team !== off && (ps.gotY == null || (c.team === 0 ? ps.gotY : 100 - ps.gotY) <= 5)) return false;
+    const team = 1 - c.team;
+    G.score[team]++;
+    logScore(team, 'SAF', 'One-point safety on the try', null);
+    G.try2 = G.patKick = null;
+    unblock();
+    tryKickoff(off, 'One-point safety', 'inc');
+    react(team, 1, 2);
+    endTry(team, 2, G.last, tname(team) + ' +1', 1800, 'safety');
+    return true;
+  }
+
   /* A blocked extra point (2.70). The try is over the moment the kicking side has the ball again or it is dead; the
      only score left in it is the defense's: picked up and run back into the other end zone, two points (the
      league's defensive two-point return). The side that scored the touchdown kicks off either way. */
   function finishBlockedPat(kind) {
+    if (trySafety(kind, G.patKick)) return;
     const off = G.patKick, c = ps.carrier, two = kind === 'td' && !!c && c.team !== off;
     G.patKick = null;
     if (two) {
@@ -3855,6 +3873,17 @@
   /* how a two-point try ends: in the end zone or not. No yards, no clock, then the kickoff. */
   function finishTry(kind) {
     const off = ps.offTeam, c = ps.carrier, good = kind === 'td' && !!c && c.team === off;
+    if (trySafety(kind, off)) return;
+    if (kind === 'td' && c && c.team !== off) {
+      G.score[c.team] += 2;
+      logScore(c.team, 'D2', 'Returned a two-point try', null);
+      G.try2 = null;
+      unblock();
+      tryKickoff(off, 'Defensive two!', 'td');
+      G.celeb = celebFor(c.team, c);
+      react(c.team, 1.3, 3);
+      return endTry(c.team, 2, G.last, tname(c.team) + ' +2', 1800, 'two.miss');
+    }
     if (good) G.score[off] += 2;
     if (G.lastScore) {
       G.lastScore.score = G.score.slice();
@@ -4370,7 +4399,7 @@
     FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
     G.adm = true;  // a change of possession: the play clock starts at 25
     FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
-    const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
+    const tb = ps.punt || (ps.ko && (ps.ko.lz || ps.los === 50)) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
     /* the NFL's momentum rule (3.25): a returner who got the kick in the field and is downed in his own end zone gets
        it back where he got it if that was inside his 5, and gives up a safety from farther out; only a kick he
        got in the end zone is a touchback */
@@ -4590,12 +4619,15 @@
       FIN.big = 'Touchback';
       G.adm = true;
       FIN.sub = tname(off) + ' ball' + (arg ? ` at the ${arg}` : '');
-      const sp = arg || KTB;
+      const sp = arg || (ps.los === 50 ? 20 : KTB);
       setBall(off, off === 0 ? sp : 100 - sp, FW / 2);
     } else {
       FIN.big = arg ? 'Kicked out of bounds' : 'Short of the landing zone';
-      FIN.sub = `${tname(off)} ball at their 40`;
-      setBall(off, off === 0 ? 40 : 60, FW / 2);
+      // NFL 6-2: elect the better spot, measured from the actual tee after any rekick.
+      const k = ps.ko, dir = off === 0 ? 1 : -1;
+      const y = ps.los - dir * Math.min((ps.los - k.y) * dir, k.free ? 30 : 25);
+      setBall(off, y, k.x < FW / 2 ? 0 : FW);
+      FIN.sub = `${tname(off)} ball at ${spotTxt(G.los)}`;
     }
   }
 
@@ -5713,10 +5745,10 @@
          used to be a screen that stopped every kickoff you made while behind); the computer tries only when it is
          late and close */
       const yours = k === 0 && !AUTO && !G.lock && !G.coach;
-      if (!free && !G.drill && !yours && lateAndBehind(k)) {
-        if (AUTO || QUIET || G.net) return onside(k);
+      if (!G.drill && !yours && lateAndBehind(k)) {
+        if (AUTO || QUIET || G.net) return onside(k, undefined, free ? (k === 0 ? 31 : 69) : undefined);
         G.pendKO = null;
-        beginKickoff(t, false, true);  // a game someone is playing: it is lined up and kicked (2.69)
+        beginKickoff(t, free, true);  // a game someone is playing: it is lined up and kicked (2.69)
         if (G.lock && k === 1 && !G.me) G.watch = true;
         return;
       }
@@ -5726,7 +5758,7 @@
         if (G.lock && k === 1 && !G.me) G.watch = true;  // otherwise their kickoff is watched like their drives: your returner brings it out
         return;
       }
-      if (!G.drill && !free) simKick(t);
+      if (!G.drill) simKick(t, free);
     }
     const fixed = G.drill?.prac;
     if (fixed?.play) {
@@ -6286,8 +6318,8 @@
       let tx, ty;
       if (p.team !== recv) {
         if (p.bk === 'K') [tx, ty] = [FW / 2, ky + dir * 3];
-        else [tx, ty] = [FW / 2 + KO_X[j++] * 0.85, ky + dir * 1];
-      } else if (p.role === 'RB') [tx, ty] = [FW / 2 - 6, ky - dir * 24];
+        else [tx, ty] = [FW / 2 + KO_X[j++], ky + dir * 1];
+      } else if (p.role === 'RB') [tx, ty] = [FW / 2 - 6, ky - dir * 27];
       else if (p === ps.ret) [tx, ty] = [FW / 2 + 4, ky - dir * 34];
       else if (KO_FRONT.includes(p.role)) [tx, ty] = [FW / 2 + (h++ - 2) * 9, ky - dir * 11];
       else [tx, ty] = [FW / 2 + [-17, -5, 5, 17][m++ % 4], ky - dir * 14];
@@ -6462,8 +6494,6 @@
     }
   }
 
-  /* Kickoff: the kicking team runs down from its 35, the returner fields it near his goal line. Exhibition only;
-     career games and simulations take the touchback spot that kickoff() already set. */
   /* the cover men across the receivers' 40 (2.68, the rule exactly): five each side of the ball, on each side two
      outside the numbers and two between the numbers and the hash marks, the fifth inside the hash. Yards from the
      middle of the field; the numbers are 7 to 9 yards in from the sideline, the hash marks 23.6. (They were spread
@@ -6474,13 +6504,10 @@
   function beginKickoff(recv, free, onside) {
     scr.innerHTML = '';
     const stood = stoodNow();
-    /* A kickoff lines up as the pro game does now: the kicker alone at his 35, his ten cover men across the other
-       side's 40, at least seven of the receiving side on their 35 with the rest just behind, two men back deep. Nobody
-       but the kicker and the men back deep moves until the ball is fielded or lands (see kickTick). A free kick after
-       a safety is the old kind, from the 20 with a running start. */
+    // NFL 6-1-3: the same setup zone and release apply after a safety.
     const back = G.koBack || 0;  // kicked again after offside on the kicking team: five yards further back
     G.koBack = 0;
-    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * ((free ? 80 : 65) + back), dyn = !free && !window.PG_KOOLD;
+    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * ((free ? 80 : 65) + back), dyn = !window.PG_KOOLD;
     G.dir = dir;
     G.op = { n: 'Kickoff', cat: 'special' };
     G.dp = DEF[0];
@@ -6498,11 +6525,11 @@
     const mine = recv === 0 && G.lock && G.kr;  // a career receiver is the man back deep: he and the other receiver swap places
     KO_MID.forEach((r, i) => mkP(recv, mine && r === 'X' ? 'Z' : r, (dyn ? 4 : 10) + i * (FW - (dyn ? 8 : 20)) / 3, own + dir * my[i]));
     mkP(recv, 'RB', FW / 2 - 7, own + dir * (dyn ? 8 : free ? 28 : 14));
-    const ret = mkP(recv, mine ? 'X' : 'Z', FW / 2 + (dyn ? 5 : 0), own + dir * (free ? 20 : 4));
+    const ret = mkP(recv, mine ? 'X' : 'Z', FW / 2 + (dyn ? 5 : 0), own + dir * (free ? 16 : 4));
     if (mine) G.me = G.sel = ret;
     const ly = clamp(own + dir * (free ? rnd(12, 26) : rnd(-2, 10)) - along(-dir) * 0.3 * dir, -9, 109), lx = clamp(FW / 2 + rnd(-12, 12) + across() * 0.3, 6, FW - 6);  // the wind on the kick (it goes toward the receivers' goal, -dir)
     ps = { t: 0, mode: 'ko', offTeam: recv, qb: null, carrier: null, thrown: false, air: null, caught: false, handoff: true, open: true, turnover: true, think: 0, scr: false, runner: null, recs: [], pa: false,
-      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir < 0, dyn, free: !!free, back } };
+      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir <= 0, short: (ly - own) * dir > 20, dyn, free: !!free, back } };
     if (onside) onsideSpots(false);
     if (stood) walkOn(stood);
     G.state = 'pre';
@@ -6518,13 +6545,14 @@
   function kickNow() {
     G.pn = (G.pn || 0) + 1;
     if (!AUTO && !QUIET) clearCards(true);
-    const k = ps.ko, d = Math.abs(k.y - ps.los);
+    const k = ps.ko;
     REC.length = 0;
     const t0 = kickGoTake() || 0;  // the run-up had started on its own (2.49): the kick carries on from there
     if (k.onside) return onsideKick(t0);
     /* 2.69: about three kicks in ten that come down four or more yards out are driven low and hit the turf in the
        landing zone, then skip on toward the goal line (see rollTick). Its own dice: only games someone plays get here. */
     const own = ps.offTeam === 0 ? 0 : 100, out = (k.y - own) * (ps.offTeam === 0 ? 1 : -1);
+    const d = Math.abs(k.y - ps.los);
     k.bnc = k.dyn && !k.tb && !k.short && !k.oob && out >= 4 && Math.random() < 0.3;
     ps.air = { x0: FW / 2, y0: ps.los, x1: k.x, y1: k.y, t: t0, T: (k.bnc ? 2.1 + d * 0.012 : 2.6 + d * 0.016) + t0, h: k.bnc ? 6 : 15, kick: true, x: FW / 2, y: ps.los, z: 0 };
     G.state = 'kicka';
@@ -6547,8 +6575,9 @@
      landing zone or out of bounds (their 40), and the rest fielded between three yards deep and their 10 and brought
      back about 26 yards, now and then a lot further. That starts the drive near the 31 on the average, as it did in
      2025 (30.6 to 31.0 depending on the count). */
-  function simKick(t) {
+  function simKick(t, free) {
     const u = rnd(), at = y => setBall(t, t === 0 ? y : 100 - y, FW / 2);
+    if (free) return at(u < .02 ? 50 : Math.round(rnd(12, 20) + rnd(12, 25)));
     if (u < 0.2) return;
     if (u < 0.22) return at(40);
     const caught = rnd(-3, 10), ret = 17 + rnd() * 15 + (rnd() < 0.05 ? rnd(10, 35) : 0);
@@ -6915,12 +6944,13 @@
     buzz([30, 50, 30]);
     if (koMine()) {
       const recv = ps.offTeam, free = ps.ko.free;
+      const back = ps.ko.back || 0, yards = Math.min(5, ((free ? 20 : 35) - back) / 2);
       ts(1 - recv).pen++;
-      ts(1 - recv).peny += 5;
-      G.koBack = 5;
-      banner('Flag', `Offside, ${tname(1 - recv)} · 5 yards`, 1700);
+      ts(1 - recv).peny += yards;
+      G.koBack = back + yards;
+      banner('Flag', `Offside, ${tname(1 - recv)} · ${yards < 5 ? 'Half the distance' : '5 yards'}`, 1700);
       snd('whistle');
-      refCall('Offside, kicking team. 5 yard penalty. Rekick.', 1 - recv, 0.55, ['ref.offk', 'ref.yd.5', 'ref.rekick']);
+      refCall('Offside, kicking team. Rekick.', 1 - recv, 0.55, yards < 5 ? ['ref.offk', 'ref.rekick'] : ['ref.offk', 'ref.yd.5', 'ref.rekick']);
       beginKickoff(recv, free);
     } else flag('False start', ps.offTeam);
     return true;
@@ -7453,7 +7483,7 @@
   const meterKick = () => IN.mode === 'kb' || IN.mode === 'pad';
   /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
      Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
-  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && !ps.ko.onside && G.kGo == null;
+  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.onside && G.kGo == null;
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag
@@ -7611,12 +7641,14 @@
     k.y = clamp(own + dir * deep, 55, 109);
     const rx = FW / 2 + aim * 40 + across() * 0.3;
     k.x = clamp(rx, 6, FW - 6);
-    k.tb = (k.y - own) * dir < 0;
-    k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
-    /* 2.68: aimed past the sideline it goes out of bounds (it used to be pulled back in): the receivers' ball at their
-       40, as for one short of the landing zone. Out over the end zone is still a touchback. */
-    k.oob = !k.tb && (rx < 0 || rx > FW);
-    if (k.oob) k.x = rx < 0 ? -2 : FW + 2;
+    // Judge a wide kick where it crosses the sideline, even if aimed beyond the goal.
+    if (rx < 0 || rx > FW) {
+      k.y = lerp(ps.los, k.y, (FW / 2) / Math.abs(rx - FW / 2));
+      k.x = rx < 0 ? 0 : FW;
+      k.oob = (k.y - own) * dir > 0;
+    }
+    k.tb = (k.y - own) * dir <= 0;
+    k.short = (k.y - own) * dir > 20;
     ps.land = k.y;
     kickNow();
   }
@@ -9747,15 +9779,15 @@
     ['Scoring', 'star', [
       ['ball', 'Touchdown · 6', 'The ball across the goal line in a runner’s hands, or caught in the end zone.'],
       ['post', 'Extra point · 1', 'A kick snapped from the 15: a 33-yard kick.'],
-      ['two', 'Two-point try · 2', 'One play from the 2-yard line in place of the kick. No clock, no flags.'],
+      ['two', 'Two-point try · 2', 'One play from the 2 instead of a kick. Either team can score two. A safety on a try is worth one.'],
       ['flag', 'No try', 'After a touchdown that wins in overtime, or one on the last play of the game when one or two more points cannot change who wins, the try is not played.'],
       ['post', 'Field goal · 3', 'Snapped seven yards back to the holder, so the kick is 17 yards longer than the line is from the goal line. A miss gives the other side the ball where it was kicked from, or at its own 20 if that is better for it.'],
       ['shield', 'Kick formation', 'On a field goal or extra point the defense may put no more than six men on the line on either side of the snapper, and none may line up over him.'],
       ['shield', 'Safety · 2', 'The ball carrier is downed in his own end zone. His side then kicks the ball away from its own 20: a free kick.']]],
     ['Kicks', 'post', [
       ['post', 'Kickoff', 'From the kicking side’s 35. Its ten cover men line up on the other 40, five each side of the ball. The receivers put nine men between their 30 and 35, at least five on the 35, and up to two back deep. Nobody but the kicker and the men back deep moves until the ball is fielded.'],
-      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short of it, or out of bounds: receivers’ ball at their 40. Into the end zone in the air: a touchback to the 35. Down in the landing zone first and then into the end zone, or downed there: a touchback to the 20. Everyone may move once it touches the ground.'],
-      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, the receivers 10 to 15 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
+      ['catch', 'Landing zone', 'The kick must come down between the goal line and the 20. Short or out of bounds? The usual spot is the receiving 40, or midfield after a safety. A better spot stands. Into the end zone in the air: a touchback to the 35. Down in the landing zone first and then into the end zone, or downed there: a touchback to the 20. Everyone may move once it touches the ground.'],
+      ['loose', 'Onside kick', 'Either side may try one before any kickoff, whatever the score, but must say so first: Onside on your kickoff. Both sides then line up the old way, nine receivers 10 to 25 yards off. The kicking side may not touch it until it has gone 10 yards. About one in eleven is won back.'],
       ['post', 'Your kicks', 'Kick early and it is a flag. When the three-second count is done the play goes without you: the snap comes back, or on a kickoff the kicker runs up. You still kick it. Too slow on a field goal or punt and the rush blocks it; a kickoff left too late comes up short.'],
       ['post', 'Fair catch kick', 'After a fair catch, the side that made it may use its next snap to kick for three from the spot of the catch, with nobody rushing: the Field Goal card says so. With no time left in a half it gets one untimed down for it. A miss is a touchback: the other side\u2019s ball at its 20.'],
       ['catch', 'Punts', 'A fair catch takes the ball where it lands: no return, no hit. A punt into the end zone comes out to the 20. A dropped punt is a live ball for either side.'],
@@ -9794,6 +9826,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['3.97', 'December 2026', ['Return a two-point try for two, or earn one on a try safety.', 'Safety kicks now use the landing zone and allow declared onside kicks.', 'Short and wide kicks use the actual kick spot. Watch for a shorter onside swing and smoother plant leg.']],
     ['3.96', 'December 2026', ['Team colors now carry through to the scoreboard and team picker.', 'Look for clearer play tabs, coach picks and possession markers.']],
     ['3.95', 'December 2026', ['3D players have fuller shoulder pads and more defined arms and legs.', 'Fitted sleeve bands and sock trim complete the uniform.']],
     ['3.94', 'December 2026', ['Fresh field patterns and team banners in 3D.', 'Tiered home crowds and new end zone stripes in 2D.']],

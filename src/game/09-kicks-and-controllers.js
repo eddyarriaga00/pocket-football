@@ -10,7 +10,7 @@
   const meterKick = () => IN.mode === 'kb' || IN.mode === 'pad';
   /* 2.68: an onside kick may be declared before any kickoff, by either side, whatever the score (the 2026 rule): the
      Onside button, until the kicker sets off. Not in a career (the coach decides) or head to head. */
-  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.free && !ps.ko.onside && G.kGo == null;
+  const onsideOk = () => koMine() && !G.lock && !G.net && !G.tut && !!ps.ko && !ps.ko.onside && G.kGo == null;
 
   function kickBySwipe(dx, dy, ms) {
     if (early()) return;  // swiped before the count was done: a flag
@@ -168,12 +168,14 @@
     k.y = clamp(own + dir * deep, 55, 109);
     const rx = FW / 2 + aim * 40 + across() * 0.3;
     k.x = clamp(rx, 6, FW - 6);
-    k.tb = (k.y - own) * dir < 0;
-    k.short = !k.free && (k.y - own) * dir > 20;  // a free kick has no landing zone
-    /* 2.68: aimed past the sideline it goes out of bounds (it used to be pulled back in): the receivers' ball at their
-       40, as for one short of the landing zone. Out over the end zone is still a touchback. */
-    k.oob = !k.tb && (rx < 0 || rx > FW);
-    if (k.oob) k.x = rx < 0 ? -2 : FW + 2;
+    // Judge a wide kick where it crosses the sideline, even if aimed beyond the goal.
+    if (rx < 0 || rx > FW) {
+      k.y = lerp(ps.los, k.y, (FW / 2) / Math.abs(rx - FW / 2));
+      k.x = rx < 0 ? 0 : FW;
+      k.oob = (k.y - own) * dir > 0;
+    }
+    k.tb = (k.y - own) * dir <= 0;
+    k.short = (k.y - own) * dir > 20;
     ps.land = k.y;
     kickNow();
   }

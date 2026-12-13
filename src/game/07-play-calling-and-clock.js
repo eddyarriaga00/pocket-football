@@ -387,10 +387,10 @@
          used to be a screen that stopped every kickoff you made while behind); the computer tries only when it is
          late and close */
       const yours = k === 0 && !AUTO && !G.lock && !G.coach;
-      if (!free && !G.drill && !yours && lateAndBehind(k)) {
-        if (AUTO || QUIET || G.net) return onside(k);
+      if (!G.drill && !yours && lateAndBehind(k)) {
+        if (AUTO || QUIET || G.net) return onside(k, undefined, free ? (k === 0 ? 31 : 69) : undefined);
         G.pendKO = null;
-        beginKickoff(t, false, true);  // a game someone is playing: it is lined up and kicked (2.69)
+        beginKickoff(t, free, true);  // a game someone is playing: it is lined up and kicked (2.69)
         if (G.lock && k === 1 && !G.me) G.watch = true;
         return;
       }
@@ -400,7 +400,7 @@
         if (G.lock && k === 1 && !G.me) G.watch = true;  // otherwise their kickoff is watched like their drives: your returner brings it out
         return;
       }
-      if (!G.drill && !free) simKick(t);
+      if (!G.drill) simKick(t, free);
     }
     const fixed = G.drill?.prac;
     if (fixed?.play) {
@@ -960,8 +960,8 @@
       let tx, ty;
       if (p.team !== recv) {
         if (p.bk === 'K') [tx, ty] = [FW / 2, ky + dir * 3];
-        else [tx, ty] = [FW / 2 + KO_X[j++] * 0.85, ky + dir * 1];
-      } else if (p.role === 'RB') [tx, ty] = [FW / 2 - 6, ky - dir * 24];
+        else [tx, ty] = [FW / 2 + KO_X[j++], ky + dir * 1];
+      } else if (p.role === 'RB') [tx, ty] = [FW / 2 - 6, ky - dir * 27];
       else if (p === ps.ret) [tx, ty] = [FW / 2 + 4, ky - dir * 34];
       else if (KO_FRONT.includes(p.role)) [tx, ty] = [FW / 2 + (h++ - 2) * 9, ky - dir * 11];
       else [tx, ty] = [FW / 2 + [-17, -5, 5, 17][m++ % 4], ky - dir * 14];
@@ -1136,8 +1136,6 @@
     }
   }
 
-  /* Kickoff: the kicking team runs down from its 35, the returner fields it near his goal line. Exhibition only;
-     career games and simulations take the touchback spot that kickoff() already set. */
   /* the cover men across the receivers' 40 (2.68, the rule exactly): five each side of the ball, on each side two
      outside the numbers and two between the numbers and the hash marks, the fifth inside the hash. Yards from the
      middle of the field; the numbers are 7 to 9 yards in from the sideline, the hash marks 23.6. (They were spread
@@ -1148,13 +1146,10 @@
   function beginKickoff(recv, free, onside) {
     scr.innerHTML = '';
     const stood = stoodNow();
-    /* A kickoff lines up as the pro game does now: the kicker alone at his 35, his ten cover men across the other
-       side's 40, at least seven of the receiving side on their 35 with the rest just behind, two men back deep. Nobody
-       but the kicker and the men back deep moves until the ball is fielded or lands (see kickTick). A free kick after
-       a safety is the old kind, from the 20 with a running start. */
+    // NFL 6-1-3: the same setup zone and release apply after a safety.
     const back = G.koBack || 0;  // kicked again after offside on the kicking team: five yards further back
     G.koBack = 0;
-    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * ((free ? 80 : 65) + back), dyn = !free && !window.PG_KOOLD;
+    const kt = 1 - recv, dir = recv === 0 ? 1 : -1, own = recv === 0 ? 0 : 100, ky = own + dir * ((free ? 80 : 65) + back), dyn = !window.PG_KOOLD;
     G.dir = dir;
     G.op = { n: 'Kickoff', cat: 'special' };
     G.dp = DEF[0];
@@ -1172,11 +1167,11 @@
     const mine = recv === 0 && G.lock && G.kr;  // a career receiver is the man back deep: he and the other receiver swap places
     KO_MID.forEach((r, i) => mkP(recv, mine && r === 'X' ? 'Z' : r, (dyn ? 4 : 10) + i * (FW - (dyn ? 8 : 20)) / 3, own + dir * my[i]));
     mkP(recv, 'RB', FW / 2 - 7, own + dir * (dyn ? 8 : free ? 28 : 14));
-    const ret = mkP(recv, mine ? 'X' : 'Z', FW / 2 + (dyn ? 5 : 0), own + dir * (free ? 20 : 4));
+    const ret = mkP(recv, mine ? 'X' : 'Z', FW / 2 + (dyn ? 5 : 0), own + dir * (free ? 16 : 4));
     if (mine) G.me = G.sel = ret;
     const ly = clamp(own + dir * (free ? rnd(12, 26) : rnd(-2, 10)) - along(-dir) * 0.3 * dir, -9, 109), lx = clamp(FW / 2 + rnd(-12, 12) + across() * 0.3, 6, FW - 6);  // the wind on the kick (it goes toward the receivers' goal, -dir)
     ps = { t: 0, mode: 'ko', offTeam: recv, qb: null, carrier: null, thrown: false, air: null, caught: false, handoff: true, open: true, turnover: true, think: 0, scr: false, runner: null, recs: [], pa: false,
-      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir < 0, dyn, free: !!free, back } };
+      los: ky, fd: ky, bx: FW / 2, drop: null, kick: null, passer: null, tgt: null, tackler: null, ret, land: ly, ko: { x: lx, y: ly, tb: (ly - own) * dir <= 0, short: (ly - own) * dir > 20, dyn, free: !!free, back } };
     if (onside) onsideSpots(false);
     if (stood) walkOn(stood);
     G.state = 'pre';
@@ -1192,13 +1187,14 @@
   function kickNow() {
     G.pn = (G.pn || 0) + 1;
     if (!AUTO && !QUIET) clearCards(true);
-    const k = ps.ko, d = Math.abs(k.y - ps.los);
+    const k = ps.ko;
     REC.length = 0;
     const t0 = kickGoTake() || 0;  // the run-up had started on its own (2.49): the kick carries on from there
     if (k.onside) return onsideKick(t0);
     /* 2.69: about three kicks in ten that come down four or more yards out are driven low and hit the turf in the
        landing zone, then skip on toward the goal line (see rollTick). Its own dice: only games someone plays get here. */
     const own = ps.offTeam === 0 ? 0 : 100, out = (k.y - own) * (ps.offTeam === 0 ? 1 : -1);
+    const d = Math.abs(k.y - ps.los);
     k.bnc = k.dyn && !k.tb && !k.short && !k.oob && out >= 4 && Math.random() < 0.3;
     ps.air = { x0: FW / 2, y0: ps.los, x1: k.x, y1: k.y, t: t0, T: (k.bnc ? 2.1 + d * 0.012 : 2.6 + d * 0.016) + t0, h: k.bnc ? 6 : 15, kick: true, x: FW / 2, y: ps.los, z: 0 };
     G.state = 'kicka';
@@ -1221,8 +1217,9 @@
      landing zone or out of bounds (their 40), and the rest fielded between three yards deep and their 10 and brought
      back about 26 yards, now and then a lot further. That starts the drive near the 31 on the average, as it did in
      2025 (30.6 to 31.0 depending on the count). */
-  function simKick(t) {
+  function simKick(t, free) {
     const u = rnd(), at = y => setBall(t, t === 0 ? y : 100 - y, FW / 2);
+    if (free) return at(u < .02 ? 50 : Math.round(rnd(12, 20) + rnd(12, 25)));
     if (u < 0.2) return;
     if (u < 0.22) return at(40);
     const caught = rnd(-3, 10), ret = 17 + rnd() * 15 + (rnd() < 0.05 ? rnd(10, 35) : 0);

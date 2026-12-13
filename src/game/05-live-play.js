@@ -585,14 +585,14 @@
   }
 
   /* NFL (3.27): an offense's fumble that goes forward and out of bounds comes back to the spot of the fumble; and on
-     fourth down, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
-     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. Not on a
-     kick or a return; the out of the end zone touchback is f.tb. Sets f.back when it applies. */
+     fourth down, on a try, or after the two-minute warning, only the man who fumbled may recover and advance it, so a team-mate
+     who falls on it ahead of that spot (in the end zone too: no touchdown) has it at the spot of the fumble. The out of the end zone touchback is f.tb. Sets f.back when it applies. */
   function fumbleBack(f, b, p) {
-    if (f.y0 == null || f.muff || f.blk || f.tb || ps.mode === 'ko' || ps.turnover || f.by.team !== ps.offTeam) return false;
+    if (f.y0 == null || f.muff || f.blk || f.tb || p === f.by) return false;
+    const restricted = G.try2 != null || G.patKick != null || (G.warned && G.warned[G.q]);
+    if (p && !restricted && (G.down !== 4 || ps.turnover || ps.mode === 'ko' || f.by.team !== ps.offTeam)) return false;
     const ahead = (b.y - f.y0) * (f.by.team === 0 ? 1 : -1) > 0.05;
     if (!ahead) return false;
-    if (p && !(G.down === 4 || (G.warned && G.warned[G.q]))) return false;  // fallen on in the field early in a half: his team-mate keeps it where it is
     f.back = true;
     return true;
   }
@@ -613,15 +613,15 @@
     }
     /* the play is scored from where the ball ended up, by whoever has it */
     ps.carrier = p || Object.assign({}, f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: clamp(b.y, -9.5, 109.5) });
+    /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
+       side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
+    f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
     if (own && fumbleBack(f, b, p)) {
       ps.carrier = Object.assign({}, p || f.by, { x: clamp(b.x, 0.5, FW - 0.5), y: f.y0 });
       ps.fall = 0;
       finish(p ? 'tackle' : 'oob');
       return true;
     }
-    /* NFL: the offense's fumble that goes out of bounds in the end zone it is attacking is a touchback, the other
-       side's ball at its own 20 (3.18; it used to be the fumbling side's ball at the 1). Not on a kick. */
-    f.tb = !p && ps.mode !== 'ko' && !f.blk && f.by.team === ps.offTeam && (f.by.team === 0 ? b.y >= 100 : b.y <= 0);
     if (p && (p.team === 0 ? b.y >= 100 : b.y <= 0)) finish('td');  // fallen on in the end zone he is attacking
     else if (own) finish(p ? 'tackle' : 'oob');
     else finish('fumble', { team: p.team });
@@ -756,10 +756,28 @@
     updHud();
   }
 
+  // NFL 11-3-2. As on a normal return, possession in the end zone or
+  // momentum from inside the five does not by itself concede a safety.
+  function trySafety(kind, off) {
+    const c = ps.carrier;
+    if (!c || (kind !== 'tackle' && kind !== 'oob') || (c.team === 0 ? c.y > 0 : c.y < 100)) return false;
+    if (c.team !== off && (ps.gotY == null || (c.team === 0 ? ps.gotY : 100 - ps.gotY) <= 5)) return false;
+    const team = 1 - c.team;
+    G.score[team]++;
+    logScore(team, 'SAF', 'One-point safety on the try', null);
+    G.try2 = G.patKick = null;
+    unblock();
+    tryKickoff(off, 'One-point safety', 'inc');
+    react(team, 1, 2);
+    endTry(team, 2, G.last, tname(team) + ' +1', 1800, 'safety');
+    return true;
+  }
+
   /* A blocked extra point (2.70). The try is over the moment the kicking side has the ball again or it is dead; the
      only score left in it is the defense's: picked up and run back into the other end zone, two points (the
      league's defensive two-point return). The side that scored the touchdown kicks off either way. */
   function finishBlockedPat(kind) {
+    if (trySafety(kind, G.patKick)) return;
     const off = G.patKick, c = ps.carrier, two = kind === 'td' && !!c && c.team !== off;
     G.patKick = null;
     if (two) {
@@ -780,6 +798,17 @@
   /* how a two-point try ends: in the end zone or not. No yards, no clock, then the kickoff. */
   function finishTry(kind) {
     const off = ps.offTeam, c = ps.carrier, good = kind === 'td' && !!c && c.team === off;
+    if (trySafety(kind, off)) return;
+    if (kind === 'td' && c && c.team !== off) {
+      G.score[c.team] += 2;
+      logScore(c.team, 'D2', 'Returned a two-point try', null);
+      G.try2 = null;
+      unblock();
+      tryKickoff(off, 'Defensive two!', 'td');
+      G.celeb = celebFor(c.team, c);
+      react(c.team, 1.3, 3);
+      return endTry(c.team, 2, G.last, tname(c.team) + ' +2', 1800, 'two.miss');
+    }
     if (good) G.score[off] += 2;
     if (G.lastScore) {
       G.lastScore.score = G.score.slice();

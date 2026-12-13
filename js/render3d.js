@@ -5150,15 +5150,17 @@
     /* The kick (1.18: until then the leg swung after the ball had gone, and nobody kicked a kickoff at all). The
        ball waits for the foot (see the ball, below). A tenth of a second of backswing into the ball, a high finish
        with a hop off the standing foot, then the leg comes down; a punter's finish is higher. */
-    const v = kickV, hit = smooth(clamp(v / 0.1, 0, 1)), up = smooth(clamp((v - 0.1) / 0.16, 0, 1)), dn = smooth(clamp((v - 0.32) / 0.22, 0, 1)), top = s.kickPunt ? 2.15 : 1.6;
+    const v = kickV, hit = smooth(clamp(v / 0.1, 0, 1)), up = smooth(clamp((v - 0.1) / 0.16, 0, 1)), dn = smooth(clamp((v - 0.32) / 0.22, 0, 1)), top = PX.ps.onk ? 0.85 : s.kickPunt ? 2.15 : 1.6;
     PX.eyes = false;  // head down through the kick
     tg[HR] = lerp(lerp(lerp(-0.95, s.kickPunt ? 0.8 : 0.35, hit), top, up), 0.25, dn);  // a punt is met out in front with the leg already rising; a place kick at the bottom of the swing
     tg[KR] = lerp(v < 0.065 ? -1.45 : lerp(-1.45, -0.08, clamp((v - 0.065) / 0.035, 0, 1)), -0.5, dn);
     tg[AR] = -0.35 * (1 - dn);  // the toe pointed
     tg[HL] = lerp(-0.05, -0.3, up) * (1 - dn);
-    tg[KL] = -0.22;
-    tg[AL] = 0.2 * up * (1 - dn);
-    tg[PELY] = HIP - 0.035 + 0.07 * up * (1 - dn);
+    // Load the plant knee, extend through contact, then absorb the landing.
+    const lift = up * (1 - dn), land = 4 * dn * (1 - dn);
+    tg[KL] = -0.22 - 0.12 * (1 - hit) + 0.09 * lift - 0.16 * land;
+    tg[AL] = 0.2 * lift - 0.07 * land;
+    tg[PELY] = HIP - 0.035 + (PX.ps.onk ? 0.02 : 0.07) * lift - 0.024 * land;
     tg[CHRX] = lerp(-0.12, 0.16, up) * (1 - dn);
     tg[CHRY] = 0.32 * up * (1 - dn);
     tg[HEADRX] = lerp(0.45, 0.1, up);
@@ -8083,7 +8085,8 @@
         }
         if (a.t >= 0.05 && lastKicker && P.indexOf(lastKicker) >= 0) RX.kicker = lastKicker;
         if (RX.kicker) {
-          RX.kickHit = 0.45;
+          // The onside ball hits turf at .30s, before a normal kickoff even leaves the tee.
+          RX.kickHit = ps.onk ? 0.10 : 0.45;
           RX.kickAt = [a.x0 - ux * 0.6 - uy * 0.18, a.y0 - uy * 0.6 + ux * 0.18, ux, uy];  // checked again 2.54: the kicking foot's line passes 0.19 from the ball's middle as it leaves the tee, the shoe's width and the ball's girth between them  // further back than a place kick: the ball is up on a tee and the foot meets it later in the swing (measured: at 0.35 the toe was 0.3 past it as it left)
         }
       }
@@ -8209,7 +8212,7 @@
           }
           if (RX.kicker) {
             /* it waits for the foot, then catches up with its flight */
-            const fk = figs[SIDELINE + P.indexOf(RX.kicker)], late = RX.kickHit > 0.2 ? 0.55 : 0.3;
+            const fk = figs[SIDELINE + P.indexOf(RX.kicker)], late = ps.onk ? 0.16 : RX.kickHit > 0.2 ? 0.55 : 0.3;
             if (a.t < RX.kickHit) {
               if (a.t < RX.kickSnap) {
                 // the snap: back from the line to the punter's hands, or the holder's

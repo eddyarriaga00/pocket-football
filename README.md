@@ -168,7 +168,8 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
 - Computer coaches make modern fourth-down calls: they go for it on 4th and 1 past their own 35, on 4th and short
   near midfield and on 4th and goal from the 2, and play it safe when ahead late.
 - Kickoffs follow the current rules: a kick into the end zone on the fly comes out to the 35. A kick that lands in the landing zone first and becomes a touchback comes out to the 20. A kick that lands short of the landing
-  zone (outside the receiving 20) gives them the ball at their 40.
+  zone (outside the receiving 20) normally gives them the ball at their 40, or midfield after a safety kick.
+  The receiving side keeps a better spot. See [NFL rules coverage and remaining differences](docs/RULES.md).
 - Both feet in: a ball caught out of bounds is incomplete, and a catch at the sideline or end line needs a toe tap.
 - End-of-half and goal-line rules: a half cannot end on an accepted defensive foul (the untimed down); the offense's own
   false start does not stop a running clock, and in the last minute of a half it costs ten seconds unless a timeout is
@@ -178,7 +179,7 @@ the season, the wet ones more rain, the warm ones never snow; the career hub giv
   the 5, a safety from farther out).
 - More NFL rules: no try after a touchdown that wins in overtime or decides the game on the last play; a forward
   fumble out of bounds comes back to where it came out, and on fourth down or after the two-minute warning only the
-  man who fumbled may advance it; horse-collar and hip-drop tackles, offensive pass interference, illegal contact, too
+  man who fumbled may advance it, and the same applies on a try; horse-collar and hip-drop tackles, offensive pass interference, illegal contact, too
   many men on the field and running into the kicker are flagged; an injury to an offense with no timeouts after the
   two-minute warning costs ten seconds; punts and field goals run the clock; and after a fair catch the next snap may
   be a fair catch kick from the spot, with an untimed down for it when the half has run out.

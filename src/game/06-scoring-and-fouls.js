@@ -470,7 +470,7 @@
     FIN.big = ez ? 'Touchback' : ps.punt ? 'Punt return' : 'Kick return';
     G.adm = true;  // a change of possession: the play clock starts at 25
     FIN.sub = ez ? tname(t) + ' ball' : `${c.name} · ${ry} yard${ry===1?'':'s'}`;
-    const tb = ps.punt || (ps.ko && ps.ko.lz) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
+    const tb = ps.punt || (ps.ko && (ps.ko.lz || ps.los === 50)) ? 20 : KTB;  // a punt, or a kickoff that landed in the field first (2.69), comes out to the 20
     /* the NFL's momentum rule (3.25): a returner who got the kick in the field and is downed in his own end zone gets
        it back where he got it if that was inside his 5, and gives up a safety from farther out; only a kick he
        got in the end zone is a touchback */
@@ -690,12 +690,15 @@
       FIN.big = 'Touchback';
       G.adm = true;
       FIN.sub = tname(off) + ' ball' + (arg ? ` at the ${arg}` : '');
-      const sp = arg || KTB;
+      const sp = arg || (ps.los === 50 ? 20 : KTB);
       setBall(off, off === 0 ? sp : 100 - sp, FW / 2);
     } else {
       FIN.big = arg ? 'Kicked out of bounds' : 'Short of the landing zone';
-      FIN.sub = `${tname(off)} ball at their 40`;
-      setBall(off, off === 0 ? 40 : 60, FW / 2);
+      // NFL 6-2: elect the better spot, measured from the actual tee after any rekick.
+      const k = ps.ko, dir = off === 0 ? 1 : -1;
+      const y = ps.los - dir * Math.min((ps.los - k.y) * dir, k.free ? 30 : 25);
+      setBall(off, y, k.x < FW / 2 ? 0 : FW);
+      FIN.sub = `${tname(off)} ball at ${spotTxt(G.los)}`;
     }
   }
 
