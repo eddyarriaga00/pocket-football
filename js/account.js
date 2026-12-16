@@ -82,6 +82,12 @@
         app = F().apps.find(a => a.name === 'pg');
         const first = !app;
         if (first) app = F().initializeApp(cfg, 'pg');
+        if (location.origin === 'https://eddyarriaga00.github.io') {
+            await Promise.race([
+              import('./attest.js').then(m => m.attest(app)).catch(() => console.warn('App Check module unavailable')),
+              new Promise(done => setTimeout(done, 3500))
+            ]);
+          }
         auth = app.auth();
         db = app.database();
         const em = PG.online.emu && PG.online.emu();

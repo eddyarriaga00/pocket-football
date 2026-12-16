@@ -5,7 +5,7 @@ const THREE_URL = new URL('vendor/three-0.159.0/three.min.js', self.registration
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('pocketfootball-v') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 /* only the game's own files, its libraries and its fonts: the chat and the head-to-head services answer live and
    must never be answered from an old copy */
