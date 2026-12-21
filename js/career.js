@@ -1684,7 +1684,7 @@
     return `<div class="nx${pt?' prime':''}"><small>${lab} · ${gameDate(LG.weekNo(C))}${gameEnv().holiday?` · ${gameEnv().holiday.name.replace(/ (Day|weekend)$/,'')}`:''}${pt?' · Primetime':''}${C.rival&&C.rival.team===o?' · rival game':''}</small>${matchupHtml(o)}<h4>${LG.home(C)?'vs':'at'} ${full(o)}</h4>
   ${target ? `<p class="note">${target}</p>` : ''}
   ${C.ps?`<p class="note" style="margin:0 0 8px">Practice squad \u00b7 trust ${C.trust} of 40 to be promoted. You do not dress on game day.</p>${C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice \u00b7 +3 trust</button><button class="go sm" id="psim">Sim the week</button></div>':'<button class="go sm" id="psim">Sim the week</button>'}`
-  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · +3 trust and XP</button><button class="go sm" id="play">Play game</button></div>':'<button class="go sm" id="play">Play game</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}
+  :C.prac!==pracKey()?'<div class="row2 pg2"><button class="btn2" id="prac">Practice · +3 trust and XP</button><button class="go sm" id="play">'+(liveNow()?'Continue game':'Play game')+'</button></div>':'<button class="go sm" id="play">'+(liveNow()?'Continue game':'Play game')+'</button><p class="note" style="margin:8px 0 0">Practice is done for this week.</p>'}
   <p>${pt?'Under the lights, the whole league watching: XP +25%.<br>':''}${forecast()}${oppInj(o)?`<br>${esc(oppInj(o).txt)}.`:''}${C.inj?`<br>You are questionable with ${C.inj.what}: ${attrName(C.inj.key)} −${C.inj.n} this week.`:''}${C.rival&&C.rival.team===o?`<br>${esc(C.rival.name)} is their ${POS[C.pos].label.toLowerCase()}. Beat them for +300 XP.<br><span class="riv">\u201c${esc(rivalSays())}\u201d</span>`:''}</p>
   ${C.social&&C.social.callout&&C.social.callout.team===o?calloutHtml():''}
   ${C.rival&&C.rival.team===o&&C.phase!=='done'&&!(C.social&&C.social.mday===pracKey())?`<button class="btn2" id="mday" style="margin:0 0 8px">Media day \u00b7 one question about ${esc(C.rival.name)}</button>`:''}
@@ -3689,6 +3689,9 @@
   const keepScroll = draw => PG.keepScroll(draw);  // redraw without losing the place on the page
 
   /* ---------- playing a game ---------- */
+  /* the name a saved game goes by: this career, season, week, team and opponent */
+  const liveTag = opp => `career|${C.sid || C.name}|${C.season}|${C.phase}|${LG.weekNo(C)}|${C.team}|${opp}`;
+  const liveNow = () => !!(C && !C.pre && PG.live && PG.live.match(liveTag(nextOpp())));
   function play() {
     const opp = nextOpp();
     PG.snd('whistle');
@@ -3696,7 +3699,8 @@
     /* a rival game opens with the two of you face to face at midfield: his words, and yours if you called him out */
     const rivalry = C.rival && C.rival.team === opp ? { name: C.rival.name, quote: rivalSays(), mine: C.social && C.social.callout && C.social.callout.team === opp ? C.social.callout.quote : '' } : null;
     const pt = LG.prime(C), env = gameEnv();
-    PG.startGame({ ...gameMates(), a: C.team, b: opp, ql: C.ql, mode: 'career', lock: POS[C.pos].role, hero: hero(), ovr: [C.ovrs[C.team], C.ovrs[opp] - (oppInj(opp) ? oppInj(opp).pen : 0)], diff: PG.lvlOf(C), share: share(), callout: call, rivalry, title: C.phase === 'final',
+    const tag = liveTag(opp), sv = PG.live && PG.live.match(tag);  // this week's game, left part way: it picks up again (4.03)
+    PG.startGame({ ...gameMates(), live: tag, resume: sv || null, a: C.team, b: opp, ql: C.ql, mode: 'career', lock: POS[C.pos].role, hero: hero(), ovr: [C.ovrs[C.team], C.ovrs[opp] - (oppInj(opp) ? oppInj(opp).pen : 0)], diff: PG.lvlOf(C), share: share(), callout: call, rivalry, title: C.phase === 'final',
       away: !LG.home(C), kr: retNow(), prime: pt, around: LG.preWeek && LG.full(C) ? LG.preWeek(C) : null, race: LG.race ? LG.race(C) : null, highs: Object.assign({}, C.highs || {}), recs: recsLive(),
       mustWin: C.phase !== 'reg', env, line: chip, goals: m => goals().map(g => ({ d: g.d, ok: !!g.t(m) })), onEnd: r => gameEnd(r, opp), onQuit: () => showHub('up') });
   }
@@ -3978,6 +3982,13 @@
   PG.media.onChange = () => C && C.social && persist();
 
   PG.career = {
+    /* the home screen's Continue on a saved game: straight back in, when it is this career's game this week */
+    resume() {
+      if (liveNow()) {
+        PG.toMenu();
+        play();
+      } else this.open();
+    },
     /* test hook: the MVP or Offensive Player of the Year vote as it stands, best first */
     vote: (name = 'League MVP', avg = 6) => vote(name, avg).slice(0, 5).map(c => ({ me: c.me, pos: c.pos, ab: TEAMS[c.i].ab, name: c.me ? C.name : c.m.name, sc: +c.sc.toFixed(2), line: lineAt(c.m, c.pos) })),
     hall() {

@@ -174,7 +174,7 @@
     return `<div class="nx${LG.prime(S) ? ' prime' : ''}"><small>${LG.label(S)}${LG.prime(S) ? ' · Primetime' : ''}</small>
       <div class="mu">${side(home ? o : S.team)}<div class="mv">at</div>${side(home ? S.team : o)}</div><h4>${home ? 'vs' : 'at'} ${full(o)}</h4>
       <div class="seg" id="srol" style="margin-top:8px">${[[0, 'Play'], [1, 'Coach']].map(([v, l]) => `<button data-v="${v}" class="${+!!S.coach === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <button class="go sm" id="play" style="margin-top:8px">${S.coach ? 'Coach game' : 'Play game'}</button></div>`;  // coach mode (2.50): you call the plays, the computer plays them
+      <button class="go sm" id="play" style="margin-top:8px">${PG.live && PG.live.match(liveTag(LG.nextOpp(S))) ? 'Continue game' : S.coach ? 'Coach game' : 'Play game'}</button></div>`;  // coach mode (2.50): you call the plays, the computer plays them
   }
 
   function tabSchedule() {
@@ -324,6 +324,8 @@
     draw();
   }
 
+  /* the name a saved game goes by: this season, this week, this opponent */
+  const liveTag = opp => `season|${S.year}|${S.phase}|${LG.weekNo(S)}|${S.team}|${opp}`;
   function play() {
     const opp = LG.nextOpp(S);
     PG.snd('whistle');
@@ -333,7 +335,8 @@
     const hol = S.phase === 'reg' && PG.holiday ? PG.holiday(2026 + (S.year || 1) - 1, LG.weekNo(S)) : null;  // a holiday game (2.31)
     if (hol) env.holiday = { k: hol.k, name: hol.name };
     if (pt) env.time = 'night';  // primetime is a night game
-    PG.startGame({ a: S.team, b: opp, ql: S.ql, diff: PG.lvlOf(S), mode: 'season', coach: !!S.coach, ros0: S.roster, fix1: S.fr && PG.franchise && PG.franchise.rosFix ? PG.franchise.rosFix(S, opp) : null, ovr: [S.ovrs[S.team], S.ovrs[opp]], mustWin: S.phase !== 'reg', title: S.phase === 'final',
+    const tag = liveTag(opp), sv = PG.live && PG.live.match(tag);  // this week's game, left part way: it picks up again (4.03)
+    PG.startGame({ live: tag, resume: sv || null, a: S.team, b: opp, ql: S.ql, diff: PG.lvlOf(S), mode: 'season', coach: !!S.coach, ros0: S.roster, fix1: S.fr && PG.franchise && PG.franchise.rosFix ? PG.franchise.rosFix(S, opp) : null, ovr: [S.ovrs[S.team], S.ovrs[opp]], mustWin: S.phase !== 'reg', title: S.phase === 'final',
       away: !LG.home(S), prime: pt, around: LG.full(S) ? LG.preWeek(S) : null, race: LG.race(S), env,
       onEnd: r => gameEnd(r, opp), onQuit: () => hub('table') });
   }
@@ -446,6 +449,11 @@
   }
 
   PG.season = {
+    /* the home screen's Continue on a saved game: straight back in, when it is this season's game this week */
+    resume() {
+      if (S && PG.live && PG.live.match(liveTag(LG.nextOpp(S)))) play();
+      else this.open();
+    },
     open() {
       PG.toMenu();
       if (S) hub('table');

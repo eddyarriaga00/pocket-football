@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `18aa001`, before 4.03 (games saved as you play, five more menu songs) (2026-12-20)
   - `e658769`, before 4.02 (the Duo's outer screen found by shape, not exact size) (2026-12-20)
   - `9ddcb50`, before 4.01 (iPhone Duo: full screen, the camera pill on the outer screen, fold redraws) (2026-12-20)
   - `7099211`, before 4.00 (the field wearing under the players, footing in rain and snow) (2026-12-12)
@@ -4486,6 +4487,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 20:55 4.01 (iPhone Duo, on the owner's word that he plays on the outer screen upright and its camera pill is top right): css #app width 100vw (was min(100vw,62vh), black bars on both Duo screens); render3d.js resize holds the upright view across at aspect 0.62's and narrows the lens top to bottom; 01-setup.js pillFit (html.pill on a 466 by 678 screen upright, or ?pill), pillRows marks menu rows beside the pill (.pl), resize also redraws the pad and reads the size again after 250 ms, touch screens cap the 2D layer at 2.4 and the 3D at 1.9 million pixels; css html.pill rules for #hud, #ntfs, #bcast, #cap, #lineTO and the title's version. Trace unchanged, audits clean at 466x678 and 626x890. Not seen on the phone itself.
 
 - 20:55 4.02: the owner's screenshots showed 4.01's pill rules never came on (Account chip, Daily bar and version under the pill). pillFit now matches a screen 430 to 500 points across and 0.64 to 0.72 as wide as tall, by screen or window size, upright. Checked on at 453x667 and 466x678, off at 390x844, 375x667, 430x932 and 626x890 by its numbers.
+
+- 21:10 4.03, the owner: "make it so u can save games mid game and continue from where u left off, also add 5 more background songs and make them play randomly, all similar to the original song". src/game/13w-resume.js: liveSave at the top of startCall writes G (no functions, no players, no replays) to pg.live for games started with o.live ('exh', season.js and career.js tags of season, week, team and opponent); startGame with o.resume puts it back over a fresh G (keeping its callbacks) and calls startCall, no intro; endGame forgets it; a home strip (#mLv, ✕ asks twice) and Continue game in the season and career hubs. About 6 KB a save. audio.js SONGS: Red zone (Gm 108), Goal line stand (Am 100), Hurry up (Bm 126), Homecoming (Bb 112), Fourth quarter (Fm 92), each the theme's shape; levels within 1 dB of the theme. Tested: exhibition left at 2nd down 2:58 and reloaded comes back at 2nd down 2:58 and plays on; career and season hubs show Continue game and resume with their end-of-game handlers. Trace unchanged, no errors. Leaving right after a play loses that play (saves are at play calls).
 
 ## Morning hand-off
 

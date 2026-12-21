@@ -437,6 +437,8 @@
       score: [0, 0], q: 1, ql: o.ql || 180, title: !!o.title, diff: o.diff ?? 2, clock: o.ql || 180, stats: [0, 1].map(() => ({ pass: 0, rush: 0, comp: 0, att: 0, to: 0 })), stam: 1, pad: null, deadT: 0, ot: false, final: false,
       sel: null, me: null, coach: !!o.coach && !lock, preT: 0, meter: 0, lock, lockSide: lock ? (OFFR.includes(lock) ? 'off' : 'def') : null, first, drill: o.drill ? { n: o.drill, left: o.drill, side: o.side || (lock && !OFFR.includes(lock) ? 'def' : 'off'), script: o.script || null, dcall: o.dcall || null, title: o.title || 'Practice', reps: [], prac: o.prac || null } : null, lineFn: o.line || null, goalsFn: o.goals || null, mustWin: !!o.mustWin, home: o.away ? 1 : 0, kr: !!o.kr && !!lock, liveP: null, prime: !!o.prime, around: o.around || null, highs: o.highs || null, recs: o.recs || null, onEnd: o.onEnd || null, onQuit: o.onQuit || null, paused: false, last: '', box: {}, scores: [], lastScore: null, drive: null, potd: null, hl: null, rpEnd: null, pat: null, try2: null, introT: 0, to: [3, 3], runoff: 0, share: o.share === undefined ? 1 : o.share, possN: 0, benchN: -1, sit: false, env: o.env || { time: SET.tod || 'night', weather: SET.wx || 'clear' },
       my: { att: 0, comp: 0, pyd: 0, ptd: 0, pint: 0, car: 0, ryd: 0, rtd: 0, rec: 0, recyd: 0, rectd: 0, tgt: 0, tkl: 0, sack: 0, int: 0, pbu: 0 } };
+    /* a game that is saved as it goes (13w-resume): o.live names it; an exhibition keeps what it needs to start again */
+    G.live = o.live && !o.drill && !o.tut ? { tag: o.live, o: o.live === 'exh' ? { a: o.a, b: o.b, ql: o.ql, diff: o.diff, coach: !!o.coach, env: o.env } : null } : null;
     if (o.fix1) {
       try {
         o.fix1(G.ros[1]);  // a franchise's former men on the other side (2.52)
@@ -500,6 +502,10 @@
       navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     } catch (_) {}
     holdBack();
+    if (o.resume && G.live) {
+      liveRestore(o.resume);
+      return;
+    }
     if (o.tut) {
       /* the tutorial (2.53): straight to your first snap at your own 25, no coin toss or matchup card */
       G.tut = { seen: {}, card: null, over: false, offN: 0, defN: 0, ran: false, threw: false };
@@ -5423,6 +5429,7 @@
 
   function endGame() {
     G.state = 'over';
+    if (G.live && !AUTO) liveClear();  // a finished game is not continued
     P = [];
     ps = null;
     G.me = null;
@@ -5833,6 +5840,7 @@
   }
 
   function startCall() {
+    liveSave();  // saved as it goes: a game left now picks up here (13w-resume)
     if (G.callout && G.q === 4 && G.clock < 150 && G.score[0] < G.score[1] && !G.voCallLate && !AUTO && !QUIET) {
       G.voCallLate = true;  // behind late in the game you talked about all week
       analyst('call.shaky', 1, { big: true, ttl: 10 });
@@ -9368,7 +9376,7 @@
     const bar = (id, icon, label) => `<button id="${id}">${icon}<span>${label}</span></button>`;
     scr.innerHTML = `<div class="menu home v2 fill${intro === true ? ' in' : ''}"><header class="mtop"><div><h1>Pocket <em>Football</em></h1>${PG.milestones && PG.milestones.title ? `<button class="utl" id="mU" aria-label="Your title: ${esc(PG.milestones.title())}. Change it">${esc(PG.milestones.title())}</button>` : ''}</div>${PG.account ? acctChip() : `<small>v${esc(PG.data.VERSION)}</small>`}</header>${PG.account ? PG.account.card() : ''}${PG.daily ? PG.daily.strip() : ''}
   ${tutNew()?'<div class="offer"><b>New here?</b><span>Your first game is the tutorial: every control, one at a time, in a real game.</span><div class="row2"><button class="go sm" id="oY">Play the tutorial</button><button class="btn2" id="oN">Skip it</button></div></div>':offer?'<div class="offer"><b>First time here?</b><span>Training camp teaches passing, running and tackling in three short drills.</span><div class="row2"><button class="go sm" id="oY">Start camp</button><button class="btn2" id="oN">Not now</button></div></div>':''}
-  <button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : helmet ? `<img class="teamHelmet" src="${helmet}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ` class="long" style="--n:${Math.max(...cd.name.split(/[\s-]/).map(w => w.length))}"` : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? nbNum(esc(strip(cs).replace(cd.name + ' · ', ''))) : 'Build your quarterback.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
+  ${liveStrip()}<button class="hcard" id="mC" style="--c:${TEAMS[hi].c1}">${url ? `<img src="${url}" alt="">` : helmet ? `<img class="teamHelmet" src="${helmet}" alt="">` : ''}<span class="hk">Career</span><b${cd && Math.max(...cd.name.split(/[\s-]/).map(w => w.length)) > 8 ? ` class="long" style="--n:${Math.max(...cd.name.split(/[\s-]/).map(w => w.length))}"` : ''}>${cd ? esc(cd.name) : 'Start a career'}</b><span class="hs">${cd ? nbNum(esc(strip(cs).replace(cd.name + ' · ', ''))) : 'Build your quarterback.'}</span><span class="hgo">${cd ? 'Continue' : 'Begin'} ›</span></button>
   <div class="mgrid">${tile('mSe', menuBadge(st, 'season'), 'Season', ss ? nbNum(esc(strip(ss).split(' · ').slice(1).join(' · ').replace(/season (\d+), (.)/, (m, y, c) => 'Year ' + y + ' · ' + c.toUpperCase()))) : '17 games + playoffs')}${tile('mE', menuBadge(null, 'exh'), 'Exhibition', 'Pick two teams')}${camp ? tile('mT', menuBadge(null, 'camp'), 'Training camp', esc(camp.summary().split(' · ').pop())) : ''}${PG.online ? tile('mO', menuBadge(null, 'online'), 'Online', 'Chat or play a friend') : ''}${tile('mTu', menuBadge(null, 'tut'), 'Tutorial', SET.tut ? 'Replay the basics' : 'Start here · 4 minutes')}</div>
   <nav class="mbar">${bar('mS', MENU_ICON.set, 'Settings')}${bar('mH', MENU_ICON.how, 'How to play')}${PG.milestones ? bar('mM', MENU_ICON.mile, esc(PG.milestones.summary())) : ''}${PG.locker ? bar('mJ', MENU_ICON.kit, esc(PG.locker.summary())) : ''}${PG.career && PG.career.hall ? bar('mF', MENU_ICON.hall, 'Hall of fame') : ''}</nav>${SET.seen !== VERSION ? `<button class="wnp" id="mWn"><i class="ndot"></i><b>New in v${VERSION}</b><span>${esc(String(NEWS[0][2][0]).replace(/<[^>]+>/g, '').split(/[:.]/)[0])}</span><u>›</u></button>` : ''}</div>`;
     /* the offer is for the first look at the menu: any choice here answers it */
@@ -9380,6 +9388,7 @@
     $('#mC').onclick = go(() => tutFirst(() => PG.career ? PG.career.open() : showExh()));
     $('#mSe').onclick = go(() => tutFirst(() => PG.season ? PG.season.open() : showExh()));
     $('#mE').onclick = go(() => tutFirst(showExh));
+    liveStripOn(showMenu);
     $('#mTu').onclick = go(tutStart);
     if (camp) $('#mT').onclick = go(camp.open);
     if (PG.online) $('#mO').onclick = go(PG.online.open);
@@ -9978,6 +9987,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['4.03', 'December 2026', ['Games now save as you play. Leave mid-game, close the app, or let the phone die, and pick up where you left off, from the last play call with the same score, clock and down. Your saved game shows on the home screen; career and season games also continue from Continue game.', 'Five new songs on the menus, played in a random order with the four before: Red zone, Goal line stand, Hurry up, Homecoming and Fourth quarter.']],
     ['4.02', 'December 2026', ['The iPhone Duo\'s outer screen is now recognized on the phone itself, so the top right corner under the camera stays clear: the account button, the Daily bar, the version and the scoreboard keep to its left.']],
     ['4.01', 'December 2026', ['Made for the iPhone Duo. The game now fills both screens instead of standing in black bars, with the camera framed so the players come out bigger.', 'On the outer screen held upright, nothing you tap or read sits under the camera in the top right corner: the scoreboard, menus and messages keep to its left.', 'Folding or unfolding mid-game redraws everything at the new size, and the big inner screen draws at a sharpness that keeps the frame rate up.']],
     ['4.00', 'December 2026', ['The field now wears down where the game is played. Footsteps scuff the grass, and tackles leave scars. By the fourth quarter you can see where the game was fought.', 'In the rain the worn areas turn to mud. In the snow players trample paths to slush.', 'Footing matters in bad weather. Outdoors in rain and snow players get going and cut more slowly, and a hard cut at full speed can cost a short stumble.']],
@@ -10575,7 +10585,7 @@
         Object.assign(SET, { me, opp, ql, dl: diff, tod, wx, coachX: coach });
         save('pg.settings', SET);
         snd('whistle');
-        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx } });
+        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx }, live: 'exh' });
       };
     };
     draw();
@@ -11493,6 +11503,97 @@
     }
   }
 
+/* src/game/13w-resume.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
+  /* ---------- a game saved as it goes (4.03) ----------
+     The owner: "make it so u can save games mid game and continue from where u left off". An exhibition, a season
+     game or a career game is written down each time a play is about to be called (startCall), so leaving the game,
+     closing the app or the phone dying loses no more than the play in progress. Continuing puts the same score,
+     clock, down, distance, timeouts, rosters and box score back and picks up at that play call; the players walk on
+     from the huddle. One game is kept: starting another game of the kind that saves replaces it, and a game that
+     ends is forgotten. Drills, the tutorial, practice and head to head are never saved. */
+  const LIVE_KEY = 'pg.live';
+  /* what is not kept: the game's callbacks (made again by whoever starts it), the players on the field, replays */
+  const LIVE_SKIP = new Set(['hl', 'potd', 'rpEnd', 'liveP', 'sel', 'me', 'celeb', 'scene', 'pad', 'chg', 'paused', 'net', 'net2', 'netGuest', 'tut', 'drill']);
+
+  function liveSave() {
+    if (AUTO || QUIET || window.PG_TEST || !G.live || G.drill || G.tut || G.net || G.netGuest || G.state === 'over') return;
+    try {
+      const g = JSON.stringify(G, function (k, v) {
+        if (typeof v === 'function') return undefined;
+        if (this === G && LIVE_SKIP.has(k)) return undefined;
+        if (v && typeof v === 'object' && P.includes(v)) return null;
+        return v;
+      });
+      localStorage.setItem(LIVE_KEY, `{"v":1,"at":${Date.now()},"tag":${JSON.stringify(G.live.tag)},"o":${JSON.stringify(G.live.o || null)},"G":${g}}`);
+    } catch (_) {}
+  }
+  function livePeek() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null');
+      return s && s.v === 1 && s.G && s.tag ? s : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function liveClear() {
+    try {
+      localStorage.removeItem(LIVE_KEY);
+    } catch (_) {}
+  }
+
+  /* startGame has made the game afresh (its callbacks, the HUD, the teams' logos); the saved one goes over it */
+  function liveRestore(s) {
+    const keep = {};
+    for (const k in G) if (typeof G[k] === 'function') keep[k] = G[k];
+    Object.assign(G, s.G, keep, { live: G.live, paused: false, pad: null, me: null, sel: null, celeb: null, scene: null, hl: null, potd: null, rpEnd: null, liveP: null });
+    P = [];
+    ps = null;
+    hudKey = '';
+    G.state = 'dead';
+    if (PG.audio && !AUTO) PG.audio.weather(G.env.weather);
+    banner('Welcome back', `Q${G.q > 4 ? 'OT' : G.q} · ${clockTxt(G.clock)}`, 1600);
+    startCall();
+  }
+
+  /* the home screen's strip for a saved game: the two teams, the score, the quarter and the clock */
+  function liveStrip() {
+    const s = livePeek();
+    if (!s || !s.G.tm || !TEAMS[s.G.tm[0]] || !TEAMS[s.G.tm[1]]) return '';
+    const g = s.G, t = i => TEAMS[g.tm[i]], kind = s.tag === 'exh' ? 'Exhibition' : s.tag.startsWith('season') ? 'Season' : 'Career';
+    return `<div class="lvg"><button id="mLv" aria-label="Continue your ${kind.toLowerCase()} game, ${esc(t(0).name)} ${g.score[0]}, ${esc(t(1).name)} ${g.score[1]}"><i style="--c:${t(0).c1}">${esc(t(0).ab)}</i><b>${g.score[0]}<em>–</em>${g.score[1]}</b><i style="--c:${t(1).c1}">${esc(t(1).ab)}</i><span><small>${kind} · ${g.q > 4 ? 'OT' : 'Q' + g.q} ${clockTxt(g.clock)}</small>Continue ›</span></button><button id="mLx" class="lvx" aria-label="Forget this game">✕</button></div>`;
+  }
+  function liveStripOn(redraw) {
+    const b = $('#mLv'), x = $('#mLx'), s = livePeek();
+    if (!b || !s) return;
+    b.onclick = () => {
+      snd('whistle');
+      if (s.tag === 'exh') startGame({ ...(s.o || {}), live: 'exh', resume: s });
+      else if (s.tag.startsWith('season')) PG.season && PG.season.resume ? PG.season.resume() : showExh();
+      else PG.career && PG.career.resume ? PG.career.resume() : showExh();
+    };
+    x.onclick = () => {
+      if (!x.classList.contains('sure')) {
+        x.classList.add('sure');
+        x.textContent = 'Forget?';
+        return;
+      }
+      liveClear();
+      redraw();
+    };
+  }
+
+  /* for season.js and career.js: the saved game, if it is this week's game in this save */
+  window.PG.live = {
+    match: tag => {
+      const s = livePeek();
+      return s && s.tag === tag ? s : null;
+    },
+    get tag() {
+      const s = livePeek();
+      return s ? s.tag : null;
+    },
+    clear: liveClear,
+  };
 /* src/game/13y-tutorial.js: one piece of the engine's single closure. tools/build.py joins the pieces in name order into js/game.js. */
   /* ---------- the tutorial game (2.53) ----------
      The first game a new player plays, and one to play again whenever they like (the start menu's Tutorial tile, How to

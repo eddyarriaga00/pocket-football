@@ -64,6 +64,7 @@
   /* What's new: the newest first. Add an entry here (and raise VERSION in data.js) whenever a release changes what
      players see. */
   const NEWS = [
+    ['4.03', 'December 2026', ['Games now save as you play. Leave mid-game, close the app, or let the phone die, and pick up where you left off, from the last play call with the same score, clock and down. Your saved game shows on the home screen; career and season games also continue from Continue game.', 'Five new songs on the menus, played in a random order with the four before: Red zone, Goal line stand, Hurry up, Homecoming and Fourth quarter.']],
     ['4.02', 'December 2026', ['The iPhone Duo\'s outer screen is now recognized on the phone itself, so the top right corner under the camera stays clear: the account button, the Daily bar, the version and the scoreboard keep to its left.']],
     ['4.01', 'December 2026', ['Made for the iPhone Duo. The game now fills both screens instead of standing in black bars, with the camera framed so the players come out bigger.', 'On the outer screen held upright, nothing you tap or read sits under the camera in the top right corner: the scoreboard, menus and messages keep to its left.', 'Folding or unfolding mid-game redraws everything at the new size, and the big inner screen draws at a sharpness that keeps the frame rate up.']],
     ['4.00', 'December 2026', ['The field now wears down where the game is played. Footsteps scuff the grass, and tackles leave scars. By the fourth quarter you can see where the game was fought.', 'In the rain the worn areas turn to mud. In the snow players trample paths to slush.', 'Footing matters in bad weather. Outdoors in rain and snow players get going and cut more slowly, and a hard cut at full speed can cost a short stumble.']],
@@ -661,7 +662,7 @@
         Object.assign(SET, { me, opp, ql, dl: diff, tod, wx, coachX: coach });
         save('pg.settings', SET);
         snd('whistle');
-        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx } });
+        startGame({ a: me, b: opp, ql, diff, coach, env: { time: tod, weather: wx }, live: 'exh' });
       };
     };
     draw();

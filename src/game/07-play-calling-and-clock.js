@@ -370,6 +370,7 @@
   }
 
   function startCall() {
+    liveSave();  // saved as it goes: a game left now picks up here (13w-resume)
     if (G.callout && G.q === 4 && G.clock < 150 && G.score[0] < G.score[1] && !G.voCallLate && !AUTO && !QUIET) {
       G.voCallLate = true;  // behind late in the game you talked about all week
       analyst('call.shaky', 1, { big: true, ttl: 10 });

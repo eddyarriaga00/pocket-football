@@ -1412,6 +1412,7 @@
 
   function endGame() {
     G.state = 'over';
+    if (G.live && !AUTO) liveClear();  // a finished game is not continued
     P = [];
     ps = null;
     G.me = null;
