@@ -212,11 +212,16 @@
 
   /* While the game is paused the field does not move: it is drawn once and the picture held (2.93), not drawn again
      sixty times a second behind the pause sheet. A new size clears the canvases, so it is drawn again then. */
-  /* The iPhone Duo's outer screen (466 by 678 points) has its camera pill in the top right corner, about 55 points
+  /* The iPhone Duo's outer screen (about 466 by 678 points) has its camera pill in the top right corner, about 55 points
      wide and 130 down. Held upright, nothing you tap or read sits under it: html.pill moves those things aside (4.01). */
   function pillFit() {
-    const s = window.screen || {}, a = Math.min(s.width, s.height), b = Math.max(s.width, s.height);
-    const on = Math.abs(a - 466) <= 2 && Math.abs(b - 678) <= 2 && innerHeight > innerWidth || /[?&]pill\b/.test(location.search);
+    const s = window.screen || {}, duo = (w, h) => {
+      const a = Math.min(w, h), b = Math.max(w, h);
+      return a >= 430 && a <= 500 && a / b > 0.64 && a / b < 0.72;
+    };
+    /* by its shape and size, not exact numbers (4.02: 4.01 asked for exactly 466 by 678 and missed the phone itself):
+       about 2 to 3 wide, 430 to 500 points across. Ordinary phones are near 1 to 2, the inner screen and tablets wider. */
+    const on = (duo(s.width, s.height) || duo(innerWidth, innerHeight)) && innerHeight > innerWidth || /[?&]pill\b/.test(location.search);
     document.documentElement.classList.toggle('pill', on);
   }
   pillFit();

@@ -18,6 +18,7 @@ what is next. Update it after every item.
   `git revert --no-edit <commit>..main` then push `main`; the site redeploys in a minute or two. Or tell the
   session "roll back to before <what>".
 - **Rollback points** (newest first; the commit is the last good `main` before that change):
+  - `e658769`, before 4.02 (the Duo's outer screen found by shape, not exact size) (2026-12-20)
   - `9ddcb50`, before 4.01 (iPhone Duo: full screen, the camera pill on the outer screen, fold redraws) (2026-12-20)
   - `7099211`, before 4.00 (the field wearing under the players, footing in rain and snow) (2026-12-12)
   - `a9cf3a9`, before 3.90 (branching conversations and next-week stories in career messages) (2026-12-07)
@@ -4483,6 +4484,8 @@ The owner: "make sure controller is fully good and keyboard and mouse".
 - 21:28 4.00 (field and footing): render3d.js makeWear/wearAt/updateWear, stepPrints runs in all weather and turfHit scars the turf; shaders.js uWearMap and uWearK; 05-live-play.js gripNow and the stumble, PG.dbg.gripOn. On top of 3.99 from the remote. Trace unchanged (-1112154124, 11856), X.exh and IM.exh('mash') clean; a 30-play rain run with grip on finished clean, 6 stumbles.
 
 - 20:55 4.01 (iPhone Duo, on the owner's word that he plays on the outer screen upright and its camera pill is top right): css #app width 100vw (was min(100vw,62vh), black bars on both Duo screens); render3d.js resize holds the upright view across at aspect 0.62's and narrows the lens top to bottom; 01-setup.js pillFit (html.pill on a 466 by 678 screen upright, or ?pill), pillRows marks menu rows beside the pill (.pl), resize also redraws the pad and reads the size again after 250 ms, touch screens cap the 2D layer at 2.4 and the 3D at 1.9 million pixels; css html.pill rules for #hud, #ntfs, #bcast, #cap, #lineTO and the title's version. Trace unchanged, audits clean at 466x678 and 626x890. Not seen on the phone itself.
+
+- 20:55 4.02: the owner's screenshots showed 4.01's pill rules never came on (Account chip, Daily bar and version under the pill). pillFit now matches a screen 430 to 500 points across and 0.64 to 0.72 as wide as tall, by screen or window size, upright. Checked on at 453x667 and 466x678, off at 390x844, 375x667, 430x932 and 626x890 by its numbers.
 
 ## Morning hand-off
 
