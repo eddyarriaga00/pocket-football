@@ -212,21 +212,62 @@
 
   /* While the game is paused the field does not move: it is drawn once and the picture held (2.93), not drawn again
      sixty times a second behind the pause sheet. A new size clears the canvases, so it is drawn again then. */
+  /* The iPhone Duo's outer screen (466 by 678 points) has its camera pill in the top right corner, about 55 points
+     wide and 130 down. Held upright, nothing you tap or read sits under it: html.pill moves those things aside (4.01). */
+  function pillFit() {
+    const s = window.screen || {}, a = Math.min(s.width, s.height), b = Math.max(s.width, s.height);
+    const on = Math.abs(a - 466) <= 2 && Math.abs(b - 678) <= 2 && innerHeight > innerWidth || /[?&]pill\b/.test(location.search);
+    document.documentElement.classList.toggle('pill', on);
+  }
+  pillFit();
+  addEventListener('resize', pillFit);
+  /* every menu row that starts beside the pill ends before it (.pl); a row scrolled up passes under it, as under a
+     clock. Looked at again whenever the screen's content changes. */
+  let pillQ = 0;
+  function pillRows() {
+    pillQ = 0;
+    if (!document.documentElement.classList.contains('pill')) return;
+    for (const m of document.querySelectorAll('#screen .menu')) {
+      for (const row of m.children) {
+        const r = row.getBoundingClientRect();
+        if (r.width) row.classList.toggle('pl', r.top + m.scrollTop < 155 && (r.right > 384 || row.classList.contains('pl')));
+      }
+    }
+  }
+  if (window.MutationObserver) new MutationObserver(() => {
+    if (pillQ) return;
+    pillQ = requestAnimationFrame(pillRows);
+    setTimeout(pillRows, 600);  // and again once a menu's entrance has settled
+  }).observe(scr, { childList: true, subtree: true });
+  addEventListener('resize', () => requestAnimationFrame(pillRows));
+
   let heldPic = false;
+  const BIGTOUCH = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   function resize() {
     heldPic = false;
     const r = app.getBoundingClientRect();
-    DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = r.width || 1;
     H = r.height || 1;
+    /* a big screen (a folding phone open, a tablet) is not drawn at its full sharpness: the 2D layer stays under
+       2.4 million pixels and the 3D one under 1.9 million, about what a large phone draws, so it keeps its frame rate */
+    const cap = n => BIGTOUCH ? Math.sqrt(n / (W * H)) : 9;  // a computer keeps its sharpness
+    DPR = Math.min(2.5, window.devicePixelRatio || 1, cap(2.4e6));
     cv.width = W * DPR;
     cv.height = H * DPR;
     F = Math.min(W, H * 0.62) * 0.62;  // on a wide screen the flat field fits the height
     CY = H * 0.5;
-    if (R3) R3.resize(W, H, SET.px === 'bal' || LOW.px ? Math.min(DPR, 1.5) : DPR);
+    if (R3) R3.resize(W, H, Math.min(DPR, SET.px === 'bal' || LOW.px ? 1.5 : 9, cap(1.9e6)));
   }
 
-  addEventListener('resize', resize);
+  /* Folding or unfolding the phone changes the screen without turning it, so a new size alone redraws the buttons
+     too; the size is read again a moment later, once the new screen has settled */
+  let refit = 0;
+  addEventListener('resize', () => {
+    resize();
+    if (G && G.state !== 'menu') G.pad = null;
+    clearTimeout(refit);
+    refit = setTimeout(resize, 250);
+  });
 
   /* ---------- data (the tables are in data.js) ---------- */
   const VERSION = window.PG.data.VERSION || '1.0';

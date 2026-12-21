@@ -24,7 +24,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14p
 [hidden]{display:none!important}
 .menu,.sheet{scrollbar-width:thin;scrollbar-color:var(--line) transparent}   /* a slim bar on a desktop; phones draw their own and hide it */
 #app{position:fixed;top:env(safe-area-inset-top,0px);bottom:0;left:50%;transform:translateX(-50%);
-  width:min(100vw,62vh);overflow:hidden;background:#0c1322;touch-action:none}
+  width:100vw;overflow:hidden;background:#0c1322;touch-action:none}
 #gl,#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 /* 3.48: the replay stinger (game.js stinger): a band in the home colors over the cut, sweeping off to show the new picture */
 #wipe{position:absolute;inset:0;pointer-events:none;overflow:hidden;visibility:hidden}
@@ -2135,3 +2135,15 @@ html.zm .menu{touch-action:pan-y pinch-zoom}
   .sheet.call .shd b{font-size:12px;letter-spacing:.02em}
   .sheet.call .shd span{font-size:10px;letter-spacing:.03em}
 }
+
+/* The iPhone Duo's outer screen, upright: its camera pill takes the top right corner (from 390 to 445 points across
+   and down to about 150). html.pill is set by the script there; a menu row beside the pill (.pl) ends before it, and
+   the scoreboard and the buttons under it keep to its left (4.01). */
+html.pill{--pill:70px}
+html.pill #screen .menu > .pl{margin-right:var(--pill)!important;max-width:calc(100% - var(--pill));box-sizing:border-box}
+html.pill #hud{padding-right:calc(10px + var(--pill))}
+html.pill .title>small{right:auto;left:16px}
+html.pill #ntfs{right:calc(8px + var(--pill))}
+html.pill #bcast{right:calc(12px + var(--pill))}
+html.pill #cap{max-width:calc(100% - 2 * var(--pill) - 8px)}
+html.pill #lineTO{right:calc(10px + var(--pill))}

@@ -8086,7 +8086,11 @@
     camera.aspect = w / h;
     /* upright, a 76-degree lens; on a wide screen a narrower one, so the view across stays near 96 degrees and the stands
        at the edges do not stretch */
-    camera.fov = w > h ? clamp(2 * Math.atan(Math.tan(0.84) / camera.aspect) * 180 / Math.PI, 50, 76) : 76;
+    /* Upright and wider than a phone (a folding phone's two screens, a tablet): the view across is held at a phone's
+       (aspect 0.62), and the lens narrows top to bottom instead, so the field fills the screen with bigger players
+       rather than showing more of the stands, or standing in black bars (4.01). */
+    camera.fov = w > h ? clamp(2 * Math.atan(Math.tan(0.84) / camera.aspect) * 180 / Math.PI, 50, 76)
+      : 2 * Math.atan(Math.min(Math.tan(38 * Math.PI / 180), Math.tan(38 * Math.PI / 180) * 0.62 / camera.aspect)) * 180 / Math.PI;
     camera.updateProjectionMatrix();
   }
 
